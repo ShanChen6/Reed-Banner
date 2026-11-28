@@ -89,8 +89,8 @@ test("Thao Luyện: Đầu hàng hỏi lại trước khi chốt thua", async ({
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Đầu hàng" }).click();
   await dialog.getByRole("button", { name: "Đầu hàng" }).click();
-  // Chữ hiện ở cả thanh trạng thái lẫn bảng kết quả.
-  await expect(page.getByText("Chúa công thua", { exact: true }).first()).toBeVisible();
+  // Hộp kết quả giữa bàn báo thắng thua; chữ trạng thái phía trên sân đấu chỉ còn cho trình đọc màn hình.
+  await expect(page.getByRole("paragraph").filter({ hasText: /^Chúa công thua$/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Đầu hàng" })).toHaveCount(0);
   expectClean(problems);
 });

@@ -1258,7 +1258,8 @@ export default function DemoGame({
           survival={survival}
           surrender={canSurrender ? { consequence: surrenderText, onConfirm: surrender, disabled: pending } : null}
           clock={turnClock}
-          liveWide={!!turnClock && !scenarioOver}
+          // Hết trận (hay nghỉ giữa đợt): hộp kết quả giữa bàn đã nói thắng thua, bỏ dòng trùng phía trên sân đấu (Shan 29/11/2026).
+          liveWide={(!!turnClock && !scenarioOver) || (started && (state.winner !== null || scenarioOver || atBreak))}
         />
         {scenario && live && !scenarioOver && (phaseTurns || labels.length > 1) && (
           <p className="rounded-lg border border-frame-line bg-frame-gold/10 px-3 py-1 text-sm text-title-on-wood">
