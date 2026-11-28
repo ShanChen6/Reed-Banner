@@ -155,7 +155,7 @@ export default function BattlePrep({
                 i < phase
                   ? "border-jade/50 bg-jade/15 text-jade"
                   : i === phase
-                    ? "border-frame-gold bg-frame-gold/25 font-semibold text-on-wood"
+                    ? "border-frame-gold bg-frame-gold/15 font-semibold text-on-wood"
                     : "border-frame-line-soft bg-wood-inset text-on-wood-soft"
               }`}
             >
@@ -167,7 +167,7 @@ export default function BattlePrep({
         </ol>
       )}
 
-      <div className="rounded-lg border border-frame-line bg-frame-gold/10 p-2 text-title-on-wood">
+      <div className="rounded-lg border border-frame-line bg-frame-gold/15 p-2 text-title-on-wood">
         <p className="font-semibold">Mục tiêu</p>
         <p>
           {stage === "escort"

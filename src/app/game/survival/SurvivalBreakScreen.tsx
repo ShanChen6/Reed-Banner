@@ -274,7 +274,7 @@ function SurvivalBreakReady({
                                 <span className="truncate">{fighter.name}</span>
                                 <CounterStar element={fighter.element} foes={next.foes} />
                               </span>
-                              <span className={cn("rounded-lg px-1.5 text-caption font-bold", active ? "bg-jade/20 text-jade" : "bg-black/30 text-on-wood-soft")}>
+                              <span className={cn("rounded-lg px-1.5 text-caption font-bold", active ? "bg-jade/15 text-jade" : "bg-black/40 text-on-wood-soft")}>
                                 {active ? "Ra trận" : "Dự bị"}
                               </span>
                             </span>

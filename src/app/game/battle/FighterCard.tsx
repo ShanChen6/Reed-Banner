@@ -56,7 +56,7 @@ export function Bar({
     >
       {/* Màn máy tính (từ lg): thẻ gọn để cột bên vừa một màn hình (Shan chọn 29/11/2026); tên thanh và số NL/TT/Nộ chỉ còn trong aria-label, title. */}
       <span className="hidden w-7 shrink-0 opacity-70 md:block lg:hidden">{label}</span>
-      <div className={`h-1.5 min-w-0 flex-1 overflow-hidden rounded-lg bg-black/30 md:h-2 ${keepValue ? "" : "lg:h-1"}`}>
+      <div className={`h-1.5 min-w-0 flex-1 overflow-hidden rounded-lg bg-black/40 md:h-2 ${keepValue ? "" : "lg:h-1"}`}>
         <div
           className={`h-full ${color} transition-[width] duration-300`}
           style={{ width: `${pct}%` }}

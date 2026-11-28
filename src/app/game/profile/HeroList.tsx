@@ -353,11 +353,11 @@ export function HeroCard({
         ) : (
           <Portrait id={entry.id} element={entry.element} profession={entry.profession} className="size-full p-2" />
         )}
-        <span className="absolute top-1 left-1 rounded-full bg-black/55 p-0.5">
+        <span className="absolute top-1 left-1 rounded-full bg-black/70 p-0.5">
           <ElementIcon element={entry.element} className="size-4" />
         </span>
         {status && (
-          <span className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-[var(--frame-gold-hi)]" title={status}>
+          <span className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/70 text-[var(--frame-gold-hi)]" title={status}>
             <TeamGlyph className="size-3.5" />
           </span>
         )}

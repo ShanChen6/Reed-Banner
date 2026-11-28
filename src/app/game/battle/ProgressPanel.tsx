@@ -74,7 +74,7 @@ function XpBar({ p }: { p: CharacterProgress }) {
     <div className="flex items-center gap-2 text-caption">
       <span className="font-semibold">Cấp {p.level}</span>
       <div
-        className="h-1.5 flex-1 overflow-hidden rounded-lg bg-black/20"
+        className="h-1.5 flex-1 overflow-hidden rounded-lg bg-black/40"
         role="meter"
         aria-valuenow={cur}
         aria-valuemax={max}
@@ -222,7 +222,7 @@ export default function ProgressPanel({
           return (
             <div
               key={id}
-              className="flex flex-col gap-1.5 rounded-lg bg-black/5 p-2"
+              className="flex flex-col gap-1.5 rounded-lg bg-wood-inset p-2"
             >
               <div className="flex items-center justify-between font-semibold">
                 <span>{isMain ? "Đinh Bộ Lĩnh" : companionName(id)}</span>

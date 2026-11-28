@@ -302,11 +302,16 @@
 
   /* Khung 3 mức. 1: panel gỗ viền mảnh. 2: thêm vạch vàng trong + góc hoa văn (<FrameCorners />). 3: khung hero có
      tranh, viền đồng đậm. Không lồng khung mức 2/3 trong khung mức 2/3. */
+  /* Nền gỗ của card và hộp thoại (gom nền card, Shan duyệt 29/11/2026): hộp <dialog> không dùng .ui-frame được vì
+     position: relative phá vị trí hộp, nên dùng riêng lớp nền này. */
+  .ui-surface-wood,
+  .ui-frame {
+    background: linear-gradient(180deg, var(--wood), var(--wood-panel) 40%, var(--wood-lo));
+  }
   .ui-frame {
     position: relative;
     border: 1px solid var(--frame-line);
     border-radius: 0.75rem;
-    background: linear-gradient(180deg, var(--wood), var(--wood-panel) 40%, var(--wood-lo));
     color: var(--on-wood);
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 5%, transparent), 0 8px 24px -14px color-mix(in srgb, var(--black) 80%, transparent);
   }

@@ -74,11 +74,11 @@ function RankedCard({ l, now, busy, canPlay, onPlay }: { l: LevelOverview; now: 
       <div className="flex flex-1 flex-col gap-3 p-4">
         <h3 className="sr-only">{rules?.name}</h3>
         <ul className="flex flex-wrap gap-1.5 text-caption" aria-label="Thông tin kỳ">
-          <li className="rounded-full bg-black/30 px-2.5 py-1 text-on-wood-soft">{size}</li>
-          <li className="rounded-full bg-black/30 px-2.5 py-1 text-on-wood-soft">
+          <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">{size}</li>
+          <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">
             Còn <b className="text-title-on-wood">{now ? formatRemaining(l.endsAt - now) : "…"}</b>
           </li>
-          <li className="rounded-full bg-black/30 px-2.5 py-1 text-on-wood-soft">{l.winners} người đã thắng</li>
+          <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">{l.winners} người đã thắng</li>
           {top !== undefined && <li className="rounded-full bg-frame-gold/15 px-2.5 py-1 font-semibold text-frame-gold">Nhất {top} vàng</li>}
         </ul>
         {!m ? (
@@ -91,7 +91,7 @@ function RankedCard({ l, now, busy, canPlay, onPlay }: { l: LevelOverview; now: 
             </div>
           </div>
         ) : m.status === "won" ? (
-          <div className="rounded-lg border border-frame-gold/50 bg-frame-gold/10 px-3 py-2">
+          <div className="rounded-lg border border-frame-gold/50 bg-frame-gold/15 px-3 py-2">
             <p className="text-sm">
               Đã thắng <b>{m.score} điểm</b>
               {m.rank ? (

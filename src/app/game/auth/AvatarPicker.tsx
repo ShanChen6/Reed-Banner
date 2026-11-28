@@ -99,7 +99,7 @@ export function AvatarPicker({ current }: { current: string | null }) {
         onClose={() => setOpen(false)}
         onClick={(e) => e.target === e.currentTarget && setOpen(false)}
         aria-label="Chọn ảnh đại diện"
-        className="campaign-atlas m-auto max-h-[min(44rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-frame-gold bg-wood p-0 text-on-wood backdrop:bg-black/60"
+        className="campaign-atlas m-auto max-h-[min(44rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-frame-gold ui-surface-wood p-0 text-on-wood backdrop:bg-black/70"
       >
         {open && (
           <div className="flex flex-col gap-3 p-4">

@@ -74,7 +74,7 @@ export default function GuidePage() {
               </p>
               <nav aria-label="Mục trong Cẩm nang" className="mt-6 flex flex-wrap gap-2">
                 {GUIDE_NAV.map((n) => (
-                  <a key={n.href} href={n.href} className="rounded-full border border-frame-gold/40 bg-black/35 px-3.5 py-1.5 text-sm text-on-wood backdrop-blur-sm hover:border-frame-gold hover:text-[var(--primary)]">
+                  <a key={n.href} href={n.href} className="rounded-full border border-frame-gold/40 bg-black/40 px-3.5 py-1.5 text-sm text-on-wood backdrop-blur-sm hover:border-frame-gold hover:text-[var(--primary)]">
                     {n.label}
                   </a>
                 ))}
@@ -85,7 +85,7 @@ export default function GuidePage() {
             </div>
             <ul aria-hidden className="hidden grid-cols-3 gap-3 lg:grid">
               {(["special", "rage", "morale", "energy", "gear", "ai"] as const).map((c) => (
-                <li key={c} className="rounded-xl bg-black/30 p-2 ring-1 ring-frame-gold/30 backdrop-blur-sm">
+                <li key={c} className="rounded-xl bg-black/40 p-2 ring-1 ring-frame-gold/30 backdrop-blur-sm">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/art/highlights/${c}.webp`} alt="" className="size-24" />
                 </li>
@@ -101,7 +101,7 @@ export default function GuidePage() {
           <ol className={`mx-auto grid gap-5 lg:grid-cols-3 ${SITE_WIDTH}`}>
             <li className="flex flex-col gap-4 rounded-xl fx-panel p-6">
               <StepHead n="I" title="Đổi ô, ghép từ ba" />
-              <div aria-hidden className="flex items-center justify-center gap-1.5 rounded-lg bg-black/25 p-4">
+              <div aria-hidden className="flex items-center justify-center gap-1.5 rounded-lg bg-wood-inset p-4">
                 {(["kiem", "kiem", "tim", "kiem"] as const).map((k, i) => (
                   <TileArt key={i} kind={k} className={`size-12 ${i === 2 ? "ring-2 ring-frame-gold-hi rounded-lg" : ""}`} />
                 ))}
@@ -115,7 +115,7 @@ export default function GuidePage() {
             </li>
             <li className="flex flex-col gap-4 rounded-xl fx-panel p-6">
               <StepHead n="II" title="Tích Nộ, tung kỹ năng" />
-              <div aria-hidden className="flex flex-col gap-2.5 rounded-lg bg-black/25 p-4">
+              <div aria-hidden className="flex flex-col gap-2.5 rounded-lg bg-wood-inset p-4">
                 <Meter label="Năng lượng" value={80} tone="from-sky-700 to-sky-300" />
                 <Meter label="Nộ" value={100} tone="from-frame-bronze to-frame-gold-hi" />
                 <div className="flex items-center gap-2 text-sm">
@@ -129,7 +129,7 @@ export default function GuidePage() {
             </li>
             <li className="flex flex-col gap-4 rounded-xl fx-panel-hi p-6">
               <StepHead n="III" title="Đồng đội phản ứng thành chuỗi" />
-              <ol aria-label="Ví dụ một chuỗi Hợp Kích" className="flex flex-col gap-1.5 rounded-lg bg-black/25 p-3">
+              <ol aria-label="Ví dụ một chuỗi Hợp Kích" className="flex flex-col gap-1.5 rounded-lg bg-wood-inset p-3">
                 {LANDING_CHAIN.map((s, i) => {
                   const c = companion(s.who);
                   return (
@@ -280,7 +280,7 @@ function Meter({ label, value, tone }: { label: string; value: number; tone: str
   return (
     <div className="flex items-center gap-3 text-sm">
       <span className="w-24 shrink-0 text-on-wood-soft">{label}</span>
-      <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/50">
+      <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/40">
         <span className={`block h-full rounded-full bg-gradient-to-r ${tone}`} style={{ width: `${value}%` }} />
       </span>
       <span className="w-10 text-right tabular-nums">{value}</span>

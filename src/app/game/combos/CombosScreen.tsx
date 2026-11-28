@@ -268,12 +268,12 @@ function PairGroups({ team, links }: { team: readonly ComboMember[]; links: read
         const { from, to } = group[0]!;
         const opened = [...new Map(group.map((l) => [l.passive.id, l.passive])).values()];
         return (
-          <details key={`${from}-${to}`} className="rounded-lg border border-frame-line-soft bg-black/15 px-3 py-2">
+          <details key={`${from}-${to}`} className="rounded-lg border border-frame-line-soft bg-wood-inset px-3 py-2">
             <summary className="flex cursor-pointer flex-wrap items-center gap-2 pointer-coarse:py-2">
               <span className="font-semibold text-title-on-wood">{team[from]!.name}</span>
               <span className="text-frame-gold" aria-label="mở bị động của">→</span>
               <span className="font-semibold text-title-on-wood">{team[to]!.name}</span>
-              <span className="rounded-full bg-jade/20 px-2 text-caption font-bold text-jade">{group.length} liên kết</span>
+              <span className="rounded-full bg-jade/15 px-2 text-caption font-bold text-jade">{group.length} liên kết</span>
               <span className="ml-auto flex gap-1" aria-hidden>
                 {opened.map((p) => (
                   <PassiveIcon key={p.id} id={p.id} name={passiveName(p)} className="size-6" />
@@ -294,7 +294,7 @@ function LinkList({ team, links }: { team: readonly ComboMember[]; links: readon
   return (
     <ul className="flex flex-col gap-2" aria-label="Danh sách liên kết">
       {links.map((l, k) => (
-        <li key={k} className="flex items-start gap-2 rounded-lg border border-frame-line-soft bg-black/15 p-2 text-sm">
+        <li key={k} className="flex items-start gap-2 rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm">
           <SkillIcon def={l.skill} className="size-9 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="leading-snug">
@@ -341,7 +341,7 @@ function ChainList({ team, chains }: { team: readonly ComboMember[]; chains: rea
             {paged.pageItems.map((g) => {
               const total = g.openers.reduce((n, o) => n + o.skills.length, 0);
               return (
-                <li key={g.steps.map((s) => `${s.fighter}${s.passive.id}${s.signal}`).join("-")} className="flex flex-col gap-2 rounded-lg border border-frame-line-soft bg-black/15 p-2">
+                <li key={g.steps.map((s) => `${s.fighter}${s.passive.id}${s.signal}`).join("-")} className="flex flex-col gap-2 rounded-lg border border-frame-line-soft bg-wood-inset p-2">
                   <p className="text-caption text-on-wood-soft">
                     <span className="font-semibold text-frame-gold">Chuỗi {g.steps.length + 1} bước</span>, mở từ {total} chiêu
                   </p>

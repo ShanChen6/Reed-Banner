@@ -89,7 +89,7 @@ export function SkillBar({
             {/* Điện thoại: biểu tượng nhỏ bên trái, tên bên phải để hai hàng kỹ năng vừa màn cùng bàn cờ. */}
             <SkillIcon def={def} className={stacked ? "size-8 3xl:size-9" : "size-8 shrink-0 sm:size-10 landscape-short:size-6"} />
             {/* Cột trái máy tính: 6 kỹ năng một hàng (Shan chọn 29/11/2026), ô hẹp nên bỏ số phím (còn trong title), giữ giá năng lượng ở góc dưới. */}
-            <span className={stacked ? "sr-only" : "absolute left-1 top-1 rounded-br-lg bg-black/60 px-1 text-[11px] font-bold text-white"}>
+            <span className={stacked ? "sr-only" : "absolute left-1 top-1 rounded-br-lg bg-black/70 px-1 text-[11px] font-bold text-white"}>
               {i + 1}
             </span>
             <span className={`absolute rounded-lg bg-stat-energy/90 tabular-nums text-white ${stacked ? "bottom-0 right-0 px-0.5 text-[11px] leading-3.5" : "right-1 top-1 rounded-bl-lg px-1 text-[11px]"}`}>

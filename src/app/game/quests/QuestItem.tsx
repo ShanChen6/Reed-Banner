@@ -36,7 +36,7 @@ export function QuestItem({ r, busy, onClaim }: { r: Row; busy: boolean; onClaim
         <p className="font-semibold">{r.title}</p>
         <div className="mt-1 flex items-center gap-2 text-caption text-on-wood-soft">
           <div
-            className="h-2 flex-1 overflow-hidden rounded-full bg-black/50"
+            className="h-2 flex-1 overflow-hidden rounded-full bg-black/40"
             role="meter"
             aria-label={r.title}
             aria-valuenow={r.value}

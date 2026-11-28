@@ -214,7 +214,7 @@ export default function Armory({
                 </li>
               ))}
               {Array.from({ length: BAG_PAGE - goodSlice.length }, (_, i) => (
-                <li key={`empty-${i}`} aria-hidden className="aspect-square rounded-lg border border-dashed border-[var(--frame-line-soft)] bg-black/20" />
+                <li key={`empty-${i}`} aria-hidden className="aspect-square rounded-lg border border-dashed border-[var(--frame-line-soft)] bg-wood-inset" />
               ))}
             </ul>
             {goodPages > 1 && (
@@ -272,7 +272,7 @@ export default function Armory({
                 );
               })}
               {Array.from({ length: empties }, (_, i) => (
-                <li key={`empty-${i}`} aria-hidden className="aspect-square rounded-lg border border-dashed border-[var(--frame-line-soft)] bg-black/20" />
+                <li key={`empty-${i}`} aria-hidden className="aspect-square rounded-lg border border-dashed border-[var(--frame-line-soft)] bg-wood-inset" />
               ))}
             </ul>
           {pages > 1 && (

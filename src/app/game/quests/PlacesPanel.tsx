@@ -21,7 +21,7 @@ function PlaceViewer({ place, onClose }: { place: FormationMap; onClose: () => v
         if (e.target === ref.current) onClose();
       }}
       aria-labelledby="place-viewer-title"
-      className="m-auto w-[min(56rem,calc(100vw-1.5rem))] max-w-none overflow-hidden rounded-xl border border-frame-gold/60 bg-wood-lo p-0 text-on-wood backdrop:bg-black/70"
+      className="m-auto w-[min(56rem,calc(100vw-1.5rem))] max-w-none overflow-hidden rounded-xl border border-frame-gold/60 ui-surface-wood p-0 text-on-wood backdrop:bg-black/70"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- tranh tĩnh cỡ lớn */}
       <img src={place.src} alt={`Tranh ${place.place}`} className="aspect-[16/9] w-full object-cover" />

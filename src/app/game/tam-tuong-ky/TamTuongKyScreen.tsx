@@ -599,7 +599,7 @@ function MobileBar({ slots, ready, tried, onCombine }: { slots: Slots; ready: bo
   const catalog = useCatalog();
   const label = (id: NodeId | null) => (id ? nameOf(catalog, id) : "…");
   return (
-    <div className="mobile-dock fixed inset-x-0 bottom-0 z-20 border-t border-[var(--frame-line)] bg-[var(--wood)]/95 px-4 py-2 backdrop-blur lg:hidden">
+    <div className="mobile-dock fixed inset-x-0 bottom-0 z-20 border-t border-[var(--frame-line)] bg-wood-lo/95 px-4 py-2 backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-xl items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-sm" aria-hidden>
           {label(slots[0])} <span className="text-[var(--ash)]">+</span> {label(slots[1])}
@@ -961,7 +961,7 @@ function PickerDialog({ index, picker, onClose }: { index: 0 | 1 | null; picker:
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-label={`Chọn nguyên liệu cho ${label}`}
-      className="campaign-atlas m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] bg-[var(--wood)] p-0 text-[var(--on-wood)] backdrop:bg-black/60"
+      className="campaign-atlas m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] ui-surface-wood p-0 text-[var(--on-wood)] backdrop:bg-black/70"
     >
       {index !== null && (
         <div className="flex flex-col gap-3 p-4">
@@ -1341,7 +1341,7 @@ function RecipeBookDialog({ id, book, open, onClose }: { id: NodeId; book: Recip
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-label={`Công thức đã biết của ${node?.nameVi ?? ""}`}
-      className="campaign-atlas m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] bg-[var(--wood)] p-0 text-[var(--on-wood)] backdrop:bg-black/60"
+      className="campaign-atlas m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] ui-surface-wood p-0 text-[var(--on-wood)] backdrop:bg-black/70"
     >
       {open && node && (
         <div className="flex flex-col gap-3 p-4">
@@ -1685,7 +1685,7 @@ function HeroDetail({ entry, onClose }: { entry: LedgerEntry | null; onClose: ()
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-label={entry?.found ? entry.name : "Chi tiết tướng"}
-      className="campaign-atlas m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] bg-[var(--wood)] p-0 text-[var(--on-wood)] backdrop:bg-black/60"
+      className="campaign-atlas m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] ui-surface-wood p-0 text-[var(--on-wood)] backdrop:bg-black/70"
     >
       {entry?.found && (
         <div className="flex flex-col gap-3 p-4">

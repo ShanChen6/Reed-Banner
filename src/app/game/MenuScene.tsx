@@ -321,7 +321,7 @@ function ModeCard({ mode, locked, needsLogin }: { mode: Mode; locked: boolean; n
                 {needsLogin && <LockGlyph />}
                 <span className="leading-tight">{needsLogin ? "Trình danh để có tên trên bảng công trạng" : mode.status}</span>
               </span>
-              <span className="home-enter flex shrink-0 items-center gap-1 rounded-full border border-frame-gold/50 bg-black/30 px-3 py-1 font-serif font-semibold transition group-hover:border-frame-gold group-hover:bg-frame-gold/20">
+              <span className="home-enter flex shrink-0 items-center gap-1 rounded-full border border-frame-gold/50 bg-black/40 px-3 py-1 font-serif font-semibold transition group-hover:border-frame-gold group-hover:bg-frame-gold/15">
                 {needsLogin ? "Trình danh" : mode.cta} <span aria-hidden>›</span>
               </span>
             </>
