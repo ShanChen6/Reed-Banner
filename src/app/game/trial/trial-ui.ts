@@ -99,14 +99,6 @@ export function towerWindow(count: number, anchor: number, above: number, below:
   return [from, from + size - 1];
 }
 
-/** Tầng mời đánh của một chặng: tầng đang mở đầu tiên, qua hết thì tầng cuối; cả chặng còn khóa thì null. */
-export function stageFrontier(stage: TrialStage): number | null {
-  const open = stage.floors.find((f) => f.state === "open");
-  if (open) return open.floor.floor;
-  const cleared = stage.floors.filter((f) => f.state === "cleared");
-  return cleared.at(-1)?.floor.floor ?? null;
-}
-
 /** Tầng ải trùm (độ khó Trùm/Ác mộng) được đánh dấu riêng trên lưới tầng. */
 export const isBossFloor = (entry: TrialFloorEntry): boolean =>
   entry.floor.difficulty === "boss" || entry.floor.difficulty === "nightmare";
