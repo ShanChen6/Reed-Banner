@@ -51,7 +51,7 @@ export default function MusterPanel({
   return (
     <section
       aria-labelledby="muster-title"
-      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold ui-surface-wood p-4"
+      className="flex flex-col gap-3 rounded-xl border-2 border-frame-gold ui-surface-wood p-4"
     >
       <header>
         <p className="text-kicker text-frame-gold">
