@@ -20,6 +20,7 @@ import {
   previewLineup,
   sweepButtonState,
   sweepTiers,
+  towerCapacity,
   towerWindow,
   toggleCompanion,
   type TrialFloorEntry,
@@ -157,6 +158,16 @@ describe("UI Tháp Thí Luyện", () => {
     if (preview.status === "invalid") assert.deepEqual(preview.errors.map(lineupErrorText), ["Đội cần có Binh lính"]);
     // Đã hợp luật thì không gợi ý đổi.
     assert.equal(leaderPicker(profile, needSoldier, picked, picker.suggestion!).suggestion, null);
+  });
+});
+
+describe("towerCapacity", () => {
+  it("chia phần còn lại sau tấm tầng cho từng bậc", () => {
+    assert.equal(towerCapacity(600, 200, 44, 8, 6), 7);
+    assert.equal(towerCapacity(150, 200, 44, 8, 6), 0);
+  });
+  it("chưa đo được thì dùng số mặc định", () => {
+    assert.equal(towerCapacity(0, 0, 0, 8, 6), 6);
   });
 });
 

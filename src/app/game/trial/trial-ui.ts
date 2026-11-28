@@ -99,6 +99,15 @@ export function towerWindow(count: number, anchor: number, above: number, below:
   return [from, from + size - 1];
 }
 
+/**
+ * Số bậc tầng mỏng vừa thân tháp (ngoài tấm tầng đang chọn): chiều cao vùng danh sách trừ tấm, chia cho một bậc
+ * (gồm khoảng cách). Chưa đo được (0) thì trả `fallback`.
+ */
+export function towerCapacity(listPx: number, platePx: number, rowPx: number, gapPx: number, fallback: number): number {
+  if (listPx <= 0 || rowPx <= 0) return fallback;
+  return Math.max(0, Math.floor((listPx - platePx) / (rowPx + gapPx)));
+}
+
 /** Tầng ải trùm (độ khó Trùm/Ác mộng) được đánh dấu riêng trên lưới tầng. */
 export const isBossFloor = (entry: TrialFloorEntry): boolean =>
   entry.floor.difficulty === "boss" || entry.floor.difficulty === "nightmare";

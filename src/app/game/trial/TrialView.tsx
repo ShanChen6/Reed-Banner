@@ -37,10 +37,11 @@ import { PageControls, usePagedItems } from "@/components/ui/Pagination";
 // phân cảnh) nên dựng được ở mọi nơi. Server là nguồn sự thật: số đá, "đã nhận" và kỷ lục chỉ hiện đúng như
 // server trả; client không tự cộng.
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { MAIN_ID, type Element, type Profession, type Profile } from "@/core";
 import { CounterStar, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
+import { ItemIcon, type ItemArtId } from "../art/items";
 import { Portrait } from "../art/portraits";
 import {
   DIFFICULTY_NAME,
@@ -67,6 +68,7 @@ import {
   RULE_TAG,
   sweepButtonState,
   sweepTiers,
+  towerCapacity,
   type CompanionOption,
   type LeaderBuild,
   type LeaderPick,
@@ -145,6 +147,40 @@ function FloorNavigator({
   short?: boolean;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLUListElement>(null);
+  // Đo thân tháp để xếp đủ bậc lấp hết chiều cao cột (Shan 28/11/2026: còn chỗ phía trên thì thêm tầng).
+  const [fit, setFit] = useState({ list: 0, plate: 0, row: 0, gap: 0 });
+  useLayoutEffect(() => {
+    const ul = listRef.current;
+    if (!ul) return;
+    const measure = () => {
+      const style = getComputedStyle(ul);
+      const list =
+        ul.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom);
+      const gap = parseFloat(style.rowGap) || 0;
+      const items = [...ul.children] as HTMLElement[];
+      const plate =
+        items.find((li) => li.querySelector("[data-selected]"))?.offsetHeight ??
+        0;
+      const row =
+        items.find((li) => !li.querySelector("[data-selected]"))
+          ?.offsetHeight ?? 0;
+      setFit((prev) =>
+        prev.list === list &&
+        prev.plate === plate &&
+        prev.row === row &&
+        prev.gap === gap
+          ? prev
+          : { list, plate, row, gap },
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(ul);
+    measure();
+    return () => observer.disconnect();
+  });
   if (floors.length === 0) return null;
   const selIndex = floors.findIndex((f) => f.floor.floor === selected);
   const anchor =
@@ -154,11 +190,21 @@ function FloorNavigator({
           0,
           floors.findIndex((f) => f.state !== "cleared"),
         );
+  const below = short ? 1 : 2;
+  const capacity = towerCapacity(
+    fit.list,
+    fit.plate,
+    fit.row,
+    fit.gap,
+    short ? 4 : 6,
+  );
+  // Tầng dưới cùng (anchor gần 0) không có bậc dưới: dồn chỗ đó lên trên.
+  const realBelow = Math.min(below, anchor);
   const [from, to] = towerWindow(
     floors.length,
     anchor,
-    short ? 3 : 4,
-    short ? 1 : 2,
+    Math.max(0, capacity - realBelow),
+    realBelow,
   );
   // Trên xuống: tầng cao ở trên như thân tháp.
   const rows = floors.slice(from, to + 1).reverse();
@@ -174,11 +220,12 @@ function FloorNavigator({
     <div className="ui-tower relative isolate flex min-h-0 flex-col overflow-hidden rounded-xl border border-frame-gold/45 xl:flex-1">
       {/* eslint-disable-next-line @next/next/no-img-element -- tranh nền thân tháp co giãn theo cột */}
       <img
-        src="/art/home/trial.webp"
+        src="/art/trial/tower.webp"
         alt=""
-        className="ui-tower__art absolute inset-0 size-full object-cover object-[58%_0%]"
+        className="ui-tower__art absolute inset-0 size-full object-cover object-[50%_20%]"
       />
       <ul
+        ref={listRef}
         aria-label={`Tầng ${rows.at(-1)!.floor.floor} đến ${rows[0]!.floor.floor}`}
         className="relative flex flex-col justify-end gap-2 overflow-hidden p-3 xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-1.5"
       >
@@ -437,6 +484,51 @@ function CompanionCardBody({
   );
 }
 
+/**
+ * Ô quà của tầng (Shan 28/11/2026, kiểu bảng thưởng leo tháp): icon vật phẩm và số lượng. Chưa qua tầng thì mờ,
+ * qua rồi thì sáng; đã nhận thì đóng dấu, không nhận lại (đá lần đầu do máy chủ cộng một lần khi thắng).
+ */
+function RewardTile({
+  art,
+  amount,
+  label,
+  title,
+  lit,
+  claimed,
+}: {
+  art: ItemArtId;
+  amount: number;
+  label: string;
+  title: string;
+  lit: boolean;
+  claimed?: boolean;
+}) {
+  return (
+    <li
+      className="flex w-24 flex-col items-center gap-1 text-center"
+      title={title}
+    >
+      <span
+        className="ui-reward-tile"
+        data-lit={lit || undefined}
+        data-claimed={claimed || undefined}
+      >
+        <ItemIcon
+          id={art}
+          className="size-14 [@media(max-height:860px)]:xl:size-11"
+        />
+        <span className="ui-reward-tile__count">{amount}</span>
+        {claimed && (
+          <CheckIcon className="ui-reward-tile__check" aria-label="Đã nhận" />
+        )}
+      </span>
+      <span className="whitespace-nowrap text-caption leading-tight text-on-wood-soft">
+        {label}
+      </span>
+    </li>
+  );
+}
+
 /** Một khối của khung Tầng: icon, tiêu đề và nội dung. */
 function FloorSection({
   icon,
@@ -460,7 +552,7 @@ function FloorSection({
     >
       <h3
         className={cn(
-          "flex items-center gap-2 text-base font-bold text-frame-gold",
+          "flex items-center gap-2 whitespace-nowrap text-base font-bold text-frame-gold [@media(max-height:860px)]:xl:text-sm",
           headingClassName,
         )}
       >
@@ -736,45 +828,63 @@ function FloorDetail(
               {!win.supported && " (chưa hỗ trợ, chưa vào được)"}
             </p>
             <p className="text-caption text-on-wood-soft">
-              Giới hạn {f.turnLimit} lượt, máu đầy, lương 60 mỗi lần thử.
+              Tối đa {f.turnLimit} lượt, máu đầy, mỗi lần thử 60 lương.
             </p>
           </FloorSection>
         </div>
 
         <FloorSection icon={<GemIcon className="size-5" />} title="Ban thưởng">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            <p className="flex items-baseline gap-2">
-              <span
-                className={cn(
-                  "text-3xl font-bold leading-none",
-                  entry.firstClearClaimed ? "text-jade" : "text-frame-gold",
-                )}
-              >
-                +{f.firstClearStones}
-              </span>
-              <span className="text-on-wood">Đá Cường Hóa</span>
-            </p>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-caption text-on-wood-soft">
-              <p
-                className={entry.firstClearClaimed ? "text-jade" : undefined}
-                data-testid="first-clear"
-              >
+          <div className="flex items-center gap-3">
+            <ul aria-label="Quà của tầng" className="flex gap-3">
+              <RewardTile
+                art="stone"
+                amount={f.firstClearStones}
+                label="Lần đầu qua"
+                title="Đá Cường Hóa nhận một lần khi qua tầng lần đầu"
+                lit={entry.state === "cleared"}
+                claimed={entry.firstClearClaimed}
+              />
+              {unlock && (
+                <RewardTile
+                  art="stone"
+                  amount={unlock.amount}
+                  label="Quét mỗi ngày"
+                  title={`Qua tầng này mở bậc quét ${unlock.tier}: ${unlock.amount} Đá Cường Hóa mỗi ngày`}
+                  lit={entry.state === "cleared"}
+                />
+              )}
+            </ul>
+            <div className="ml-auto flex min-w-0 flex-col items-end gap-1 text-right text-caption text-on-wood-soft">
+              {f.firstClearStones > 0 && (
+                <span
+                  className="ui-reward-status"
+                  data-state={
+                    entry.firstClearClaimed
+                      ? "claimed"
+                      : entry.state === "cleared"
+                        ? "ready"
+                        : "pending"
+                  }
+                >
+                  {entry.firstClearClaimed ? (
+                    <>
+                      <CheckIcon className="size-4" /> Đã nhận
+                    </>
+                  ) : entry.state === "cleared" ? (
+                    "Chờ nhận"
+                  ) : (
+                    "Chưa qua"
+                  )}
+                </span>
+              )}
+              <p className="sr-only" data-testid="first-clear">
                 {firstClearText(entry)}
               </p>
-              {unlock && entry.state !== "cleared" && (
-                <p className="[@media(max-height:860px)]:xl:hidden">
-                  Qua tầng này mở bậc quét {unlock.tier}: {unlock.amount} đá mỗi
-                  ngày.
-                </p>
-              )}
               {entry.record && (
-                <p>
-                  Kỷ lục: {entry.record.bestTurns} lượt, đã qua{" "}
+                <p className="[@media(max-height:860px)]:xl:hidden">
+                  Kỷ lục {entry.record.bestTurns} lượt, qua{" "}
                   {entry.record.clears} lần
                 </p>
-              )}
-              {entry.state === "cleared" && (
-                <p>Đánh lại để cải thiện kỷ lục, không có thêm đá.</p>
               )}
             </div>
           </div>
@@ -857,12 +967,21 @@ function FloorDetail(
                   <Button
                     variant="secondary"
                     type="button"
-                    className="min-h-11 gap-1.5 px-3"
+                    className="relative min-h-11 min-w-11 px-0"
                     aria-haspopup="dialog"
+                    aria-label={`Lọc hệ, nghề${filterCount > 0 ? `, đang lọc ${filterCount}` : ""}`}
+                    title="Lọc hệ, nghề"
                     onClick={() => setDialog("filter")}
                   >
-                    <SlidersIcon />
-                    Lọc hệ, nghề{filterCount > 0 && ` (${filterCount})`}
+                    <SlidersIcon className="size-5" />
+                    {filterCount > 0 && (
+                      <span
+                        aria-hidden
+                        className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-lacquer text-caption font-bold leading-none text-title-on-wood"
+                      >
+                        {filterCount}
+                      </span>
+                    )}
                   </Button>
                 </div>
               ) : (
