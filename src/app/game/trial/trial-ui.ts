@@ -86,6 +86,28 @@ export function trialStages(floors: readonly TrialFloorEntry[]): readonly TrialS
   return out;
 }
 
+/**
+ * Thân tháp chỉ vẽ một khúc quanh tầng neo: tối đa `above` tầng phía trên, `below` tầng phía dưới; gần đỉnh hoặc chân
+ * chặng thì dồn phần thiếu sang phía kia để khúc luôn đủ dài. Trả [đầu, cuối] (chỉ số trong chặng, gồm cả hai đầu).
+ */
+export function towerWindow(count: number, anchor: number, above: number, below: number): readonly [number, number] {
+  if (count <= 0) return [0, -1];
+  const size = Math.min(count, above + below + 1);
+  const a = Math.min(Math.max(anchor, 0), count - 1);
+  let from = Math.max(0, a - below);
+  if (from + size > count) from = count - size;
+  return [from, from + size - 1];
+}
+
+/**
+ * Số bậc tầng mỏng vừa thân tháp (ngoài tấm tầng đang chọn): chiều cao vùng danh sách trừ tấm, chia cho một bậc
+ * (gồm khoảng cách). Chưa đo được (0) thì trả `fallback`.
+ */
+export function towerCapacity(listPx: number, platePx: number, rowPx: number, gapPx: number, fallback: number): number {
+  if (listPx <= 0 || rowPx <= 0) return fallback;
+  return Math.max(0, Math.floor((listPx - platePx) / (rowPx + gapPx)));
+}
+
 /** Tầng ải trùm (độ khó Trùm/Ác mộng) được đánh dấu riêng trên lưới tầng. */
 export const isBossFloor = (entry: TrialFloorEntry): boolean =>
   entry.floor.difficulty === "boss" || entry.floor.difficulty === "nightmare";
@@ -102,6 +124,27 @@ export function nextSweepTierHint(cleared: number, totalFloors: number): string 
     if (tier > current) return `Qua tầng ${floor} để quét được ${trialSweepStoneAmount(tier)} đá mỗi ngày`;
   }
   return null;
+}
+
+export interface SweepTierRow {
+  readonly tier: number;
+  /** Tầng phải qua để mở bậc này. */
+  readonly floor: number;
+  readonly amount: number;
+}
+
+/** Các bậc quét trong phạm vi tháp, mỗi bậc kèm tầng mở và số đá mỗi ngày (bảng "Quét tháp" như danh sách càn quét). */
+export function sweepTiers(totalFloors: number): readonly SweepTierRow[] {
+  const rows: SweepTierRow[] = [];
+  let last = 0;
+  for (let floor = 1; floor <= totalFloors; floor++) {
+    const tier = trialSweepTier(floor);
+    if (tier > last) {
+      rows.push({ tier, floor, amount: trialSweepStoneAmount(tier) });
+      last = tier;
+    }
+  }
+  return rows;
 }
 
 export interface FoeInfo {
@@ -380,31 +423,6 @@ export function lineupErrorText(e: LineupError): string {
       return "Một tướng bị chọn hai lần";
     case "invalid_member":
       return "Có tướng không hợp lệ";
-  }
-}
-
-export const NAV_KEYS: readonly string[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
-
-/** Ô kế tiếp trong lưới `columns` cột khi bấm phím mũi tên/Home/End. Không cuộn vòng; đứng yên ở mép. */
-export function navigateIndex(index: number, key: string, count: number, columns: number): number {
-  if (count <= 0) return 0;
-  const last = count - 1;
-  const cols = Math.max(1, columns);
-  switch (key) {
-    case "ArrowLeft":
-      return Math.max(0, index - 1);
-    case "ArrowRight":
-      return Math.min(last, index + 1);
-    case "ArrowUp":
-      return index - cols >= 0 ? index - cols : index;
-    case "ArrowDown":
-      return index + cols <= last ? index + cols : index;
-    case "Home":
-      return 0;
-    case "End":
-      return last;
-    default:
-      return index;
   }
 }
 

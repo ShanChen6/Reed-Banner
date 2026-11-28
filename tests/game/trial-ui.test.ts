@@ -17,9 +17,11 @@ import {
   suggestCompanions,
   trialStages,
   unclaimedStones,
-  navigateIndex,
   previewLineup,
   sweepButtonState,
+  sweepTiers,
+  towerCapacity,
+  towerWindow,
   toggleCompanion,
   type TrialFloorEntry,
 } from "../../src/app/game/trial/trial-ui";
@@ -48,14 +50,6 @@ describe("UI Tháp Thí Luyện", () => {
     assert.ok(choices.length > 0);
     assert.deepEqual(previewLineup(profile, free, companions, choices[0]!), { status: "valid" });
     assert.deepEqual(previewLineup(profile, free, companions.slice(0, 1), choices[0]!), { status: "incomplete", missing: 1 });
-  });
-
-  it("navigator bàn phím chặn ở biên và di chuyển theo lưới", () => {
-    assert.equal(navigateIndex(0, "ArrowLeft", 20, 5), 0);
-    assert.equal(navigateIndex(0, "ArrowDown", 20, 5), 5);
-    assert.equal(navigateIndex(19, "ArrowRight", 20, 5), 19);
-    assert.equal(navigateIndex(7, "Home", 20, 5), 0);
-    assert.equal(navigateIndex(7, "End", 20, 5), 19);
   });
 
   it("chỉ ghi đã nhận đá khi overview do server xác nhận", () => {
@@ -113,6 +107,11 @@ describe("UI Tháp Thí Luyện", () => {
     assert.equal(nextSweepTierHint(0, 50), "Qua tầng 1 để quét được 1 đá mỗi ngày");
     assert.equal(nextSweepTierHint(23, 50), "Qua tầng 31 để quét được 6 đá mỗi ngày");
     assert.equal(nextSweepTierHint(41, 50), null);
+    const tiers = sweepTiers(50);
+    assert.deepEqual(tiers[0], { tier: 1, floor: 1, amount: 1 });
+    assert.deepEqual(tiers.map((t) => t.floor), [...new Set(tiers.map((t) => t.floor))]);
+    assert.ok(tiers.every((t, i) => i === 0 || (t.tier > tiers[i - 1]!.tier && t.floor > tiers[i - 1]!.floor)));
+    assert.ok(tiers.some((t) => t.floor === 31 && t.amount === 6));
     assert.equal(nextSweepTierHint(50, 50), null);
     assert.equal(formatDateKey("2026-11-10"), "10/11/2026");
     assert.equal(formatDateKey("lạ"), "lạ");
@@ -160,4 +159,24 @@ describe("UI Tháp Thí Luyện", () => {
     // Đã hợp luật thì không gợi ý đổi.
     assert.equal(leaderPicker(profile, needSoldier, picked, picker.suggestion!).suggestion, null);
   });
+});
+
+describe("towerCapacity", () => {
+  it("chia phần còn lại sau tấm tầng cho từng bậc", () => {
+    assert.equal(towerCapacity(600, 200, 44, 8, 6), 7);
+    assert.equal(towerCapacity(150, 200, 44, 8, 6), 0);
+  });
+  it("chưa đo được thì dùng số mặc định", () => {
+    assert.equal(towerCapacity(0, 0, 0, 8, 6), 6);
+  });
+});
+
+describe("towerWindow", () => {
+  it("khúc tháp quanh tầng neo, dồn phần thiếu ở đỉnh và chân", () => {
+  assert.deepEqual(towerWindow(10, 0, 3, 1), [0, 4]);
+  assert.deepEqual(towerWindow(10, 5, 3, 1), [4, 8]);
+  assert.deepEqual(towerWindow(10, 9, 3, 1), [5, 9]);
+  assert.deepEqual(towerWindow(3, 1, 5, 3), [0, 2]);
+  assert.deepEqual(towerWindow(0, 0, 3, 1), [0, -1]);
+});
 });
