@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { useAudio } from "../audio/AudioProvider";
 
@@ -22,9 +22,12 @@ const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"] as const;
 export default function CampaignEnding({
   campaign,
   onReplay,
+  footer,
 }: {
   campaign: CampaignProgressV2;
   onReplay: () => void;
+  /** Nút Đóng khi mở trong hộp: nằm trong khung, cùng hàng nút Xem lại đại lễ. */
+  footer?: ReactNode;
 }) {
   const { playMusic } = useAudio();
   // Kết cục: nhạc riêng, trả nhạc bản đồ khi đóng.
@@ -41,7 +44,7 @@ export default function CampaignEnding({
   return (
     <section
       aria-labelledby="campaign-ending-title"
-      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold bg-gradient-to-b from-wood/80 to-wood-lo/50 p-4 text-sm"
+      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold bg-gradient-to-b from-wood to-wood-lo p-4 text-sm"
     >
       <header>
         <p className="text-kicker text-frame-gold">
@@ -129,13 +132,12 @@ export default function CampaignEnding({
         </p>
       </details>
 
-      <Button variant="primary"
-        type="button"
-        onClick={onReplay}
-        className="self-start"
-      >
-        Xem lại đại lễ
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="primary" type="button" onClick={onReplay}>
+          Xem lại đại lễ
+        </Button>
+        {footer}
+      </div>
     </section>
   );
 }

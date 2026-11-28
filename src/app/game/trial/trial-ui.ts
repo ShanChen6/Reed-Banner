@@ -24,13 +24,6 @@ import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 /** Dữ liệu GET /api/trial: dùng chung kiểu với server để hai bên không lệch nhau. */
 export type { FloorState, TrialFloorEntry, TrialOverview };
 
-export const formatSweepTime = (time: number): string =>
-  new Intl.DateTimeFormat("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(time));
-
 export function sweepButtonState(
   sweep: TrialOverview["sweep"],
   busy: boolean,
@@ -39,12 +32,6 @@ export function sweepButtonState(
   if (!sweep.eligible) return { disabled: true, text: "Cần vượt ít nhất tầng 1" };
   if (sweep.claimedToday) return { disabled: true, text: "Đã nhận hôm nay" };
   return { disabled: false, text: `Quét nhận ${sweep.amount} đá` };
-}
-
-/** "2026-11-10" thành "10/11/2026" để người chơi đọc. Chuỗi lạ giữ nguyên. */
-export function formatDateKey(dateKey: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : dateKey;
 }
 
 /** Mỗi chặng 10 tầng; tên theo nội dung luật của chặng. Tháp dài hơn thì chặng dư lấy tên theo số. */
@@ -84,28 +71,6 @@ export function trialStages(floors: readonly TrialFloorEntry[]): readonly TrialS
     });
   }
   return out;
-}
-
-/**
- * Thân tháp chỉ vẽ một khúc quanh tầng neo: tối đa `above` tầng phía trên, `below` tầng phía dưới; gần đỉnh hoặc chân
- * chặng thì dồn phần thiếu sang phía kia để khúc luôn đủ dài. Trả [đầu, cuối] (chỉ số trong chặng, gồm cả hai đầu).
- */
-export function towerWindow(count: number, anchor: number, above: number, below: number): readonly [number, number] {
-  if (count <= 0) return [0, -1];
-  const size = Math.min(count, above + below + 1);
-  const a = Math.min(Math.max(anchor, 0), count - 1);
-  let from = Math.max(0, a - below);
-  if (from + size > count) from = count - size;
-  return [from, from + size - 1];
-}
-
-/**
- * Số bậc tầng mỏng vừa thân tháp (ngoài tấm tầng đang chọn): chiều cao vùng danh sách trừ tấm, chia cho một bậc
- * (gồm khoảng cách). Chưa đo được (0) thì trả `fallback`.
- */
-export function towerCapacity(listPx: number, platePx: number, rowPx: number, gapPx: number, fallback: number): number {
-  if (listPx <= 0 || rowPx <= 0) return fallback;
-  return Math.max(0, Math.floor((listPx - platePx) / (rowPx + gapPx)));
 }
 
 /** Tầng ải trùm (độ khó Trùm/Ác mộng) được đánh dấu riêng trên lưới tầng. */
