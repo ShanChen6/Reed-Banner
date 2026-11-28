@@ -17,10 +17,10 @@ import {
   suggestCompanions,
   trialStages,
   unclaimedStones,
-  navigateIndex,
   previewLineup,
   sweepButtonState,
   sweepTiers,
+  towerWindow,
   toggleCompanion,
   type TrialFloorEntry,
 } from "../../src/app/game/trial/trial-ui";
@@ -49,14 +49,6 @@ describe("UI Tháp Thí Luyện", () => {
     assert.ok(choices.length > 0);
     assert.deepEqual(previewLineup(profile, free, companions, choices[0]!), { status: "valid" });
     assert.deepEqual(previewLineup(profile, free, companions.slice(0, 1), choices[0]!), { status: "incomplete", missing: 1 });
-  });
-
-  it("navigator bàn phím chặn ở biên và di chuyển theo lưới", () => {
-    assert.equal(navigateIndex(0, "ArrowLeft", 20, 5), 0);
-    assert.equal(navigateIndex(0, "ArrowDown", 20, 5), 5);
-    assert.equal(navigateIndex(19, "ArrowRight", 20, 5), 19);
-    assert.equal(navigateIndex(7, "Home", 20, 5), 0);
-    assert.equal(navigateIndex(7, "End", 20, 5), 19);
   });
 
   it("chỉ ghi đã nhận đá khi overview do server xác nhận", () => {
@@ -166,4 +158,14 @@ describe("UI Tháp Thí Luyện", () => {
     // Đã hợp luật thì không gợi ý đổi.
     assert.equal(leaderPicker(profile, needSoldier, picked, picker.suggestion!).suggestion, null);
   });
+});
+
+describe("towerWindow", () => {
+  it("khúc tháp quanh tầng neo, dồn phần thiếu ở đỉnh và chân", () => {
+  assert.deepEqual(towerWindow(10, 0, 3, 1), [0, 4]);
+  assert.deepEqual(towerWindow(10, 5, 3, 1), [4, 8]);
+  assert.deepEqual(towerWindow(10, 9, 3, 1), [5, 9]);
+  assert.deepEqual(towerWindow(3, 1, 5, 3), [0, 2]);
+  assert.deepEqual(towerWindow(0, 0, 3, 1), [0, -1]);
+});
 });

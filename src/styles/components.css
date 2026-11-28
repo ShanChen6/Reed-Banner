@@ -218,6 +218,23 @@
   .ui-floor[data-state="open"]:not([aria-pressed="true"]) { border-color: var(--frame-gold-hi); background: var(--wood-hi); }
   .ui-floor[data-state="open"]:not([aria-pressed="true"]) .ui-floor__state { color: var(--frame-gold-hi); }
   .ui-floor[data-state="locked"]:not([aria-pressed="true"]) { color: var(--on-wood-soft); background: var(--wood-inset); }
+  /* Thân tháp Thí Luyện (Shan chọn 28/11/2026): tranh tháp tối làm nền, tầng là bậc đá; tầng đang chọn là tấm sáng viền vàng. */
+  .ui-tower::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgb(10 6 4 / 0.55), rgb(10 6 4 / 0.15) 40%, rgb(10 6 4 / 0.6)); }
+  .ui-tower__art { z-index: -1; filter: brightness(0.5) saturate(0.9); }
+  .ui-tower__floor { display: block; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--frame-gold) 40%, transparent);
+    background: linear-gradient(90deg, rgb(20 12 8 / 0.85), rgb(40 26 16 / 0.72)); color: var(--on-wood-soft); transition: border-color 0.15s, background 0.15s; }
+  .ui-tower__floor:not(:disabled):hover { border-color: var(--frame-gold-hi); color: var(--on-wood); }
+  .ui-tower__floor:disabled { cursor: not-allowed; opacity: 0.75; }
+  .ui-tower__floor[data-state="cleared"] { border-color: color-mix(in srgb, var(--jade) 60%, transparent); background: rgb(18 30 24 / 0.78); color: var(--jade); }
+  .ui-tower__floor[data-state="open"]:not([data-selected]) { color: var(--frame-gold-hi); }
+  .ui-tower__floor[data-selected] { border: 2px solid var(--frame-gold-hi); color: var(--on-wood);
+    background: linear-gradient(180deg, rgb(64 40 18 / 0.94), rgb(30 18 10 / 0.95)); box-shadow: 0 0 24px color-mix(in srgb, var(--frame-gold-hi) 35%, transparent); }
+  .ui-tower__stamp { border: 2px solid currentColor; border-radius: 0.375rem; padding: 0 0.5rem; transform: rotate(-8deg);
+    font-size: 0.8125rem; font-weight: 800; text-transform: uppercase; }
+  .ui-tower__tag { border: 1px solid var(--frame-gold-hi); border-radius: 9999px; padding: 0.125rem 0.625rem; background: var(--lacquer);
+    color: var(--title-on-wood); font-size: 0.8125rem; white-space: nowrap; }
+
   /* Ải trùm: dấu thoi sơn mài ở góc trên phải, không đổi màu trạng thái của ô. */
   .ui-floor[data-boss] { position: relative; }
   .ui-floor[data-boss]::after {

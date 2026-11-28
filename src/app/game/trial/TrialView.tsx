@@ -1,7 +1,7 @@
 "use client";
 
 import { FrameDialog, FrameInset, ModeBanner, OrnateFrame, SurrenderButton } from "@/components/game-ui";
-import { Alert, Button, ChoiceChip, Input, Tabs, choiceVariants } from "@/components/ui";
+import { Alert, Button, ChoiceChip, Input, choiceVariants } from "@/components/ui";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CrownIcon, LockIcon, LockOpenIcon, SlidersIcon, SwordsIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, SHORT_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
@@ -28,15 +28,15 @@ import {
   formatSweepTime,
   isBossFloor,
   nextSweepTierHint,
+  stageFrontier,
   stageIndexOf,
+  towerWindow,
   trialStages,
   unclaimedStones,
   FLOOR_STATE_TEXT,
   leaderPicker,
   lineupErrorText,
   lockedHint,
-  navigateIndex,
-  NAV_KEYS,
   previewLineup,
   RULE_TAG,
   sweepButtonState,
@@ -49,10 +49,7 @@ import {
 } from "./trial-ui";
 import { ModeGuideTabs } from "../ModeGuide";
 import { HeroFilterBar, filterHeroes, useHeroFilter } from "../arena/HeroFilterBar";
-import { ColumnFill } from "../ColumnFill";
 
-/** Số cột của lưới tầng ở mọi bề rộng (khớp class grid-cols-5 bên dưới). Dùng cho phím lên/xuống. */
-export const FLOOR_GRID_COLUMNS = 5;
 
 export interface TrialViewProps {
   readonly overview: TrialOverview;
@@ -81,6 +78,19 @@ function FloorStateIcon({ entry, active }: { entry: TrialFloorEntry; active: boo
   return isBossFloor(entry) ? <CrownIcon className={cls} /> : <LockOpenIcon className={cls} />;
 }
 
+/** Nhãn trạng thái của tấm tầng đang chọn. */
+function plateTag(entry: TrialFloorEntry, active: boolean): string {
+  if (active) return "Đang đánh";
+  if (entry.state === "cleared") return "Đã qua";
+  if (entry.state === "locked") return "Chưa mở";
+  return isBossFloor(entry) ? "Ải trùm" : "Đang mở";
+}
+
+/**
+ * Thân tháp (Shan chọn 28/11/2026, phong cách leo tháp): các tầng của chặng xếp chồng từ dưới lên trên nền tranh tháp,
+ * tầng đang chọn là tấm lớn có đối thủ và thưởng lần đầu, tầng khác là bậc mỏng (đã qua đóng dấu, chưa mở có khóa và
+ * không chọn được). Chỉ vẽ một khúc quanh tầng đang chọn; lật chặng bằng hai mũi tên. Mũi tên lên, xuống chuyển tầng.
+ */
 function FloorNavigator({
   floors,
   selected,
@@ -92,87 +102,66 @@ function FloorNavigator({
   selected: number | null;
   active: number | null;
   onSelect: (floor: number) => void;
-  /** Máy tính thấp: hàng 10 chặng thành một dòng lật trái phải để lưới tầng còn chỗ. */
+  /** Máy tính thấp: khúc tháp ngắn hơn. */
   short?: boolean;
 }) {
   const stages = trialStages(floors);
-  // Chặng đang xem đi theo tầng đang chọn; người chơi vẫn lật sang chặng khác để xem trước mà không đổi tầng.
+  // Chặng đang xem đi theo tầng đang chọn; chặng còn khóa vẫn lật tới để xem trước mà không đổi tầng.
   const selectedStage = selected === null ? 0 : stageIndexOf(selected);
   const [view, setView] = useState({ stage: selectedStage, forFloor: selected });
   const stageIndex = Math.min(view.forFloor === selected ? view.stage : selectedStage, Math.max(0, stages.length - 1));
   const stage = stages[stageIndex];
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   if (!stage) return null;
-  const shown = stage.floors;
-  const focusIndex = Math.max(0, shown.findIndex((f) => f.floor.floor === selected));
-  const onKey = (e: React.KeyboardEvent, i: number) => {
-    if (!NAV_KEYS.includes(e.key)) return;
-    e.preventDefault();
-    const next = navigateIndex(i, e.key, shown.length, FLOOR_GRID_COLUMNS);
-    refs.current[next]?.focus();
+  const goStage = (index: number) => {
+    const target = stages[index];
+    const frontier = target ? stageFrontier(target) : null;
+    if (frontier !== null) onSelect(frontier);
+    setView({ stage: index, forFloor: frontier ?? selected });
   };
+  const shown = stage.floors;
+  const selIndex = shown.findIndex((f) => f.floor.floor === selected);
+  const anchor = selIndex >= 0 ? selIndex : Math.max(0, shown.findIndex((f) => f.state !== "cleared"));
+  const [from, to] = towerWindow(shown.length, anchor, short ? 3 : 4, short ? 1 : 2);
+  // Trên xuống: tầng cao ở trên như thân tháp.
+  const rows = shown.slice(from, to + 1).reverse();
   const left = unclaimedStones(shown);
-  const goStage = (index: number) => setView({ stage: index, forFloor: selected });
-  const pager = short && stages.length > 1;
+  const boss = [...shown].reverse().find(isBossFloor) ?? shown.at(-1)!;
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const next = rows[i + (e.key === "ArrowUp" ? -1 : 1)];
+    if (next && next.state !== "locked") onSelect(next.floor.floor);
+    refs.current[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowUp" ? -1 : 1)))]?.focus();
+  };
   return (
     <>
-      {pager ? (
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="secondary" size="sm" type="button" aria-label="Chặng trước" className="size-9 p-0"
-            disabled={stageIndex === 0} onClick={() => goStage(stageIndex - 1)}>
-            <ChevronLeftIcon />
-          </Button>
-          <p className="min-w-0 text-center text-sm leading-tight" aria-live="polite">
-            <strong className="text-title-on-wood">Chặng {stage.roman}: {stage.name}</strong>
-            <span className="block text-caption text-on-wood-soft">
-              tầng {stage.from} đến {stage.to}, đã qua {stage.cleared}/{stage.floors.length}
-            </span>
-          </p>
-          <Button variant="secondary" size="sm" type="button" aria-label="Chặng sau" className="size-9 p-0"
-            disabled={stageIndex === stages.length - 1} onClick={() => goStage(stageIndex + 1)}>
-            <ChevronRightIcon />
-          </Button>
-        </div>
-      ) : stages.length > 1 && (
-        <Tabs
-          label="Chặng của tháp"
-          size="sm"
-          fullWidth
-          panelId="trial-stage-panel"
-          value={String(stageIndex)}
-          onChange={(value) => goStage(Number(value))}
-          items={stages.map((st) => ({
-            value: String(st.index),
-            label: (
-              <span className="flex flex-col items-center leading-tight" data-state={st.state}>
-                <span>{st.roman}</span>
-                <span className="text-caption font-normal opacity-80">
-                  <span className="sr-only">{st.name}, đã qua </span>
-                  {st.cleared}/{st.floors.length}
-                </span>
-              </span>
-            ),
-          }))}
-        />
-      )}
-      <div id="trial-stage-panel" role={stages.length > 1 && !pager ? "tabpanel" : undefined} className="flex flex-col gap-2">
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-on-wood">
-          {!pager && (
-            <span>
-              <strong className="text-title-on-wood">Chặng {stage.roman}: {stage.name}</strong>
-              <span className="text-on-wood-soft">, tầng {stage.from} đến {stage.to}</span>
-            </span>
-          )}
-          <span className={left > 0 ? "text-caption text-frame-gold" : "text-caption text-jade"}>
-            {left > 0 ? `Còn ${left} đá lần đầu` : "Đã nhận hết đá lần đầu"}
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="secondary" size="sm" type="button" aria-label="Chặng dưới" className="size-9 p-0"
+          disabled={stageIndex === 0} onClick={() => goStage(stageIndex - 1)}>
+          <ChevronLeftIcon />
+        </Button>
+        <p className="min-w-0 text-center text-sm leading-tight" aria-live="polite">
+          <strong className="text-title-on-wood">Chặng {stage.roman}: {stage.name}</strong>
+          <span className="block text-caption text-on-wood-soft">
+            tầng {stage.from} đến {stage.to}, đã qua {stage.cleared}/{stage.floors.length}
           </span>
         </p>
-        <ul aria-label={`Tầng ${stage.from} đến ${stage.to}`} className="grid grid-cols-5 gap-2">
-          {shown.map((f, i) => {
+        <Button variant="secondary" size="sm" type="button" aria-label="Chặng trên" className="size-9 p-0"
+          disabled={stageIndex === stages.length - 1} onClick={() => goStage(stageIndex + 1)}>
+          <ChevronRightIcon />
+        </Button>
+      </div>
+      <div className="ui-tower relative isolate flex min-h-0 flex-col overflow-hidden rounded-xl border border-frame-gold/45 xl:flex-1">
+        {/* eslint-disable-next-line @next/next/no-img-element -- tranh nền thân tháp co giãn theo cột */}
+        <img src="/art/column-fill/trial.webp" alt="" className="ui-tower__art absolute inset-0 size-full object-cover object-[50%_30%]" />
+        <ul aria-label={`Tầng ${stage.from} đến ${stage.to}`}
+          className="relative flex flex-col justify-end gap-2 overflow-hidden p-3 xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-1.5">
+          {rows.map((f, i) => {
             const isSel = f.floor.floor === selected;
-            const boss = isBossFloor(f);
-            // Tầng chưa mở không chọn được (Shan 28/11/2026): ô mờ, có khóa, bấm không đổi tầng.
             const locked = f.state === "locked";
+            const isActive = active === f.floor.floor;
+            const label = `Tầng ${f.floor.floor}${isBossFloor(f) ? ", ải trùm" : ""}, ${FLOOR_STATE_TEXT[f.state]}${isActive ? ", đang đánh dở" : ""}`;
             return (
               <li key={f.floor.id}>
                 <button
@@ -180,26 +169,80 @@ function FloorNavigator({
                   ref={(el) => {
                     refs.current[i] = el;
                   }}
-                  tabIndex={i === focusIndex ? 0 : -1}
+                  tabIndex={isSel || (selIndex < 0 && i === rows.length - 1) ? 0 : -1}
                   aria-pressed={isSel}
-                  aria-label={`Tầng ${f.floor.floor}${boss ? ", ải trùm" : ""}, ${FLOOR_STATE_TEXT[f.state]}${active === f.floor.floor ? ", đang đánh dở" : ""}`}
+                  aria-label={label}
                   title={locked ? lockedHint(f) : undefined}
                   disabled={locked && !isSel}
                   onClick={() => onSelect(f.floor.floor)}
                   onKeyDown={(e) => onKey(e, i)}
                   data-state={f.state}
-                  data-boss={boss || undefined}
-                  className={choiceVariants({ className: "ui-floor min-h-14 w-full flex-col gap-0 px-0.5 py-1.5 [@media(max-height:860px)]:xl:min-h-12" })}
+                  data-selected={isSel || undefined}
+                  className="ui-tower__floor w-full text-left"
                 >
-                  <span className="text-lg leading-none">{f.floor.floor}</span>
-                  <FloorStateIcon entry={f} active={active === f.floor.floor} />
+                  {isSel ? <FloorPlate entry={f} active={isActive} /> : (
+                    <span className="flex h-11 items-center justify-between gap-2 px-3.5 [@media(max-height:860px)]:xl:h-9">
+                      <span className="font-bold">Tầng {f.floor.floor}</span>
+                      <span className="flex items-center gap-2">
+                        {isBossFloor(f) && <CrownIcon className="size-4 text-frame-gold" />}
+                        {f.state === "cleared" ? <span className="ui-tower__stamp">Đã qua</span> : <FloorStateIcon entry={f} active={isActive} />}
+                      </span>
+                    </span>
+                  )}
                 </button>
               </li>
             );
           })}
         </ul>
+        {from === 0 && stageIndex === 0 && (
+          <p aria-hidden className="relative pb-2 text-center text-caption tracking-[0.3em] text-on-wood-soft uppercase">Cổng tháp</p>
+        )}
+      </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2 text-caption">
+          <span className={left > 0 ? "text-frame-gold" : "text-jade"}>{left > 0 ? `Còn ${left} đá lần đầu` : "Đã nhận hết đá lần đầu"}</span>
+          <span className="flex items-center gap-1 text-on-wood-soft">
+            <CrownIcon className="size-3.5" />
+            {isBossFloor(boss) ? "Ải trùm" : "Đỉnh chặng"} tầng {boss.floor.floor}
+          </span>
+        </div>
+        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-wood-inset ring-1 ring-frame-gold/30">
+          <div className="h-full rounded-full bg-jade" style={{ width: `${(stage.cleared / stage.floors.length) * 100}%` }} />
+        </div>
       </div>
     </>
+  );
+}
+
+/** Tấm tầng đang chọn trên thân tháp: tên, trạng thái, chân dung đối thủ (hệ, nghề bằng icon), thưởng lần đầu. */
+function FloorPlate({ entry, active }: { entry: TrialFloorEntry; active: boolean }) {
+  const f = entry.floor;
+  const foes = f.foeIds.map(foeInfo);
+  return (
+    <span className="ui-tower__plate flex flex-col gap-2 px-3.5 py-3 [@media(max-height:860px)]:xl:gap-1.5 [@media(max-height:860px)]:xl:py-2">
+      <span className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate">
+          <span className="text-xl font-bold text-title-on-wood">Tầng {f.floor}</span>{" "}
+          <span className="text-sm text-on-wood-soft">{f.narrative.title}</span>
+        </span>
+        <span className="ui-tower__tag shrink-0">{plateTag(entry, active)}</span>
+      </span>
+      <span aria-label="Đối thủ" className="flex justify-center gap-3">
+        {foes.map((foe) => (
+          <span key={foe.id} className="flex w-20 min-w-0 flex-col items-center gap-0.5 text-center">
+            {foe.element && foe.profession && (
+              <Portrait id={foe.id} element={foe.element} profession={foe.profession} className="size-14 [@media(max-height:860px)]:xl:size-11" />
+            )}
+            <span className="w-full truncate text-caption font-semibold text-on-wood">{foe.name}</span>
+            {foe.element && foe.profession && <BuildIcons element={foe.element} profession={foe.profession} className="mt-0 justify-center" />}
+          </span>
+        ))}
+      </span>
+      <span className="flex items-center justify-between gap-2 text-caption">
+        <span className="text-on-wood-soft">{entry.firstClearClaimed ? "Đã nhận thưởng lần đầu" : "Lần đầu qua"}</span>
+        <span className={entry.firstClearClaimed ? "text-jade" : "font-bold text-frame-gold"}>+{f.firstClearStones} Đá Cường Hóa</span>
+      </span>
+    </span>
   );
 }
 
@@ -324,9 +367,9 @@ function FloorDetail(props: TrialViewProps & { entry: TrialFloorEntry; fit: bool
   const actions = (
     <div className={cn("flex flex-wrap items-center gap-3", fit && "mt-auto")}>
       <Button type="button" disabled={!canStart} onClick={props.onStart} className="min-h-11 flex-1 px-6">
-        {busy ? "Đang vào tầng…" : hasActiveHere ? "Tiếp tục trận" : entry.state === "cleared" ? "Đánh lại" : "Vào tầng"}
+        {busy ? "Đang vào tầng…" : hasActiveHere ? "Tiếp tục trận" : entry.state === "cleared" ? "Đánh lại" : "Khiêu chiến"}
       </Button>
-      {/* Quét tháp nằm ngang nút Vào tầng (Shan 28/11/2026), bấm mở bảng các bậc quét. */}
+      {/* Quét tháp nằm ngang nút Khiêu chiến (Shan 28/11/2026), bấm mở bảng các bậc quét. */}
       <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setDialog("sweep")} className="relative min-h-11 flex-1 px-6">
         Quét tháp
         {sweepReady && <span aria-label="Có đá chờ nhận" className="absolute right-2 top-2 size-2 rounded-full bg-jade" />}
@@ -442,25 +485,6 @@ function FloorDetail(props: TrialViewProps & { entry: TrialFloorEntry; fit: bool
             )}
             {entry.state === "cleared" && <p className="text-on-wood-soft">Đánh lại để cải thiện kỷ lục, không có thêm đá.</p>}
           </div>
-        </div>
-
-        <div>
-          <h3 className="ui-title-on-wood mb-1.5 text-base">Đối thủ</h3>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-1 [@media(max-height:860px)]:xl:grid-cols-3">
-            {foes.map((foe) => (
-              <li key={foe.id} className="ui-frame-inset flex min-w-0 items-center gap-2 p-2 [@media(max-height:860px)]:xl:flex-col [@media(max-height:860px)]:xl:text-center">
-                {foe.element && foe.profession && (
-                  <Portrait id={foe.id} element={foe.element} profession={foe.profession} className="size-10 shrink-0" />
-                )}
-                <span className="min-w-0 text-caption text-on-wood-soft">
-                  <span className="block truncate text-sm font-semibold text-on-wood">{foe.name}</span>
-                  {foe.element && foe.profession && (
-                    <BuildIcons element={foe.element} profession={foe.profession} className="[@media(max-height:860px)]:xl:justify-center" />
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
 
         {(fit || hasActiveHere) && actions}
@@ -766,31 +790,19 @@ export default function TrialView(props: TrialViewProps) {
           <SweepPanel overview={overview} sweepBusy={props.sweepBusy} onSweep={props.onSweep} />
         </>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(300px,0.27fr)_minmax(0,1fr)_minmax(0,1.15fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(340px,0.32fr)_minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
           <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3">
-            <OrnateFrame aria-labelledby="trial-floors-title" className="flex min-w-0 flex-col gap-3">
+            <OrnateFrame aria-labelledby="trial-floors-title" className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="trial-floors-title" className="ui-title-on-wood text-title">
-                  Các tầng
+                  Tháp
                 </h2>
                 <p className="text-caption text-on-wood-soft">
                   {overview.cleared >= total ? "Đã chinh phục cả tháp" : `Đang ở tầng ${overview.cleared + 1}`}
                 </p>
               </div>
-              <div
-                role="progressbar"
-                aria-label="Tiến độ leo tháp"
-                aria-valuemin={0}
-                aria-valuemax={total}
-                aria-valuenow={overview.cleared}
-                className="h-1.5 overflow-hidden rounded-full bg-wood-inset"
-              >
-                <div className="h-full rounded-full bg-jade" style={{ width: `${total ? (overview.cleared / total) * 100 : 0}%` }} />
-              </div>
               <FloorNavigator floors={overview.floors} selected={floor} active={overview.active?.floor ?? null} onSelect={selectFloor} short={short} />
-              <p className="hidden text-caption text-on-wood-soft pointer-fine:block [@media(max-height:860px)]:xl:hidden">Dùng phím mũi tên để chuyển tầng, Enter để chọn.</p>
             </OrnateFrame>
-            <ColumnFill mode="trial" className="xl:min-h-0" />
           </div>
           {/* Màn hẹp: hai khung chi tiết xếp chồng ở cột phải; từ 1280px mỗi khung là một cột (contents). */}
           <div ref={detailRef} className="flex min-w-0 scroll-mt-20 flex-col gap-4 xl:contents">
