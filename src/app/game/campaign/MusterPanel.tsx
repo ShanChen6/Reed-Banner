@@ -17,6 +17,7 @@ import {
   type Profile,
   type ProfileAction,
 } from "@/core";
+import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui";
 import { BasisBadge, FACTION_STATUS_TEXT } from "./StoryBeats";
 
@@ -28,11 +29,14 @@ export default function MusterPanel({
   busy,
   onAction,
   onPick,
+  footer,
 }: {
   profile: Profile;
   busy: boolean;
   onAction: (a: ProfileAction) => void;
   onPick: (id: CampaignMissionId) => void;
+  /** Nút Đóng khi mở trong hộp, nằm trong khung. */
+  footer?: ReactNode;
 }) {
   const campaign = profile.campaign;
   const tally = campaignFactionTally(campaign);
@@ -47,7 +51,7 @@ export default function MusterPanel({
   return (
     <section
       aria-labelledby="muster-title"
-      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold bg-wood/90 p-4"
+      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold bg-wood p-4"
     >
       <header>
         <p className="text-kicker text-frame-gold">
@@ -198,6 +202,7 @@ export default function MusterPanel({
           ))}
         </ul>
       </details>
+      {footer && <div className="flex justify-end">{footer}</div>}
     </section>
   );
 }
