@@ -368,11 +368,11 @@ test.describe("tài khoản đã đăng nhập", () => {
     expectClean(problems);
   });
 
-  test("Tháp Thí Luyện: mở tầng 1 và thấy nút vào tầng", async ({ page }) => {
+  test("Tháp Thí Luyện: mở tầng 1 và thấy nút Khiêu chiến", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/trial");
     await playMode(page);
-    await expect(page.getByRole("button", { name: "Vào tầng" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Khiêu chiến" })).toBeVisible();
     expectClean(problems);
   });
 });
