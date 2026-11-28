@@ -19,13 +19,13 @@ describe("âm thanh Tầm Tướng Ký", () => {
     assert.equal(slotCue([a, null], [a, null]), null);
   });
 
-  it("kết quả ghép: không có công thức, đã biết, không hợp lệ; khám phá mới và ra tướng chưa có tiếng", () => {
+  it("kết quả ghép: không có công thức, đã biết, không hợp lệ; khám phá mới và ra tướng", () => {
     assert.equal(combineCue({ status: "noRecipe" }), "ttk.miss");
     assert.equal(combineCue({ status: "alreadyKnown" }), "ttk.known");
     assert.equal(combineCue({ status: "created", nodeAlreadyKnown: true }), "ttk.known");
     assert.equal(combineCue({ status: "invalid" }), "ttk.reject");
-    assert.equal(combineCue({ status: "created", nodeAlreadyKnown: false }), null);
-    assert.equal(combineCue({ status: "created", isCharacter: true }), null);
+    assert.equal(combineCue({ status: "created", nodeAlreadyKnown: false }), "ttk.new");
+    assert.equal(combineCue({ status: "created", isCharacter: true }), "ttk.hero");
   });
 
   it("mọi cue đã khai báo và có trong manifest", () => {

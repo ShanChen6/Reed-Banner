@@ -116,7 +116,7 @@ const SPECIAL_HELP = {
 
 export function Table({ state, controls, onAction, busy = false, status, toolbar, me, onPlaying }: TableProps) {
   const [selected, setSelected] = useState<number | null>(null);
-  const pb = usePlayback(state);
+  const pb = usePlayback(state, me === undefined ? controls : (seat) => seat === me);
   useEffect(() => onPlaying?.(pb.playing), [pb.playing, onPlaying]);
   const ph = state.phase;
   const seat = state.turn;

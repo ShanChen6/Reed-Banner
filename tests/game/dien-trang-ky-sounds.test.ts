@@ -44,7 +44,14 @@ describe("Điền Trang Ký: tiếng theo sự kiện", () => {
     assert.equal(eventCue(ev({ k: "disaster", how: "storm", tile: 1, level: 1, ruin: 2 })), "dtk.storm");
   });
 
+  it("kết ván: người ở máy này đứng đầu là thắng, còn lại là thua", () => {
+    const end = ev({ k: "end", ranking: [2, 0, 1] });
+    assert.equal(eventCue(end, (seat) => seat === 2), "dtk.win");
+    assert.equal(eventCue(end, (seat) => seat === 0), "dtk.lose");
+    assert.equal(eventCue(end), "dtk.lose");
+  });
+
   it("việc chưa có tệp riêng thì im", () => {
-    for (const k of ["end", "noDisaster", "extra", "jailStay"]) assert.equal(eventCue(ev({ k })), null, k);
+    for (const k of ["noDisaster", "extra", "jailStay"]) assert.equal(eventCue(ev({ k })), null, k);
   });
 });

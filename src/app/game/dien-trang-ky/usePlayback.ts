@@ -46,9 +46,9 @@ interface Frame {
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Các bước diễn cho một sự kiện. `face` cho mặt xúc xắc giả lúc lăn (không ảnh hưởng luật). */
-function stepsFor(e: DtkEvent, face: () => number, fast: boolean): Step[] {
+function stepsFor(e: DtkEvent, face: () => number, fast: boolean, isMine: (seat: number) => boolean): Step[] {
   const mark = (f: Frame): Frame => ({ ...f, shownN: e.n });
-  const cue = eventCue(e) ?? undefined;
+  const cue = eventCue(e, isMine) ?? undefined;
   switch (e.k) {
     case "roll": {
       const out: Step[] = [];
@@ -73,7 +73,8 @@ function stepsFor(e: DtkEvent, face: () => number, fast: boolean): Step[] {
   }
 }
 
-export function usePlayback(state: DtkState): Playback {
+/** `isMine`: ghế do người ở máy này điều khiển, để kết ván phát tiếng thắng hay thua. */
+export function usePlayback(state: DtkState, isMine: (seat: number) => boolean = () => false): Playback {
   const [base, setBase] = useState(state);
   const [frame, setFrame] = useState<Frame | null>(null);
   /** Sự kiện cuối đã xếp vào hàng diễn. */
@@ -85,9 +86,11 @@ export function usePlayback(state: DtkState): Playback {
   const seed = useRef((state.rng | 1) >>> 0);
   const { play } = useAudio();
   const playRef = useRef(play);
+  const mineRef = useRef(isMine);
   useEffect(() => {
     playRef.current = play;
-  }, [play]);
+    mineRef.current = isMine;
+  }, [play, isMine]);
 
   useEffect(() => {
     const prev = target.current;
@@ -112,7 +115,7 @@ export function usePlayback(state: DtkState): Playback {
       seed.current = (Math.imul(seed.current, 1103515245) + 12345) >>> 0;
       return 1 + ((seed.current >>> 16) % 6);
     };
-    for (const e of events) queue.current.push(...stepsFor(e, face, fast));
+    for (const e of events) queue.current.push(...stepsFor(e, face, fast, (seat) => mineRef.current(seat)));
     if (!cur.current) {
       cur.current = { pos: prev.players.map((p) => p.pos), dice: prev.dice, rolling: false, shownN: prev.evSeq };
       setBase(prev);

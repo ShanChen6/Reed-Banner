@@ -36,6 +36,8 @@ import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { EncounterPanel } from "./Encounter";
 import { TradeMap } from "./TradeMap";
 import { fetchTrade, money, postTrade, tradeErrorText, type TradeReply } from "./client";
+import { actionCue, encounterCue } from "./sounds";
+import { useAudio } from "../audio/AudioProvider";
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -64,6 +66,7 @@ export default function TradeScreen() {
   const [now, setNow] = useState(() => Date.now());
   // Lệch giờ máy so với server, để đếm ngược đúng.
   const [skew, setSkew] = useState(0);
+  const { play: playSound } = useAudio();
 
   const apply = useCallback((r: TradeReply, ok?: string) => {
     if (r.ok) {
@@ -101,7 +104,10 @@ export default function TradeScreen() {
   const run = async (action: string, payload: Record<string, unknown>, ok?: string) => {
     setBusy(true);
     setNote(null);
-    apply(await postTrade(action, payload), ok);
+    const r = await postTrade(action, payload);
+    apply(r, ok);
+    const cue = r.ok ? actionCue(action) : null;
+    if (cue) playSound(cue);
     setBusy(false);
   };
 
@@ -180,6 +186,8 @@ export default function TradeScreen() {
                       : `${r.outcome === "toll" ? "Đã nộp mãi lộ" : "Thua trận"}, mất: ${cargoText(r.lost)}.`
                     : undefined;
                   apply(r, text);
+                  const cue = r.ok ? encounterCue(r.outcome) : null;
+                  if (cue) playSound(cue);
                   setBusy(false);
                 })();
               }}
