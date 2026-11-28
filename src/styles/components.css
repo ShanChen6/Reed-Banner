@@ -237,14 +237,14 @@
   /* Ô quà của tầng Tháp Thí Luyện: mờ khi chưa qua, sáng khi qua, dấu ngọc khi đã nhận. */
   .ui-reward-tile { position: relative; display: grid; place-items: center; padding: 0.25rem; border-radius: 0.75rem;
     border: 1px solid color-mix(in srgb, var(--frame-gold) 35%, transparent); background: var(--wood-inset); }
-  .ui-reward-tile > svg:first-child { filter: grayscale(0.7) brightness(0.55); transition: filter 0.2s; }
+  .ui-reward-tile > svg:first-child { filter: grayscale(0.5) brightness(0.8); transition: filter 0.2s; }
   .ui-reward-tile[data-lit] { border-color: var(--frame-gold-hi); box-shadow: 0 0 14px color-mix(in srgb, var(--frame-gold-hi) 45%, transparent); }
   .ui-reward-tile[data-lit] > svg:first-child { filter: none; }
   .ui-reward-tile__count { position: absolute; right: 0.25rem; bottom: 0.125rem; font-size: 0.8125rem; font-weight: 700;
     color: var(--title-on-wood); text-shadow: 0 1px 2px rgb(0 0 0 / 0.9); }
   .ui-reward-tile__check { position: absolute; inset: 0; margin: auto; width: 60%; height: 60%; color: var(--jade);
     stroke-width: 3; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.9)); }
-  .ui-reward-status { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 0.5rem; padding: 0.375rem 0.75rem;
+  .ui-reward-status { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0 0.5rem; white-space: nowrap;
     font-weight: 700; border: 1px solid var(--ash); color: var(--ash); cursor: default; }
   .ui-reward-status[data-state="claimed"] { border-color: var(--jade); color: var(--jade); }
   .ui-reward-status[data-state="ready"] { border-color: var(--frame-gold-hi); color: var(--frame-gold-hi); }

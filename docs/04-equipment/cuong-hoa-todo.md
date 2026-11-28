@@ -23,7 +23,7 @@ Tiền tệ tài khoản (`profile.stones`). Nhận khi leo Tháp Thí Luyện, 
 
 ## Giao diện vật phẩm
 
-Ba vật phẩm (lương, Đá Cường Hóa, sách kinh nghiệm) có biểu tượng SVG riêng (`src/app/game/art/items.tsx`), dùng chung một danh mục (`src/app/game/items/catalog.ts`) cho quầy **Vật phẩm** ở Cửa Hàng (lưới thẻ nhỏ: biểu tượng, giá, số đang có, nút +1/+10) và kệ **Vật phẩm** trong Kho đồ (Doanh Trại). Thêm vật phẩm mới là thêm một dòng danh mục và một hình.
+Ba vật phẩm (lương, Đá Cường Hóa, sách kinh nghiệm) có biểu tượng riêng: ảnh Shan vẽ ở `public/art/items/` (28/11/2026) trong khung tròn SVG (`src/app/game/art/items.tsx`), dùng chung một danh mục (`src/app/game/items/catalog.ts`) cho quầy **Vật phẩm** ở Cửa Hàng (lưới thẻ nhỏ: biểu tượng, giá, số đang có, nút +1/+10) và kệ **Vật phẩm** trong Kho đồ (Doanh Trại). Thêm vật phẩm mới là thêm một dòng danh mục và một ảnh.
 
 ## Còn mở
 

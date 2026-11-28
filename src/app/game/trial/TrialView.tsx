@@ -491,41 +491,32 @@ function CompanionCardBody({
 function RewardTile({
   art,
   amount,
-  label,
   title,
   lit,
   claimed,
 }: {
   art: ItemArtId;
   amount: number;
-  label: string;
   title: string;
   lit: boolean;
   claimed?: boolean;
 }) {
   return (
-    <li
-      className="flex w-24 flex-col items-center gap-1 text-center"
+    <span
+      className="ui-reward-tile self-start"
       title={title}
+      data-lit={lit || undefined}
+      data-claimed={claimed || undefined}
     >
-      <span
-        className="ui-reward-tile"
-        data-lit={lit || undefined}
-        data-claimed={claimed || undefined}
-      >
-        <ItemIcon
-          id={art}
-          className="size-14 [@media(max-height:860px)]:xl:size-11"
-        />
-        <span className="ui-reward-tile__count">{amount}</span>
-        {claimed && (
-          <CheckIcon className="ui-reward-tile__check" aria-label="Đã nhận" />
-        )}
-      </span>
-      <span className="whitespace-nowrap text-caption leading-tight text-on-wood-soft">
-        {label}
-      </span>
-    </li>
+      <ItemIcon
+        id={art}
+        className="size-14 [@media(max-height:860px)]:xl:size-11"
+      />
+      <span className="ui-reward-tile__count">{amount}</span>
+      {claimed && (
+        <CheckIcon className="ui-reward-tile__check" aria-label="Đã nhận" />
+      )}
+    </span>
   );
 }
 
@@ -833,29 +824,15 @@ function FloorDetail(
           </FloorSection>
         </div>
 
+        {/* Shan 28/11/2026: thưởng lần đầu và quét mỗi ngày là hai nhóm riêng, không gộp. */}
         <FloorSection icon={<GemIcon className="size-5" />} title="Ban thưởng">
-          <div className="flex items-center gap-3">
-            <ul aria-label="Quà của tầng" className="flex gap-3">
-              <RewardTile
-                art="stone"
-                amount={f.firstClearStones}
-                label="Lần đầu qua"
-                title="Đá Cường Hóa nhận một lần khi qua tầng lần đầu"
-                lit={entry.state === "cleared"}
-                claimed={entry.firstClearClaimed}
-              />
-              {unlock && (
-                <RewardTile
-                  art="stone"
-                  amount={unlock.amount}
-                  label="Quét mỗi ngày"
-                  title={`Qua tầng này mở bậc quét ${unlock.tier}: ${unlock.amount} Đá Cường Hóa mỗi ngày`}
-                  lit={entry.state === "cleared"}
-                />
-              )}
-            </ul>
-            <div className="ml-auto flex min-w-0 flex-col items-end gap-1 text-right text-caption text-on-wood-soft">
-              {f.firstClearStones > 0 && (
+          <div className="grid grid-cols-2 gap-3">
+            <section
+              aria-label="Thưởng lần đầu qua"
+              className="flex min-w-0 flex-col gap-1.5"
+            >
+              <h4 className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-caption font-semibold text-on-wood">
+                <span className="whitespace-nowrap">Lần đầu qua</span>
                 <span
                   className="ui-reward-status"
                   data-state={
@@ -868,7 +845,7 @@ function FloorDetail(
                 >
                   {entry.firstClearClaimed ? (
                     <>
-                      <CheckIcon className="size-4" /> Đã nhận
+                      <CheckIcon className="size-3.5" /> Đã nhận
                     </>
                   ) : entry.state === "cleared" ? (
                     "Chờ nhận"
@@ -876,18 +853,59 @@ function FloorDetail(
                     "Chưa qua"
                   )}
                 </span>
-              )}
+              </h4>
+              <RewardTile
+                art="stone"
+                amount={f.firstClearStones}
+                title="Đá Cường Hóa, nhận một lần khi qua tầng lần đầu"
+                lit={entry.state === "cleared"}
+                claimed={entry.firstClearClaimed}
+              />
               <p className="sr-only" data-testid="first-clear">
                 {firstClearText(entry)}
               </p>
-              {entry.record && (
-                <p className="[@media(max-height:860px)]:xl:hidden">
-                  Kỷ lục {entry.record.bestTurns} lượt, qua{" "}
-                  {entry.record.clears} lần
+            </section>
+            <section
+              aria-label="Quét mỗi ngày"
+              className="flex min-w-0 flex-col gap-1.5 border-l border-frame-line-soft pl-3"
+            >
+              <h4 className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-caption font-semibold text-on-wood">
+                <span className="whitespace-nowrap">Quét mỗi ngày</span>
+                {unlock && (
+                  <span
+                    className="ui-reward-status"
+                    data-state={
+                      entry.state === "cleared" ? "claimed" : "pending"
+                    }
+                  >
+                    Bậc {unlock.tier}
+                  </span>
+                )}
+              </h4>
+              {unlock ? (
+                <RewardTile
+                  art="stone"
+                  amount={unlock.amount}
+                  title={
+                    entry.state === "cleared"
+                      ? `Đã mở bậc quét ${unlock.tier}: ${unlock.amount} Đá Cường Hóa mỗi ngày`
+                      : `Qua tầng này mở bậc quét ${unlock.tier}: ${unlock.amount} Đá Cường Hóa mỗi ngày`
+                  }
+                  lit={entry.state === "cleared"}
+                />
+              ) : (
+                <p className="text-caption text-on-wood-soft">
+                  Tầng này không mở bậc quét mới.
                 </p>
               )}
-            </div>
+            </section>
           </div>
+          {entry.record && (
+            <p className="text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+              Kỷ lục {entry.record.bestTurns} lượt, qua {entry.record.clears}{" "}
+              lần
+            </p>
+          )}
         </FloorSection>
 
         {(fit || hasActiveHere) && actions}
