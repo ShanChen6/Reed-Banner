@@ -170,7 +170,7 @@ export function AccountScene({
                     <ProviderLogo provider={p} className="size-6 shrink-0" />
                     <span className="flex-1 font-semibold">{PROVIDER_NAME[p]}</span>
                     {linked ? (
-                      <span className="rounded-full bg-jade/20 px-3 py-1 text-caption font-semibold text-jade">✓ Đã liên kết</span>
+                      <span className="rounded-full bg-jade/15 px-3 py-1 text-caption font-semibold text-jade">✓ Đã liên kết</span>
                     ) : (
                       <a href={`/api/auth/${p}?returnTo=${encodeURIComponent(here)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                         Liên kết thêm {PROVIDER_NAME[p]}

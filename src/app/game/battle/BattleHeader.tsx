@@ -116,7 +116,8 @@ export function BattleHeader({
       </h1>
       {/* Chiếm phần trống còn lại: chữ trạng thái dài ngắn theo lượt không làm nút bên cạnh nhích qua lại. */}
       {/* Điện thoại: lúc đang đánh, thanh giờ ngay trên bàn cờ đã nói lượt của ai; chữ ở đây chỉ còn cho trình đọc màn hình. */}
-      <div className={`min-w-0 flex-1 text-sm font-semibold text-title-on-wood ${state.winner === null && !atBreak && !scenarioOver ? "max-sm:sr-only landscape-short:sr-only" : ""}`} aria-live="polite">
+      {/* Hết trận hay nghỉ giữa đợt: hộp kết quả giữa bàn đã nói thắng thua, chữ ở đây chỉ còn cho trình đọc màn hình (Shan 29/11/2026). */}
+      <div className={`min-w-0 flex-1 text-sm font-semibold text-title-on-wood ${state.winner === null && !atBreak && !scenarioOver ? "max-sm:sr-only landscape-short:sr-only" : "sr-only"}`} aria-live="polite">
         {!started
           ? ""
           : atBreak

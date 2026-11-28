@@ -567,7 +567,7 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
                     className={`size-full object-cover transition-transform duration-300 ${open ? "group-hover:scale-105" : "grayscale"}`}
                   />
                   {!open && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/55 font-bold text-paper-hi">Chờ nguồn sử</span>
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/70 font-bold text-paper-hi">Chờ nguồn sử</span>
                   )}
                   {on && (
                     <span className="absolute top-2 right-2 rounded-full bg-lacquer px-2 py-0.5 text-caption font-bold text-paper-hi ring-1 ring-frame-gold-hi">

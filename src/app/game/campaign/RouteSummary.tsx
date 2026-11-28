@@ -3,6 +3,7 @@
 // Tổng kết một tuyến địa lý (Chương IV tây, Chương V đông): kết cục từng vùng, số lượt tốt nhất của trận và các
 // vùng còn thiếu trước Đỗ Động. Chỉ đọc hồ sơ server; xem lại hay đánh lại không đổi tiến độ.
 
+import type { ReactNode } from "react";
 import {
   CAMPAIGN_ROUTES,
   campaignFinaleGate,
@@ -116,11 +117,14 @@ export default function RouteSummary({
   campaign,
   chapter,
   onPick,
+  footer,
 }: {
   campaign: CampaignProgressV2;
   /** Chương đang xem, để làm nổi tuyến của chương đó. */
   chapter: number;
   onPick: (id: CampaignMissionId) => void;
+  /** Nút Đóng khi mở trong hộp, nằm trong khung. */
+  footer?: ReactNode;
 }) {
   const gate = campaignFinaleGate(campaign);
   const allDone = CAMPAIGN_ROUTES.every(
@@ -176,6 +180,7 @@ export default function RouteSummary({
           thường; thưởng nhiệm vụ và thế cục sứ quân đã ghi một lần.
         </p>
       )}
+      {footer && <div className="flex justify-end">{footer}</div>}
     </section>
   );
 }

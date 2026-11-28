@@ -50,7 +50,7 @@ export function SiteHeader() {
       <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-wood-lo focus:p-2">
         Bỏ qua tới nội dung
       </a>
-      <header className="sticky top-0 z-40 border-b border-frame-gold/40 bg-wood-lo/90 shadow-[0_8px_24px_-12px_var(--black)] backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-frame-gold/40 bg-wood-lo/95 shadow-[0_8px_24px_-12px_var(--black)] backdrop-blur">
         <nav aria-label="Điều hướng chính" className={`mx-auto flex items-center gap-4 px-4 py-2.5 ${SITE_WIDTH}`}>
           <Link href="/" className="flex items-center gap-2 font-serif text-lg font-black">
             <LogoMark className="size-8" /> <span className="fx-gilt-text">Cờ Lau</span>

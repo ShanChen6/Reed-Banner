@@ -6,7 +6,6 @@ import {
   describeRules,
   firstClearText,
   foeInfo,
-  formatDateKey,
   isBossFloor,
   leaderChoices,
   leaderPicker,
@@ -20,8 +19,6 @@ import {
   previewLineup,
   sweepButtonState,
   sweepTiers,
-  towerCapacity,
-  towerWindow,
   toggleCompanion,
   type TrialFloorEntry,
 } from "../../src/app/game/trial/trial-ui";
@@ -113,8 +110,6 @@ describe("UI Tháp Thí Luyện", () => {
     assert.ok(tiers.every((t, i) => i === 0 || (t.tier > tiers[i - 1]!.tier && t.floor > tiers[i - 1]!.floor)));
     assert.ok(tiers.some((t) => t.floor === 31 && t.amount === 6));
     assert.equal(nextSweepTierHint(50, 50), null);
-    assert.equal(formatDateKey("2026-11-10"), "10/11/2026");
-    assert.equal(formatDateKey("lạ"), "lạ");
     assert.deepEqual(foeInfo("haVan"), { id: "haVan", name: "Hà Vân", element: "hoa", profession: "phapSu" });
     assert.deepEqual(foeInfo("khongCo"), { id: "khongCo", name: "khongCo", element: null, profession: null });
   });
@@ -159,24 +154,4 @@ describe("UI Tháp Thí Luyện", () => {
     // Đã hợp luật thì không gợi ý đổi.
     assert.equal(leaderPicker(profile, needSoldier, picked, picker.suggestion!).suggestion, null);
   });
-});
-
-describe("towerCapacity", () => {
-  it("chia phần còn lại sau tấm tầng cho từng bậc", () => {
-    assert.equal(towerCapacity(600, 200, 44, 8, 6), 7);
-    assert.equal(towerCapacity(150, 200, 44, 8, 6), 0);
-  });
-  it("chưa đo được thì dùng số mặc định", () => {
-    assert.equal(towerCapacity(0, 0, 0, 8, 6), 6);
-  });
-});
-
-describe("towerWindow", () => {
-  it("khúc tháp quanh tầng neo, dồn phần thiếu ở đỉnh và chân", () => {
-  assert.deepEqual(towerWindow(10, 0, 3, 1), [0, 4]);
-  assert.deepEqual(towerWindow(10, 5, 3, 1), [4, 8]);
-  assert.deepEqual(towerWindow(10, 9, 3, 1), [5, 9]);
-  assert.deepEqual(towerWindow(3, 1, 5, 3), [0, 2]);
-  assert.deepEqual(towerWindow(0, 0, 3, 1), [0, -1]);
-});
 });

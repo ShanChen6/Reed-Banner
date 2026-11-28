@@ -55,11 +55,8 @@ import {
   describeWin,
   firstClearText,
   foeInfo,
-  formatDateKey,
-  formatSweepTime,
   isBossFloor,
   nextSweepTierHint,
-  towerWindow,
   FLOOR_STATE_TEXT,
   leaderPicker,
   lineupErrorText,
@@ -68,7 +65,6 @@ import {
   RULE_TAG,
   sweepButtonState,
   sweepTiers,
-  towerCapacity,
   type CompanionOption,
   type LeaderBuild,
   type LeaderPick,
@@ -148,40 +144,6 @@ function FloorNavigator({
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const listRef = useRef<HTMLUListElement>(null);
-  // Đo thân tháp để xếp đủ bậc lấp hết chiều cao cột (Shan 28/11/2026: còn chỗ phía trên thì thêm tầng).
-  const [fit, setFit] = useState({ list: 0, plate: 0, row: 0, gap: 0 });
-  useLayoutEffect(() => {
-    const ul = listRef.current;
-    if (!ul) return;
-    const measure = () => {
-      const style = getComputedStyle(ul);
-      const list =
-        ul.clientHeight -
-        parseFloat(style.paddingTop) -
-        parseFloat(style.paddingBottom);
-      const gap = parseFloat(style.rowGap) || 0;
-      const items = [...ul.children] as HTMLElement[];
-      const plate =
-        items.find((li) => li.querySelector("[data-selected]"))?.offsetHeight ??
-        0;
-      const row =
-        items.find((li) => !li.querySelector("[data-selected]"))
-          ?.offsetHeight ?? 0;
-      setFit((prev) =>
-        prev.list === list &&
-        prev.plate === plate &&
-        prev.row === row &&
-        prev.gap === gap
-          ? prev
-          : { list, plate, row, gap },
-      );
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(ul);
-    measure();
-    return () => observer.disconnect();
-  });
-  if (floors.length === 0) return null;
   const selIndex = floors.findIndex((f) => f.floor.floor === selected);
   const anchor =
     selIndex >= 0
@@ -190,24 +152,23 @@ function FloorNavigator({
           0,
           floors.findIndex((f) => f.state !== "cleared"),
         );
-  const below = short ? 1 : 2;
-  const capacity = towerCapacity(
-    fit.list,
-    fit.plate,
-    fit.row,
-    fit.gap,
-    short ? 4 : 6,
-  );
-  // Tầng dưới cùng (anchor gần 0) không có bậc dưới: dồn chỗ đó lên trên.
-  const realBelow = Math.min(below, anchor);
-  const [from, to] = towerWindow(
-    floors.length,
-    anchor,
-    Math.max(0, capacity - realBelow),
-    realBelow,
-  );
+  // Shan 29/11/2026: thân tháp là một cột cuộn đủ mọi tầng; đổi tầng thì cuộn để tầng đó nằm gần đáy, còn thấy vài
+  // tầng đã qua bên dưới. Chỉ cuộn trong cột, không kéo cả trang.
+  const anchorFloor = floors[anchor]?.floor.floor;
+  useLayoutEffect(() => {
+    const ul = listRef.current;
+    const li = ul?.querySelector<HTMLElement>(`[data-floor="${anchorFloor}"]`);
+    if (!ul || !li) return;
+    const below = short ? 1.5 : 2.5;
+    const rowPx = 52;
+    ul.scrollTop = Math.max(
+      0,
+      li.offsetTop + li.offsetHeight + rowPx * below - ul.clientHeight,
+    );
+  }, [anchorFloor, short]);
+  if (floors.length === 0) return null;
   // Trên xuống: tầng cao ở trên như thân tháp.
-  const rows = floors.slice(from, to + 1).reverse();
+  const rows = [...floors].reverse();
   const onKey = (e: React.KeyboardEvent, i: number) => {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
@@ -227,7 +188,7 @@ function FloorNavigator({
       <ul
         ref={listRef}
         aria-label={`Tầng ${rows.at(-1)!.floor.floor} đến ${rows[0]!.floor.floor}`}
-        className="relative flex flex-col justify-end gap-2 overflow-hidden p-3 xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-1.5"
+        className="ui-tower__list relative flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain p-3 xl:max-h-none xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-1.5"
       >
         {rows.map((f, i) => {
           const isSel = f.floor.floor === selected;
@@ -235,14 +196,16 @@ function FloorNavigator({
           const isActive = active === f.floor.floor;
           const label = `Tầng ${f.floor.floor}${isBossFloor(f) ? ", ải trùm" : ""}, ${FLOOR_STATE_TEXT[f.state]}${isActive ? ", đang đánh dở" : ""}`;
           return (
-            <li key={f.floor.id}>
+            <li key={f.floor.id} data-floor={f.floor.floor}>
               <button
                 type="button"
                 ref={(el) => {
                   refs.current[i] = el;
                 }}
                 tabIndex={
-                  isSel || (selIndex < 0 && i === rows.length - 1) ? 0 : -1
+                  isSel || (selIndex < 0 && f.floor.floor === anchorFloor)
+                    ? 0
+                    : -1
                 }
                 aria-pressed={isSel}
                 aria-label={label}
@@ -329,18 +292,6 @@ function FloorPlate({
             )}
           </span>
         ))}
-      </span>
-      <span className="flex items-center justify-between gap-2 text-caption">
-        <span className="text-on-wood-soft">
-          {entry.firstClearClaimed ? "Đã nhận thưởng lần đầu" : "Lần đầu qua"}
-        </span>
-        <span
-          className={
-            entry.firstClearClaimed ? "text-jade" : "font-bold text-frame-gold"
-          }
-        >
-          +{f.firstClearStones} Đá Cường Hóa
-        </span>
       </span>
     </span>
   );
@@ -617,7 +568,6 @@ function FloorDetail(
     picker.suggestion === null;
   const filterCount =
     Number(filter.element !== "all") + Number(filter.profession !== "all");
-  const unlock = sweepTiers(f.floor).find((t) => t.floor === f.floor) ?? null;
 
   const actions = (
     <div className={cn("flex flex-wrap items-center gap-3", fit && "mt-auto")}>
@@ -728,9 +678,6 @@ function FloorDetail(
           >
             Tầng {f.floor}: {f.narrative.title}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-on-wood">
-            {f.narrative.intro}
-          </p>
         </header>
 
         {locked && (
@@ -824,88 +771,50 @@ function FloorDetail(
           </FloorSection>
         </div>
 
-        {/* Shan 28/11/2026: thưởng lần đầu và quét mỗi ngày là hai nhóm riêng, không gộp. */}
+        {/* Shan 29/11/2026: Ban thưởng chỉ còn thưởng lần đầu; quét mỗi ngày xem ở hộp Quét tháp. */}
         <FloorSection icon={<GemIcon className="size-5" />} title="Ban thưởng">
-          <div className="grid grid-cols-2 gap-3">
-            <section
-              aria-label="Thưởng lần đầu qua"
-              className="flex min-w-0 flex-col gap-1.5"
-            >
-              <h4 className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-caption font-semibold text-on-wood">
-                <span className="whitespace-nowrap">Lần đầu qua</span>
-                <span
-                  className="ui-reward-status"
-                  data-state={
-                    entry.firstClearClaimed
-                      ? "claimed"
-                      : entry.state === "cleared"
-                        ? "ready"
-                        : "pending"
-                  }
-                >
-                  {entry.firstClearClaimed ? (
-                    <>
-                      <CheckIcon className="size-3.5" /> Đã nhận
-                    </>
-                  ) : entry.state === "cleared" ? (
-                    "Chờ nhận"
-                  ) : (
-                    "Chưa qua"
-                  )}
-                </span>
-              </h4>
-              <RewardTile
-                art="stone"
-                amount={f.firstClearStones}
-                title="Đá Cường Hóa, nhận một lần khi qua tầng lần đầu"
-                lit={entry.state === "cleared"}
-                claimed={entry.firstClearClaimed}
-              />
+          <div className="flex items-center gap-3">
+            <RewardTile
+              art="stone"
+              amount={f.firstClearStones}
+              title="Đá Cường Hóa, nhận một lần khi qua tầng lần đầu"
+              lit={entry.state === "cleared"}
+              claimed={entry.firstClearClaimed}
+            />
+            <div className="flex min-w-0 flex-col items-start gap-1 text-caption text-on-wood-soft">
+              <span className="font-semibold text-on-wood">Lần đầu qua</span>
+              <span
+                className="ui-reward-status"
+                data-state={
+                  entry.firstClearClaimed
+                    ? "claimed"
+                    : entry.state === "cleared"
+                      ? "ready"
+                      : "pending"
+                }
+              >
+                {entry.firstClearClaimed ? (
+                  <>
+                    <CheckIcon className="size-3.5" /> Đã nhận
+                  </>
+                ) : entry.state === "cleared" ? (
+                  "Chờ nhận"
+                ) : (
+                  "Chưa qua"
+                )}
+              </span>
               <p className="sr-only" data-testid="first-clear">
                 {firstClearText(entry)}
               </p>
-            </section>
-            <section
-              aria-label="Quét mỗi ngày"
-              className="flex min-w-0 flex-col gap-1.5 border-l border-frame-line-soft pl-3"
-            >
-              <h4 className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-caption font-semibold text-on-wood">
-                <span className="whitespace-nowrap">Quét mỗi ngày</span>
-                {unlock && (
-                  <span
-                    className="ui-reward-status"
-                    data-state={
-                      entry.state === "cleared" ? "claimed" : "pending"
-                    }
-                  >
-                    Bậc {unlock.tier}
-                  </span>
-                )}
-              </h4>
-              {unlock ? (
-                <RewardTile
-                  art="stone"
-                  amount={unlock.amount}
-                  title={
-                    entry.state === "cleared"
-                      ? `Đã mở bậc quét ${unlock.tier}: ${unlock.amount} Đá Cường Hóa mỗi ngày`
-                      : `Qua tầng này mở bậc quét ${unlock.tier}: ${unlock.amount} Đá Cường Hóa mỗi ngày`
-                  }
-                  lit={entry.state === "cleared"}
-                />
-              ) : (
-                <p className="text-caption text-on-wood-soft">
-                  Tầng này không mở bậc quét mới.
-                </p>
-              )}
-            </section>
+            </div>
+            {entry.record && (
+              <p className="ml-auto text-right text-caption text-on-wood-soft">
+                Kỷ lục {entry.record.bestTurns} lượt
+                <br />
+                qua {entry.record.clears} lần
+              </p>
+            )}
           </div>
-          {entry.record && (
-            <p className="text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
-              Kỷ lục {entry.record.bestTurns} lượt, qua {entry.record.clears}{" "}
-              lần
-            </p>
-          )}
         </FloorSection>
 
         {(fit || hasActiveHere) && actions}
@@ -1243,37 +1152,6 @@ function SweepTiers({
           Vượt tầng 1 để mở bậc quét đầu tiên.
         </p>
       )}
-      {sweep.claimedToday && (
-        <p className="text-caption text-jade">
-          Hôm nay đã nhận. Lượt tiếp theo:{" "}
-          <time dateTime={new Date(sweep.nextAt).toISOString()}>
-            {formatSweepTime(sweep.nextAt)}
-          </time>{" "}
-          (giờ Việt Nam).
-        </p>
-      )}
-      {sweep.history.length > 0 && (
-        <details className="text-caption text-on-wood-soft">
-          <summary className="cursor-pointer py-1 text-on-wood-soft hover:text-on-wood">
-            Lịch sử nhận gần đây
-          </summary>
-          <ul className="mt-1 flex flex-col gap-0.5">
-            {sweep.history.map((item) => (
-              <li
-                key={item.dateKey}
-                data-testid={
-                  item.dateKey === sweep.lastClaim?.dateKey
-                    ? "last-sweep"
-                    : undefined
-                }
-              >
-                {formatDateKey(item.dateKey)}
-                {item.amount === null ? ": đã nhận" : `: +${item.amount} đá`}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
     </>
   );
 }
@@ -1317,15 +1195,6 @@ function SweepPanel({
             {hint}.
           </p>
         )}
-        {sweep.claimedToday && (
-          <p className="mt-1 text-caption text-jade">
-            Hôm nay đã nhận. Lượt tiếp theo:{" "}
-            <time dateTime={new Date(sweep.nextAt).toISOString()}>
-              {formatSweepTime(sweep.nextAt)}
-            </time>{" "}
-            (giờ Việt Nam).
-          </p>
-        )}
       </div>
       <Button
         type="button"
@@ -1335,28 +1204,6 @@ function SweepPanel({
       >
         {button.text}
       </Button>
-      {sweep.history.length > 0 && (
-        <details className="text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
-          <summary className="cursor-pointer py-1 text-on-wood-soft hover:text-on-wood">
-            Lịch sử nhận gần đây
-          </summary>
-          <ul className="mt-1 flex flex-col gap-0.5">
-            {sweep.history.map((item) => (
-              <li
-                key={item.dateKey}
-                data-testid={
-                  item.dateKey === sweep.lastClaim?.dateKey
-                    ? "last-sweep"
-                    : undefined
-                }
-              >
-                {formatDateKey(item.dateKey)}
-                {item.amount === null ? ": đã nhận" : `: +${item.amount} đá`}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
     </OrnateFrame>
   );
 }

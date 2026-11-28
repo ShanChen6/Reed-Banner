@@ -82,7 +82,7 @@ function StagePortrait({
           {speaker.charAt(0).toUpperCase()}
         </span>
       )}
-      <figcaption className="max-w-28 truncate rounded-lg bg-black/55 px-1.5 text-caption text-on-wood">
+      <figcaption className="max-w-28 truncate rounded-lg bg-black/70 px-1.5 text-caption text-on-wood">
         {speaker}
       </figcaption>
     </figure>
@@ -142,7 +142,7 @@ function Backlog({
   useEffect(() => closeRef.current?.focus(), []);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -151,7 +151,7 @@ function Backlog({
         aria-label="Nhật ký thoại"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className="flex max-h-[80vh] w-full max-w-xl flex-col rounded-t-xl border-2 border-frame-line bg-wood text-on-wood shadow-2xl sm:rounded-xl"
+        className="flex max-h-[80vh] w-full max-w-xl flex-col rounded-t-xl border-2 border-frame-line ui-surface-wood text-on-wood shadow-2xl sm:rounded-xl"
       >
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
           <h2 className="font-bold text-title-on-wood">Nhật ký</h2>
@@ -173,8 +173,8 @@ function Backlog({
                 aria-current={i === current ? "step" : undefined}
                 className={`w-full rounded-lg border p-2 text-left text-sm ${FOCUS} ${
                   i === current
-                    ? "border-frame-gold/70 bg-frame-gold/10"
-                    : "border-transparent bg-black/25 hover:bg-black/40"
+                    ? "border-frame-gold/70 bg-frame-gold/15"
+                    : "border-transparent bg-black/40 hover:bg-black/40"
                 }`}
               >
                 <LineText line={line} />

@@ -492,16 +492,16 @@ export default function ChapterOne({
             onView={(view) => updateAtlas({ ...atlas, view })}
           />
           {view === "atlas" && (() => {
-            const extras: { key: ExtraKey; label: string; node: ReactNode }[] = [];
+            const extras: { key: ExtraKey; label: string; node: (footer?: ReactNode) => ReactNode }[] = [];
             if (chapter.chapter === 6 && campaignCompleted(campaign))
-              extras.push({ key: "ending", label: "Hồi kết", node: <CampaignEnding campaign={campaign} onReplay={() => { setExtraOpen(null); openMission(CAMPAIGN_FINAL_NODE); }} /> });
+              extras.push({ key: "ending", label: "Hồi kết", node: (footer) => <CampaignEnding campaign={campaign} footer={footer} onReplay={() => { setExtraOpen(null); openMission(CAMPAIGN_FINAL_NODE); }} /> });
             if (chapter.chapter === 3 && campaignMusterReady(campaign))
-              extras.push({ key: "muster", label: "Hội quân Hoa Lư", node: (
-                <MusterPanel profile={profile} busy={actionBusy} onAction={onAction} onPick={(id) => { setExtraOpen(null); openMission(id); }} />
+              extras.push({ key: "muster", label: "Hội quân Hoa Lư", node: (footer) => (
+                <MusterPanel profile={profile} busy={actionBusy} footer={footer} onAction={onAction} onPick={(id) => { setExtraOpen(null); openMission(id); }} />
               ) });
             if (chapter.chapter >= 4)
-              extras.push({ key: "route", label: "Tuyến chương", node: (
-                <RouteSummary campaign={campaign} chapter={chapter.chapter} onPick={(id) => { setExtraOpen(null); openMission(id); }} />
+              extras.push({ key: "route", label: "Tuyến chương", node: (footer) => (
+                <RouteSummary campaign={campaign} chapter={chapter.chapter} footer={footer} onPick={(id) => { setExtraOpen(null); openMission(id); }} />
               ) });
             const shown = fit ? extras.find((e) => e.key === extraOpen) : undefined;
             const actions = fit && extras.length > 0 && (
@@ -561,10 +561,10 @@ export default function ChapterOne({
                   )}
                 </div>
               </div>
-              {!fit && extras.map((e) => <Fragment key={e.key}>{e.node}</Fragment>)}
+              {!fit && extras.map((e) => <Fragment key={e.key}>{e.node()}</Fragment>)}
               {shown && (
                 <AtlasDialog label={shown.label} onClose={() => setExtraOpen(null)}>
-                  {shown.node}
+                  {(close) => shown.node(close)}
                 </AtlasDialog>
               )}
             </div>
@@ -831,8 +831,11 @@ export default function ChapterOne({
 
 type ExtraKey = "ending" | "muster" | "route";
 
-/** Hộp lớn giữa màn cho Hội quân, tuyến chương, hồi kết (máy tính rộng). Esc, bấm nền hoặc nút Đóng thì đóng. */
-function AtlasDialog({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+/**
+ * Hộp lớn giữa màn cho Hội quân, tuyến chương, hồi kết (máy tính rộng). Esc, bấm nền hoặc nút Đóng thì đóng.
+ * Shan 29/11/2026: hộp không có khung riêng, chỉ còn khung của nội dung; nút Đóng nằm trong khung đó.
+ */
+function AtlasDialog({ label, onClose, children }: { label: string; onClose: () => void; children: (close: ReactNode) => ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -844,14 +847,13 @@ function AtlasDialog({ label, onClose, children }: { label: string; onClose: () 
       aria-label={label}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-xl border border-frame-gold bg-wood-lo p-4 text-on-wood backdrop:bg-black/65"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-xl bg-transparent p-0 text-on-wood backdrop:bg-black/70"
     >
-      <div className="flex flex-col gap-3">
-        {children}
-        <button type="button" autoFocus onClick={onClose} className={buttonVariants({ variant: "secondary", className: "min-h-11 self-end px-6" })}>
+      {children(
+        <button type="button" autoFocus onClick={onClose} className={buttonVariants({ variant: "secondary", className: "min-h-11 px-6" })}>
           Đóng
-        </button>
-      </div>
+        </button>,
+      )}
     </dialog>
   );
 }

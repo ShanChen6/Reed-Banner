@@ -42,7 +42,7 @@ export function EffectBadge({
       {count !== null && (
         <span
           aria-hidden
-          className="absolute -right-1 -bottom-1 min-w-3.5 rounded-full bg-black/80 px-0.5 text-center text-[11px] leading-3.5 font-bold text-on-wood tabular-nums"
+          className="absolute -right-1 -bottom-1 min-w-3.5 rounded-full bg-black/70 px-0.5 text-center text-[11px] leading-3.5 font-bold text-on-wood tabular-nums"
         >
           {count}
         </span>

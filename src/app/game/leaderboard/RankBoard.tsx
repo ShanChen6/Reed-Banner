@@ -99,7 +99,7 @@ function Podium({ entries }: { entries: readonly RankEntry[] }) {
             </p>
             {e && (
               <p className="flex flex-wrap items-center justify-center gap-1">
-                <span className="rounded-full bg-black/35 px-2.5 py-0.5 text-caption font-bold tabular-nums text-on-wood">{e.score}</span>
+                <span className="rounded-full bg-black/40 px-2.5 py-0.5 text-caption font-bold tabular-nums text-on-wood">{e.score}</span>
                 {e.reward != null && <RewardChip gold={e.reward} />}
               </p>
             )}
@@ -134,7 +134,7 @@ function RankLine({ e }: { e: RankEntry }) {
         {e.detail && <p className="truncate text-caption text-on-wood-soft">{e.detail}</p>}
       </div>
       {e.reward != null && <RewardChip gold={e.reward} />}
-      <span className="shrink-0 rounded-full bg-black/35 px-3 py-1 text-sm font-bold tabular-nums text-title-on-wood">{e.score}</span>
+      <span className="shrink-0 rounded-full bg-black/40 px-3 py-1 text-sm font-bold tabular-nums text-title-on-wood">{e.score}</span>
     </li>
   );
 }
@@ -197,7 +197,7 @@ export function RankBoard({
           </div>
           {myExtra}
           {myReward != null && <RewardChip gold={myReward} className="text-sm" />}
-          {myScore !== null && <span className="shrink-0 rounded-full bg-black/35 px-3 py-1 text-sm font-bold tabular-nums text-title-on-wood">{myScore}</span>}
+          {myScore !== null && <span className="shrink-0 rounded-full bg-black/40 px-3 py-1 text-sm font-bold tabular-nums text-title-on-wood">{myScore}</span>}
         </div>
       )}
     </div>

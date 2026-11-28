@@ -35,7 +35,7 @@ export default function CheckInPanel({ profile, now, busy, act }: {
               <li
                 key={n}
                 aria-current={today ? "step" : undefined}
-                className={`flex flex-col items-center gap-0.5 rounded-control border px-1 py-2 ${got ? "border-jade/60 bg-jade/10" : today ? "ui-choice is-selected" : "border-frame-line-soft bg-wood-inset"}`}
+                className={`flex flex-col items-center gap-0.5 rounded-control border px-1 py-2 ${got ? "border-jade/60 bg-jade/15" : today ? "ui-choice is-selected" : "border-frame-line-soft bg-wood-inset"}`}
               >
                 <span className={`text-caption ${today ? "" : "text-on-wood-soft"}`}>Ngày {n}</span>
                 <span className={`font-bold ${today ? "" : "text-title-on-wood"}`}>{g}</span>

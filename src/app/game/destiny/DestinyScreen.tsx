@@ -290,7 +290,7 @@ function FloorTrack({ floorCount, version, cleared, current, best, milestones, c
                       <span aria-hidden className={cn(
                         "relative flex size-7 items-center justify-center rounded-full border-2 text-caption leading-none tabular-nums sm:size-8 sm:text-sm",
                         floor === shown && "ring-2 ring-on-wood/70 ring-offset-1 ring-offset-wood-inset",
-                        state === "cleared" && "border-jade bg-jade/20 font-semibold text-jade",
+                        state === "cleared" && "border-jade bg-jade/15 font-semibold text-jade",
                         state === "current" && "border-frame-gold bg-frame-gold font-bold text-brand-ink shadow-[0_0_0_3px_rgb(212_162_76/0.25)]",
                         state === "record" && "border-dashed border-frame-gold/70 bg-wood-inset text-frame-gold",
                         state === "ahead" && "border-white/15 bg-wood-inset text-on-wood-soft",

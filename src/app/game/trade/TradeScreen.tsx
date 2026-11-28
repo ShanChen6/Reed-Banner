@@ -479,7 +479,7 @@ function TradeBox(props: {
     props.tab === "sell" && props.q.full ? "chợ ứ, phiên này không thu thêm" : null,
   ].filter(Boolean);
   return (
-    <div className="flex flex-col gap-2 rounded-control border border-frame-gold bg-wood-lo p-3 text-sm">
+    <div className="flex flex-col gap-2 rounded-control border border-frame-gold ui-surface-wood p-3 text-sm">
       <p>
         <b>{it.name}</b>: {notes.join("; ")}.
       </p>

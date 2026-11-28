@@ -87,7 +87,7 @@ export default function CustomForm({ onStart }: { onStart: (rules: Ruleset) => v
           {(PROFESSIONS as readonly Profession[]).map((p) => {
             const on = o.professions.includes(p);
             return (
-              <button key={p} type="button" role="checkbox" aria-checked={on} disabled={on && o.professions.length <= L.minProfessions} onClick={() => set({ professions: toggle(o.professions, p, PROFESSIONS as readonly Profession[]) })} className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[15px] ${on ? "border-frame-gold bg-frame-gold/25 font-semibold" : "border-frame-bronze/50 bg-black/20 text-on-wood-soft"} disabled:opacity-60`}>
+              <button key={p} type="button" role="checkbox" aria-checked={on} disabled={on && o.professions.length <= L.minProfessions} onClick={() => set({ professions: toggle(o.professions, p, PROFESSIONS as readonly Profession[]) })} className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[15px] ${on ? "border-frame-gold bg-frame-gold/15 font-semibold" : "border-frame-bronze/50 bg-black/40 text-on-wood-soft"} disabled:opacity-60`}>
                 <ProfessionIcon profession={p} className="size-5" /> {PROFESSION_NAME[p]}
               </button>
             );
@@ -101,7 +101,7 @@ export default function CustomForm({ onStart }: { onStart: (rules: Ruleset) => v
           {(ELEMENTS as readonly Element[]).map((e) => {
             const on = o.elements.includes(e);
             return (
-              <button key={e} type="button" role="checkbox" aria-checked={on} disabled={on && o.elements.length <= L.minElements} onClick={() => set({ elements: toggle(o.elements, e, ELEMENTS as readonly Element[]) })} className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[15px] ${on ? "border-frame-gold bg-frame-gold/25 font-semibold" : "border-frame-bronze/50 bg-black/20 text-on-wood-soft"} disabled:opacity-60`}>
+              <button key={e} type="button" role="checkbox" aria-checked={on} disabled={on && o.elements.length <= L.minElements} onClick={() => set({ elements: toggle(o.elements, e, ELEMENTS as readonly Element[]) })} className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[15px] ${on ? "border-frame-gold bg-frame-gold/15 font-semibold" : "border-frame-bronze/50 bg-black/40 text-on-wood-soft"} disabled:opacity-60`}>
                 <ElementIcon element={e} className="size-5" /> {ELEMENT_NAME[e]}
               </button>
             );

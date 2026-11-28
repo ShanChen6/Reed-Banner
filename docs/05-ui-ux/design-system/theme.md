@@ -68,6 +68,24 @@ Khung màn chế độ: `ModeScreen` bọc cả màn, `ModeBanner` là banner tr
 
 Không tự khai màu nút, tab, khung trong component màn; không thêm `bg-amber-*`, `bg-stone-*`, `#hex` mới. Các token riêng từng màn (`--atlas-*` Bình Loạn, `--bk-*` Doanh Trại, `--hdr-*` header) và các bí danh cũ (`--bg`, `--panel`, `--fg`, `--gold`, `--frame`, `--cell`) đã gộp hết vào token chung (07/11/2026); màn mới không được khai token riêng, chỉ thêm vào `theme.css` khi cần màu mới. CSS không viết mã `#hex` (test `ui-tokens` chặn): màu có độ trong suốt viết `color-mix(in srgb, var(--token) 40%, transparent)`; màu hiệu ứng/minh họa chưa có vai nằm ở nhóm `--tone-*`, `--black`, `--white` trong `theme.css`. **Ngoại lệ có chủ đích: mã màu của tranh vẽ bằng mã (`src/app/game/art/*.tsx` và các SVG minh họa như biểu tượng xu ở header, ornament, quân cờ Trận Đồ, bản đồ viễn chinh, thành và cờ trên bản đồ Bình Loạn) giữ nguyên hex, không gộp vào token** để màu tranh không bị lệch (Shan chốt 07/11/2026); chỉ màu giao diện (chữ, nền, viền, bóng đổ) dùng token.
 
+## Nền card (Shan duyệt 29/11/2026)
+
+Mỗi vai trò một nền; test `tests/game/ui-tokens.test.ts` chặn mức khác.
+
+| Vai trò | Nền |
+| --- | --- |
+| Khung màn chế độ | `.ui-mode-card` (Sử ký Bình Loạn dùng `.atlas-frame-wood` cùng công thức) |
+| Card trong màn | `.ui-frame` / `<OrnateFrame>`; nổi riêng: `level="raised"` |
+| Hộp thoại `<dialog>`, bảng nổi không phải `.ui-frame` | `.ui-surface-wood` (cùng nền `.ui-frame`, không có `position: relative`) |
+| Ô con trong card | `.ui-frame-inset` / `<FrameInset>`, hoặc `bg-wood-inset` + `border-frame-line-soft` |
+| Đang chọn, nổi bật | `bg-frame-gold/15` + viền vàng; thẻ tướng: `.ui-hero-card[data-selected]` |
+| Thành công, đã qua | `bg-jade/15` (`bg-jade/60` chỉ cho phần đã đầy của thanh) |
+| Rãnh thanh, chip, phủ nhẹ | `bg-black/40` |
+| Huy hiệu trên ảnh, phủ đậm, nền sau hộp thoại | `bg-black/70` |
+| Thanh dính đáy (dock) | `bg-wood-lo/95` |
+| Đọc dài, thư từ | `.ui-frame--paper` |
+| Hộp kết quả | `.ui-result-modal` |
+
 ## Điện thoại (chốt 21/11/2026)
 
 Shan duyệt sau đợt chụp 31 màn ở 390×844, 360×740 và 844×390 (ảnh ở thư mục dự án `demo/mobile-audit/`). Điện thoại là dưới 640px (`sm`); **màn ngang khi chơi** là chiều cao dưới 500px kèm hướng ngang (`@media (orientation: landscape) and (max-height: 499px)`, biến thể Tailwind `landscape-short:`). Phong cách giữ nguyên (card lớn góc hoa văn, ô con phẳng); chỉ đổi bố cục và độ dày khung. Máy tính không đổi. Các dòng ghi "lộ trình" chưa có code, làm theo thứ tự ở cột cuối.

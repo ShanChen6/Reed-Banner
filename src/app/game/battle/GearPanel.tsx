@@ -319,7 +319,7 @@ export default function GearPanel({
       )}
 
       {items.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-frame-line-soft bg-black/10 p-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-frame-line-soft bg-wood-inset p-1.5">
           {one ? (
             <>
               <span className="min-w-0 flex-1">

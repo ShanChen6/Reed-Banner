@@ -63,7 +63,7 @@ export function SurrenderButton({ consequence, onConfirm, disabled, size = "sm",
         onClick={(e) => e.target === e.currentTarget && !busy && setOpen(false)}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-desc`}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] bg-[var(--wood)] p-0 text-[var(--on-wood)] backdrop:bg-black/60"
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] ui-surface-wood p-0 text-[var(--on-wood)] backdrop:bg-black/70"
       >
         {open && (
           <div className="flex flex-col gap-3 p-5">

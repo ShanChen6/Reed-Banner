@@ -521,7 +521,7 @@ function SetupView(props: {
                             type="button"
                             aria-label={`Bỏ ${c?.name ?? id} khỏi ${ARMY_NAME[a]}`}
                             onClick={() => (a === 0 ? setMain(main.filter((x) => x !== id)) : setSecond(second.filter((x) => x !== id)))}
-                            className="grid size-7 place-items-center rounded-lg text-on-wood-soft hover:bg-black/30 hover:text-on-wood pointer-coarse:size-9"
+                            className="grid size-7 place-items-center rounded-lg text-on-wood-soft hover:bg-black/40 hover:text-on-wood pointer-coarse:size-9"
                           >
                             <XIcon />
                           </button>
@@ -950,7 +950,7 @@ function RunView(props: {
                   <div className="mt-2 space-y-1.5">
                     <p className="text-caption text-on-wood-soft">
                       AI {DIFFICULTY_NAME[preview.difficulty]}, cấp {preview.foes[0]?.level}
-                      {preview.pincer && <span className="ml-2 rounded-lg bg-jade/20 px-1.5 py-0.5 text-jade">Giáp công: máu địch −{Math.round((1 - EXPEDITION_PINCER_HP) * 100)}%</span>}
+                      {preview.pincer && <span className="ml-2 rounded-lg bg-jade/15 px-1.5 py-0.5 text-jade">Giáp công: máu địch −{Math.round((1 - EXPEDITION_PINCER_HP) * 100)}%</span>}
                     </p>
                     {preview.foes.map((f, i) => (
                       <div key={`${f.id}-${i}`} className="flex items-center gap-2 rounded-lg bg-wood-inset p-1.5">

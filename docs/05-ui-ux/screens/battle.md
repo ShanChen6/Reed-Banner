@@ -1,6 +1,6 @@
 # Giao diện
 
-> Cập nhật: 17/11/2026
+> Cập nhật: 29/11/2026
 > Trạng thái: **IMPLEMENTED**
 
 ## 1. Bố cục màn hình trận đấu
@@ -21,6 +21,7 @@ Bố cục **ngang** (landscape), cả trên desktop lẫn điện thoại xoay 
 - **Giữa:** bàn cờ 12×8.
 - **Trên cùng, giữa:** báo lượt của ai ("Lượt của bạn" / "Lượt đối thủ") và đồng hồ đếm ngược 30 giây. Là một dải mảnh (chữ cỡ chú thích, vạch 4px, rộng tối đa 28rem) để không lấn bàn cờ.
 - **Tên phe:** cột trái ghi "Phe bạn", cột phải ghi "Đối thủ" (tên AI Tianwu chỉ ở trang giới thiệu).
+- **Thẻ tướng gọn trên máy tính (từ 1024px, Shan chọn 29/11/2026):** để cột bên vừa một màn hình kể cả khi không phóng to trình duyệt và tướng có hiệu ứng: chân dung 32px, chỉ thanh Máu còn số, NL/TT/Nộ là vạch mảnh không chữ (số đọc khi rê chuột), hiệu ứng thành icon 20px, chip bị động Nộ và nội tại liên hoàn chỉ còn icon. Sáu kỹ năng của tướng đang đánh nằm một hàng icon dưới thẻ, giá năng lượng ở góc dưới mỗi ô, số phím trong tooltip. Khi hết trận, hộp kết quả giữa bàn là chỗ duy nhất báo thắng thua; dòng trạng thái phía trên sân đấu chỉ còn cho trình đọc màn hình.
 - **Bị động** không hiện trong trận; mô tả bị động chỉ đọc ở thẻ nhân vật trong Doanh Trại. Thanh kỹ năng trong trận chỉ có các nút kỹ năng.
 - **Hết trận:** chỉ còn kết quả trên bàn cờ, không hiện khối đội hình 3vs3 bên dưới. Màn trận không có nhật ký trận.
   - Trận thuộc một chế độ (Tháp Thiên Mệnh, Thí Luyện, Viễn Chinh, Trấn Ải, Nhật Lệnh, Quần Hùng, Bình Loạn) chỉ có nút quay về màn của chế độ đó; nút "Nâng kỹ năng & đánh tiếp" (mở sảnh Giao Tranh) chỉ còn ở trận Giao Tranh và Thao Luyện thường.

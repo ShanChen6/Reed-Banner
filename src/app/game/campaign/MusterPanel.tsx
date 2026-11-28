@@ -17,6 +17,7 @@ import {
   type Profile,
   type ProfileAction,
 } from "@/core";
+import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui";
 import { BasisBadge, FACTION_STATUS_TEXT } from "./StoryBeats";
 
@@ -28,11 +29,14 @@ export default function MusterPanel({
   busy,
   onAction,
   onPick,
+  footer,
 }: {
   profile: Profile;
   busy: boolean;
   onAction: (a: ProfileAction) => void;
   onPick: (id: CampaignMissionId) => void;
+  /** Nút Đóng khi mở trong hộp, nằm trong khung. */
+  footer?: ReactNode;
 }) {
   const campaign = profile.campaign;
   const tally = campaignFactionTally(campaign);
@@ -47,7 +51,7 @@ export default function MusterPanel({
   return (
     <section
       aria-labelledby="muster-title"
-      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold bg-wood/90 p-4"
+      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold ui-surface-wood p-4"
     >
       <header>
         <p className="text-kicker text-frame-gold">
@@ -81,7 +85,7 @@ export default function MusterPanel({
           ).map(([label, n]) => (
             <li
               key={label}
-              className="rounded-lg border border-white/10 bg-black/30 p-2"
+              className="rounded-lg border border-frame-line-soft bg-wood-inset p-2"
             >
               <span className="block text-lg font-black text-on-wood">
                 {n}
@@ -102,7 +106,7 @@ export default function MusterPanel({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-white/10 bg-black/25 p-2 text-sm">
+        <div className="rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm">
           <h3 className="font-semibold text-frame-gold">Đội hình</h3>
           <p className="text-on-wood">
             Đinh Bộ Lĩnh cấp {profile.main.level}
@@ -127,7 +131,7 @@ export default function MusterPanel({
             Đổi đội ở Doanh Trại, thẻ Đội hình.
           </p>
         </div>
-        <div className="rounded-lg border border-white/10 bg-black/25 p-2 text-sm">
+        <div className="rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm">
           <h3 className="font-semibold text-frame-gold">Tài nguyên</h3>
           <p className="text-on-wood">
             {profile.gold} vàng, {campaign.supply}/{CAMPAIGN_FOOD_MAX} lương
@@ -160,7 +164,7 @@ export default function MusterPanel({
             return (
               <li
                 key={route.id}
-                className="flex flex-col gap-1 rounded-lg border border-white/15 bg-black/30 p-2 text-sm"
+                className="flex flex-col gap-1 rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm"
               >
                 <p className="font-bold text-on-wood">
                   {route.name}, Chương {route.chapter === 4 ? "IV" : "V"}
@@ -198,6 +202,7 @@ export default function MusterPanel({
           ))}
         </ul>
       </details>
+      {footer && <div className="flex justify-end">{footer}</div>}
     </section>
   );
 }

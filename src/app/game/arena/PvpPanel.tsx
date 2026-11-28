@@ -832,13 +832,10 @@ function PvpMatch({ id, onExit }: { id: string; onExit: () => void }) {
     <div className="flex flex-col gap-4">
       <OrnateFrame className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="ui-title-on-wood text-xl font-bold" role="status" aria-live="polite">
+          {/* Hết trận: khung kết quả bên dưới đã báo thắng thua, không lặp ở đây (Shan 29/11/2026). */}
+          <p className={over ? "sr-only" : "ui-title-on-wood text-xl font-bold"} role="status" aria-live="polite">
             {over
-              ? view.winner === mySide
-                ? "Chúa công thắng!"
-                : view.winner === null
-                  ? "Trận bị hủy"
-                  : "Chúa công thua"
+              ? ""
               : view.you.left
                 ? "Tướng của bạn do máy điều khiển"
                 : myTurn

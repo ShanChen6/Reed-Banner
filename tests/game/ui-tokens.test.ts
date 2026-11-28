@@ -35,6 +35,24 @@ test("màn game và component không dùng màu Tailwind thô hoặc #hex trong 
   assert.deepEqual(found, [], `Dùng token thay cho màu thô:\n${found.join("\n")}`);
 });
 
+// Nền card (gom nền card, Shan duyệt 29/11/2026, theme.md mục "Nền card"): mỗi vai trò một nền. Đen trong suốt chỉ hai
+// mức (/40 rãnh thanh, chip, lớp phủ nhẹ; /70 huy hiệu trên ảnh, lớp phủ đậm, nền sau hộp thoại); ô con trong card dùng
+// ô lõm (ui-frame-inset hoặc bg-wood-inset); ô đang chọn nền vàng /15, đã qua nền ngọc /15.
+const BG_TINT = /(?<![\w-])(?:[a-z-]+:)*bg-(black|frame-gold|jade)\/(\d+)(?![\w-])/g;
+const BG_ALLOWED: Record<string, readonly string[]> = { black: ["40", "70"], "frame-gold": ["15"], jade: ["15", "60"] };
+
+test("nền card chỉ dùng các mức đã gom", () => {
+  const found: string[] = [];
+  for (const file of ["src/app", "src/components"].flatMap(files)) {
+    readFileSync(file, "utf8")
+      .split("\n")
+      .forEach((line, i) => {
+        for (const m of line.matchAll(BG_TINT)) if (!BG_ALLOWED[m[1]!]!.includes(m[2]!)) found.push(`${file}:${i + 1} ${m[0]}`);
+      });
+  }
+  assert.deepEqual(found, [], `Dùng mức nền đã gom (theme.md "Nền card"):\n${found.join("\n")}`);
+});
+
 // Quy tắc cỡ chữ (theme.md): chữ đọc và điều khiển ≥ 13px (`text-caption`). Ngoại lệ duy nhất là chữ phủ lên biểu tượng
 // (huy hiệu `absolute` trên icon) tối thiểu 11px.
 const SMALL = /(?<![\w-])(?:[a-z-]+:)*(?:text-xs|text-\[(?:9|10|12)px\]|text-\[0\.[0-7]\d*rem\])(?![\w-])/g;

@@ -73,7 +73,7 @@ export default function GearStore({
     const short = profile.gold < price;
     return (
       <li key={slot} className="ui-frame-inset flex min-w-0 items-center gap-3 p-3">
-        <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-black/25 sm:size-20">
+        <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-black/40 sm:size-20">
           <GearIcon slot={slot} element={element} tier={tier} set={set} profession={weapon ? profession : undefined} className="size-14 sm:size-[4.5rem]" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -142,7 +142,7 @@ export default function GearStore({
 
       <div className="flex min-w-0 flex-col gap-3">
         {def && (
-          <div className="flex items-center gap-3 rounded-lg border border-frame-gold/50 bg-frame-gold/10 p-3">
+          <div className="flex items-center gap-3 rounded-lg border border-frame-gold/50 bg-frame-gold/15 p-3">
             <SetEmblem set={def.id} className="size-10 shrink-0" />
             <div className="min-w-0 text-caption text-on-wood-soft">
               <p className="font-serif text-base font-bold text-title-on-wood">Bộ {def.name}</p>

@@ -71,7 +71,7 @@ function Tag({ children, strong = false }: { children: React.ReactNode; strong?:
 export function ActiveSkillCard({ def, extra, dim = false }: { def: SkillDef; extra?: React.ReactNode; dim?: boolean }) {
   const emits = skillComboOpeners(def);
   return (
-    <li className={`flex gap-3 rounded-lg border border-current/15 bg-black/10 p-2.5 ${dim ? "opacity-60" : ""}`}>
+    <li className={`flex gap-3 rounded-lg border border-frame-line-soft bg-wood-inset p-2.5 ${dim ? "opacity-60" : ""}`}>
       <SkillIcon def={def} className="size-11 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-1.5">
@@ -103,7 +103,7 @@ export function PassiveCard({ passive }: { passive: PassiveRef }) {
   const d = passiveDef(passive);
   const turnEnd = passive.kind === "chase" && "turnEnd" in CHASE_PASSIVES[passive.id];
   return (
-    <li className="flex gap-3 rounded-lg border border-current/15 bg-black/10 p-2.5">
+    <li className="flex gap-3 rounded-lg border border-frame-line-soft bg-wood-inset p-2.5">
       <PassiveIcon id={passive.id} name={d.name} className="size-11 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-1.5">
