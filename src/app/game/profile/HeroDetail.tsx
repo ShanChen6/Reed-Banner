@@ -330,7 +330,7 @@ function Meter({ label, value, max, text }: { label: string; value: number; max:
   return (
     <div className="flex items-center gap-3">
       <span className="w-24 shrink-0 text-[15px] text-[var(--on-wood-soft)]">{label}</span>
-      <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/50 shadow-inner">
+      <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/40 shadow-inner">
         <div className="h-full rounded-full bg-gradient-to-r from-frame-bronze to-frame-gold-hi" style={{ width: `${Math.min(100, (value / Math.max(1, max)) * 100)}%` }} />
       </div>
       <span className="min-w-20 text-right text-[15px] text-on-wood tabular-nums">{text}</span>

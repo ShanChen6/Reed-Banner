@@ -1262,7 +1262,7 @@ export default function DemoGame({
           liveWide={(!!turnClock && !scenarioOver) || (started && (state.winner !== null || scenarioOver || atBreak))}
         />
         {scenario && live && !scenarioOver && (phaseTurns || labels.length > 1) && (
-          <p className="rounded-lg border border-frame-line bg-frame-gold/10 px-3 py-1 text-sm text-title-on-wood">
+          <p className="rounded-lg border border-frame-line bg-frame-gold/15 px-3 py-1 text-sm text-title-on-wood">
             {storyNodeById(scenario.nodeId)?.title}
             {labels.length > 1 &&
               `, giai đoạn ${scenario.phaseIndex + 1}/${labels.length}: ${labels[scenario.phaseIndex]}`}
@@ -1381,7 +1381,7 @@ export default function DemoGame({
                 />
               ))}
               <div
-                className="relative grid touch-none select-none gap-px overflow-hidden rounded-lg bg-black/25 p-0.5 sm:gap-0.5"
+                className="relative grid touch-none select-none gap-px overflow-hidden rounded-lg bg-wood-inset p-0.5 sm:gap-0.5"
                 style={{
                   gridTemplateColumns: `repeat(${board.cols}, minmax(0, 1fr))`,
                 }}
@@ -1440,7 +1440,7 @@ export default function DemoGame({
                   </div>
                 )}
                 {toast && (
-                  <div className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-lg bg-black/80 px-3 py-1.5 text-sm text-white">
+                  <div className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-lg bg-black/70 px-3 py-1.5 text-sm text-white">
                     {toast}
                   </div>
                 )}

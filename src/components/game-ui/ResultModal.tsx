@@ -57,7 +57,7 @@ export function ResultModal({ open, title, tone = "neutral", kicker, actions, on
       }}
       onClick={(e) => e.target === e.currentTarget && onDismiss?.()}
       className={cn(
-        "ui-result-modal m-auto max-h-[calc(100dvh-2rem)] overflow-visible bg-transparent p-0 text-on-wood backdrop:bg-black/65 backdrop:backdrop-blur-[2px]",
+        "ui-result-modal m-auto max-h-[calc(100dvh-2rem)] overflow-visible bg-transparent p-0 text-on-wood backdrop:bg-black/70 backdrop:backdrop-blur-[2px]",
         size === "md" ? "w-[min(34rem,calc(100vw-2rem))]" : "w-[min(26rem,calc(100vw-2rem))]",
       )}
     >

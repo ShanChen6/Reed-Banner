@@ -80,7 +80,7 @@ export function TurnClock({
           </span>
         ))}
       </span>
-      <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-black/30">
+      <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-black/40">
         <div
           className={`h-full rounded-full transition-[width] duration-300 ease-linear ${
             !mine ? "bg-on-wood-soft/60" : urgent ? "bg-stat-hp" : "bg-frame-gold-hi"

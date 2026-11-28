@@ -26,7 +26,7 @@ export default function FighterKindIcons({
       <span title={elementTitle(fighter)} className={`relative inline-flex shrink-0 ${fusion ? "mr-1.5" : ""}`}>
         <ElementIcon element={fusion ? "tongHop" : fighter.element} className={className} />
         {/* Nhân vật dung hợp: biểu tượng hệ phòng thủ nhỏ ở góc dưới biểu tượng Vạn hệ. */}
-        {fusion && <ElementIcon element={fighter.element} className="absolute -bottom-1 -right-1.5 size-3 rounded-full bg-black/60 ring-1 ring-black/70" />}
+        {fusion && <ElementIcon element={fighter.element} className="absolute -bottom-1 -right-1.5 size-3 rounded-full bg-black/70 ring-1 ring-black/70" />}
         <span className="sr-only">{fusion ? `${FUSION_ELEMENT_NAME}, phòng thủ ${ELEMENT_NAME[fighter.element]}` : ELEMENT_NAME[fighter.element]}</span>
       </span>
       {/* Nhân vật dung hợp đã có biểu tượng hệ phòng thủ ở góc nên không ghi chữ; chi tiết ở chú thích. */}

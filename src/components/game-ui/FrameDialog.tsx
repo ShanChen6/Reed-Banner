@@ -37,7 +37,7 @@ export function FrameDialog({ open, title, onClose, children, className }: {
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(44rem,calc(100vw-2rem))] overflow-visible bg-transparent p-0 text-on-wood backdrop:bg-black/65 backdrop:backdrop-blur-[2px]"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(44rem,calc(100vw-2rem))] overflow-visible bg-transparent p-0 text-on-wood backdrop:bg-black/70 backdrop:backdrop-blur-[2px]"
     >
       {open && (
         <section className={cn("ui-frame ui-frame--raised relative flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto p-5 sm:p-6", className)}>

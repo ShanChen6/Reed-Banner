@@ -183,7 +183,7 @@ function QuestGroup({ title, rows, busy, onClaim }: { title: string; rows: Row[]
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 font-semibold text-title-on-wood">
         <span aria-hidden className="text-frame-gold transition group-open:rotate-90">›</span>
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        {ready > 0 && <span className="rounded-full bg-jade/20 px-2 text-caption font-bold text-jade">{ready} nhận được</span>}
+        {ready > 0 && <span className="rounded-full bg-jade/15 px-2 text-caption font-bold text-jade">{ready} nhận được</span>}
         <span className="text-caption tabular-nums text-on-wood-soft">{got}/{rows.length}</span>
       </summary>
       <ul className="flex flex-col gap-2 p-2 pt-0">

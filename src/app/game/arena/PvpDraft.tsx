@@ -154,7 +154,7 @@ export default function PvpDraftScreen({ id, onMatch, onExit }: { id: string; on
             <p className="text-on-wood">Đang dựng trận…</p>
           )}
           {(view.turn || view.prep) && (
-            <span className={cn("rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums", (view.turn ? remain : 99) <= 5 ? "bg-danger/20 text-danger" : "bg-black/30 text-on-wood")}>
+            <span className={cn("rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums", (view.turn ? remain : 99) <= 5 ? "bg-danger/20 text-danger" : "bg-black/40 text-on-wood")}>
               {view.turn ? remain : Math.max(0, Math.ceil((view.prep!.deadline - (clockNow + offset)) / 1000))} giây
             </span>
           )}
@@ -171,7 +171,7 @@ export default function PvpDraftScreen({ id, onMatch, onExit }: { id: string; on
               title={`${s.kind === "ban" ? "Cấm" : "Chọn"}, ${s.name}`}
               className={cn(
                 "rounded-lg px-1.5 py-0.5 text-caption font-semibold",
-                s.current ? "bg-frame-gold text-wood-lo" : s.done ? "bg-black/30 text-on-wood-soft line-through decoration-1" : "bg-wood-inset text-on-wood-soft",
+                s.current ? "bg-frame-gold text-wood-lo" : s.done ? "bg-black/40 text-on-wood-soft line-through decoration-1" : "bg-wood-inset text-on-wood-soft",
                 s.side === view.mySide ? "ring-1 ring-jade/50" : "ring-1 ring-danger/40",
               )}
             >
@@ -198,7 +198,7 @@ export default function PvpDraftScreen({ id, onMatch, onExit }: { id: string; on
                 {[0, 1, 2].map((slot) => {
                   const p = picks[slot];
                   return (
-                    <li key={slot} className="flex min-w-0 flex-col items-center gap-1 rounded-lg border border-frame-line-soft bg-black/20 p-1.5 text-center">
+                    <li key={slot} className="flex min-w-0 flex-col items-center gap-1 rounded-lg border border-frame-line-soft bg-wood-inset p-1.5 text-center">
                       {p ? (
                         <>
                           <Portrait id={p.hero.id} element={p.hero.element} profession={p.hero.profession} className="size-11" />
@@ -319,7 +319,7 @@ export default function PvpDraftScreen({ id, onMatch, onExit }: { id: string; on
             {view.prep.lineup.map((slot, i) => (
               <li key={i}>
                 <FrameInset className="flex flex-wrap items-center gap-3">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-frame-gold/20 font-bold text-frame-gold">{i + 1}</span>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-frame-gold/15 font-bold text-frame-gold">{i + 1}</span>
                   <Portrait id={slot.hero.id} element={slot.hero.element} profession={slot.hero.profession} className="size-11 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-on-wood">{slot.hero.name} <span className="font-normal text-on-wood-soft">– cấp {slot.hero.level}</span></p>
@@ -346,7 +346,7 @@ export default function PvpDraftScreen({ id, onMatch, onExit }: { id: string; on
             <p className="mb-1 text-caption text-on-wood-soft">Phe đối thủ</p>
             <ul className="flex flex-wrap gap-2">
               {[...view.prep.foes].sort((a, b) => a.hero.name.localeCompare(b.hero.name, "vi")).map((f, i) => (
-                <li key={i} className="flex items-center gap-1.5 rounded-lg bg-black/20 px-2 py-1 text-sm text-on-wood">
+                <li key={i} className="flex items-center gap-1.5 rounded-lg bg-wood-inset px-2 py-1 text-sm text-on-wood">
                   <Portrait id={f.hero.id} element={f.hero.element} profession={f.hero.profession} className="size-8" />
                   {f.hero.name}
                 </li>

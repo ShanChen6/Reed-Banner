@@ -137,7 +137,7 @@ export function HintToggle({ on, onToggle, className = "" }: { on: boolean; onTo
       aria-label="Gợi ý ô đặt được"
       title={label}
       onClick={onToggle}
-      className={`flex size-11 shrink-0 items-center justify-center rounded-full border transition-colors ${on ? "border-frame-gold bg-frame-gold/25 text-frame-gold-hi shadow-[0_0_10px_color-mix(in_srgb,var(--frame-gold)_45%,transparent)]" : "border-frame-bronze/50 bg-black/20 text-on-wood-soft"} ${className}`}
+      className={`flex size-11 shrink-0 items-center justify-center rounded-full border transition-colors ${on ? "border-frame-gold bg-frame-gold/15 text-frame-gold-hi shadow-[0_0_10px_color-mix(in_srgb,var(--frame-gold)_45%,transparent)]" : "border-frame-bronze/50 bg-black/40 text-on-wood-soft"} ${className}`}
     >
       <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.5}>
         <rect x="3.5" y="3.5" width="17" height="17" rx="2" />

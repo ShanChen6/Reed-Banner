@@ -233,8 +233,8 @@ export default function Home() {
                           />
                           <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
                           <span className="absolute top-3 right-3 flex gap-1.5">
-                            {m.guest && open && <Badge className="bg-black/55 backdrop-blur-sm">Không cần tài khoản</Badge>}
-                            {!open && <Badge className="bg-black/55 uppercase tracking-wider backdrop-blur-sm">Sắp có</Badge>}
+                            {m.guest && open && <Badge className="bg-black/70 backdrop-blur-sm">Không cần tài khoản</Badge>}
+                            {!open && <Badge className="bg-black/70 uppercase tracking-wider backdrop-blur-sm">Sắp có</Badge>}
                           </span>
                         </span>
                         <span className="relative -mt-9 flex items-end gap-3 px-5">
@@ -302,7 +302,7 @@ export default function Home() {
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {PROFESSIONS.map((p) => (
                 <li key={p} className="flex items-center gap-3 rounded-xl fx-panel p-4">
-                  <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-black/30 ring-1 ring-frame-gold/40">
+                  <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-black/40 ring-1 ring-frame-gold/40">
                     <ProfessionIcon profession={p} className="size-9" />
                   </span>
                   <span className="min-w-0">

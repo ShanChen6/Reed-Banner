@@ -218,7 +218,7 @@ export default function SetupLobby({
                 {characterSkills(profession, element).map((def) => {
                   const locked = !practice && level < MAIN_SLOT_UNLOCK[def.slot!]!;
                   return (
-                    <li key={def.id} title={`${skillText(def)}${locked ? ` (mở ở cấp ${MAIN_SLOT_UNLOCK[def.slot!]})` : ""}`} className={`flex flex-col items-center gap-1 rounded-lg border border-frame-line-soft bg-black/20 p-1.5 text-center ${locked ? "opacity-45" : ""}`}>
+                    <li key={def.id} title={`${skillText(def)}${locked ? ` (mở ở cấp ${MAIN_SLOT_UNLOCK[def.slot!]})` : ""}`} className={`flex flex-col items-center gap-1 rounded-lg border border-frame-line-soft bg-wood-inset p-1.5 text-center ${locked ? "opacity-45" : ""}`}>
                       <SkillIcon def={def} className="size-10" />
                       <span className="line-clamp-2 w-full text-caption leading-tight">{def.name}</span>
                     </li>

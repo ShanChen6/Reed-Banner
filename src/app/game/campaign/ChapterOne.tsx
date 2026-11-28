@@ -847,7 +847,7 @@ function AtlasDialog({ label, onClose, children }: { label: string; onClose: () 
       aria-label={label}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-xl bg-transparent p-0 text-on-wood backdrop:bg-black/65"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-xl bg-transparent p-0 text-on-wood backdrop:bg-black/70"
     >
       {children(
         <button type="button" autoFocus onClick={onClose} className={buttonVariants({ variant: "secondary", className: "min-h-11 px-6" })}>

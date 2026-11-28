@@ -270,7 +270,7 @@ export function ChapterPanel({
           {
             key: "done",
             node: (
-              <p className="rounded-lg border border-jade/40 bg-jade/10 p-2 text-sm leading-relaxed">
+              <p className="rounded-lg border border-jade/40 bg-jade/15 p-2 text-sm leading-relaxed">
                 <span className="font-bold">Hoàn thành Chương {roman}.</span>{" "}
                 {chapter.completeLine}
               </p>

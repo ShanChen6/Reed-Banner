@@ -328,7 +328,7 @@ export default function SurvivalScreen() {
               next[index] = "";
               changeSlots(next, index);
             }}
-            className="absolute right-1 top-1 grid size-8 place-items-center rounded-lg text-on-wood-soft hover:bg-black/30 hover:text-on-wood pointer-coarse:size-11"
+            className="absolute right-1 top-1 grid size-8 place-items-center rounded-lg text-on-wood-soft hover:bg-black/40 hover:text-on-wood pointer-coarse:size-11"
           >
             <XIcon />
           </button>

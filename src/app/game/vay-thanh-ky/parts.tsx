@@ -85,15 +85,15 @@ export function PlayerCard({ element, color, name, portrait, captures, active, s
           Hệ {ELEMENT_NAME[element]}, {sideOrder(color)}
         </p>
         {tall && (
-          <p className="mt-2 rounded-full border border-white/25 bg-black/35 px-3 py-1 text-sm">
+          <p className="mt-2 rounded-full border border-white/25 bg-black/40 px-3 py-1 text-sm">
             Bắt được <b className="tabular-nums">{captures}</b> quân
           </p>
         )}
         {!tall && <p className="text-caption opacity-90">Bắt {captures} quân</p>}
-        {status && <p className={`w-fit rounded-full bg-black/60 px-2.5 py-0.5 font-semibold text-frame-gold ${tall ? "mt-1" : "mt-0.5 text-caption"}`}>{status}</p>}
+        {status && <p className={`w-fit rounded-full bg-black/70 px-2.5 py-0.5 font-semibold text-frame-gold ${tall ? "mt-1" : "mt-0.5 text-caption"}`}>{status}</p>}
       </div>
       {clock !== undefined && (
-        <span className={`relative rounded-control bg-black/45 px-2 py-0.5 font-mono tabular-nums [text-shadow:0_1px_2px_rgb(0_0_0/0.7)] ${tall ? "mt-auto text-2xl" : "text-lg"}`}>{formatClock(clock)}</span>
+        <span className={`relative rounded-control bg-black/40 px-2 py-0.5 font-mono tabular-nums [text-shadow:0_1px_2px_rgb(0_0_0/0.7)] ${tall ? "mt-auto text-2xl" : "text-lg"}`}>{formatClock(clock)}</span>
       )}
     </div>
   );

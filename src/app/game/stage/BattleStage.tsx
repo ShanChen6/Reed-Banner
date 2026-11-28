@@ -1385,7 +1385,7 @@ export default function BattleStage({
     >
       <div ref={camera} className="absolute inset-0">
         {/* Mặt đất: dải mờ dưới chân hai đội. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[14%] bg-black/15" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[14%] bg-gradient-to-t from-black/40 to-transparent" />
         {slots.map((s) => {
           const left = `${slotX(s.side, s.index) * 100}%`;
           const alive = isAlive(s.fighter);
