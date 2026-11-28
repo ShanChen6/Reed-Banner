@@ -280,8 +280,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
       if (r.response?.kind !== "combine") return;
       const n = noticeFor(catalog, r.response);
       setNotice(n);
-      const cue = combineCue(r.response);
-      if (cue) playSound(cue);
+      playSound(combineCue(r.response));
       const res = altarResult(r.response, ++seq.current, [a, b]);
       if (res) setRecent((list) => [{ first: a, second: b, result: res.kind === "miss" ? null : (res.nodeId ?? null), text: `${nameOf(catalog, a)} + ${nameOf(catalog, b)}: ${n.text}` }, ...list].slice(0, HISTORY_MAX));
       setCard(res ? { kind: "result", result: res } : null);
@@ -496,8 +495,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
     void run(`ranked:${a}>${b}:${view.unitsSpent}:${JSON.stringify(view.stock)}`, (id) => rankedCombineApi(id, a, b), (r) => {
       if (r.response?.kind !== "rankedCombine") return;
       const res = r.response;
-      const cue = combineCue({ ...res, status: res.status });
-      if (cue) playSound(cue);
+      playSound(combineCue({ ...res, status: res.status }));
       const base = res.status === "noRecipe" ? "Chưa tìm được mối liên hệ. Nguyên liệu đã mất." : noticeFor(catalog, { ...res, status: res.status }).text;
       setNotice({ tone: res.points > 0 ? "hero" : res.status === "created" ? "discovery" : res.status === "invalid" ? "invalid" : "miss", text: res.points > 0 ? `${base} +${res.points} điểm.` : base });
       const result = altarResult({ ...res, status: res.status }, ++seq.current, [a, b], res.points);

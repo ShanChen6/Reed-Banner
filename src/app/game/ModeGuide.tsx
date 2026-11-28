@@ -291,6 +291,8 @@ export function GuideSheetButton({ scene }: { scene: GuideScene }) {
 export interface ModeExtraTab {
   readonly value: string;
   readonly label: string;
+  /** Icon của thẻ (khi màn có `playIcon`, mọi thẻ đều có icon). */
+  readonly icon?: ComponentType<{ className?: string }>;
   readonly content: ReactNode;
 }
 
@@ -360,7 +362,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
           onChange={pick}
           items={[
             ...plays,
-            ...extraTabs.map(({ value, label }) => ({ value, label })),
+            ...extraTabs.map(({ value, label, icon }) => ({ value, label: withIcon(playIcon && icon, label) })),
             ...(phone ? [] : [{ value: "guide", label: withIcon(playIcon && CircleHelpIcon, "Hướng dẫn") }]),
           ]}
         />

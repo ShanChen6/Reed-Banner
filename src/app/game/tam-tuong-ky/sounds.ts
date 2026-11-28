@@ -17,9 +17,10 @@ export function slotCue(prev: Slots, next: Slots): Extract<CueId, "ttk.slot" | "
 
 /**
  * Tiếng cho kết quả ghép do server trả: không có công thức là `ttk.miss`; ra yếu tố đã biết (hoặc thêm một cách ra yếu tố đã biết)
- * là `ttk.known`; lệnh không hợp lệ là `ttk.reject`. Khám phá mới và ra tướng chưa có tệp riêng nên trả null (im).
+ * là `ttk.known`; lệnh không hợp lệ là `ttk.reject`. Khám phá yếu tố mới là
+ * `ttk.new`, ra tướng mới là `ttk.hero`.
  */
-export function combineCue(outcome: Pick<CombineSummary, "status" | "isCharacter" | "nodeAlreadyKnown">): Extract<CueId, "ttk.miss" | "ttk.known" | "ttk.reject"> | null {
+export function combineCue(outcome: Pick<CombineSummary, "status" | "isCharacter" | "nodeAlreadyKnown">): Extract<CueId, "ttk.miss" | "ttk.known" | "ttk.reject" | "ttk.new" | "ttk.hero"> {
   switch (outcome.status) {
     case "noRecipe":
       return "ttk.miss";
@@ -28,6 +29,7 @@ export function combineCue(outcome: Pick<CombineSummary, "status" | "isCharacter
     case "invalid":
       return "ttk.reject";
     case "created":
-      return !outcome.isCharacter && outcome.nodeAlreadyKnown ? "ttk.known" : null;
+      if (outcome.nodeAlreadyKnown) return "ttk.known";
+      return outcome.isCharacter ? "ttk.hero" : "ttk.new";
   }
 }

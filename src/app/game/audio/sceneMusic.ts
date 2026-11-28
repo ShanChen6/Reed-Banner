@@ -38,6 +38,10 @@ export function soundOfScene(scene: Scene): SceneSound {
       return { music: "vay_thanh_ky", ambience: null };
     case "DIEN_TRANG_KY":
       return { music: "dien_trang_ky", ambience: null };
+    case "TAM_TUONG_KY":
+      return { music: "tam_tuong_ky", ambience: null };
+    case "TRADE":
+      return { music: "trade", ambience: null };
     case "FORMATION":
     case "PLAYING":
     case "PRACTICE":

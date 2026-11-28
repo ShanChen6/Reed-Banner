@@ -241,7 +241,7 @@ Bàn cờ là `role="application"` nên không có tiếng bấm chung. `vay-tha
 
 Nhạc: `vay_thanh_ky` (26/11/2026) ở phân cảnh `VAY_THANH_KY` (`sceneMusic.ts`).
 
-### 5.11 Tầm Tướng Ký (`ttk.*`, nối một phần 26/11/2026)
+### 5.11 Tầm Tướng Ký (`ttk.*`, nối 26–29/11/2026)
 
 | Cue | Khi nào | Tệp | Ưu tiên |
 |---|---|---|---|
@@ -251,7 +251,10 @@ Nhạc: `vay_thanh_ky` (26/11/2026) ở phân cảnh `VAY_THANH_KY` (`sceneMusic
 | `ttk.known` | Ghép ra yếu tố đã biết (`alreadyKnown`, hoặc thêm một cách ra yếu tố đã biết) | Tệp riêng `ttk/known` (27/11/2026) | P1 |
 | `ttk.reject` | Server từ chối lần ghép (`invalid`) hoặc thao tác lỗi (mạng, hết lượt...) | Tệp riêng `ttk/reject` (27/11/2026) | P1 |
 
-Chưa có: `ttk.new` (khám phá mới), `ttk.hero` (ra tướng), `ttk.hint` và nhạc `tam_tuong_ky` (prompt ở 04-prompts mục D5).
+| `ttk.new` | Ghép ra yếu tố mới (`created`, chưa biết) | Tệp riêng `ttk/new` (2 biến thể, 29/11/2026) | P1 |
+| `ttk.hero` | Ghép ra tướng mới (`created`, `isCharacter`) | Tệp riêng `ttk/hero` (29/11/2026) | P1 |
+
+Nhạc `tam_tuong_ky` theo phân cảnh `TAM_TUONG_KY` (29/11/2026). Chưa có: `ttk.hint` (prompt ở 04-prompts mục D5).
 
 ### 5.12 Điền Trang Ký (`dtk.*`, nối 28/11/2026)
 
@@ -275,7 +278,17 @@ Tiếng phát theo nhịp diễn lại nhật ký (`dien-trang-ky/usePlayback.ts
 | `dtk.monopoly` | Gom đủ dãy hoặc đủ danh thắng (`monopoly`) | Tệp riêng `dtk/monopoly` (2 biến thể) | P1 |
 | `dtk.out` | Một người phá sản hoặc đầu hàng (`out`) | Tệp riêng `dtk/out` | P1 |
 
-Chưa có: `win`, `lose` khi kết ván (prompt ở `/mnt/project-files/art/prompts/prompt-am-thanh-con-thieu.md` mục 1).
+| `dtk.win` / `dtk.lose` | Kết ván (`end`): người ở máy này đứng đầu là win, còn lại lose (`isMine` truyền từ `Table`: cùng máy là ghế người, online là ghế của mình) | Tệp riêng `dtk/win`, `dtk/lose` (2 biến thể, 29/11/2026) | P1 |
+
+### 5.13 Hành Thương Ký (`trade.*`, nối 29/11/2026)
+
+Phát sau khi server nhận lệnh (`trade/sounds.ts`, gọi trong `TradeScreen`). Nhạc `trade` theo phân cảnh `TRADE`. Trận gặp nạn dùng tiếng trận đánh sẵn có.
+
+| Cue | Khi nào | Tệp | Ưu tiên |
+|---|---|---|---|
+| `trade.buy` / `trade.sell` | Mua, bán hàng ở chợ (`actionCue`) | Tệp riêng `trade/buy`, `trade/sell` (3 biến thể) | P1 |
+| `trade.travel` | Đoàn hàng lên đường (`depart`) | Tệp riêng `trade/travel` (2 biến thể) | P1 |
+| `trade.toll` | Gặp nạn chọn nộp mãi lộ (`encounterCue`) | Tệp riêng `trade/toll` (2 biến thể) | P1 |
 
 ## 6. Kiểm tra
 

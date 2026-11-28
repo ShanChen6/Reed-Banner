@@ -9,9 +9,10 @@ export type DtkCue = Extract<CueId, `dtk.${string}`>;
 /**
  * Tiếng cho một sự kiện trong nhật ký, phát đúng lúc màn diễn tới sự kiện đó (usePlayback). `roll` phát khi xúc xắc bắt đầu lăn,
  * `move` phát ở từng ô quân nhảy qua; hai việc đó do usePlayback tự gọi. Rút quẻ chỉ kêu `dtk.omen` khi là quẻ thiên tai (quẻ khác
- * đã có tiếng của việc theo sau: được tiền, mất tiền, bị giam...). Kết ván chưa có tệp riêng nên im.
+ * đã có tiếng của việc theo sau: được tiền, mất tiền, bị giam...). Kết ván: người ở máy này
+ * đứng đầu (`isMine`) là `dtk.win`, còn lại `dtk.lose`.
  */
-export function eventCue(e: DtkEvent): DtkCue | null {
+export function eventCue(e: DtkEvent, isMine: (seat: number) => boolean = () => false): DtkCue | null {
   switch (e.k) {
     case "roll":
       return "dtk.roll";
@@ -49,6 +50,8 @@ export function eventCue(e: DtkEvent): DtkCue | null {
       return "dtk.monopoly";
     case "out":
       return "dtk.out";
+    case "end":
+      return e.ranking[0] !== undefined && isMine(e.ranking[0]) ? "dtk.win" : "dtk.lose";
     default:
       return null;
   }

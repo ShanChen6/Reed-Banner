@@ -44,7 +44,7 @@ export default function CampaignEnding({
   return (
     <section
       aria-labelledby="campaign-ending-title"
-      className="flex flex-col gap-3 rounded-lg border-2 border-frame-gold ui-surface-wood p-4 text-sm"
+      className="flex flex-col gap-3 rounded-xl border-2 border-frame-gold ui-surface-wood p-4 text-sm"
     >
       <header>
         <p className="text-kicker text-frame-gold">
