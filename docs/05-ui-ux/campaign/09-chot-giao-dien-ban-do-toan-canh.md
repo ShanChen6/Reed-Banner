@@ -67,6 +67,7 @@ Các tên/nhóm/trạng thái hiện hành phải đọc lại ở `factions.ts`
 
 ### D5. Click Bình Kiều
 - Trong khu `Địa điểm chưa định vị chính xác` / danh mục bên cạnh map (hoặc nút icon dấu ?), mở chi tiết Ngô Xương Xí / M12; **không gán tọa độ tưởng tượng**.
+- Shan 29/11/2026: bỏ ô Bình Kiều dưới bản đồ. Từ 1280px bản đồ tràn kín khung (cắt tranh như cover nhưng luôn giữ đủ 13 cứ điểm), chú giải màu cờ nổi ở góc dưới trái, la bàn sang góc trên phải; nhiệm vụ Bình Kiều mở từ Nhiệm vụ chương. Màn hẹp chọn Bình Kiều trong danh sách cứ điểm, chú giải nằm dưới bản đồ.
 
 ### D6. Click mission trong panel
 - `MissionDetail` hiện có trong `ChapterOne.tsx` mở đúng node; `DialoguePlayer` và `DiplomacyScene` giữ nguyên.

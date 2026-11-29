@@ -586,6 +586,13 @@
 .campaign-map .world-strip {
   border-color: var(--frame-line);
 }
+@media (min-width: 1280px) {
+  .campaign-map .map-legend {
+    border-color: var(--frame-bronze);
+    background: color-mix(in srgb, var(--paper-hi) 90%, transparent);
+    box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--black) 60%, transparent);
+  }
+}
 /* Máy tính rộng: tranh thu vừa khung cột giữa, khoảng trống hai bên (nếu có) là giấy dó như mép tranh. */
 .campaign-map .map-viewport {
   background: linear-gradient(var(--tone-dcc08a), var(--paper-deep));
