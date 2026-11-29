@@ -302,6 +302,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
     void run(`hint:${level}:${view.hintsLeft}:${view.discovery.discoveredRecipeIds.length}`, (id) => hintApi(id, level), (r) => {
       if (r.response?.kind !== "hint") return;
       const hint = r.response.hint;
+      playSound("ttk.hint");
       setNotice({ tone: "repeat", text: hintText(hint) });
       const s = ++seq.current;
       setCard({ kind: "hint", hint, seq: s });

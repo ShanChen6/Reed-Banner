@@ -29,9 +29,9 @@ Giữ voice profile nhất quán theo ID nhân vật; music/ambience/SFX/voice h
 
 | Màn | Ghi chú |
 |---|---|
-| Tầm Tướng Ký (`TAM_TUONG_KY`) | `ttk.slot` (26/11/2026), `unslot`, `miss`, `known`, `reject` (27/11/2026), `new`, `hero` và nhạc `tam_tuong_ky` (29/11/2026) có tệp và đã nối; chưa có `hint` (xem mục 5.11) |
+| Tầm Tướng Ký (`TAM_TUONG_KY`) | `ttk.slot` (26/11/2026), `unslot`, `miss`, `known`, `reject` (27/11/2026), `new`, `hero`, `hint` và nhạc `tam_tuong_ky` (29/11/2026) có tệp và đã nối (xem mục 5.11) |
 | Viễn Chinh (`EXPEDITION`) | Màn sa bàn phát `music/expedition` (23/11/2026); trận đánh mở ra qua `DemoGame` nên có tiếng trận |
-| Khai Lộ (`KHAI_LO`) | `khailo.remove`, `big`, `fall`, `reject`, `charged`, `heart`, `clear`, `leveldone`, `over`, `tick` có tệp và đã nối (24/11/2026); nhạc `khai_lo`/`khai_lo_timed` theo chế độ (25/11/2026); còn thiếu `whirl`, `thunder`, `undo` (xem mục 5.8) |
+| Khai Lộ (`KHAI_LO`) | `khailo.remove`, `big`, `fall`, `reject`, `charged`, `heart`, `clear`, `leveldone`, `over`, `tick` có tệp và đã nối (24/11/2026); nhạc `khai_lo`/`khai_lo_timed` theo chế độ (25/11/2026); `whirl`, `thunder`, `undo` (29/11/2026) (xem mục 5.8) |
 | Tam Quân Kỳ (`TAM_QUAN_KY`) | `tqk.select`, `move`, `capture`, `carry`, `boat`, `fly`, `check`, `checked`, `hero`, `illegal`, `win`, `lose`, `draw`, `clock` có tệp và đã nối (25/11/2026); nhạc `tam_quan_ky` (26/11/2026) (xem mục 5.9) |
 | Vây Thành Kỳ (`VAY_THANH_KY`) | `go.place`, `capture_small`, `capture_big`, `atari`, `pass`, `illegal`, `score`, `clock`, `win`, `lose` có tệp và đã nối, nhạc `vay_thanh_ky` (26/11/2026) (xem mục 5.10) |
 | Điền Trang Ký (`DIEN_TRANG_KY`) | `dtk.roll`, `move`, `salary`, `buy`, `build`, `rent`, `pay`, `gain`, `sell`, `jailed`, `freed`, `blessing`, `omen`, `quake`, `storm`, `monopoly`, `out` (28/11/2026), `win`, `lose` (29/11/2026) có tệp và đã nối, nhạc `dien_trang_ky` (xem mục 5.12) |

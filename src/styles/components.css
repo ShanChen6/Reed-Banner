@@ -473,9 +473,11 @@
   @media (min-width: 1280px) {
     .ui-mode-screen.ui-mode-fit { padding-bottom: 1.5rem; --mode-fit-h: calc(100dvh - 68px - 3rem); }
   }
-  /* Màn thấp (laptop 768px): lề trên dưới gọn lại để khung còn chỗ. */
+  /* Màn thấp (laptop 768px): lề trên dưới gọn lại để khung còn chỗ. Cửa sổ thấp hơn nữa (trình duyệt có thanh dấu
+     trang, taskbar): khung giữ tối thiểu 668px, đúng cỡ đã dựng cho cửa sổ 768px, để nội dung không bị cắt; phần
+     thiếu thì trang cuộn như thường (Shan 29/11/2026). */
   @media (min-width: 1280px) and (max-height: 860px) {
-    .ui-mode-screen.ui-mode-fit { padding-top: 1rem; padding-bottom: 1rem; --mode-fit-h: calc(100dvh - 68px - 2rem); }
+    .ui-mode-screen.ui-mode-fit { padding-top: 1rem; padding-bottom: 1rem; --mode-fit-h: max(calc(100dvh - 68px - 2rem), 668px); }
   }
   /* Màn có đại card (ModeScreen card) cũng khóa cao: card cao đúng khung, phần chơi bên trong tự chia chỗ.
      Lề trong gọn hơn đặt bằng class FIT_CARD_CLASS (ModeScreen.tsx), vì lớp utilities đè lớp components. */
