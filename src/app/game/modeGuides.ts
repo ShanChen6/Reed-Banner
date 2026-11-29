@@ -135,8 +135,8 @@ const CAMPAIGN_PLACES: GuideItems = {
   notes: [
     "Bản đồ có Hoa Lư, đầu não của Đinh Bộ Lĩnh, và 12 cứ điểm sứ quân. Bấm lá cờ trên bản đồ để xem cứ điểm và nhiệm vụ ở đó.",
     "Cứ điểm có vòng đỏ là nơi đang có nhiệm vụ mở. Cứ điểm của chương đang xem sáng hơn các cứ điểm khác.",
-    "Màu cờ theo thế cục đã ghi trong hồ sơ của bạn: đầu não Hoa Lư, chưa có kết cục, liên minh, quy phục, đánh dẹp, tan rã hoặc còn tranh luận. Chú giải màu nằm ngay dưới bản đồ. Vị trí trên bản đồ là bố cục minh họa để định hướng, không phải tọa độ chiến trường.",
-    "Bình Kiều của Ngô Xương Xí không cắm cờ vì sử chép không rõ chỗ; chọn ở ô riêng dưới bản đồ.",
+    "Màu cờ theo thế cục đã ghi trong hồ sơ của bạn: đầu não Hoa Lư, chưa có kết cục, liên minh, quy phục, đánh dẹp, tan rã hoặc còn tranh luận. Chú giải màu nằm ở góc dưới trái bản đồ (màn hẹp: ngay dưới bản đồ). Vị trí trên bản đồ là bố cục minh họa để định hướng, không phải tọa độ chiến trường.",
+    "Bình Kiều của Ngô Xương Xí không cắm cờ vì sử chép không rõ chỗ; nhiệm vụ ở đó mở từ danh sách Nhiệm vụ chương (màn hẹp: còn có trong danh sách cứ điểm).",
   ],
   list: WORLD_STRONGHOLDS.map((s) => ({
     icon: { kind: "stronghold" as const, id: s.id },

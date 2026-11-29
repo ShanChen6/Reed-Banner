@@ -20,11 +20,11 @@ import {
 import { AtlasCorners } from "./AtlasFrame";
 import { FACTION_MARKS, FLAG_ART, flagPath } from "./factionMarks";
 import RotateHint from "./RotateHint";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import {
   PLACED_STRONGHOLDS,
   MIN_LABEL_PX,
   PLACE_FONT,
-  UNPLACED_STRONGHOLDS,
   WORLD_H as H,
   WORLD_STRONGHOLDS,
   WORLD_W as W,
@@ -67,6 +67,45 @@ export function missionStatusMap(
 
 /** Tranh nền toàn cảnh, cùng khung WORLD_W × WORLD_H. */
 const WORLD_ART = "/art/campaign/world-map.webp";
+
+type ViewBox = readonly [number, number, number, number];
+const FULL_VIEW: ViewBox = [0, 0, W, H];
+
+/** Khung bao mọi cờ, thành, tên đất (cộng lề): phần tranh phải luôn thấy khi cắt tranh cho tràn khung. */
+const CONTENT_BOX = (() => {
+  let [x0, y0, x1, y1] = [W, H, 0, 0];
+  for (const s of PLACED_STRONGHOLDS) {
+    const g = strongholdGlyph(s, strongholdLeader(s));
+    for (const b of [g.flag, g.city, g.label]) {
+      x0 = Math.min(x0, b[0]);
+      y0 = Math.min(y0, b[1]);
+      x1 = Math.max(x1, b[2]);
+      y1 = Math.max(y1, b[3]);
+    }
+  }
+  const m = 24;
+  return [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(W, x1 + m), Math.min(H, y1 + m)] as const;
+})();
+
+/**
+ * Tranh tràn kín khung (Shan 29/11/2026): cắt tranh theo tỉ lệ khung như object-fit: cover, dời phần cắt để mọi cứ
+ * điểm còn trong khung. Khung quá dẹt hoặc quá hẹp so với các cứ điểm thì nới ra ngoài tranh; phần đó phủ tranh mờ.
+ */
+function coverView(aspect: number): ViewBox {
+  if (!Number.isFinite(aspect) || aspect <= 0) return FULL_VIEW;
+  const [cx0, cy0, cx1, cy1] = CONTENT_BOX;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  if (aspect >= W / H) {
+    const vh = Math.max(W / aspect, cy1 - cy0);
+    const vw = vh * aspect;
+    const y = vh <= H ? clamp((cy0 + cy1) / 2 - vh / 2, Math.max(0, cy1 - vh), Math.min(H - vh, cy0)) : (H - vh) / 2;
+    return [(W - vw) / 2, y, vw, vh];
+  }
+  const vw = Math.max(H * aspect, cx1 - cx0);
+  const vh = vw / aspect;
+  const x = vw <= W ? clamp((cx0 + cx1) / 2 - vw / 2, Math.max(0, cx1 - vw), Math.min(W - vw, cx0)) : (W - vw) / 2;
+  return [x, (H - vh) / 2, vw, vh];
+}
 
 const usable = (s: ChapterMissionStatus | undefined) =>
   s !== undefined && s !== "locked" && s !== "comingSoon";
@@ -326,17 +365,25 @@ export default function WorldMap({
 }) {
   // Số px thật của một đơn vị bản đồ (tranh vừa khung, giữ tỉ lệ): để biết chữ trong SVG cao bao nhiêu px.
   const svgRef = useRef<SVGSVGElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const [pxPerUnit, setPxPerUnit] = useState(0);
+  const [view, setView] = useState<ViewBox>(FULL_VIEW);
   useEffect(() => {
-    const el = svgRef.current;
+    const el = viewportRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect();
-      setPxPerUnit(Math.min(r.width / W, r.height / H));
+      // Từ 1280px khung bản đồ cao cố định: tranh tràn kín khung. Màn hẹp: bản đồ cao theo tranh, giữ trọn tranh.
+      const v = fit && r.height > 0 ? coverView(r.width / r.height) : FULL_VIEW;
+      setView((old) => (old.every((n, i) => Math.abs(n - (v[i] ?? 0)) < 0.5) ? old : v));
+      setPxPerUnit(Math.min(r.width / v[2], (r.height || r.width * (v[3] / v[2])) / v[3]));
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [fit]);
+  const [vx, vy, vw, vh] = view;
+  const beyondArt = vx < -0.5 || vy < -0.5 || vx + vw > W + 0.5 || vy + vh > H + 0.5;
   // Chữ nhãn phải ≥ 13px thật; bản đồ nhỏ hơn mức đó thì ẩn nhãn (danh sách cứ điểm bên dưới thay thế).
   const showLabels = pxPerUnit * PLACE_FONT >= MIN_LABEL_PX - 0.2;
   const [artFailed, setArtFailed] = useState(false);
@@ -371,10 +418,10 @@ export default function WorldMap({
     <figure className="campaign-map atlas-frame flex flex-col self-start overflow-hidden xl:h-full xl:min-h-0 xl:self-stretch">
       <AtlasCorners />
       <RotateHint />
-      <div className="map-viewport relative xl:min-h-0 xl:flex-1">
+      <div ref={viewportRef} className="map-viewport relative xl:min-h-0 xl:flex-1">
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`${vx} ${vy} ${vw} ${vh}`}
           className="block h-auto w-full select-none xl:h-full"
           role="group"
           tabIndex={0}
@@ -427,6 +474,18 @@ export default function WorldMap({
             </filter>
           </defs>
 
+          {beyondArt && !artFailed && (
+            <image
+              href={WORLD_ART}
+              x={vx}
+              y={vy}
+              width={vw}
+              height={vh}
+              preserveAspectRatio="xMidYMid slice"
+              opacity={0.55}
+              aria-hidden
+            />
+          )}
           <PaperBackground />
           {!artFailed && (
             <image
@@ -548,12 +607,14 @@ export default function WorldMap({
           })}
 
           <rect
-            width={W}
-            height={H}
+            x={vx}
+            y={vy}
+            width={vw}
+            height={vh}
             fill="url(#world-vignette)"
             pointerEvents="none"
           />
-          <g transform={`translate(96,${H - 96})`} aria-hidden>
+          <g transform={`translate(${vx + vw - 96},${vy + 110})`} aria-hidden>
             <circle
               r={50}
               fill="var(--map-paper)"
@@ -569,43 +630,11 @@ export default function WorldMap({
             )}
           </g>
         </svg>
-
-      </div>
-
-      {/* Bình Kiều: sử chép "nay không rõ chỗ nào", nên ở ô riêng chứ không cắm cờ lên bản đồ. */}
-      <div className="world-strip flex flex-col gap-2 border-t px-3 py-2 lg:flex-row lg:items-center xl:shrink-0 xl:py-1.5">
-        <div className="flex shrink-0 flex-wrap gap-1.5">
-          {UNPLACED_STRONGHOLDS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={s.id === selected}
-              aria-label={`${label(s)}, vị trí còn tranh luận`}
-              onClick={() => pick(s.id)}
-              className={`map-chip flex min-h-11 items-center gap-2 rounded-lg border-2 border-dashed px-2.5 py-1 text-left shadow xl:py-0.5 ${
-                s.id === selected ? "map-chip-active" : ""
-              } ${inChapter.has(s.id) ? "" : "opacity-70"}`}
-            >
-              <FactionFlag
-                id={s.id}
-                color={STATE_COLOR[strongholdState(s, campaign.factions)]}
-                className="h-8 w-6 shrink-0"
-              />
-              <span className="text-caption leading-tight">
-                <span className="block font-bold">
-                  {s.place}, {strongholdLeader(s)}
-                </span>
-                <span className="block italic opacity-80 xl:hidden">
-                  vị trí còn tranh luận
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-        {/* Chú giải chung hàng với Bình Kiều; là div vì figcaption phải là con trực tiếp của figure. */}
+        {/* Chú giải màu cờ: màn hẹp nằm dưới bản đồ; từ 1280px nổi ở góc dưới trái (vùng núi, không có cứ điểm) để bản đồ tràn khung
+            (Shan 29/11/2026). Bình Kiều không cắm cờ, chọn ở danh sách cứ điểm (màn hẹp) hoặc trong nhiệm vụ chương. */}
         <div
           id="world-map-legend"
-          className="flex min-w-0 flex-1 flex-wrap content-start items-center gap-x-3 gap-y-1 text-caption"
+          className="world-strip map-legend flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-3 py-2 text-caption xl:absolute xl:left-3 xl:bottom-3 xl:grid xl:grid-cols-1 xl:gap-y-0.5 xl:rounded-lg xl:border xl:px-2.5 xl:py-1.5"
         >
           {(Object.keys(STATE_COLOR) as StrongholdState[]).map((st) => (
             <span key={st} className="flex items-center gap-1">
@@ -623,6 +652,7 @@ export default function WorldMap({
           </span>
         </div>
       </div>
+
       {/* Màn hẹp (dưới 1280px): bản đồ nhỏ nên chọn cứ điểm từ danh sách, không cần chạm trúng lá cờ (cờ chỉ rộng 30–60px). Máy tính rộng thì bỏ danh sách, danh sách 13 cứ điểm nằm trong Hướng dẫn (Shan 28/11/2026).
           Mở sẵn vì đây là cách chọn chính khi màn hẹp; cứ điểm của chương đang xem lên đầu, cứ điểm có nhiệm vụ đang mở có chấm. */}
       <details
