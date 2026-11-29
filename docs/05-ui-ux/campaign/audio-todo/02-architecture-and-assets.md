@@ -194,8 +194,10 @@ Nhạc: `dotham` (một bài cho cả màn, tệp riêng `music/dotham`). Phân 
 | `khailo.leveldone` | Hết màn còn sót quân | Tệp riêng `khailo/leveldone` (24/11/2026) | P1 |
 | `khailo.over` | Hết ván (thiếu tim, hết giờ, đầu hàng); không kèm tiếng hết màn hay tim | Tệp riêng `khailo/over` (24/11/2026) | P1 |
 | `khailo.tick` | Cấp tốc: mỗi giây một tiếng trong 5 giây cuối (`tickDue`), chỉ khi đồng hồ đang chạy | Tệp riêng `khailo/tick` (24/11/2026) | P2 |
+| `khailo.thunder` / `khailo.whirl` | Dùng Lôi Phạt / Lốc Phong, thay cho tiếng xóa (`TOOL_CUES`); tiếng rơi vẫn theo sau nếu có quân bị phá | Tệp riêng `khailo/thunder` (3 biến thể), `khailo/whirl` (2 biến thể, 29/11/2026) | P1 |
+| `khailo.undo` | Hoàn tác nước vừa đi (`undone`) | Tệp riêng `khailo/undo` (2 biến thể, 29/11/2026) | P2 |
 
-`khailo.heart` vào sau tiếng hết màn 1,2 s (`HEART_DELAY_MS`). Nhạc (25/11/2026): `khai_lo` cho Thường, `khai_lo_timed` cho Cấp tốc, đổi theo chế độ đang chọn; phân cảnh `KHAI_LO` là `SELF`. Chưa có: `khailo.whirl`, `thunder`, `undo`.
+`khailo.heart` vào sau tiếng hết màn 1,2 s (`HEART_DELAY_MS`). Nhạc (25/11/2026): `khai_lo` cho Thường, `khai_lo_timed` cho Cấp tốc, đổi theo chế độ đang chọn; phân cảnh `KHAI_LO` là `SELF`.
 
 ### 5.9 Tam Quân Kỳ (`tqk.*`, nối 25/11/2026)
 
@@ -253,8 +255,9 @@ Nhạc: `vay_thanh_ky` (26/11/2026) ở phân cảnh `VAY_THANH_KY` (`sceneMusic
 
 | `ttk.new` | Ghép ra yếu tố mới (`created`, chưa biết) | Tệp riêng `ttk/new` (2 biến thể, 29/11/2026) | P1 |
 | `ttk.hero` | Ghép ra tướng mới (`created`, `isCharacter`) | Tệp riêng `ttk/hero` (29/11/2026) | P1 |
+| `ttk.hint` | Server trả gợi ý (chế độ Thường) | Tệp riêng `ttk/hint` (2 biến thể, 29/11/2026) | P2 |
 
-Nhạc `tam_tuong_ky` theo phân cảnh `TAM_TUONG_KY` (29/11/2026). Chưa có: `ttk.hint` (prompt ở 04-prompts mục D5).
+Nhạc `tam_tuong_ky` theo phân cảnh `TAM_TUONG_KY` (29/11/2026).
 
 ### 5.12 Điền Trang Ký (`dtk.*`, nối 28/11/2026)
 

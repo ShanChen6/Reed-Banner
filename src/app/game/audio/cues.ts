@@ -88,13 +88,13 @@ export const MODE_CUES = ["atlas.select", "atlas.unlock", "arena.ghost", "dialog
 
 export const UI_CUES = ["ui.click", "ui.back", "ui.open", "ui.close", "ui.error", "ui.reward", "ui.levelup"] as const;
 
-export const KHAILO_CUES = ["khailo.remove", "khailo.big", "khailo.fall", "khailo.reject", "khailo.charged", "khailo.heart", "khailo.clear", "khailo.leveldone", "khailo.over", "khailo.tick"] as const;
+export const KHAILO_CUES = ["khailo.remove", "khailo.big", "khailo.fall", "khailo.reject", "khailo.charged", "khailo.heart", "khailo.clear", "khailo.leveldone", "khailo.over", "khailo.tick", "khailo.thunder", "khailo.whirl", "khailo.undo"] as const;
 
 export const TQK_CUES = ["tqk.select", "tqk.move", "tqk.capture", "tqk.carry", "tqk.boat", "tqk.fly", "tqk.check", "tqk.checked", "tqk.hero", "tqk.illegal", "tqk.win", "tqk.lose", "tqk.draw", "tqk.clock"] as const;
 
 export const GO_CUES = ["go.place", "go.capture_small", "go.capture_big", "go.atari", "go.pass", "go.illegal", "go.score", "go.clock", "go.win", "go.lose"] as const;
 
-export const TTK_CUES = ["ttk.slot", "ttk.unslot", "ttk.miss", "ttk.known", "ttk.reject", "ttk.new", "ttk.hero"] as const;
+export const TTK_CUES = ["ttk.slot", "ttk.unslot", "ttk.miss", "ttk.known", "ttk.reject", "ttk.new", "ttk.hero", "ttk.hint"] as const;
 
 /** Điền Trang Ký (mục 5.12 của 02-architecture-and-assets.md). */
 export const DTK_CUES = ["dtk.roll", "dtk.move", "dtk.salary", "dtk.buy", "dtk.build", "dtk.rent", "dtk.gain", "dtk.pay", "dtk.sell", "dtk.jailed", "dtk.freed", "dtk.blessing", "dtk.omen", "dtk.quake", "dtk.storm", "dtk.monopoly", "dtk.out", "dtk.win", "dtk.lose"] as const;

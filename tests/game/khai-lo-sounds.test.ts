@@ -17,9 +17,15 @@ describe("âm thanh Khai Lộ", () => {
     assert.equal(removeRate(100), 1.25);
   });
 
-  it("đạo cụ phá quân cũng có tiếng, đạo cụ không phá quân và sự kiện khác im", () => {
+  it("đạo cụ phá quân cũng có tiếng, đạo cụ không phá quân im; hoàn tác là khailo.undo", () => {
     assert.equal(cuesForEvents([{ type: "toolUsed", tool: "hoa", index: 0, removed: cells(9) }])[0]!.id, "khailo.big");
-    assert.deepEqual(cuesForEvents([{ type: "toolUsed", tool: "moc", index: 0, removed: [] }, { type: "undone" }]), []);
+    assert.deepEqual(cuesForEvents([{ type: "toolUsed", tool: "moc", index: 0, removed: [] }]), []);
+    assert.deepEqual(cuesForEvents([{ type: "undone" }]).map((c) => c.id), ["khailo.undo"]);
+  });
+
+  it("Lôi Phạt là tiếng sét, Lốc Phong là lốc xoáy, thay cho tiếng xóa", () => {
+    assert.deepEqual(cuesForEvents([{ type: "toolUsed", tool: "loi", index: 0, removed: cells(9) }]).map((c) => c.id), ["khailo.thunder", "khailo.fall"]);
+    assert.deepEqual(cuesForEvents([{ type: "toolUsed", tool: "phong", index: 0, removed: [] }]).map((c) => c.id), ["khailo.whirl"]);
   });
 
   it("mỗi id một lần mỗi lô; mọi cue đã khai báo và có trong manifest", () => {

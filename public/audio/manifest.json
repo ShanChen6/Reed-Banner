@@ -1209,6 +1209,35 @@
         "sfx/trade/toll_b"
       ],
       "volume": 0.75
+    },
+    "khailo.thunder": {
+      "files": [
+        "sfx/khailo/thunder_a",
+        "sfx/khailo/thunder_b",
+        "sfx/khailo/thunder_c"
+      ],
+      "volume": 0.8
+    },
+    "khailo.whirl": {
+      "files": [
+        "sfx/khailo/whirl_a",
+        "sfx/khailo/whirl_b"
+      ],
+      "volume": 0.8
+    },
+    "khailo.undo": {
+      "files": [
+        "sfx/khailo/undo_a",
+        "sfx/khailo/undo_b"
+      ],
+      "volume": 0.6
+    },
+    "ttk.hint": {
+      "files": [
+        "sfx/ttk/hint_a",
+        "sfx/ttk/hint_b"
+      ],
+      "volume": 0.6
     }
   },
   "music": {
