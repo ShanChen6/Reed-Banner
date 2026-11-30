@@ -219,6 +219,7 @@ export default function ModeScreen({
   return (
     <>
       <ModeBanner
+        fit
         title="Trận Đồ"
         kicker="Bày quân lệnh, lộ bản đồ"
         art="/art/home/tran-do.webp"
@@ -250,6 +251,8 @@ export default function ModeScreen({
       {phone && <GuideSheetButton scene="FORMATION" />}
       </div>
 
+      {/* Vừa khung máy tính: thẻ đứng yên, phần dưới tự cuộn trong khung (components.css, mode-fit-body). */}
+      <div data-slot="mode-fit-body" className="flex min-w-0 flex-col gap-4 sm:gap-5">
       {active === "guide" && <ModeGuidePanel scene="FORMATION" onPlay={() => setTab("practice")} />}
 
       {active === "ranked" && rankedOn && (
@@ -328,7 +331,7 @@ export default function ModeScreen({
           <Collection collected={collection} />
         </section>
       )}
-
+      </div>
     </>
   );
 }

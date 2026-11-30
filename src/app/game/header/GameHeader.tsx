@@ -12,9 +12,11 @@ import HeaderAccountMenu from "./HeaderAccountMenu";
 import HeaderGold from "./HeaderGold";
 import { HeaderOrnament } from "./HeaderOrnament";
 
+// Cửa sổ cực thấp (điện thoại xoay ngang, bàn phím ảo đang mở): thanh gọn còn 48px và không dính đỉnh, cuộn xuống là
+// nhường hết chỗ cho phần chơi (docs/05-ui-ux/design-system/theme.md, mục "Điện thoại").
 export default function GameHeader({ scene, account }: { scene: Scene; account: ShellAccount | null }) {
   return (
-    <header className="game-header sticky top-0 z-40 h-14 md:h-16 xl:h-[68px]">
+    <header className="game-header sticky top-0 z-40 h-14 md:h-16 xl:h-[68px] [@media(max-height:500px)]:relative [@media(max-height:500px)]:h-12">
       <HeaderBackdrop />
       {/* Ba cột, cột giữa luôn ở đúng giữa thanh. Lề hai bên từ md chừa chỗ cho mặt trống của hai góc hoa văn. */}
       <div className="relative mx-auto grid h-full grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 sm:px-4 md:gap-3 md:px-16 xl:px-[4.5rem]">

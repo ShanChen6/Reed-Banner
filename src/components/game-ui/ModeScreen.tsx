@@ -27,11 +27,14 @@ export function ModeScreen({
   /**
    * Vừa một màn hình (Shan chốt 28/11/2026): từ 1280px khung cao bằng cửa sổ, card gọn lề; nội dung bên trong tự chia
    * chỗ (cột cao bằng hàng, danh sách chia trang). Hẹp hơn thì trang cuộn như cũ.
+   * `"scroll"` (30/11/2026, docs/05-ui-ux/design-system/theme.md mục "Vừa một màn hình"): màn chưa dựng riêng bố cục
+   * vừa khung; banner và thẻ giữ chỗ, phần nội dung dưới thẻ tự cuộn trong khung (ModeGuideTabs fit), nên khung được
+   * thấp hơn mức tối thiểu 668px của màn dựng riêng.
    */
-  fit?: boolean;
+  fit?: boolean | "scroll";
 }) {
   return (
-    <main aria-label={label} className={cn("ui-mode-screen", fit && "ui-mode-fit", className)}>
+    <main aria-label={label} className={cn("ui-mode-screen", fit && "ui-mode-fit", fit === "scroll" && "ui-mode-fit-scroll", className)}>
       <div className={cn("mx-auto flex w-full flex-col gap-4 sm:gap-5", MODE_CONTENT_WIDTH)}>
         {card ? <ModeCard className={fit ? FIT_CARD_CLASS : undefined}>{children}</ModeCard> : children}
       </div>
@@ -79,9 +82,23 @@ export interface ModeBannerProps {
   readonly compact?: boolean;
   /** Một dòng mô tả ngắn dưới tên khi `compact`. */
   readonly tagline?: string;
+  /**
+   * Màn `ModeScreen fit="scroll"`: dưới 1280px là banner tranh, từ 1280px (và cửa sổ cực thấp như điện thoại xoay ngang,
+   * cao ≤500px) tự thành dòng tiêu đề gọn, chỉ bằng CSS nên không nháy khi tải. Dòng phụ lấy `tagline`, không có thì lấy `description` nếu là chữ.
+   */
+  readonly fit?: boolean;
 }
 
-export function ModeBanner({ title, showTitle, kicker, description, art, artPosition, stats, actions, children, className, compact, tagline }: ModeBannerProps) {
+export function ModeBanner(props: ModeBannerProps) {
+  const { title, showTitle, kicker, description, art, artPosition, stats, actions, children, className, compact, tagline, fit } = props;
+  if (fit)
+    return (
+      <>
+        <ModeBanner {...props} fit={false} compact={false} className={cn("xl:hidden [@media(max-height:500px)]:hidden", className)} />
+        <ModeBanner {...props} fit={false} compact tagline={tagline ?? (typeof description === "string" ? description : undefined)}
+          className={cn("max-xl:[@media(min-height:500.02px)]:hidden", className)} />
+      </>
+    );
   if (compact)
     return (
       <header className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-1", className)}>

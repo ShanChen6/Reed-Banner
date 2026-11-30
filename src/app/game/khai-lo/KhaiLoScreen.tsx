@@ -36,7 +36,7 @@ import { ELEMENT_COLOR } from "../art/icons";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
 import { Button, buttonVariants, choiceVariants } from "@/components/ui";
-import { ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { fitAreaHeight, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { ModeGuideTabs } from "../ModeGuide";
 import { PlayCard } from "../PlayCard";
 import { ColumnFill } from "../ColumnFill";
@@ -185,7 +185,10 @@ export default function KhaiLoScreen() {
       const byWidth = (el.clientWidth - inset) / (state?.width ?? 10);
       const wide = window.matchMedia("(min-width: 1024px)").matches;
       // Máy tính: bàn cao gần bằng cửa sổ, chỉ chừa header dính (~4,5rem) và dòng thông báo dưới bàn.
-      const byHeight = wide ? Math.max(40, (window.innerHeight - 160) / (state?.height ?? 8)) : Infinity;
+      // Trong khung vừa màn hình thì theo chiều cao phần dưới thẻ, chừa viền khung chơi và dòng thông báo.
+      const area = el.closest(".play-card[data-expanded]") ? null : fitAreaHeight(el);
+      const avail = area !== null ? area - 64 : window.innerHeight - 160;
+      const byHeight = wide ? Math.max(40, avail / (state?.height ?? 8)) : Infinity;
       setFit(Math.floor(Math.min(KL_MAX_CELL, byWidth, byHeight)));
     };
     measure();
@@ -452,7 +455,7 @@ export default function KhaiLoScreen() {
           <Button variant="secondary" size="sm" onClick={newGame}>Ván mới</Button>
         </div>
       </div>
-      <ModeGuideTabs scene="KHAI_LO">
+      <ModeGuideTabs fit scene="KHAI_LO">
 
       <PlayCard>
       {/* Điện thoại: thanh số liệu → bàn → đạo cụ ngay dưới bàn. Máy tính: bàn bên trái, số liệu và đạo cụ ở cột phải. */}
@@ -736,6 +739,6 @@ function BoardTally({ state, best }: { state: KlState; best: number }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <ModeScreen card label="Khai Lộ">{children}</ModeScreen>
+    <ModeScreen card fit="scroll" label="Khai Lộ">{children}</ModeScreen>
   );
 }

@@ -763,8 +763,8 @@ export default function SuLoScreen() {
   );
 
   return (
-    <ModeScreen card label="Sử Lộ">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Sử Lộ">
+      <ModeBanner fit
         title="Sử Lộ"
         art="/art/home/su-lo.webp"
         kicker={`Giải đố lịch sử – ${game ? `${SL_ERA_NAME[game.era]}, ${LEVEL_NAME[game.level]}` : "Chọn mê cung"}`}
@@ -775,7 +775,7 @@ export default function SuLoScreen() {
           { label: "Ấn sử", value: game?.seals ?? "–" },
         ]}
       />
-      <ModeGuideTabs scene="SU_LO">
+      <ModeGuideTabs fit scene="SU_LO">
         <PlayCard>
           {!game && <MazePicker setup={setup} best={best} onChange={changeSetup} onStart={start} />}
 

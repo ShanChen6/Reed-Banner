@@ -62,12 +62,13 @@ export async function playMode(page: Page): Promise<void> {
     await expect(sheet).toBeHidden();
     return;
   }
-  // Màn vừa một màn hình (từ 1280px) bỏ nút "Vào chơi" ở Hướng dẫn: bấm thẻ chơi (thẻ đầu) thay vào.
+  // Màn vừa một màn hình (từ 1280px) bỏ nút "Vào chơi" ở Hướng dẫn, và nút đó còn hiện thoáng qua trước khi trang đo
+  // xong cỡ màn: bấm thẻ chơi (thẻ đầu) khi có, cùng tác dụng mà không phụ thuộc lúc nút biến mất.
   const enter = page.getByRole("button", { name: "Vào chơi" });
   const playTab = page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab").first();
   await expect(enter.or(playTab).first()).toBeVisible();
-  if (await enter.isVisible()) await enter.click();
-  else await playTab.click();
+  if (await playTab.isVisible()) await playTab.click();
+  else await enter.click();
 }
 
 /** Tên các thẻ chế độ như người chơi thấy: điện thoại không có thẻ Hướng dẫn. */

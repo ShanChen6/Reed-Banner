@@ -125,7 +125,7 @@ export default function ArenaScreen() {
 
   if (data?.rating === undefined) {
     return (
-      <ModeScreen card label="Quần Hùng">
+      <ModeScreen card fit="scroll" label="Quần Hùng">
         {data ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được Quần Hùng. Xin tải lại trang.</p>
         ) : (
@@ -212,8 +212,8 @@ export default function ArenaScreen() {
   };
 
   return (
-    <ModeScreen card label="Quần Hùng">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Quần Hùng">
+      <ModeBanner fit
         title="Quần Hùng"
         kicker={ARENA_MODE_NAME[shown]}
         art="/art/home/arena.webp"
@@ -229,7 +229,7 @@ export default function ArenaScreen() {
           { label: "Lượt hôm nay", value: `${left}/${data.attacksPerDay ?? 0}` },
         ]}
       />
-      <ModeGuideTabs
+      <ModeGuideTabs fit
         scene="ARENA"
         playTabs={playTabs}
         extraTabs={[

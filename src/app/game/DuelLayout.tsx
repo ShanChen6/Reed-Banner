@@ -39,7 +39,10 @@ export function DuelLayout({
   const expanded = usePlayCardExpanded();
   // Chừa chỗ cho thanh đầu trang (trang thường) hoặc bảng tên và viền khung (phóng to).
   const reserve = expanded ? "7.5rem" : "8.5rem";
-  const style = { "--duel-board-max": `calc((100dvh - ${reserve}) * ${aspect})` } as CSSProperties;
+  // Trong khung vừa màn hình (máy tính, ModeScreen fit="scroll") bàn còn co theo phần dưới thẻ (100cqh, chừa viền
+  // khung vùng chơi); ngoài khung đó cqh tính theo cửa sổ nên chỉ còn giới hạn theo 100dvh.
+  const byWindow = `calc((100dvh - ${reserve}) * ${aspect})`;
+  const style = { "--duel-board-max": expanded ? byWindow : `min(${byWindow}, calc((100cqh - 2.75rem) * ${aspect}))` } as CSSProperties;
   const body = (
     <div
       style={style}

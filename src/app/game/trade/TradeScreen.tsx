@@ -113,8 +113,8 @@ export default function TradeScreen() {
 
   if (!view)
     return (
-      <ModeScreen card label="Hành Thương Ký">
-        <ModeBanner title="Hành Thương Ký" showTitle kicker="Buôn bán" description={MODE_TEXT.TRADE} />
+      <ModeScreen card fit="scroll" label="Hành Thương Ký">
+        <ModeBanner fit title="Hành Thương Ký" showTitle kicker="Buôn bán" description={MODE_TEXT.TRADE} />
         {error ? <Alert>{error}</Alert> : <p role="status" className="text-sm text-on-wood-soft">Đang mở sổ buôn…</p>}
       </ModeScreen>
     );
@@ -126,8 +126,8 @@ export default function TradeScreen() {
   const nextLevel = p.level < TRADE_MAX_LEVEL ? TRADE_LEVELS[p.level]! : null;
 
   return (
-    <ModeScreen card label="Hành Thương Ký">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Hành Thương Ký">
+      <ModeBanner fit
         title="Hành Thương Ký"
         art="/art/campaign/world-map.webp"
         artPosition="center 70%"
@@ -140,7 +140,7 @@ export default function TradeScreen() {
           { label: "Lãi mùa", value: `${p.score >= 0 ? "+" : ""}${money(p.score)}` },
         ]}
       />
-      <ModeGuideTabs
+      <ModeGuideTabs fit
         scene="TRADE"
         extraTabs={[
           {

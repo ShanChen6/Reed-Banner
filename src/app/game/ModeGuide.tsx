@@ -330,6 +330,9 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
 }) {
   // Điện thoại: không có thẻ Hướng dẫn, thay bằng nút "?" mở bảng trượt đáy (Shan chọn 5B, 21/11/2026).
   const phone = useMediaQuery(PHONE_QUERY);
+  // Bố cục vừa khung chỉ có từ 1280px; hẹp hơn thì thẻ và Hướng dẫn như màn thường (còn nút "Vào chơi").
+  const desktopFit = useMediaQuery(DESKTOP_FIT_QUERY);
+  const fitOn = fit === true && desktopFit;
   const [view, setViewState] = useState<string>(() => (guideFirst(scene) ? "guide" : "play"));
   const setView = (next: string) => {
     if (next !== "guide") markGuideSeen(scene);
@@ -356,7 +359,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
       <div className="flex items-center gap-2">
         <Tabs<string>
           label="Màn chế độ"
-          fullWidth={fit}
+          fullWidth={fitOn}
           className="flex-1 max-sm:min-w-0"
           value={shown === "play" ? (playTabs?.value ?? "play") : shown}
           onChange={pick}
@@ -368,8 +371,15 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
         />
         {phone && <GuideSheetButton scene={scene} />}
       </div>
-      {shown === "guide" ? (
-        fit ? <ModeGuidePanel scene={scene} paged /> : <ModeGuidePanel scene={scene} onPlay={() => setView("play")} />
+      {fit ? (
+        // Vừa khung: thẻ đứng yên, phần dưới thẻ chiếm chỗ còn lại của khung và tự cuộn khi dài (components.css).
+        <div data-slot="mode-fit-body" className="flex min-w-0 flex-col gap-4 sm:gap-5">
+          {shown === "guide" ? (
+            fitOn ? <ModeGuidePanel scene={scene} paged /> : <ModeGuidePanel scene={scene} onPlay={() => setView("play")} />
+          ) : extra ? extra.content : children}
+        </div>
+      ) : shown === "guide" ? (
+        <ModeGuidePanel scene={scene} onPlay={() => setView("play")} />
       ) : extra ? extra.content : children}
     </>
   );
