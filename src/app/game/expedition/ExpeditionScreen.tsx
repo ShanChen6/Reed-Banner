@@ -290,7 +290,7 @@ export default function ExpeditionScreen() {
 
   if (!overview || !profile)
     return (
-      <ModeScreen card label="Viễn Chinh">
+      <ModeScreen card fit="scroll" label="Viễn Chinh">
         {failed ? (
           <div className="py-24 text-center text-on-wood-soft">
             <p role="alert">Chưa mở được sa bàn Viễn Chinh. Xin tải lại trang.</p>
@@ -307,15 +307,15 @@ export default function ExpeditionScreen() {
   const mapOf = (id: string) => overview.maps.find((m) => m.id === id)!;
 
   return (
-    <ModeScreen card label="Viễn Chinh">
-      <div className="space-y-5">
-        <ModeBanner
+    <ModeScreen card fit="scroll" label="Viễn Chinh">
+      <div className="flex min-w-0 flex-col gap-5 xl:min-h-0 xl:flex-1 xl:gap-[inherit]">
+        <ModeBanner fit
           title="Viễn Chinh"
           kicker="Hai đạo quân trên sa bàn"
           art="/art/home/campaign.webp"
           description="Chia sáu tướng làm hai đạo. Mỗi ngày một đạo tiến một ô, đạo kia nghỉ hồi sức. Giặc tăng viện theo ngày; đứng kề ô bị đánh thì hai đạo giáp công. Chiếm thành đích trước khi hết ngày."
         />
-        <ModeGuideTabs scene="EXPEDITION">
+        <ModeGuideTabs fit scene="EXPEDITION">
 
         {message && <Alert>{message}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}

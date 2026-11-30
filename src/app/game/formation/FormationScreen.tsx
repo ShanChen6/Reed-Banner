@@ -300,11 +300,11 @@ export default function FormationScreen({ rankedEnabled = false }: { rankedEnabl
     [ranked, applyRanked, apply],
   );
 
-  if (!ready) return <Shell><p className="py-20 text-center text-on-wood-soft">Đang bày sa bàn…</p></Shell>;
+  if (!ready) return <Shell fit><p className="py-20 text-center text-on-wood-soft">Đang bày sa bàn…</p></Shell>;
 
   if (!playState || !playRules)
     return (
-      <Shell>
+      <Shell fit>
         <ModeScreen
           overview={overview}
           rankedEnabled={rankedEnabled}
@@ -356,9 +356,10 @@ export default function FormationScreen({ rankedEnabled = false }: { rankedEnabl
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+/** `fit`: sảnh (chọn ván) vừa khung máy tính, phần dưới thẻ tự cuộn; lúc đang chơi thì trang cuộn như cũ. */
+function Shell({ children, fit }: { children: React.ReactNode; fit?: boolean }) {
   return (
-    <GameModeScreen card label="Trận Đồ" className="campaign-atlas pb-10">
+    <GameModeScreen card fit={fit ? "scroll" : undefined} label="Trận Đồ" className={fit ? "campaign-atlas max-xl:pb-10" : "campaign-atlas pb-10"}>
       {children}
     </GameModeScreen>
   );

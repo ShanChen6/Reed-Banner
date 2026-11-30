@@ -87,7 +87,7 @@ export default function DailyScreen() {
 
   if (!data?.setup) {
     return (
-      <ModeScreen card label="Nhật Lệnh">
+      <ModeScreen card fit="scroll" label="Nhật Lệnh">
         {data ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa nhận được Nhật Lệnh hôm nay. Xin tải lại trang.</p>
         ) : (
@@ -138,8 +138,8 @@ export default function DailyScreen() {
   const day = data.day?.split("-").reverse().join("/");
 
   return (
-    <ModeScreen card label="Nhật Lệnh">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Nhật Lệnh">
+      <ModeBanner fit
         title="Nhật Lệnh"
         kicker={day ? `Ngày ${day}` : "Mỗi ngày"}
         art="/art/home/daily.webp"
@@ -149,7 +149,7 @@ export default function DailyScreen() {
           { label: "Thua", value: `${DAILY_GOLD.loss} vàng` },
         ]}
       />
-      <ModeGuideTabs
+      <ModeGuideTabs fit
         scene="DAILY"
         extraTabs={[
           {

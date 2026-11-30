@@ -413,14 +413,14 @@ export default function DienTrangKyScreen() {
       ]} />
   );
   return (
-    <ModeScreen card label="Điền Trang Ký">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Điền Trang Ký">
+      <ModeBanner fit
         title="Điền Trang Ký"
         kicker="Phú hộ, bản thử"
         description={MODE_TEXT.DIEN_TRANG_KY}
         stats={[{ label: "Cách chơi", value: mode === "reward" ? "Sứ quân" : mode === "local" ? "Cùng máy" : "Phòng mã" }]}
       />
-      <ModeGuideTabs scene="DIEN_TRANG_KY">
+      <ModeGuideTabs fit scene="DIEN_TRANG_KY">
         {mode === "local" ? <LocalPlay modePicker={modePicker} /> : <ServerPlay key={mode} kind={mode} modePicker={modePicker} />}
       </ModeGuideTabs>
     </ModeScreen>

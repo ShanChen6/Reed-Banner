@@ -128,7 +128,9 @@ export function Arena({ left, right, board, below }: {
 }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const expanded = usePlayCardExpanded();
-  const boardWidth = wide ? `min(100%, calc(100dvh - ${expanded ? 14 : 15}rem))` : "100%";
+  // Trong khung vừa màn hình máy tính bàn còn co theo phần dưới thẻ (100cqh, chừa dòng dưới bàn); ngoài khung đó cqh
+  // tính theo cửa sổ nên giới hạn theo 100dvh quyết định.
+  const boardWidth = !wide ? "100%" : expanded ? "min(100%, calc(100dvh - 14rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10rem))";
   return (
     <div className={`grid min-w-0 gap-3 ${wide ? "grid-cols-[minmax(11rem,16rem)_minmax(0,1fr)_minmax(11rem,16rem)] items-stretch gap-4" : ""}`}>
       {wide ? left(true) : (

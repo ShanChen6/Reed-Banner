@@ -418,8 +418,8 @@ export default function DoThamScreen() {
   );
 
   return (
-    <ModeScreen card label="Do Thám">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Do Thám">
+      <ModeBanner fit
         title="Do Thám"
         art="/art/home/do-tham.webp"
         kicker={`Giải đố – ${LEVEL_NAME[level]}`}
@@ -430,7 +430,7 @@ export default function DoThamScreen() {
           { label: "Kỷ lục bậc này", value: best[level] === undefined ? "–" : clock(best[level] as number) },
         ]}
       />
-      <ModeGuideTabs scene="DO_THAM">
+      <ModeGuideTabs fit scene="DO_THAM">
         {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (21/11/2026). */}
         <section className="ui-frame flex flex-col gap-4 p-4 max-sm:hidden lg:flex-row lg:items-start lg:gap-10" aria-label="Chuẩn bị ván">
           {setup}

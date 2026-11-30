@@ -5,8 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { MODE_CONTENT_WIDTH } from "@/components/game-ui";
-import { ModeBanner, ModeCard, ModeSkeleton } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -190,16 +189,12 @@ const DEFAULT_BANNER = {
  */
 function TtkShell({ banner, playTabs, dock = false, children }: { banner: Partial<React.ComponentProps<typeof ModeBanner>>; playTabs?: ModePlayTabs; dock?: boolean; children: React.ReactNode }) {
   return (
-    <main aria-label="Tầm Tướng Ký" className={`campaign-atlas ui-mode-screen flex flex-col ${dock ? "has-mobile-dock pb-28 lg:pb-10" : ""}`}>
-      <div className={`mx-auto flex w-full flex-col gap-4 ${MODE_CONTENT_WIDTH}`}>
-        <ModeCard>
-          <ModeBanner {...DEFAULT_BANNER} art="/art/home/tam-tuong-ky.webp" {...banner} />
-          <ModeGuideTabs scene="TAM_TUONG_KY" extraTabs={TTK_TIER_TAB} playTabs={playTabs}>
-            {children}
-          </ModeGuideTabs>
-        </ModeCard>
-      </div>
-    </main>
+    <ModeScreen card fit="scroll" label="Tầm Tướng Ký" className={`campaign-atlas flex flex-col ${dock ? "has-mobile-dock max-lg:pb-28 lg:max-xl:pb-10" : ""}`}>
+      <ModeBanner fit {...DEFAULT_BANNER} art="/art/home/tam-tuong-ky.webp" {...banner} />
+      <ModeGuideTabs fit scene="TAM_TUONG_KY" extraTabs={TTK_TIER_TAB} playTabs={playTabs}>
+        {children}
+      </ModeGuideTabs>
+    </ModeScreen>
   );
 }
 

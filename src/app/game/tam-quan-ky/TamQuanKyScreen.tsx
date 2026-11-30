@@ -363,8 +363,8 @@ export default function TamQuanKyScreen() {
   );
 
   return (
-    <ModeScreen card label="Tam Quân Kỳ">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Tam Quân Kỳ">
+      <ModeBanner fit
         title="Tam Quân Kỳ"
         art="/art/tam-quan-ky/banner.webp"
         artPosition="center 30%"
@@ -375,7 +375,7 @@ export default function TamQuanKyScreen() {
           { label: "Lượt", value: Math.ceil((server ? serverMoves : moves.length) / 2) || "–" },
         ]}
       />
-      <ModeGuideTabs scene="TAM_QUAN_KY">
+      <ModeGuideTabs fit scene="TAM_QUAN_KY">
         {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (như Do Thám). */}
         {server ? (
           <ServerPlay

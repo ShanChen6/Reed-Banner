@@ -179,7 +179,7 @@ export default function SurvivalScreen() {
 
   if (!profile) {
     return (
-      <ModeScreen card label="Trấn Ải">
+      <ModeScreen card fit="scroll" label="Trấn Ải">
         {loadError ? (
           <div className="py-24 text-center text-on-wood-soft">
             <p>Chưa mở được hồ sơ. Xin kiểm tra mạng rồi thử lại.</p>
@@ -504,8 +504,8 @@ export default function SurvivalScreen() {
   );
 
   return (
-    <ModeScreen card label="Trấn Ải">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Trấn Ải">
+      <ModeBanner fit
         title="Trấn Ải"
         kicker="Giữ ải, vô hạn"
         art="/art/home/survival.webp"
@@ -522,7 +522,7 @@ export default function SurvivalScreen() {
           </SceneLink>
         }
       />
-      <ModeGuideTabs
+      <ModeGuideTabs fit
         scene="SURVIVAL"
         extraTabs={[
           {

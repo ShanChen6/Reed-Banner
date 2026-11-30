@@ -326,8 +326,8 @@ export default function VayThanhKyScreen() {
     machine === c ? <Portrait id={rival.id} element={rival.element} profession={rival.profession} className="size-7 shrink-0" /> : undefined;
 
   return (
-    <ModeScreen card label="Vây Thành Kỳ">
-      <ModeBanner
+    <ModeScreen card fit="scroll" label="Vây Thành Kỳ">
+      <ModeBanner fit
         title="Vây Thành Kỳ"
         art="/art/vay-thanh-ky/banner.webp"
         artPosition="center 40%"
@@ -338,7 +338,7 @@ export default function VayThanhKyScreen() {
           { label: "Nước", value: (mode === "online" || mode === "reward" ? onlineMoves : moves.length) || "–" },
         ]}
       />
-      <ModeGuideTabs scene="VAY_THANH_KY">
+      <ModeGuideTabs fit scene="VAY_THANH_KY">
         {mode === "online" || mode === "reward" ? (
           <OnlinePlay key={mode} kind={mode} modePicker={modePicker} phone={phone} onMoves={setOnlineMoves} />
         ) : phase === "setup" ? (

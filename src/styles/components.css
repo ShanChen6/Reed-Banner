@@ -484,6 +484,37 @@
   @media (min-width: 1280px) {
     .ui-mode-fit [data-slot="mode-card"] { height: var(--mode-fit-h); min-height: 0; }
   }
+  /* Màn nội dung tự cuộn trong khung (ModeScreen fit="scroll"): banner gọn và thẻ luôn hiện, phần dưới thẻ cuộn riêng,
+     nên cửa sổ thấp (thanh dấu trang, taskbar) chỉ cần khung tối thiểu 480px thay 668px trước khi trang phải cuộn. */
+  @media (min-width: 1280px) and (max-height: 860px) {
+    .ui-mode-screen.ui-mode-fit.ui-mode-fit-scroll { --mode-fit-h: max(calc(100dvh - 68px - 2rem), 480px); }
+  }
+  /* Phần nội dung dưới thẻ của màn vừa khung (ModeGuideTabs fit): chiếm phần còn lại của khung, dài thì cuộn trong đó.
+     Lề trong 2px để vòng focus của nút sát mép không bị cắt. */
+  @media (min-width: 1280px) {
+    .ui-mode-fit [data-slot="mode-fit-body"] {
+      display: flex;
+      flex: 1 1 0%;
+      flex-direction: column;
+      gap: inherit;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: -2px;
+      padding: 2px;
+      /* Bàn cờ bên trong co theo chiều cao phần này (100cqh), không theo cả cửa sổ: DuelLayout, bàn giải đố. */
+      container-type: size;
+      container-name: mode-fit;
+    }
+  }
+  /* Máy cảm ứng (máy tính bảng, điện thoại): nút, thẻ, ô chọn bấm ngay không chờ chạm đúp phóng to, không bôi đen chữ
+     khi giữ ngón tay, không nháy nền xanh của trình duyệt. Chữ đọc (đoạn văn, nhật ký) vẫn chọn được. */
+  .ui-mode-screen :is(button, [role="tab"], [role="button"], [role="option"], label:has(input[type="radio"], input[type="checkbox"])) {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
   .ui-mode-screen :is(button, a, select, input, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--frame-gold-hi);
     outline-offset: 2px;

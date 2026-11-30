@@ -7,3 +7,4 @@ export * from "./SurrenderButton";
 export * from "./BottomSheet";
 export * from "./FitPages";
 export * from "./FrameDialog";
+export * from "./fitArea";
