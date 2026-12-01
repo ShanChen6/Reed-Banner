@@ -23,7 +23,7 @@ Giữ voice profile nhất quán theo ID nhân vật; music/ambience/SFX/voice h
 
 ## Hiện trạng (rà lại 19/11/2026)
 
-Đã có engine, nút âm thanh toàn game và manifest `public/audio/manifest.json` (nguồn tệp ở `public/audio/CREDITS.md`). Thêm tiếng = thả tệp `.ogg` và `.m4a` vào `public/audio/` rồi thêm dòng manifest theo [quy ước](02-architecture-and-assets.md#3-quy-ước-tệp). Bảng dưới đối chiếu phân cảnh trong `src/app/game/scene.ts` với code và tệp đang có.
+Đã có engine, nút âm thanh toàn game và manifest `public/audio/manifest.json` (nguồn tệp ở `public/audio/CREDITS.md`). Mỗi cue chỉ một tệp (Shan chốt 01/12/2026). Thêm tiếng = thả tệp `.ogg` và `.m4a` vào `public/audio/` rồi thêm dòng manifest theo [quy ước](02-architecture-and-assets.md#3-quy-ước-tệp). Bảng dưới đối chiếu phân cảnh trong `src/app/game/scene.ts` với code và tệp đang có.
 
 ### Màn chơi chưa nối âm thanh (không có nhạc, không có cue)
 
@@ -43,7 +43,7 @@ Giữ voice profile nhất quán theo ID nhân vật; music/ambience/SFX/voice h
 | Màn | Có tiếng | Thiếu tệp |
 |---|---|---|
 | Trận Đồ | `formation_menu`, `formation_play` (kèm lớp căng thẳng `formation_play_layer2`), `formation_result_win`, `formation_result_lose` và 17/17 cue `formation.*` | — |
-| Trận đánh (Giao Tranh, Thao Luyện, Bình Loạn, Viễn Chinh…) | `battle_normal`, `battle_boss`; `swap`, `invalid`, `match3`, `match4`, `match5`, `combo1..4`, `ultimate`, `heal`, `shield`, `buff`, `debuff`, `burn`, `freeze`, `poison`, `hit.*`, `skill.*`, `damage`, `ko`, `win`, `lose` | Mọi cue đã có tệp (21/11/2026). `hit.<nghề>` dùng chung một bộ, `skill.<hệ>` dùng chung một bộ |
+| Trận đánh (Giao Tranh, Thao Luyện, Bình Loạn, Viễn Chinh…) | `battle_normal`, `battle_boss`; `swap`, `invalid`, `match3`, `match4`, `match5`, `combo1..4`, `ultimate`, `heal`, `shield`, `buff`, `debuff`, `burn`, `freeze`, `poison`, `hit.*`, `skill.*`, `damage`, `ko`, `win`, `lose` | Mọi cue đã có tệp (21/11/2026). `hit.<nghề>` và `skill.<hệ>` có tệp riêng cho từng nghề, từng hệ (01/12/2026) |
 | Bình Loạn (ngoài trận) | `atlas`, `dialogue`, `ending`, âm nền `amb/atlas`, cue `atlas.select` (23/11/2026) | Cue `dialogue.next` |
 | Tháp Thí Luyện | Nhạc `tower_trial` ở màn Tháp (21/11/2026); trận trong Tháp dùng `battle_normal` | — |
 | Tháp Thiên Mệnh | Nhạc `tower_destiny` cho cả màn Tháp lẫn trận trong Tháp (22/11/2026) | — |

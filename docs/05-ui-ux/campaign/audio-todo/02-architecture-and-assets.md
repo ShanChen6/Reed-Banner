@@ -27,7 +27,7 @@ src/app/game/audio/
 
 - **Giải pháp phát**: Web Audio API (độ trễ thấp cho hiệu ứng, lặp nhạc không hở bằng `AudioBufferSourceNode.loop` với điểm lặp); không thêm thư viện ngoài (xem AUD-01 trong [README](README.md)).
 - **API gọi từ UI**: `playCue(id, { volume?, rate?, pan? })`, `playMusic(sceneId, { fadeMs })`, `stopMusic(fadeMs)`, `setLayer(sceneId, layer, 0..1)` (lớp căng thẳng của nhạc), `playVoice(id)` (sau này).
-- **Giới hạn**: tối đa 8 cue đồng thời; cùng `cueId` cách nhau ít nhất 40 ms; cue ưu tiên thấp bị bỏ trước. Biến thiên tự nhiên: mỗi lần phát cùng cue dùng `rate` ngẫu nhiên ±3% và chọn một trong 2–3 biến thể (`click_a/b/c`) để không lặp máy móc.
+- **Giới hạn**: tối đa 8 cue đồng thời; cùng `cueId` cách nhau ít nhất 40 ms; cue ưu tiên thấp bị bỏ trước. Biến thiên tự nhiên: mỗi lần phát cùng cue dùng `rate` ngẫu nhiên ±3% để không lặp máy móc. Mỗi cue chỉ một tệp (Shan chốt 01/12/2026: không dùng hai tiếng khác nhau cho cùng một hành động); engine vẫn đọc được mảng `files` nhiều phần tử nhưng manifest không dùng nữa.
 - **Nạp lười**: bộ `ui` và bộ của scene hiện tại tải khi vào scene (nhạc nền tải khi rảnh, cue chính tải trước); không tải âm thanh scene khác. Mỗi tệp hiệu ứng nhỏ hơn 60 KB, mỗi bản nhạc nhỏ hơn 1,5 MB.
 - **Gắn vào code**: Trận Đồ nghe `events` của `transition()` (đã có `placed`, `covered`, `erased`, `lineCleared`, `discarded`, `heat`, `spawned`, `won`, `lost` theo `PuzzleEvent`; lệnh bị từ chối trả `reason` thuộc `RejectReason`); trận đánh nghe `BattleEvent` qua đạo diễn trận (xem [kế hoạch đồ họa](../../../06-art/ke-hoach-do-hoa.md)) để âm thanh khớp hoạt ảnh.
 
@@ -72,7 +72,7 @@ Việt cổ thế kỷ X, ấm và trầm: **sáo trúc, đàn bầu, đàn tran
 
 | Cue | Sự kiện nguồn | Mô tả | Dài | Ưu tiên |
 |---|---|---|---|---|
-| `formation.place` | `placed` (quân thường) | Thẻ gỗ sơn mài đặt xuống bàn gỗ, 3 biến thể | 0,25 s | P1 |
+| `formation.place` | `placed` (quân thường) | Thẻ gỗ sơn mài đặt xuống bàn gỗ | 0,25 s | P1 |
 | `formation.match` | Đặt khớp có "điểm cộng" (cùng cả nghề và hệ) | Ngân nhẹ kim loại, ấm | 0,5 s | P2 |
 | `formation.reject` | Lệnh bị từ chối (`notAdjacent`, `mismatch`, `blocked`, `occupied`) | Gõ đục + thẻ trượt về | 0,25 s | P1 |
 | `formation.fogclear` | `covered` (ô được khai thông, ô che mờ đi 0,45 s) | Gió nhẹ tan sương | 0,6 s | P1 |
@@ -98,8 +98,8 @@ Nhạc Trận Đồ: `music/formation_menu` (màn chế độ: sáo + đàn tran
 | `battle.match3` / `match4` / `match5` | Nối 3/4/5 ô | Tiếng gỗ vang tăng nốt theo số ô | 0,3–0,5 s | P1 |
 | `battle.combo1..4` | Chuỗi tầng | Cao dần theo tầng, thêm chiêng ở tầng 4+ | 0,5 s | P1 |
 | `battle.invalid` | Đổi không tạo được hàng | Gõ đục + trượt về | 0,2 s | P1 |
-| `battle.hit.<nghe>` | Đòn đánh thường | Theo nghề: kiếm (tướng sĩ), giáo/khiên (binh lính), pháp lực (pháp sư), thuốc (y sĩ), quạt/sách (mưu sĩ), kỳ (quân sư), tên (xạ thủ), dao (sát thủ) | 0,3–0,5 s | P1 |
-| `battle.skill.<he>` | Kỹ năng theo hệ | Kim: va kim loại; Mộc: gỗ nứt, lá; Thủy: sóng; Hỏa: lửa; Thổ: đất rung; Lôi: sét; Phong: gió rít | 0,6–1,0 s | P1 |
+| `battle.hit.<nghe>` | Đòn đánh thường | Tệp riêng `battle/hit_<nghề>` (01/12/2026; mưu sĩ và quân sư ghép từ tiếng có sẵn: quạt `su-lo/counsel` + thẻ tre `dialogue/next`, cờ `do-tham/flag` + mõ `battle/turn`). Theo nghề: kiếm (tướng sĩ), giáo/khiên (binh lính), pháp lực (pháp sư), thuốc (y sĩ), quạt/sách (mưu sĩ), kỳ (quân sư), tên (xạ thủ), dao (sát thủ) | 0,3–0,5 s | P1 |
+| `battle.skill.<he>` | Kỹ năng theo hệ | Tệp riêng `battle/skill_<hệ>` (01/12/2026). Kim: va kim loại; Mộc: gỗ nứt, lá; Thủy: sóng; Hỏa: lửa; Thổ: đất rung; Lôi: sét; Phong: gió rít | 0,6–1,0 s | P1 |
 | `battle.ultimate` | Tuyệt chiêu ô 5 | Trống đồng + vút nghịch rồi nổ | 1,5 s | P2 |
 | `battle.damage` / `crit` | Nhận sát thương; `crit` cho đòn khắc hệ (game không có chí mạng) | Va nặng; đòn khắc hệ thêm chiêng gắt | 0,3 s | P1 |
 | `battle.heal` / `shield` / `buff` / `debuff` | Hồi, khiên, tăng, giảm | Chuông nhỏ, kim loại ngân, nốt lên, nốt xuống | 0,4–0,6 s | P2 |
@@ -183,19 +183,19 @@ Nhạc: `dotham` (một bài cho cả màn, tệp riêng `music/dotham`). Phân 
 
 | Cue | Khi nào | Tệp | Ưu tiên |
 |---|---|---|---|
-| `khailo.remove` | Xóa khối hoặc đạo cụ phá dưới 8 quân; tốc độ phát tăng theo số quân (2 quân = 1, +0,02 mỗi quân, trần 1,25) | Tệp riêng `khailo/remove` (3 biến thể) | P1 |
-| `khailo.big` | Xóa khối hoặc đạo cụ phá từ 8 quân (`BIG_GROUP`), thay cho `khailo.remove` | Tệp riêng `khailo/big` (2 biến thể) | P1 |
-| `khailo.fall` | Quân rơi, cột dồn sau mỗi lần xóa; trễ 150 ms (`FALL_DELAY_MS`, giữa hoạt ảnh rơi 0,24 s) | Tệp riêng `khailo/fall` (3 biến thể, 24/11/2026) | P1 |
+| `khailo.remove` | Xóa khối hoặc đạo cụ phá dưới 8 quân; tốc độ phát tăng theo số quân (2 quân = 1, +0,02 mỗi quân, trần 1,25) | Tệp riêng `khailo/remove` | P1 |
+| `khailo.big` | Xóa khối hoặc đạo cụ phá từ 8 quân (`BIG_GROUP`), thay cho `khailo.remove` | Tệp riêng `khailo/big` | P1 |
+| `khailo.fall` | Quân rơi, cột dồn sau mỗi lần xóa; trễ 150 ms (`FALL_DELAY_MS`, giữa hoạt ảnh rơi 0,24 s) | Tệp riêng `khailo/fall` (24/11/2026) | P1 |
 | `khailo.reject` | Lệnh bị từ chối (khối 1 quân, ô trống, hết đạo cụ...); `notPlaying`, `outOfBounds` im | Tệp riêng `khailo/reject` (24/11/2026) | P1 |
 | `khailo.charged` | Thanh nạp đầy, +1 đạo cụ (`toolCharged`); trễ 300 ms sau tiếng xóa | Tệp riêng `khailo/charged` (24/11/2026) | P2 |
 | `khailo.heart` | Tim đổi khi hết màn Thường: được cộng (dọn sạch) phát như gốc, bị trừ phát chậm 0,85 cho trầm | Tệp riêng `khailo/heart` (24/11/2026) | P2 |
 
-| `khailo.clear` | Hết màn mà dọn sạch bàn (Thường `levelDone`, Cấp tốc `levelPassed`) | Tệp riêng `khailo/clear` (1 biến thể, 24/11/2026) | P1 |
+| `khailo.clear` | Hết màn mà dọn sạch bàn (Thường `levelDone`, Cấp tốc `levelPassed`) | Tệp riêng `khailo/clear` (24/11/2026) | P1 |
 | `khailo.leveldone` | Hết màn còn sót quân | Tệp riêng `khailo/leveldone` (24/11/2026) | P1 |
 | `khailo.over` | Hết ván (thiếu tim, hết giờ, đầu hàng); không kèm tiếng hết màn hay tim | Tệp riêng `khailo/over` (24/11/2026) | P1 |
 | `khailo.tick` | Cấp tốc: mỗi giây một tiếng trong 5 giây cuối (`tickDue`), chỉ khi đồng hồ đang chạy | Tệp riêng `khailo/tick` (24/11/2026) | P2 |
-| `khailo.thunder` / `khailo.whirl` | Dùng Lôi Phạt / Lốc Phong, thay cho tiếng xóa (`TOOL_CUES`); tiếng rơi vẫn theo sau nếu có quân bị phá | Tệp riêng `khailo/thunder` (3 biến thể), `khailo/whirl` (2 biến thể, 29/11/2026) | P1 |
-| `khailo.undo` | Hoàn tác nước vừa đi (`undone`) | Tệp riêng `khailo/undo` (2 biến thể, 29/11/2026) | P2 |
+| `khailo.thunder` / `khailo.whirl` | Dùng Lôi Phạt / Lốc Phong, thay cho tiếng xóa (`TOOL_CUES`); tiếng rơi vẫn theo sau nếu có quân bị phá | Tệp riêng `khailo/thunder`, `khailo/whirl` (29/11/2026) | P1 |
+| `khailo.undo` | Hoàn tác nước vừa đi (`undone`) | Tệp riêng `khailo/undo` (29/11/2026) | P2 |
 
 `khailo.heart` vào sau tiếng hết màn 1,2 s (`HEART_DELAY_MS`). Nhạc (25/11/2026): `khai_lo` cho Thường, `khai_lo_timed` cho Cấp tốc, đổi theo chế độ đang chọn; phân cảnh `KHAI_LO` là `SELF`.
 
@@ -205,12 +205,12 @@ Sa bàn là `role="application"` nên không có tiếng bấm chung.
 
 | Cue | Khi nào | Tệp | Ưu tiên |
 |---|---|---|---|
-| `tqk.select` | Chọn một quân của phe đang đi (đấu máy, hai người, đấu người, có thưởng) | Tệp riêng `tqk/select` (2 biến thể) | P1 |
-| `tqk.move` | Mỗi nước đi được ghi, của mình hay đối thủ/máy, khi không thuộc các dòng dưới; ván qua server phát khi server ghi thêm nước (lần nạp ván đầu im) | Tệp riêng `tqk/move` (3 biến thể) | P1 |
-| `tqk.capture` | Nước ăn quân: đánh chiếm, bắn, Thiên mã lao vào vùng phòng không (ưu tiên cao nhất) | Tệp riêng `tqk/capture` (3 biến thể, 25/11/2026) | P1 |
-| `tqk.carry` | Lên chung với quân khác, hoặc đi cả chồng đang chở quân | Tệp riêng `tqk/carry` (3 biến thể, 25/11/2026) | P2 |
-| `tqk.boat` | Chiến thuyền đi (kể cả khi chở quân) | Tệp riêng `tqk/boat` (2 biến thể, 25/11/2026) | P2 |
-| `tqk.fly` | Thiên mã bay | Tệp riêng `tqk/fly` (2 biến thể, 25/11/2026) | P2 |
+| `tqk.select` | Chọn một quân của phe đang đi (đấu máy, hai người, đấu người, có thưởng) | Tệp riêng `tqk/select` | P1 |
+| `tqk.move` | Mỗi nước đi được ghi, của mình hay đối thủ/máy, khi không thuộc các dòng dưới; ván qua server phát khi server ghi thêm nước (lần nạp ván đầu im) | Tệp riêng `tqk/move` | P1 |
+| `tqk.capture` | Nước ăn quân: đánh chiếm, bắn, Thiên mã lao vào vùng phòng không (ưu tiên cao nhất) | Tệp riêng `tqk/capture` (25/11/2026) | P1 |
+| `tqk.carry` | Lên chung với quân khác, hoặc đi cả chồng đang chở quân | Tệp riêng `tqk/carry` (25/11/2026) | P2 |
+| `tqk.boat` | Chiến thuyền đi (kể cả khi chở quân) | Tệp riêng `tqk/boat` (25/11/2026) | P2 |
+| `tqk.fly` | Thiên mã bay | Tệp riêng `tqk/fly` (25/11/2026) | P2 |
 
 | `tqk.check` | Sau nước đi, một bên bị chiếu tướng: mình chiếu đối thủ, hoặc hai người chơi chung máy | Tệp riêng `tqk/check` (25/11/2026) | P1 |
 | `tqk.checked` | Bên mình (người chơi trên máy này) bị chiếu tướng | Tệp riêng `tqk/checked` (25/11/2026) | P1 |
@@ -232,7 +232,7 @@ Bàn cờ là `role="application"` nên không có tiếng bấm chung. `vay-tha
 
 | Cue | Khi nào | Tệp | Ưu tiên |
 |---|---|---|---|
-| `go.place` | Đặt quân hợp lệ | Tệp riêng `go/place` (3 biến thể) | P1 |
+| `go.place` | Đặt quân hợp lệ | Tệp riêng `go/place` | P1 |
 | `go.capture_small` / `go.capture_big` | Nước đó bắt quân: dưới 4 quân / từ 4 quân (`BIG_CAPTURE`), sau tiếng đặt quân | Tệp riêng `go/capture_small`, `go/capture_big` | P1 |
 | `go.atari` | Bên kia có thêm nhóm chỉ còn một khí (ván chưa ngã ngũ) | Tệp riêng `go/atari` | P2 |
 | `go.pass` | Bỏ lượt | Tệp riêng `go/pass` | P1 |
@@ -247,15 +247,15 @@ Nhạc: `vay_thanh_ky` (26/11/2026) ở phân cảnh `VAY_THANH_KY` (`sceneMusic
 
 | Cue | Khi nào | Tệp | Ưu tiên |
 |---|---|---|---|
-| `ttk.slot` | Nguyên liệu mới vào ô Đài Hợp Nguyên (chọn từ kho, dùng thẻ, chọn lại cặp đã thử), cả Thường và Hạng (`tam-tuong-ky/sounds.ts`, `slotCue`) | Tệp riêng `ttk/slot` (3 biến thể) | P1 |
-| `ttk.unslot` | Gỡ nguyên liệu khỏi ô hoặc đổi chỗ hai ô; dọn ô sau khi ghép thì im | Tệp riêng `ttk/unslot` (3 biến thể, 27/11/2026) | P1 |
+| `ttk.slot` | Nguyên liệu mới vào ô Đài Hợp Nguyên (chọn từ kho, dùng thẻ, chọn lại cặp đã thử), cả Thường và Hạng (`tam-tuong-ky/sounds.ts`, `slotCue`) | Tệp riêng `ttk/slot` | P1 |
+| `ttk.unslot` | Gỡ nguyên liệu khỏi ô hoặc đổi chỗ hai ô; dọn ô sau khi ghép thì im | Tệp riêng `ttk/unslot` (27/11/2026) | P1 |
 | `ttk.miss` | Ghép không ra gì (`noRecipe`; Hạng: nguyên liệu mất) (`combineCue`) | Tệp riêng `ttk/miss` (27/11/2026) | P1 |
 | `ttk.known` | Ghép ra yếu tố đã biết (`alreadyKnown`, hoặc thêm một cách ra yếu tố đã biết) | Tệp riêng `ttk/known` (27/11/2026) | P1 |
 | `ttk.reject` | Server từ chối lần ghép (`invalid`) hoặc thao tác lỗi (mạng, hết lượt...) | Tệp riêng `ttk/reject` (27/11/2026) | P1 |
 
-| `ttk.new` | Ghép ra yếu tố mới (`created`, chưa biết) | Tệp riêng `ttk/new` (2 biến thể, 29/11/2026) | P1 |
+| `ttk.new` | Ghép ra yếu tố mới (`created`, chưa biết) | Tệp riêng `ttk/new` (29/11/2026) | P1 |
 | `ttk.hero` | Ghép ra tướng mới (`created`, `isCharacter`) | Tệp riêng `ttk/hero` (29/11/2026) | P1 |
-| `ttk.hint` | Server trả gợi ý (chế độ Thường) | Tệp riêng `ttk/hint` (2 biến thể, 29/11/2026) | P2 |
+| `ttk.hint` | Server trả gợi ý (chế độ Thường) | Tệp riêng `ttk/hint` (29/11/2026) | P2 |
 
 Nhạc `tam_tuong_ky` theo phân cảnh `TAM_TUONG_KY` (29/11/2026).
 
@@ -265,23 +265,23 @@ Tiếng phát theo nhịp diễn lại nhật ký (`dien-trang-ky/usePlayback.ts
 
 | Cue | Khi nào | Tệp | Ưu tiên |
 |---|---|---|---|
-| `dtk.roll` | Xúc xắc bắt đầu lăn | Tệp riêng `dtk/roll` (2 biến thể) | P1 |
-| `dtk.move` | Quân chạm từng ô khi đi (đặt thẳng khi bị giải vào ngục cũng một tiếng) | Tệp riêng `dtk/move` (3 biến thể) | P1 |
-| `dtk.salary` | Qua Hoa Lư nhận lương | Tệp riêng `dtk/salary` (2 biến thể) | P1 |
-| `dtk.buy` | Mua đất (`buy`) hoặc mua lại đất người khác (`buyout`) | Tệp riêng `dtk/buy` (2 biến thể) | P1 |
-| `dtk.build` | Xây nhà (`build`, `freeBuild`) | Tệp riêng `dtk/build` (3 biến thể) | P1 |
+| `dtk.roll` | Xúc xắc bắt đầu lăn | Tệp riêng `dtk/roll` | P1 |
+| `dtk.move` | Quân chạm từng ô khi đi (đặt thẳng khi bị giải vào ngục cũng một tiếng) | Tệp riêng `dtk/move` | P1 |
+| `dtk.salary` | Qua Hoa Lư nhận lương | Tệp riêng `dtk/salary` | P1 |
+| `dtk.buy` | Mua đất (`buy`) hoặc mua lại đất người khác (`buyout`) | Tệp riêng `dtk/buy` | P1 |
+| `dtk.build` | Xây nhà (`build`, `freeBuild`) | Tệp riêng `dtk/build` | P1 |
 | `dtk.rent` | Nộp tô (`rent`) | Tệp riêng `dtk/rent` | P1 |
 | `dtk.pay` | Khoản mất tiền khác (`pay`: thuế, quẻ, đò, chuộc ngục, khao quân) | Tệp riêng `dtk/pay` | P1 |
-| `dtk.gain` | Được tiền từ quẻ (`gain`) | Tệp riêng `dtk/gain` (2 biến thể) | P1 |
-| `dtk.sell` | Bán đất lại cho triều đình (`sell`) | Tệp riêng `dtk/sell` (3 biến thể) | P1 |
-| `dtk.jailed` / `dtk.freed` | Bị giải vào Lao Ngục / ra ngục (đổ đôi, chuộc, hết hạn) | Tệp riêng `dtk/jailed`, `dtk/freed` (2 biến thể) | P1 |
-| `dtk.blessing` | Quẻ Phúc ấm (`blessing`), dùng phúc miễn tô (`blessUsed`), mở lễ hội (`festival`) | Tệp riêng `dtk/blessing` (2 biến thể) | P1 |
-| `dtk.omen` | Rút trúng quẻ thiên tai (quẻ khác im, việc theo sau tự có tiếng) | Tệp riêng `dtk/omen` (2 biến thể) | P1 |
-| `dtk.quake` / `dtk.storm` | Thiên tai giáng xuống nhà đã chọn (`disaster`) | Tệp riêng `dtk/quake` (3 biến thể), `dtk/storm` | P1 |
-| `dtk.monopoly` | Gom đủ dãy hoặc đủ danh thắng (`monopoly`) | Tệp riêng `dtk/monopoly` (2 biến thể) | P1 |
+| `dtk.gain` | Được tiền từ quẻ (`gain`) | Tệp riêng `dtk/gain` | P1 |
+| `dtk.sell` | Bán đất lại cho triều đình (`sell`) | Tệp riêng `dtk/sell` | P1 |
+| `dtk.jailed` / `dtk.freed` | Bị giải vào Lao Ngục / ra ngục (đổ đôi, chuộc, hết hạn) | Tệp riêng `dtk/jailed`, `dtk/freed` | P1 |
+| `dtk.blessing` | Quẻ Phúc ấm (`blessing`), dùng phúc miễn tô (`blessUsed`), mở lễ hội (`festival`) | Tệp riêng `dtk/blessing` | P1 |
+| `dtk.omen` | Rút trúng quẻ thiên tai (quẻ khác im, việc theo sau tự có tiếng) | Tệp riêng `dtk/omen` | P1 |
+| `dtk.quake` / `dtk.storm` | Thiên tai giáng xuống nhà đã chọn (`disaster`) | Tệp riêng `dtk/quake`, `dtk/storm` | P1 |
+| `dtk.monopoly` | Gom đủ dãy hoặc đủ danh thắng (`monopoly`) | Tệp riêng `dtk/monopoly` | P1 |
 | `dtk.out` | Một người phá sản hoặc đầu hàng (`out`) | Tệp riêng `dtk/out` | P1 |
 
-| `dtk.win` / `dtk.lose` | Kết ván (`end`): người ở máy này đứng đầu là win, còn lại lose (`isMine` truyền từ `Table`: cùng máy là ghế người, online là ghế của mình) | Tệp riêng `dtk/win`, `dtk/lose` (2 biến thể, 29/11/2026) | P1 |
+| `dtk.win` / `dtk.lose` | Kết ván (`end`): người ở máy này đứng đầu là win, còn lại lose (`isMine` truyền từ `Table`: cùng máy là ghế người, online là ghế của mình) | Tệp riêng `dtk/win`, `dtk/lose` (29/11/2026) | P1 |
 
 ### 5.13 Hành Thương Ký (`trade.*`, nối 29/11/2026)
 
@@ -289,9 +289,9 @@ Phát sau khi server nhận lệnh (`trade/sounds.ts`, gọi trong `TradeScreen`
 
 | Cue | Khi nào | Tệp | Ưu tiên |
 |---|---|---|---|
-| `trade.buy` / `trade.sell` | Mua, bán hàng ở chợ (`actionCue`) | Tệp riêng `trade/buy`, `trade/sell` (3 biến thể) | P1 |
-| `trade.travel` | Đoàn hàng lên đường (`depart`) | Tệp riêng `trade/travel` (2 biến thể) | P1 |
-| `trade.toll` | Gặp nạn chọn nộp mãi lộ (`encounterCue`) | Tệp riêng `trade/toll` (2 biến thể) | P1 |
+| `trade.buy` / `trade.sell` | Mua, bán hàng ở chợ (`actionCue`) | Tệp riêng `trade/buy`, `trade/sell` | P1 |
+| `trade.travel` | Đoàn hàng lên đường (`depart`) | Tệp riêng `trade/travel` | P1 |
+| `trade.toll` | Gặp nạn chọn nộp mãi lộ (`encounterCue`) | Tệp riêng `trade/toll` | P1 |
 
 ## 6. Kiểm tra
 

@@ -3,325 +3,247 @@
   "sfx": {
     "ui.click": {
       "files": [
-        "sfx/ui/click_a",
-        "sfx/ui/click_b"
+        "sfx/ui/click_a"
       ],
       "volume": 0.5
     },
     "ui.back": {
       "files": [
-        "sfx/ui/back_a",
-        "sfx/ui/back_b",
-        "sfx/ui/back_c"
+        "sfx/ui/back_a"
       ],
       "volume": 0.5
     },
     "ui.open": {
       "files": [
-        "sfx/ui/open_a",
-        "sfx/ui/open_b"
+        "sfx/ui/open_a"
       ],
       "volume": 0.5
     },
     "ui.close": {
       "files": [
-        "sfx/ui/close_a",
-        "sfx/ui/close_b"
+        "sfx/ui/close_a"
       ],
       "volume": 0.5
     },
     "ui.error": {
       "files": [
-        "sfx/ui/error_a",
-        "sfx/ui/error_b"
+        "sfx/ui/error_a"
       ],
       "volume": 0.6
     },
     "ui.reward": {
       "files": [
-        "sfx/ui/reward_a",
-        "sfx/ui/reward_b"
+        "sfx/ui/reward_a"
       ],
       "volume": 0.75
     },
     "ui.levelup": {
       "files": [
-        "sfx/ui/levelup_a",
-        "sfx/ui/levelup_b"
+        "sfx/ui/levelup_a"
       ],
       "volume": 0.8
     },
     "formation.place": {
       "files": [
-        "sfx/formation/place_a",
-        "sfx/formation/place_b",
-        "sfx/formation/place_c"
+        "sfx/formation/place_a"
       ],
       "volume": 0.9
     },
     "formation.reject": {
       "files": [
-        "sfx/formation/reject_a",
-        "sfx/formation/reject_b",
-        "sfx/formation/reject_c"
+        "sfx/formation/reject_a"
       ],
       "volume": 0.9
     },
     "formation.fogclear": {
       "files": [
-        "sfx/formation/fogclear_a",
-        "sfx/formation/fogclear_b",
-        "sfx/formation/fogclear_c"
+        "sfx/formation/fogclear_a"
       ],
       "volume": 0.7
     },
     "formation.line": {
       "files": [
-        "sfx/formation/line_a",
-        "sfx/formation/line_b"
+        "sfx/formation/line_a"
       ],
       "volume": 0.8
     },
     "formation.discard": {
       "files": [
-        "sfx/formation/discard_a",
-        "sfx/formation/discard_b",
-        "sfx/formation/discard_c"
+        "sfx/formation/discard_a"
       ],
       "volume": 0.8
     },
     "formation.flame1": {
       "files": [
-        "sfx/formation/flame1_a",
-        "sfx/formation/flame1_b"
+        "sfx/formation/flame1_a"
       ],
       "volume": 0.8
     },
     "formation.win": {
       "files": [
-        "sfx/formation/win_a",
-        "sfx/formation/win_b"
+        "sfx/formation/win_a"
       ],
       "volume": 0.9
     },
     "formation.lose": {
       "files": [
-        "sfx/formation/lose_a",
-        "sfx/formation/lose_c"
+        "sfx/formation/lose_a"
       ],
       "volume": 0.9
     },
     "formation.flame2": {
       "files": [
-        "sfx/formation/flame2_a",
-        "sfx/formation/flame2_b",
-        "sfx/formation/flame2_c"
+        "sfx/formation/flame2_a"
       ],
       "volume": 0.85
     },
     "formation.flame3": {
       "files": [
-        "sfx/formation/flame3_a",
-        "sfx/formation/flame3_b"
+        "sfx/formation/flame3_a"
       ],
       "volume": 0.85
     },
     "formation.eraser": {
       "files": [
-        "sfx/formation/eraser_a",
-        "sfx/formation/eraser_b"
+        "sfx/formation/eraser_a"
       ],
       "volume": 0.8
     },
     "formation.wild": {
       "files": [
-        "sfx/formation/wild_a",
-        "sfx/formation/wild_b",
-        "sfx/formation/wild_c"
+        "sfx/formation/wild_a"
       ],
       "volume": 0.85
     },
     "formation.match": {
       "files": [
-        "sfx/formation/match_a",
-        "sfx/formation/match_b",
-        "sfx/formation/match_c"
+        "sfx/formation/match_a"
       ],
       "volume": 0.7
     },
     "formation.flamedown": {
       "files": [
-        "sfx/formation/flamedown_a",
-        "sfx/formation/flamedown_b"
+        "sfx/formation/flamedown_a"
       ],
       "volume": 0.7
     },
     "formation.fusion": {
       "files": [
-        "sfx/formation/fusion_a",
-        "sfx/formation/fusion_b"
+        "sfx/formation/fusion_a"
       ],
       "volume": 0.9
     },
     "battle.swap": {
       "files": [
-        "sfx/battle/swap_a",
-        "sfx/battle/swap_b",
-        "sfx/battle/swap_c"
+        "sfx/battle/swap_a"
       ],
       "volume": 0.7
     },
     "formation.tick": {
       "files": [
-        "sfx/formation/tick_a",
-        "sfx/formation/tick_b",
-        "sfx/formation/tick_c"
+        "sfx/formation/tick_a"
       ],
       "volume": 0.7
     },
     "formation.rank": {
       "files": [
-        "sfx/formation/rank_a",
-        "sfx/formation/rank_b"
+        "sfx/formation/rank_a"
       ],
       "volume": 0.9
     },
     "battle.hit.tuongSi": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_tuongSi"
       ],
       "volume": 0.85
     },
     "battle.hit.binhLinh": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_binhLinh"
       ],
       "volume": 0.85
     },
     "battle.hit.phapSu": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_phapSu"
       ],
       "volume": 0.85
     },
     "battle.hit.ySu": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_ySu"
       ],
       "volume": 0.85
     },
     "battle.hit.muuSi": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_muuSi"
       ],
       "volume": 0.85
     },
     "battle.hit.quanSu": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_quanSu"
       ],
       "volume": 0.85
     },
     "battle.hit.xaThu": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_xaThu"
       ],
       "volume": 0.85
     },
     "battle.hit.satThu": {
       "files": [
-        "sfx/battle/hit1_a",
-        "sfx/battle/hit1_b",
-        "sfx/battle/hit2_a",
-        "sfx/battle/hit2_b",
-        "sfx/battle/hit3_a"
+        "sfx/battle/hit_satThu"
       ],
       "volume": 0.85
     },
     "battle.invalid": {
       "files": [
-        "sfx/battle/invalid_a",
-        "sfx/battle/invalid_b",
-        "sfx/battle/invalid_c"
+        "sfx/battle/invalid_a"
       ],
       "volume": 0.7
     },
     "battle.match3": {
       "files": [
-        "sfx/battle/match3_a",
-        "sfx/battle/match3_b",
-        "sfx/battle/match3_c"
+        "sfx/battle/match3_a"
       ],
       "volume": 0.8
     },
     "battle.match4": {
       "files": [
-        "sfx/battle/match4_a",
-        "sfx/battle/match4_b"
+        "sfx/battle/match4_a"
       ],
       "volume": 0.8
     },
     "battle.match5": {
       "files": [
-        "sfx/battle/match5_a",
-        "sfx/battle/match5_b"
+        "sfx/battle/match5_a"
       ],
       "volume": 0.85
     },
     "battle.combo1": {
       "files": [
-        "sfx/battle/combo1_a",
-        "sfx/battle/combo1_b"
+        "sfx/battle/combo1_a"
       ],
       "volume": 0.85
     },
     "battle.combo2": {
       "files": [
-        "sfx/battle/combo2_a",
-        "sfx/battle/combo2_b"
+        "sfx/battle/combo2_a"
       ],
       "volume": 0.85
     },
     "battle.combo3": {
       "files": [
-        "sfx/battle/combo3_a",
-        "sfx/battle/combo3_b"
+        "sfx/battle/combo3_a"
       ],
       "volume": 0.85
     },
     "battle.combo4": {
       "files": [
-        "sfx/battle/combo4_a",
-        "sfx/battle/combo4_b",
-        "sfx/battle/combo4_c"
+        "sfx/battle/combo4_a"
       ],
       "volume": 0.9
     },
@@ -333,32 +255,25 @@
     },
     "battle.lose": {
       "files": [
-        "sfx/battle/lose_a",
-        "sfx/battle/lose_b"
+        "sfx/battle/lose_a"
       ],
       "volume": 0.9
     },
     "battle.ko": {
       "files": [
-        "sfx/battle/ko_a",
-        "sfx/battle/ko_b",
-        "sfx/battle/ko_c"
+        "sfx/battle/ko_a"
       ],
       "volume": 0.85
     },
     "battle.damage": {
       "files": [
-        "sfx/battle/damage_a",
-        "sfx/battle/damage_b",
-        "sfx/battle/damage_c"
+        "sfx/battle/damage_a"
       ],
       "volume": 0.85
     },
     "battle.crit": {
       "files": [
-        "sfx/battle/crit_a",
-        "sfx/battle/crit_b",
-        "sfx/battle/crit_c"
+        "sfx/battle/crit_a"
       ],
       "volume": 0.85
     },
@@ -370,65 +285,49 @@
     },
     "battle.timer": {
       "files": [
-        "sfx/battle/timer_a",
-        "sfx/battle/timer_b",
-        "sfx/battle/timer_c"
+        "sfx/battle/timer_a"
       ],
       "volume": 0.7
     },
     "battle.skill.kim": {
       "files": [
-        "sfx/battle/skill_a",
-        "sfx/battle/skill_b",
-        "sfx/battle/skill_c"
+        "sfx/battle/skill_kim"
       ],
       "volume": 0.8
     },
     "battle.skill.moc": {
       "files": [
-        "sfx/battle/skill_a",
-        "sfx/battle/skill_b",
-        "sfx/battle/skill_c"
+        "sfx/battle/skill_moc"
       ],
       "volume": 0.8
     },
     "battle.skill.thuy": {
       "files": [
-        "sfx/battle/skill_a",
-        "sfx/battle/skill_b",
-        "sfx/battle/skill_c"
+        "sfx/battle/skill_thuy"
       ],
       "volume": 0.8
     },
     "battle.skill.hoa": {
       "files": [
-        "sfx/battle/skill_a",
-        "sfx/battle/skill_b",
-        "sfx/battle/skill_c"
+        "sfx/battle/skill_hoa"
       ],
       "volume": 0.8
     },
     "battle.skill.tho": {
       "files": [
-        "sfx/battle/skill_a",
-        "sfx/battle/skill_b",
-        "sfx/battle/skill_c"
+        "sfx/battle/skill_tho"
       ],
       "volume": 0.8
     },
     "battle.skill.loi": {
       "files": [
-        "sfx/battle/skill_a",
-        "sfx/battle/skill_b",
-        "sfx/battle/skill_c"
+        "sfx/battle/skill_loi"
       ],
       "volume": 0.8
     },
     "battle.skill.phong": {
       "files": [
-        "sfx/battle/skill_a",
-        "sfx/battle/skill_b",
-        "sfx/battle/skill_c"
+        "sfx/battle/skill_phong"
       ],
       "volume": 0.8
     },
@@ -440,71 +339,55 @@
     },
     "battle.heal": {
       "files": [
-        "sfx/battle/heal_a",
-        "sfx/battle/heal_b",
-        "sfx/battle/heal_c"
+        "sfx/battle/heal_a"
       ],
       "volume": 0.8
     },
     "battle.shield": {
       "files": [
-        "sfx/battle/shield_a",
-        "sfx/battle/shield_b",
-        "sfx/battle/shield_c"
+        "sfx/battle/shield_a"
       ],
       "volume": 0.8
     },
     "battle.buff": {
       "files": [
-        "sfx/battle/buff_a",
-        "sfx/battle/buff_b"
+        "sfx/battle/buff_a"
       ],
       "volume": 0.75
     },
     "battle.debuff": {
       "files": [
-        "sfx/battle/debuff_a",
-        "sfx/battle/debuff_b",
-        "sfx/battle/debuff_c"
+        "sfx/battle/debuff_a"
       ],
       "volume": 0.75
     },
     "battle.burn": {
       "files": [
-        "sfx/battle/burn_a",
-        "sfx/battle/burn_b",
-        "sfx/battle/burn_c"
+        "sfx/battle/burn_a"
       ],
       "volume": 0.8
     },
     "battle.freeze": {
       "files": [
-        "sfx/battle/freeze_a",
-        "sfx/battle/freeze_b",
-        "sfx/battle/freeze_c"
+        "sfx/battle/freeze_a"
       ],
       "volume": 0.8
     },
     "battle.poison": {
       "files": [
-        "sfx/battle/poison_a",
-        "sfx/battle/poison_b",
-        "sfx/battle/poison_c"
+        "sfx/battle/poison_a"
       ],
       "volume": 0.75
     },
     "sulo.roll": {
       "files": [
-        "sfx/su-lo/roll_a",
-        "sfx/su-lo/roll_b"
+        "sfx/su-lo/roll_a"
       ],
       "volume": 0.8
     },
     "sulo.move": {
       "files": [
-        "sfx/su-lo/move_a",
-        "sfx/su-lo/move_b",
-        "sfx/su-lo/move_c"
+        "sfx/su-lo/move_a"
       ],
       "volume": 0.85
     },
@@ -516,31 +399,25 @@
     },
     "sulo.correct": {
       "files": [
-        "sfx/su-lo/correct_a",
-        "sfx/su-lo/correct_b",
-        "sfx/su-lo/correct_c"
+        "sfx/su-lo/correct_a"
       ],
       "volume": 0.8
     },
     "sulo.wrong": {
       "files": [
-        "sfx/su-lo/wrong_a",
-        "sfx/su-lo/wrong_b",
-        "sfx/su-lo/wrong_c"
+        "sfx/su-lo/wrong_a"
       ],
       "volume": 0.85
     },
     "sulo.disarm": {
       "files": [
-        "sfx/su-lo/disarm_a",
-        "sfx/su-lo/disarm_b"
+        "sfx/su-lo/disarm_a"
       ],
       "volume": 0.8
     },
     "sulo.trap": {
       "files": [
-        "sfx/su-lo/trap_a",
-        "sfx/su-lo/trap_b"
+        "sfx/su-lo/trap_a"
       ],
       "volume": 0.85
     },
@@ -552,8 +429,7 @@
     },
     "sulo.gate": {
       "files": [
-        "sfx/su-lo/gate_a",
-        "sfx/su-lo/gate_b"
+        "sfx/su-lo/gate_a"
       ],
       "volume": 0.8
     },
@@ -565,37 +441,31 @@
     },
     "sulo.aid": {
       "files": [
-        "sfx/su-lo/aid_a",
-        "sfx/su-lo/aid_b"
+        "sfx/su-lo/aid_a"
       ],
       "volume": 0.7
     },
     "sulo.boss": {
       "files": [
-        "sfx/su-lo/boss_a",
-        "sfx/su-lo/boss_b"
+        "sfx/su-lo/boss_a"
       ],
       "volume": 0.85
     },
     "sulo.counsel": {
       "files": [
-        "sfx/su-lo/counsel_a",
-        "sfx/su-lo/counsel_b",
-        "sfx/su-lo/counsel_c"
+        "sfx/su-lo/counsel_a"
       ],
       "volume": 0.85
     },
     "sulo.bosswon": {
       "files": [
-        "sfx/su-lo/bosswon_a",
-        "sfx/su-lo/bosswon_b"
+        "sfx/su-lo/bosswon_a"
       ],
       "volume": 0.9
     },
     "sulo.bosslost": {
       "files": [
-        "sfx/su-lo/bosslost_a",
-        "sfx/su-lo/bosslost_b"
+        "sfx/su-lo/bosslost_a"
       ],
       "volume": 0.9
     },
@@ -607,25 +477,19 @@
     },
     "dotham.open": {
       "files": [
-        "sfx/do-tham/open_a",
-        "sfx/do-tham/open_b",
-        "sfx/do-tham/open_c",
-        "sfx/do-tham/open_d"
+        "sfx/do-tham/open_a"
       ],
       "volume": 0.8
     },
     "dotham.cascade": {
       "files": [
-        "sfx/do-tham/cascade_a",
-        "sfx/do-tham/cascade_b"
+        "sfx/do-tham/cascade_a"
       ],
       "volume": 0.75
     },
     "dotham.flag": {
       "files": [
-        "sfx/do-tham/flag_a",
-        "sfx/do-tham/flag_b",
-        "sfx/do-tham/flag_c"
+        "sfx/do-tham/flag_a"
       ],
       "volume": 0.8
     },
@@ -637,9 +501,7 @@
     },
     "dotham.reject": {
       "files": [
-        "sfx/do-tham/reject_a",
-        "sfx/do-tham/reject_b",
-        "sfx/do-tham/reject_c"
+        "sfx/do-tham/reject_a"
       ],
       "volume": 0.8
     },
@@ -651,150 +513,127 @@
     },
     "dotham.win": {
       "files": [
-        "sfx/do-tham/win_a",
-        "sfx/do-tham/win_b"
+        "sfx/do-tham/win_a"
       ],
       "volume": 0.85
     },
     "dotham.lose": {
       "files": [
-        "sfx/do-tham/lose_a",
-        "sfx/do-tham/lose_b"
+        "sfx/do-tham/lose_a"
       ],
       "volume": 0.85
     },
     "atlas.select": {
       "files": [
-        "sfx/atlas/select_a",
-        "sfx/atlas/select_b"
+        "sfx/atlas/select_a"
       ],
       "volume": 0.7
     },
     "atlas.unlock": {
       "files": [
-        "sfx/atlas/unlock_a",
-        "sfx/atlas/unlock_b"
+        "sfx/atlas/unlock_a"
       ],
       "volume": 0.8
     },
     "dialogue.next": {
       "files": [
-        "sfx/dialogue/next_a",
-        "sfx/dialogue/next_b"
+        "sfx/dialogue/next_a"
       ],
       "volume": 0.5
     },
     "survival.wave": {
       "files": [
-        "sfx/survival/wave_a",
-        "sfx/survival/wave_b"
+        "sfx/survival/wave_a"
       ],
       "volume": 0.85
     },
     "survival.warn": {
       "files": [
-        "sfx/survival/warn_a",
-        "sfx/survival/warn_b"
+        "sfx/survival/warn_a"
       ],
       "volume": 0.85
     },
     "arena.rank": {
       "files": [
-        "sfx/arena/rank_a",
-        "sfx/arena/rank_b"
+        "sfx/arena/rank_a"
       ],
       "volume": 0.8
     },
     "arena.ghost": {
       "files": [
-        "sfx/arena/ghost_a",
-        "sfx/arena/ghost_b"
+        "sfx/arena/ghost_a"
       ],
       "volume": 0.75
     },
     "daily.complete": {
       "files": [
-        "sfx/daily/complete_a",
-        "sfx/daily/complete_b"
+        "sfx/daily/complete_a"
       ],
       "volume": 0.8
     },
     "daily.checkin": {
       "files": [
-        "sfx/daily/checkin_a",
-        "sfx/daily/checkin_b"
+        "sfx/daily/checkin_a"
       ],
       "volume": 0.75
     },
     "destiny.choose": {
       "files": [
-        "sfx/destiny/choose_a",
-        "sfx/destiny/choose_b"
+        "sfx/destiny/choose_a"
       ],
       "volume": 0.7
     },
     "destiny.fail": {
       "files": [
-        "sfx/destiny/fail_a",
-        "sfx/destiny/fail_b"
+        "sfx/destiny/fail_a"
       ],
       "volume": 0.8
     },
     "tower.floor": {
       "files": [
-        "sfx/tower/floor_a",
-        "sfx/tower/floor_b"
+        "sfx/tower/floor_a"
       ],
       "volume": 0.8
     },
     "tower.firstclear": {
       "files": [
-        "sfx/tower/firstclear_a",
-        "sfx/tower/firstclear_b"
+        "sfx/tower/firstclear_a"
       ],
       "volume": 0.85
     },
     "khailo.remove": {
       "files": [
-        "sfx/khailo/remove_a",
-        "sfx/khailo/remove_b",
-        "sfx/khailo/remove_c"
+        "sfx/khailo/remove_a"
       ],
       "volume": 0.7
     },
     "khailo.big": {
       "files": [
-        "sfx/khailo/big_a",
-        "sfx/khailo/big_b"
+        "sfx/khailo/big_a"
       ],
       "volume": 0.8
     },
     "khailo.fall": {
       "files": [
-        "sfx/khailo/fall_a",
-        "sfx/khailo/fall_b",
-        "sfx/khailo/fall_c"
+        "sfx/khailo/fall_a"
       ],
       "volume": 0.45
     },
     "khailo.reject": {
       "files": [
-        "sfx/khailo/reject_a",
-        "sfx/khailo/reject_b"
+        "sfx/khailo/reject_a"
       ],
       "volume": 0.6
     },
     "khailo.charged": {
       "files": [
-        "sfx/khailo/charged_a",
-        "sfx/khailo/charged_b"
+        "sfx/khailo/charged_a"
       ],
       "volume": 0.75
     },
     "khailo.heart": {
       "files": [
-        "sfx/khailo/heart_a",
-        "sfx/khailo/heart_b"
+        "sfx/khailo/heart_a"
       ],
       "volume": 0.75
     },
@@ -806,269 +645,223 @@
     },
     "khailo.leveldone": {
       "files": [
-        "sfx/khailo/leveldone_a",
-        "sfx/khailo/leveldone_b"
+        "sfx/khailo/leveldone_a"
       ],
       "volume": 0.8
     },
     "khailo.over": {
       "files": [
-        "sfx/khailo/over_a",
-        "sfx/khailo/over_b"
+        "sfx/khailo/over_a"
       ],
       "volume": 0.8
     },
     "khailo.tick": {
       "files": [
-        "sfx/khailo/tick_a",
-        "sfx/khailo/tick_b"
+        "sfx/khailo/tick_a"
       ],
       "volume": 0.6
     },
     "tqk.select": {
       "files": [
-        "sfx/tqk/select_a",
-        "sfx/tqk/select_b"
+        "sfx/tqk/select_a"
       ],
       "volume": 0.6
     },
     "tqk.move": {
       "files": [
-        "sfx/tqk/move_a",
-        "sfx/tqk/move_b",
-        "sfx/tqk/move_c"
+        "sfx/tqk/move_a"
       ],
       "volume": 0.75
     },
     "tqk.capture": {
       "files": [
-        "sfx/tqk/capture_a",
-        "sfx/tqk/capture_b",
-        "sfx/tqk/capture_c"
+        "sfx/tqk/capture_a"
       ],
       "volume": 0.8
     },
     "tqk.carry": {
       "files": [
-        "sfx/tqk/carry_a",
-        "sfx/tqk/carry_b",
-        "sfx/tqk/carry_c"
+        "sfx/tqk/carry_a"
       ],
       "volume": 0.7
     },
     "tqk.boat": {
       "files": [
-        "sfx/tqk/boat_a",
-        "sfx/tqk/boat_b"
+        "sfx/tqk/boat_a"
       ],
       "volume": 0.7
     },
     "tqk.fly": {
       "files": [
-        "sfx/tqk/fly_a",
-        "sfx/tqk/fly_b"
+        "sfx/tqk/fly_a"
       ],
       "volume": 0.6
     },
     "tqk.check": {
       "files": [
-        "sfx/tqk/check_a",
-        "sfx/tqk/check_b"
+        "sfx/tqk/check_a"
       ],
       "volume": 0.8
     },
     "tqk.checked": {
       "files": [
-        "sfx/tqk/checked_a",
-        "sfx/tqk/checked_b"
+        "sfx/tqk/checked_a"
       ],
       "volume": 0.8
     },
     "tqk.hero": {
       "files": [
-        "sfx/tqk/hero_a",
-        "sfx/tqk/hero_b"
+        "sfx/tqk/hero_a"
       ],
       "volume": 0.75
     },
     "tqk.illegal": {
       "files": [
-        "sfx/tqk/illegal_a",
-        "sfx/tqk/illegal_b"
+        "sfx/tqk/illegal_a"
       ],
       "volume": 0.6
     },
     "tqk.win": {
       "files": [
-        "sfx/tqk/win_a",
-        "sfx/tqk/win_b"
+        "sfx/tqk/win_a"
       ],
       "volume": 0.8
     },
     "tqk.lose": {
       "files": [
-        "sfx/tqk/lose_a",
-        "sfx/tqk/lose_b"
+        "sfx/tqk/lose_a"
       ],
       "volume": 0.8
     },
     "tqk.draw": {
       "files": [
-        "sfx/tqk/draw_a",
-        "sfx/tqk/draw_b"
+        "sfx/tqk/draw_a"
       ],
       "volume": 0.75
     },
     "tqk.clock": {
       "files": [
-        "sfx/tqk/clock_a",
-        "sfx/tqk/clock_b"
+        "sfx/tqk/clock_a"
       ],
       "volume": 0.55
     },
     "go.place": {
       "files": [
-        "sfx/go/place_a",
-        "sfx/go/place_b",
-        "sfx/go/place_c"
+        "sfx/go/place_a"
       ],
       "volume": 0.75
     },
     "go.capture_small": {
       "files": [
-        "sfx/go/capture_small_a",
-        "sfx/go/capture_small_b"
+        "sfx/go/capture_small_a"
       ],
       "volume": 0.75
     },
     "go.capture_big": {
       "files": [
-        "sfx/go/capture_big_a",
-        "sfx/go/capture_big_b"
+        "sfx/go/capture_big_a"
       ],
       "volume": 0.8
     },
     "go.atari": {
       "files": [
-        "sfx/go/atari_a",
-        "sfx/go/atari_b"
+        "sfx/go/atari_a"
       ],
       "volume": 0.7
     },
     "go.pass": {
       "files": [
-        "sfx/go/pass_a",
-        "sfx/go/pass_b"
+        "sfx/go/pass_a"
       ],
       "volume": 0.6
     },
     "go.illegal": {
       "files": [
-        "sfx/go/illegal_a",
-        "sfx/go/illegal_b"
+        "sfx/go/illegal_a"
       ],
       "volume": 0.6
     },
     "go.score": {
       "files": [
-        "sfx/go/score_a",
-        "sfx/go/score_b"
+        "sfx/go/score_a"
       ],
       "volume": 0.8
     },
     "go.clock": {
       "files": [
-        "sfx/go/clock_a",
-        "sfx/go/clock_b"
+        "sfx/go/clock_a"
       ],
       "volume": 0.55
     },
     "go.win": {
       "files": [
-        "sfx/go/win_a",
-        "sfx/go/win_b"
+        "sfx/go/win_a"
       ],
       "volume": 0.8
     },
     "go.lose": {
       "files": [
-        "sfx/go/lose_a",
-        "sfx/go/lose_b"
+        "sfx/go/lose_a"
       ],
       "volume": 0.8
     },
     "ttk.slot": {
       "files": [
-        "sfx/ttk/slot_a",
-        "sfx/ttk/slot_b",
-        "sfx/ttk/slot_c"
+        "sfx/ttk/slot_a"
       ],
       "volume": 0.65
     },
     "ttk.unslot": {
       "files": [
-        "sfx/ttk/unslot_a",
-        "sfx/ttk/unslot_b",
-        "sfx/ttk/unslot_c"
+        "sfx/ttk/unslot_a"
       ],
       "volume": 0.6
     },
     "ttk.miss": {
       "files": [
-        "sfx/ttk/miss_a",
-        "sfx/ttk/miss_b"
+        "sfx/ttk/miss_a"
       ],
       "volume": 0.75
     },
     "ttk.known": {
       "files": [
-        "sfx/ttk/known_a",
-        "sfx/ttk/known_b",
-        "sfx/ttk/known_c"
+        "sfx/ttk/known_a"
       ],
       "volume": 0.7
     },
     "ttk.reject": {
       "files": [
-        "sfx/ttk/reject_a",
-        "sfx/ttk/reject_b"
+        "sfx/ttk/reject_a"
       ],
       "volume": 0.6
     },
     "dtk.roll": {
       "files": [
-        "sfx/dtk/roll_a",
-        "sfx/dtk/roll_b"
+        "sfx/dtk/roll_a"
       ],
       "volume": 0.8
     },
     "dtk.move": {
       "files": [
-        "sfx/dtk/move_a",
-        "sfx/dtk/move_b",
-        "sfx/dtk/move_c"
+        "sfx/dtk/move_a"
       ],
       "volume": 0.5
     },
     "dtk.salary": {
       "files": [
-        "sfx/dtk/salary_a",
-        "sfx/dtk/salary_b"
+        "sfx/dtk/salary_a"
       ],
       "volume": 0.75
     },
     "dtk.buy": {
       "files": [
-        "sfx/dtk/buy_a",
-        "sfx/dtk/buy_b"
+        "sfx/dtk/buy_a"
       ],
       "volume": 0.75
     },
     "dtk.build": {
       "files": [
-        "sfx/dtk/build_a",
-        "sfx/dtk/build_b",
-        "sfx/dtk/build_c"
+        "sfx/dtk/build_a"
       ],
       "volume": 0.75
     },
@@ -1080,8 +873,7 @@
     },
     "dtk.gain": {
       "files": [
-        "sfx/dtk/gain_a",
-        "sfx/dtk/gain_b"
+        "sfx/dtk/gain_a"
       ],
       "volume": 0.7
     },
@@ -1093,9 +885,7 @@
     },
     "dtk.sell": {
       "files": [
-        "sfx/dtk/sell_a",
-        "sfx/dtk/sell_b",
-        "sfx/dtk/sell_c"
+        "sfx/dtk/sell_a"
       ],
       "volume": 0.7
     },
@@ -1107,30 +897,25 @@
     },
     "dtk.freed": {
       "files": [
-        "sfx/dtk/freed_a",
-        "sfx/dtk/freed_b"
+        "sfx/dtk/freed_a"
       ],
       "volume": 0.75
     },
     "dtk.blessing": {
       "files": [
-        "sfx/dtk/blessing_a",
-        "sfx/dtk/blessing_b"
+        "sfx/dtk/blessing_a"
       ],
       "volume": 0.75
     },
     "dtk.omen": {
       "files": [
-        "sfx/dtk/omen_a",
-        "sfx/dtk/omen_b"
+        "sfx/dtk/omen_a"
       ],
       "volume": 0.7
     },
     "dtk.quake": {
       "files": [
-        "sfx/dtk/quake_a",
-        "sfx/dtk/quake_b",
-        "sfx/dtk/quake_c"
+        "sfx/dtk/quake_a"
       ],
       "volume": 0.8
     },
@@ -1142,8 +927,7 @@
     },
     "dtk.monopoly": {
       "files": [
-        "sfx/dtk/monopoly_a",
-        "sfx/dtk/monopoly_b"
+        "sfx/dtk/monopoly_a"
       ],
       "volume": 0.8
     },
@@ -1155,8 +939,7 @@
     },
     "ttk.new": {
       "files": [
-        "sfx/ttk/new_a",
-        "sfx/ttk/new_b"
+        "sfx/ttk/new_a"
       ],
       "volume": 0.8
     },
@@ -1168,74 +951,61 @@
     },
     "dtk.win": {
       "files": [
-        "sfx/dtk/win_a",
-        "sfx/dtk/win_b"
+        "sfx/dtk/win_a"
       ],
       "volume": 0.8
     },
     "dtk.lose": {
       "files": [
-        "sfx/dtk/lose_a",
-        "sfx/dtk/lose_b"
+        "sfx/dtk/lose_a"
       ],
       "volume": 0.8
     },
     "trade.buy": {
       "files": [
-        "sfx/trade/buy_a",
-        "sfx/trade/buy_b",
-        "sfx/trade/buy_c"
+        "sfx/trade/buy_a"
       ],
       "volume": 0.7
     },
     "trade.sell": {
       "files": [
-        "sfx/trade/sell_a",
-        "sfx/trade/sell_b",
-        "sfx/trade/sell_c"
+        "sfx/trade/sell_a"
       ],
       "volume": 0.75
     },
     "trade.travel": {
       "files": [
-        "sfx/trade/travel_a",
-        "sfx/trade/travel_b"
+        "sfx/trade/travel_a"
       ],
       "volume": 0.7
     },
     "trade.toll": {
       "files": [
-        "sfx/trade/toll_a",
-        "sfx/trade/toll_b"
+        "sfx/trade/toll_a"
       ],
       "volume": 0.75
     },
     "khailo.thunder": {
       "files": [
-        "sfx/khailo/thunder_a",
-        "sfx/khailo/thunder_b",
-        "sfx/khailo/thunder_c"
+        "sfx/khailo/thunder_a"
       ],
       "volume": 0.8
     },
     "khailo.whirl": {
       "files": [
-        "sfx/khailo/whirl_a",
-        "sfx/khailo/whirl_b"
+        "sfx/khailo/whirl_a"
       ],
       "volume": 0.8
     },
     "khailo.undo": {
       "files": [
-        "sfx/khailo/undo_a",
-        "sfx/khailo/undo_b"
+        "sfx/khailo/undo_a"
       ],
       "volume": 0.6
     },
     "ttk.hint": {
       "files": [
-        "sfx/ttk/hint_a",
-        "sfx/ttk/hint_b"
+        "sfx/ttk/hint_a"
       ],
       "volume": 0.6
     }
