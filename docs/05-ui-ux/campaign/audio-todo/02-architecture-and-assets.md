@@ -92,7 +92,7 @@ Nhạc Trận Đồ: `music/formation_menu` (màn chế độ: sáo + đàn tran
 
 ### 5.3 Trận đánh (chung cho Chiến dịch, Thường, Tháp, Sinh tồn, Thử thách, Đấu trường)
 
-Shan chốt 04/12/2026: trận đấu chỉ có bốn loại tiếng là nhạc nền, thắng/thua, xóa ô, ra kỹ năng. Đòn đánh theo nghề, sát thương, chí mạng, hồi, khiên, hiệu ứng, gục, đổi lượt, đồng hồ, đổi ô, đổi sai, tiếng đợt Trấn Ải và tiếng báo sau trận (điểm Nhật Lệnh, hạng Đấu trường, tầng tháp, lên cấp) đã bỏ cùng tệp. Màn trận (`DemoGame`) gắn `data-sfx="none"` nên nút bấm và hộp thoại trong trận cũng im.
+Shan chốt 04/12/2026: trận đấu chỉ có bốn loại tiếng là nhạc nền, thắng/thua, xóa ô, ra kỹ năng. Đòn đánh theo nghề, sát thương, chí mạng, hồi, khiên, hiệu ứng, gục, đổi lượt, đồng hồ, đổi ô, đổi sai, tiếng đợt Trấn Ải và tiếng báo sau trận (điểm Nhật Lệnh, hạng Đấu trường, tầng tháp, lên cấp) đã bỏ cùng tệp. Tiếng giao diện chung (bấm nút, mở/đóng hộp thoại, báo lỗi qua `UiSounds`) vẫn giữ trong trận (Shan chốt 04/12/2026).
 
 | Cue | Sự kiện nguồn | Mô tả | Dài | Ưu tiên |
 |---|---|---|---|---|

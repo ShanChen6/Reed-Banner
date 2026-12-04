@@ -1207,7 +1207,6 @@ export default function DemoGame({
   return (
     <div
       ref={rootRef}
-      data-sfx="none"
       // battle-live: đang ở màn trận (cả lúc hiện kết quả); màn ngang thấp ẩn header chung và dồn bàn cờ vừa chiều cao (components.css).
       className={`${palette} ui-mode-screen ${started ? "battle-live ui-mode-fit" : ""}`}
     >
