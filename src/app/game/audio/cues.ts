@@ -22,23 +22,7 @@ export const FORMATION_CUES = [
 ] as const;
 
 export const BATTLE_CUES = [
-  "battle.swap",
-  "battle.invalid",
-  "battle.match3",
-  "battle.match4",
-  "battle.match5",
-  "battle.combo1",
-  "battle.combo2",
-  "battle.combo3",
-  "battle.combo4",
-  "battle.hit.tuongSi",
-  "battle.hit.binhLinh",
-  "battle.hit.phapSu",
-  "battle.hit.ySu",
-  "battle.hit.muuSi",
-  "battle.hit.quanSu",
-  "battle.hit.xaThu",
-  "battle.hit.satThu",
+  "battle.match",
   "battle.skill.kim",
   "battle.skill.moc",
   "battle.skill.thuy",
@@ -46,19 +30,6 @@ export const BATTLE_CUES = [
   "battle.skill.tho",
   "battle.skill.loi",
   "battle.skill.phong",
-  "battle.ultimate",
-  "battle.damage",
-  "battle.crit",
-  "battle.turn",
-  "battle.timer",
-  "battle.heal",
-  "battle.shield",
-  "battle.buff",
-  "battle.debuff",
-  "battle.burn",
-  "battle.freeze",
-  "battle.poison",
-  "battle.ko",
   "battle.win",
   "battle.lose",
 ] as const;
@@ -84,7 +55,7 @@ export const SULO_CUES = [
 
 export const DOTHAM_CUES = ["dotham.open", "dotham.cascade", "dotham.flag", "dotham.shield", "dotham.reject", "dotham.trap", "dotham.win", "dotham.lose"] as const;
 
-export const MODE_CUES = ["atlas.select", "atlas.unlock", "arena.ghost", "dialogue.next", "survival.wave", "survival.warn", "daily.complete", "daily.checkin", "arena.rank", "tower.floor", "tower.firstclear", "destiny.choose", "destiny.fail"] as const;
+export const MODE_CUES = ["atlas.select", "atlas.unlock", "arena.ghost", "dialogue.next", "daily.checkin", "destiny.choose"] as const;
 
 export const UI_CUES = ["ui.click", "ui.back", "ui.open", "ui.close", "ui.error", "ui.reward", "ui.levelup"] as const;
 

@@ -52,7 +52,7 @@ import {
 import { useAudio } from "../audio/AudioProvider";
 import type { MusicId } from "../audio/cues";
 import { bounceFrames, eventFrames, type Frame } from "./animation";
-import { BATTLE_PRELOAD, frameCue, soundsForEvents, timerCue, type CuePlay } from "./sounds";
+import { BATTLE_PRELOAD, frameCue, soundsForEvents, type CuePlay } from "./sounds";
 import { sidesAfterEvents } from "./heldSides";
 import { COMBAT_PACING } from "./pacing";
 import {
@@ -301,31 +301,8 @@ export default function DemoGame({
   }, [battleMusic, playMusic, stopMusic]);
   useEffect(() => () => stopMusic(600), [stopMusic]);
   useEffect(() => preloadSounds(BATTLE_PRELOAD), [preloadSounds]);
-  // Kết quả Nhật Lệnh và Đấu trường: một tiếng báo khi server trả điểm và hạng.
-  const dailyDone = outcome?.daily !== undefined;
-  const arenaDone = outcome?.arena !== undefined;
-  useEffect(() => {
-    if (dailyDone) playSound("daily.complete");
-  }, [dailyDone, playSound]);
-  useEffect(() => {
-    if (arenaDone) playSound("arena.rank");
-  }, [arenaDone, playSound]);
-  // Hai tháp: vượt tầng lần đầu (Thí Luyện) báo `tower.firstclear`, vượt tầng khác báo `tower.floor`; gục ở Thiên Mệnh báo `destiny.fail`.
-  const towerCue = outcome?.trial?.won
-    ? outcome.trial.newlyCleared ? "tower.firstclear" : "tower.floor"
-    : outcome?.destiny
-      ? outcome.destiny.won ? "tower.floor" : "destiny.fail"
-      : null;
-  useEffect(() => {
-    if (towerCue) playSound(towerCue);
-  }, [towerCue, playSound]);
-  // Có tướng lên cấp sau trận (server trả `levelUps`): chiêng ngân `ui.levelup`, trễ một nhịp để không chồng tiếng thắng.
-  const leveledUp = (outcome?.levelUps.length ?? 0) > 0;
-  useEffect(() => {
-    if (!leveledUp) return;
-    const t = window.setTimeout(() => playSound("ui.levelup"), 900);
-    return () => window.clearTimeout(t);
-  }, [leveledUp, playSound]);
+  // Trận đấu chỉ có bốn loại tiếng (Shan chốt 04/12/2026): nhạc nền, thắng/thua, xóa ô, ra kỹ năng. Không thêm tiếng báo điểm
+  // Nhật Lệnh, hạng Đấu trường, tầng tháp hay lên cấp sau trận.
   /** Đang chạy hoạt ảnh thì chưa nhận thao tác mới. */
   const myTurn = playerTurn && anim === null && !pending && !pacing;
   const actor = state.sides[PLAYER].fighters[state.turn.actor]!;
@@ -783,12 +760,6 @@ export default function DemoGame({
           TURN_MS / 1000,
           Math.max(0, Math.ceil((deadline - clock) / 1000)),
         );
-  // Còn 5 giây ở lượt của người chơi thì gõ mõ mỗi giây.
-  const timerSeconds = playerTurn && !replaying && anim === null ? secondsLeft : null;
-  useEffect(() => {
-    const c = timerCue(timerSeconds);
-    if (c) playSound(c.id, { rate: c.rate });
-  }, [timerSeconds, playSound]);
 
   // Báo chiều cao cho trang cha khi được nhúng bằng iframe (ShanVerse).
   useEffect(() => {
@@ -1236,6 +1207,7 @@ export default function DemoGame({
   return (
     <div
       ref={rootRef}
+      data-sfx="none"
       // battle-live: đang ở màn trận (cả lúc hiện kết quả); màn ngang thấp ẩn header chung và dồn bàn cờ vừa chiều cao (components.css).
       className={`${palette} ui-mode-screen ${started ? "battle-live ui-mode-fit" : ""}`}
     >

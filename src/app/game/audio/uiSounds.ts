@@ -24,7 +24,8 @@ export function clickCue(t: ClickTarget): Extract<CueId, "ui.click" | "ui.back">
 }
 
 /** Hộp thoại đang mở: `<dialog open>` hoặc lớp phủ `role="dialog"`/`"alertdialog"`, `aria-modal`. */
-export const DIALOG_SELECTOR = 'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]';
+/** Hộp thoại nằm trong vùng `data-sfx="none"` (ví dụ màn trận đánh) không tính, để mở/đóng ở đó không kêu. */
+export const DIALOG_SELECTOR = ['dialog[open]', '[role="dialog"]', '[role="alertdialog"]', '[aria-modal="true"]'].map((s) => `${s}:not([data-sfx="none"] *)`).join(", ");
 
 /**
  * Tiếng khi giao diện đổi: số hộp thoại tăng là `ui.open`, giảm là `ui.close`; có thông báo lỗi mới (`role="alert"`) là `ui.error`.

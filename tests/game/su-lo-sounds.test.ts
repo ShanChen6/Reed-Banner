@@ -72,6 +72,6 @@ describe("âm thanh Sử Lộ", () => {
     const m = JSON.parse(readFileSync("public/audio/manifest.json", "utf8")) as { sfx: Record<string, unknown>; music: Record<string, unknown> };
     for (const c of SULO_CUES) assert.ok(m.sfx[c], c);
     assert.ok(m.music.sulo_maze && m.music.sulo_boss);
-    for (const c of ["battle.swap", "battle.invalid", "battle.match3"]) assert.ok(SULO_PRELOAD.includes(c as never), c);
+    for (const c of ["battle.match"]) assert.ok(SULO_PRELOAD.includes(c as never), c);
   });
 });
