@@ -1,6 +1,6 @@
 "use client";
 
-// Tam Quân Kỳ: cờ tư lệnh trên sa bàn tập trận của Đinh Bộ Lĩnh. Luật chép nguyên từ Cờ Việt Nam của Shanverse
+// Tam Quân Kỳ: cờ tư lệnh trên sa bàn tập trận của Đinh Bộ Lĩnh. Luật cờ tư lệnh (bản duy nhất, xem GDD mục 2)
 // (src/core/tam-quan-ky), chỉ tên quân và hình là cổ trang (pieces.ts). Đấu máy (một trong 12 sứ quân) hoặc hai người cùng máy.
 // Ván dở lưu ở trình duyệt. Ván có thưởng và ván online do server làm trọng tài nằm ở ServerPlay.tsx. Tranh quân, sa bàn và thẻ do Shan vẽ (23/11/2026).
 

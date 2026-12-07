@@ -38,7 +38,7 @@ Bản đồ duy nhất dẫn vào tài liệu. Mỗi khái niệm có **một** 
 | ★ [tran-do/](02-game-modes/tran-do/gdd.md) | Trận Đồ (tên mã Binh Pháp): [GDD](02-game-modes/tran-do/gdd.md), luật chơi thử và xếp hạng; giao diện ở [màn Trận Đồ](05-ui-ux/screens/tran-do.md) |
 | ★ [khai-lo/](02-game-modes/khai-lo/gdd.md) | Khai Lộ: [GDD](02-game-modes/khai-lo/gdd.md), giải đố xóa khối, có bản chơi thử |
 | ★ [do-tham/](02-game-modes/do-tham/gdd.md) | Do Thám: [GDD](02-game-modes/do-tham/gdd.md), giải đố dò bẫy, bàn suy luận được, đạo cụ nguyên tố; có bản chơi thử |
-| ★ [tam-quan-ky/](02-game-modes/tam-quan-ky/gdd.md) | Tam Quân Kỳ: [GDD](02-game-modes/tam-quan-ky/gdd.md), cờ tư lệnh cổ trang dùng nguyên luật Cờ Việt Nam của Shanverse, đấu sứ quân hoặc hai người cùng máy; có bản thử |
+| ★ [tam-quan-ky/](02-game-modes/tam-quan-ky/gdd.md) | Tam Quân Kỳ: [GDD](02-game-modes/tam-quan-ky/gdd.md), cờ tư lệnh cổ trang (luật chỉ còn giữ ở Cờ Lau), đấu sứ quân hoặc hai người cùng máy; có bản thử |
 | ★ [vay-thanh-ky/](02-game-modes/vay-thanh-ky/gdd.md) | Vây Thành Kỳ: [GDD](02-game-modes/vay-thanh-ky/gdd.md), cờ vây bảy nguyên tố dùng nguyên luật cờ vây của Shanverse, đấu sứ quân, hai người cùng máy hoặc đấu người bằng mã phòng; có bản thử |
 | ★ [dien-trang-ky/](02-game-modes/dien-trang-ky/gdd.md) | Điền Trang Ký: [GDD](02-game-modes/dien-trang-ky/gdd.md), kiểu cờ tỷ phú trên đất mười hai sứ quân, bàn 40 ô, nhà năm bậc, nộp tô hoặc mua lại; đấu sứ quân có thưởng theo hạng, cùng máy, phòng mã; có bản thử |
 | ★ [hanh-thuong-ky/](02-game-modes/hanh-thuong-ky/gdd.md) | Hành Thương Ký: [GDD](02-game-modes/hanh-thuong-ky/gdd.md), buôn bán theo mùa tuần, kho chung, giao thương giữa đường; có code sau cờ `TRADE_ENABLED` |
