@@ -67,7 +67,7 @@ Việt cổ thế kỷ X, ấm và trầm: **sáo trúc, đàn bầu, đàn tran
 | `ui.error` | Thao tác không hợp lệ | Gõ đục ngắn | 0,2 s | P1 |
 | `ui.reward` | Nhận thưởng vàng | Tiếng đồng xu đồng rơi, chuông nhỏ | 0,9 s | P1 |
 | `ui.levelup` | Lên cấp: tướng lên cấp sau trận (trễ 0,9 s sau tiếng thắng), dùng đủ sách kinh nghiệm để lên cấp kế (nối 24/11/2026) | Chiêng ngân + sáo lên | 1,5 s | P2 |
-| `music/home` | Màn chính `/game` và mọi phân cảnh không có nhạc riêng (nhiệm vụ, cửa hàng, xếp hạng, hồ sơ, đăng nhập...), nối 11/12/2026 | Làng quê Bắc Bộ yên bình: tiếng sáo vi vu | vòng lặp 104,5 s | P1 |
+| Vòng xoay nhạc nền (`MUSIC_ROTATION` trong `sceneMusic.ts`) | Shan chốt 12/12/2026: mọi phân cảnh không tự lo nhạc (màn chính, bản đồ chiến dịch, sảnh các chế độ, cờ, cửa hàng, hồ sơ...) và trang giới thiệu `/` dùng chung một vòng xoay. Tiếng sáo `music/home` được ưu tiên: phát đầu tiên và xen giữa mọi bài, các bài còn lại là nhạc nền cũ của từng chế độ. Mỗi bài phát một lần, trộn 3 giây sang bài kế. Đổi màn không ngắt bài; vào trận (nhạc riêng) rồi ra thì phát tiếp đúng bài, đúng chỗ. Trận đánh, Trận Đồ, Sử Lộ, Do Thám, Khai Lộ giữ nhạc riêng | Tiếng sáo làng quê Bắc Bộ + nhạc các chế độ | mỗi bài ~100 s | P1 |
 
 ### 5.2 Trận Đồ (`formation.*`)
 
@@ -116,7 +116,7 @@ Nhạc: `music/battle_normal`, `music/battle_boss` (căng hơn, trống chiến)
 | `music/ending_*` | Kết cục (theo cấp độ lịch sử) | Sáo + đàn, mỗi kết cục một hướng | P2 |
 | Giọng đọc | Sau này, xem AUD-05/06 | Thoại nhân vật theo hồ sơ giọng | P3 |
 
-Đã nối (02/11/2026): `music/atlas` + `amb/atlas` khi ở màn Bình Loạn; `music/dialogue` khi mở bộ phát thoại (trả nhạc bản đồ khi đóng); `music/ending` ở màn kết cục; cue `atlas.select` khi chọn điểm trên bản đồ, `dialogue.next` khi sang câu thoại kế. Nối thêm 23/11/2026: `music/prep` ở màn chuẩn bị trận (`DemoGame` trước khi vào trận, mọi chế độ dùng `DemoGame`). Nối thêm 23/11/2026: `atlas.unlock` khi số nhiệm vụ mở trên bản đồ tăng so với lần xem trước (nhớ trong `localStorage`, lần đầu chỉ ghi nhớ, không phát). Chưa nối: `music/ending_*` theo cấp độ lịch sử.
+Đã nối (02/11/2026): `music/atlas` + `amb/atlas` khi ở màn Bình Loạn (từ 12/12/2026 nhạc thuộc vòng xoay chung, chỉ còn `amb/atlas` riêng); `music/dialogue` khi mở bộ phát thoại (trả về vòng xoay khi đóng); `music/ending` ở màn kết cục; cue `atlas.select` khi chọn điểm trên bản đồ, `dialogue.next` khi sang câu thoại kế. Nối thêm 23/11/2026: `music/prep` ở màn chuẩn bị trận (`DemoGame` trước khi vào trận, mọi chế độ dùng `DemoGame`). Nối thêm 23/11/2026: `atlas.unlock` khi số nhiệm vụ mở trên bản đồ tăng so với lần xem trước (nhớ trong `localStorage`, lần đầu chỉ ghi nhớ, không phát). Chưa nối: `music/ending_*` theo cấp độ lịch sử.
 
 ### 5.5 Tháp, Sinh tồn, Thử thách, Đấu trường, Quần Hùng
 

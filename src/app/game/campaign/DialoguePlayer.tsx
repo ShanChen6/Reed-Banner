@@ -225,12 +225,12 @@ export default function DialoguePlayer({
   );
   const [backlog, setBacklog] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const { play: playSound, playMusic } = useAudio();
+  const { play: playSound, playMusic, playRotation } = useAudio();
   // Thoại: nhạc đàn bầu nhẹ thay nhạc bản đồ trong lúc mở, trả lại khi đóng.
   useEffect(() => {
     playMusic("dialogue", 600);
-    return () => playMusic("atlas", 600);
-  }, [playMusic]);
+    return () => playRotation(600); // đóng thoại: về vòng xoay chung, phát tiếp đúng chỗ
+  }, [playMusic, playRotation]);
 
   if (lines.length === 0) return null;
   const line = lines[Math.min(index, last)]!;

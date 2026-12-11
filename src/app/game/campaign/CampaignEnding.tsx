@@ -29,12 +29,12 @@ export default function CampaignEnding({
   /** Nút Đóng khi mở trong hộp: nằm trong khung, cùng hàng nút Xem lại đại lễ. */
   footer?: ReactNode;
 }) {
-  const { playMusic } = useAudio();
+  const { playMusic, playRotation } = useAudio();
   // Kết cục: nhạc riêng, trả nhạc bản đồ khi đóng.
   useEffect(() => {
     playMusic("ending", 1200);
-    return () => playMusic("atlas", 1200);
-  }, [playMusic]);
+    return () => playRotation(1200);
+  }, [playMusic, playRotation]);
   const ledger = campaignWorldLedger(campaign.factions);
   const total = CAMPAIGN_CHAPTERS.reduce((n, c) => n + c.missions.length, 0);
   const sources = Object.entries(SOURCE_TITLE) as [

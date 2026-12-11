@@ -28,6 +28,7 @@ import { BoardCrest } from "./game/art/tiles";
 import { expeditionFlag, tamTuongKyEnabled, tradeFlag, towerFeatureFlags, type TowerFeatureFlags } from "@/server/featureFlags";
 import { ELEMENT_TRAIT, FAQ, PROFESSION_ROLE } from "./home/data";
 import DrumFace from "./home/DrumFace";
+import SiteMusic from "./home/SiteMusic";
 import HeroBoard from "./home/HeroBoard";
 import { Embers, GiltCorners } from "./home/Ornaments";
 import { FinalCta, MobilePlayBar, PlayButton, SectionTitle, SITE_BG, SITE_FRAME, SITE_WIDTH, SiteFooter, SiteHeader } from "./home/SiteChrome";
@@ -115,6 +116,7 @@ export default function Home() {
   return (
     <div className={SITE_BG}>
       <SiteHeader />
+      <SiteMusic />
 
       <main id="content">
         {/* Mở đầu: tranh trời trống đồng làm nền, mặt trống xoay chậm đè đúng trống trong tranh, bàn cờ tự chơi. */}

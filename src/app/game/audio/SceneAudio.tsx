@@ -5,19 +5,17 @@
 import { useEffect } from "react";
 import type { Scene } from "../scene";
 import { useAudio } from "./AudioProvider";
-import { SELF, soundOfScene } from "./sceneMusic";
+import { ROTATION, soundOfScene } from "./sceneMusic";
 
 export default function SceneAudio({ scene }: { scene: Scene }) {
-  const { playMusic, stopMusic, playAmbience, stopAmbience } = useAudio();
+  const { playRotation, playAmbience, stopAmbience } = useAudio();
   useEffect(() => {
     const s = soundOfScene(scene);
     // Phân cảnh tự lo nhạc (Trận Đồ, trận đánh) đã gọi playMusic ở effect của màn con, chạy trước effect này.
-    if (s.music !== SELF) {
-      if (s.music) playMusic(s.music);
-      else stopMusic(600);
-    }
+    // Vòng xoay chung: đang phát thì giữ nguyên bài, không ngắt khi đổi màn.
+    if (s.music === ROTATION) playRotation();
     if (s.ambience) playAmbience(s.ambience);
     else stopAmbience(800);
-  }, [scene, playMusic, stopMusic, playAmbience, stopAmbience]);
+  }, [scene, playRotation, playAmbience, stopAmbience]);
   return null;
 }

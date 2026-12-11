@@ -3,6 +3,8 @@
 //
 // Quy tắc (docs/05-ui-ux/campaign/audio-todo/02-architecture-and-assets.md):
 // - chỉ phát sau `unlock()` (gọi từ cử chỉ người dùng đầu tiên); trước đó mọi lệnh phát bị bỏ qua, riêng nhạc nền được nhớ và phát khi mở khóa;
+//   gọi lại `unlock()` ở cử chỉ sau thì thử `resume()` lần nữa nếu trình duyệt còn giữ AudioContext ở trạng thái tạm dừng;
+// - vòng xoay (`playRotation`): nhiều bài phát nối nhau, trộn 3 giây giữa hai bài; sang nhạc riêng rồi quay lại thì phát tiếp đúng bài, đúng chỗ;
 // - bốn bus music/ambience/sfx/voice, mỗi bus một âm lượng, tắt tiếng chung;
 // - tối đa 8 cue đồng thời, cùng cue cách nhau tối thiểu 40 ms, tốc độ phát lệch ngẫu nhiên ±3% và chọn một biến thể;
 // - cue hoặc nhạc không có trong manifest hoặc chưa tải được thì im lặng.
@@ -34,7 +36,7 @@ export interface SourceLike extends NodeLike {
   loop: boolean;
   playbackRate: ParamLike;
   onended: (() => void) | null;
-  start(when?: number): unknown;
+  start(when?: number, offset?: number): unknown;
   stop(when?: number): unknown;
 }
 export interface ContextLike {
@@ -71,11 +73,18 @@ interface MusicPlayer {
   readonly gain: GainLike;
   readonly layerGain: GainLike | null;
   readonly sources: SourceLike[];
+  /** Chỉ có ở bài thuộc vòng xoay: vị trí trong danh sách, lúc bắt đầu (giờ của AudioContext) và chỗ bắt đầu trong bài. */
+  readonly rotation?: { readonly index: number; readonly startedAt: number; readonly offset: number; readonly duration: number };
 }
+
+/** Mã giả của kênh nhạc khi đang chạy vòng xoay. */
+export const ROTATION_ID = "~rotation";
+/** Số giây trộn giữa hai bài trong vòng xoay. */
+export const ROTATION_XFADE = 3;
 
 type LoopChannel = "music" | "ambience";
 interface ChannelState {
-  wanted: { id: string; fadeMs: number } | null;
+  wanted: { id: string; fadeMs: number; list?: readonly string[] } | null;
   player: MusicPlayer | null;
   token: number;
   layerValue: number;
@@ -100,6 +109,10 @@ export class AudioEngine {
     ambience: { wanted: null, player: null, token: 0, layerValue: 0 },
   };
   private duckUntil = 0;
+  /** Vị trí vòng xoay, nhớ khi tạm sang nhạc riêng (trận đánh) để quay lại phát tiếp. */
+  private rotationPos = { index: 0, offset: 0 };
+  /** Bài kế trong vòng xoay đã hẹn giờ phát (đang trộn vào hoặc sắp trộn). */
+  private rotationNext: MusicPlayer | null = null;
   private pendingPreload = new Set<string>();
 
   constructor(private readonly env: EngineEnv, settings: AudioSettings = DEFAULT_SETTINGS) {
@@ -115,6 +128,9 @@ export class AudioEngine {
   get currentMusic(): string | null {
     return this.channels.music.player?.id ?? null;
   }
+  get inRotation(): boolean {
+    return this.channels.music.wanted?.id === ROTATION_ID;
+  }
   get currentAmbience(): string | null {
     return this.channels.ambience.player?.id ?? null;
   }
@@ -124,7 +140,11 @@ export class AudioEngine {
 
   /** Mở khóa bằng cử chỉ người dùng đầu tiên: dựng AudioContext, các bus và đọc manifest. Gọi lại nhiều lần vô hại. */
   async unlock(): Promise<void> {
-    if (this.unlocked) return;
+    if (this.unlocked) {
+      // Safari và một số trình duyệt di động chỉ cho resume ở cử chỉ "thật" (click, chạm): thử lại cho đến khi chạy được.
+      if (this.ctx && this.ctx.state !== "running") await this.ctx.resume().catch(() => undefined);
+      return;
+    }
     const ctx = this.env.createContext();
     if (!ctx) return;
     this.ctx = ctx;
@@ -150,7 +170,8 @@ export class AudioEngine {
     if (this.pendingPreload.size > 0) void this.preload([...this.pendingPreload]);
     for (const ch of ["music", "ambience"] as const) {
       const w = this.channels[ch].wanted;
-      if (w) void this.playLoop(ch, w.id, w.fadeMs);
+      if (w?.list) void this.startRotation(w.list, w.fadeMs);
+      else if (w) void this.playLoop(ch, w.id, w.fadeMs);
     }
   }
 
@@ -281,11 +302,95 @@ export class AudioEngine {
     this.stopLoop("ambience", fadeMs);
   }
 
+  /**
+   * Phát vòng xoay `ids` trên kênh nhạc: mỗi bài một lần rồi trộn sang bài kế, hết danh sách thì quay về đầu.
+   * Đang chạy vòng xoay thì giữ nguyên (đổi màn không ngắt bài). Bài nào chưa có trong manifest hoặc không tải được thì bỏ qua.
+   */
+  playRotation(ids: readonly string[], fadeMs = 1500): Promise<void> {
+    const ch = this.channels.music;
+    const running = ch.wanted?.id === ROTATION_ID && ch.player?.rotation !== undefined;
+    ch.wanted = { id: ROTATION_ID, fadeMs, list: ids };
+    if (!this.unlocked || !this.ctx || running) return Promise.resolve();
+    return this.startRotation(ids, fadeMs);
+  }
+
+  private async startRotation(ids: readonly string[], fadeMs: number): Promise<void> {
+    const ch = this.channels.music;
+    const token = ++ch.token;
+    for (let tries = 0; tries < ids.length; tries++) {
+      const index = (this.rotationPos.index + tries) % ids.length;
+      const entry = this.manifest.music[ids[index]!];
+      const buf = entry ? await this.load(entry.file) : null;
+      if (token !== ch.token || !this.ctx) return;
+      if (!entry || !buf) continue;
+      const offset = tries === 0 ? this.rotationPos.offset : 0;
+      this.fadeOutLoop("music", fadeMs);
+      const player = this.startTrack(ids, index, buf, entry.volume ?? 1, offset, this.ctx.currentTime, fadeMs / 1000);
+      ch.player = player;
+      this.rotationPos = { index, offset: 0 };
+      this.scheduleNext(ids, player, token);
+      return;
+    }
+    this.fadeOutLoop("music", fadeMs); // không bài nào phát được
+  }
+
+  /** Dựng một bài của vòng xoay, bắt đầu lúc `at` (giờ AudioContext), âm lượng lên dần trong `rampS` giây. */
+  private startTrack(ids: readonly string[], index: number, buf: unknown, volume: number, offset: number, at: number, rampS: number): MusicPlayer {
+    const ctx = this.ctx!;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.buses.get("music")!);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const duration = bufferDuration(buf);
+    src.loop = ids.length === 1 || duration <= 0; // một bài thì lặp chính nó
+    src.connect(gain);
+    const start = duration > 0 ? offset % duration : 0;
+    src.start(at, start);
+    gain.gain.setTargetAtTime(volume, at, Math.max(0.01, rampS / 3));
+    return { id: ids[index]!, gain, layerGain: null, sources: [src], rotation: { index, startedAt: at, offset: start, duration } };
+  }
+
+  /** Tải bài kế và hẹn giờ trộn vào trước khi bài hiện tại hết; bài hiện tại hết thì bài kế thành bài chính và lại hẹn bài sau nữa. */
+  private scheduleNext(ids: readonly string[], current: MusicPlayer, token: number): void {
+    const ch = this.channels.music;
+    const rot = current.rotation!;
+    const src = current.sources[0]!;
+    if (src.loop) return;
+    const remaining = rot.duration - rot.offset;
+    const xf = Math.min(ROTATION_XFADE, rot.duration / 4);
+    const nextIndex = (rot.index + 1) % ids.length;
+    src.onended = () => {
+      if (ch.player !== current || token !== ch.token) return;
+      const next = this.rotationNext;
+      this.rotationNext = null;
+      if (next) {
+        ch.player = next;
+        this.rotationPos = { index: next.rotation!.index, offset: 0 };
+        this.scheduleNext(ids, next, token);
+      } else {
+        // bài kế chưa tải kịp: phát từ đầu bài kế ngay khi tải xong
+        this.rotationPos = { index: nextIndex, offset: 0 };
+        ch.player = null;
+        void this.startRotation(ids, 400);
+      }
+    };
+    const entry = this.manifest.music[ids[nextIndex]!];
+    if (!entry) return;
+    void this.load(entry.file).then((buf) => {
+      const ctx = this.ctx;
+      if (!buf || !ctx || ch.player !== current || token !== ch.token) return;
+      const at = Math.max(ctx.currentTime, rot.startedAt + remaining - xf);
+      current.gain.gain.setTargetAtTime(0, at, xf / 3);
+      this.rotationNext = this.startTrack(ids, nextIndex, buf, entry.volume ?? 1, 0, at, xf);
+    });
+  }
+
   private async playLoop(channel: LoopChannel, id: string, fadeMs: number): Promise<void> {
     const ch = this.channels[channel];
     ch.wanted = { id, fadeMs };
     if (!this.unlocked || !this.ctx) return;
-    if (ch.player?.id === id) return;
+    if (ch.player?.id === id && !ch.player.rotation) return;
     const entry = this.manifest[channel][id];
     const token = ++ch.token;
     if (!entry) {
@@ -327,6 +432,24 @@ export class AudioEngine {
     const ctx = this.ctx;
     ch.player = null;
     if (!old || !ctx) return;
+    if (old.rotation) {
+      // rời vòng xoay: nhớ chỗ đang phát để lần sau phát tiếp; bỏ luôn bài kế đã hẹn
+      const r = old.rotation;
+      this.rotationPos = { index: r.index, offset: r.duration > 0 ? (r.offset + ctx.currentTime - r.startedAt) % r.duration : 0 };
+      const next = this.rotationNext;
+      this.rotationNext = null;
+      if (next) {
+        if (ctx.currentTime >= next.rotation!.startedAt) this.rotationPos = { index: next.rotation!.index, offset: ctx.currentTime - next.rotation!.startedAt };
+        next.gain.gain.setTargetAtTime(0, ctx.currentTime, Math.max(0.01, fadeMs / 3000));
+        for (const s of next.sources) {
+          try {
+            s.stop(ctx.currentTime + fadeMs / 1000 + 0.2);
+          } catch {
+            /* đã dừng */
+          }
+        }
+      }
+    }
     old.gain.gain.setTargetAtTime(0, ctx.currentTime, Math.max(0.01, fadeMs / 3000));
     const stopAt = ctx.currentTime + fadeMs / 1000 + 0.2;
     for (const s of old.sources) {
@@ -352,6 +475,11 @@ export class AudioEngine {
     const lg = ch.player?.layerGain;
     if (lg && this.ctx) lg.gain.setTargetAtTime(ch.layerValue, this.ctx.currentTime, 0.3);
   }
+}
+
+function bufferDuration(buf: unknown): number {
+  const d = (buf as { duration?: unknown } | null)?.duration;
+  return typeof d === "number" && Number.isFinite(d) && d > 0 ? d : 0;
 }
 
 /** Môi trường thật của trình duyệt. */

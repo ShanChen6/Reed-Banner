@@ -26,10 +26,12 @@ class FakeSource implements SourceLike {
   onended: (() => void) | null = null;
   started = 0;
   stopped = 0;
+  startArgs: [number | undefined, number | undefined] = [undefined, undefined];
   connect() {}
   disconnect() {}
-  start() {
+  start(when?: number, offset?: number) {
     this.started += 1;
+    this.startArgs = [when, offset];
   }
   stop() {
     this.stopped += 1;
@@ -39,6 +41,7 @@ class FakeContext implements ContextLike {
   currentTime = 0;
   destination = {};
   state = "running";
+  duration = 0;
   gains: FakeGain[] = [];
   sources: FakeSource[] = [];
   suspended = 0;
@@ -54,10 +57,11 @@ class FakeContext implements ContextLike {
     return s;
   }
   async decodeAudioData() {
-    return { fake: true };
+    return this.duration > 0 ? { fake: true, duration: this.duration } : { fake: true };
   }
   async resume() {
     this.resumed += 1;
+    this.state = "running";
   }
   async suspend() {
     this.suspended += 1;
@@ -68,8 +72,14 @@ const MANIFEST = {
   ambience: { atlas: { file: "amb/atlas", volume: 0.3 } },
   version: 1,
   sfx: { "formation.place": { files: ["sfx/formation/place_a", "sfx/formation/place_b"], volume: 0.5 }, "formation.line": { files: ["sfx/formation/line"] } },
-  music: { formation_play: { file: "music/formation_play", layer: "music/formation_play_layer2", volume: 0.6 }, formation_menu: { file: "music/formation_menu" } },
+  music: {
+    formation_play: { file: "music/formation_play", layer: "music/formation_play_layer2", volume: 0.6 },
+    formation_menu: { file: "music/formation_menu" },
+    home: { file: "music/home", volume: 0.45 },
+    atlas: { file: "music/atlas", volume: 0.5 },
+  },
 };
+const tick = () => new Promise((r) => setTimeout(r, 5));
 
 function setup(opts: { ctx?: boolean; manifest?: unknown } = {}) {
   const ctx = new FakeContext();
@@ -229,6 +239,60 @@ describe("AudioEngine", () => {
     await engine.unlock();
     await new Promise((r) => setTimeout(r, 5));
     assert.equal(engine.currentAmbience, "atlas");
+  });
+
+  it("vòng xoay: phát bài đầu, gọi lại khi đổi màn thì giữ nguyên bài; hết bài thì trộn sang bài kế rồi quay về đầu", async () => {
+    const { engine, ctx } = await ready();
+    ctx.duration = 100;
+    await engine.playRotation(["home", "atlas"]);
+    assert.equal(engine.currentMusic, "home");
+    const first = ctx.sources.at(-1)!;
+    assert.equal(first.loop, false);
+    const count = ctx.sources.length;
+    await engine.playRotation(["home", "atlas"]);
+    assert.equal(ctx.sources.length, count, "đổi màn không phát lại");
+    await tick(); // bài kế tải xong và hẹn giờ trộn vào 3 giây trước khi bài đầu hết
+    const next = ctx.sources.at(-1)!;
+    assert.notEqual(next, first);
+    assert.equal(next.startArgs[0], 97);
+    ctx.currentTime = 100;
+    first.onended?.();
+    assert.equal(engine.currentMusic, "atlas");
+    await tick();
+    assert.equal(ctx.sources.at(-1)!.startArgs[0], 194, "atlas bắt đầu ở giây 97, home trộn vào 3 giây trước khi atlas hết");
+  });
+
+  it("vòng xoay: sang nhạc riêng (trận đánh) rồi quay lại thì phát tiếp đúng bài, đúng chỗ", async () => {
+    const { engine, ctx } = await ready();
+    ctx.duration = 100;
+    await engine.playRotation(["home", "atlas"]);
+    ctx.currentTime = 40;
+    await engine.playMusic("formation_menu");
+    assert.equal(engine.currentMusic, "formation_menu");
+    assert.equal(engine.inRotation, false);
+    ctx.currentTime = 90;
+    await engine.playRotation(["home", "atlas"]);
+    assert.equal(engine.currentMusic, "home");
+    const resumed = ctx.sources.find((s) => s.startArgs[0] === 90)!;
+    assert.equal(resumed.startArgs[1], 40);
+  });
+
+  it("vòng xoay gọi trước khi mở khóa thì phát khi mở khóa; bài không có trong manifest bị bỏ qua", async () => {
+    const { engine } = setup();
+    void engine.playRotation(["formation_result_win", "atlas"]);
+    await engine.unlock();
+    await tick();
+    assert.equal(engine.currentMusic, "atlas");
+  });
+
+  it("mở khóa lần sau thử resume lại nếu trình duyệt còn tạm dừng AudioContext", async () => {
+    const { engine, ctx } = await ready();
+    ctx.state = "suspended";
+    const before = ctx.resumed;
+    await engine.unlock();
+    assert.equal(ctx.resumed, before + 1);
+    await engine.unlock();
+    assert.equal(ctx.resumed, before + 1, "đã chạy thì không gọi nữa");
   });
 
   it("nhạc không có trong manifest thì không phát và bỏ bài cũ", async () => {
