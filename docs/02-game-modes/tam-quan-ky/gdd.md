@@ -1,7 +1,7 @@
 # Tam Quân Kỳ: cờ tư lệnh trên sa bàn tập trận
 
-> Cập nhật: 23/11/2026 (thêm đấu sứ quân có thưởng và đấu online 1vs1, server làm trọng tài)
-> Trạng thái: **IMPLEMENTED (bản thử)** — ý tưởng và bản đề xuất của Shan; luật lấy nguyên từ Cờ Việt Nam của Shanverse. Luyện với máy và hai người cùng máy chạy trên trình duyệt; đấu sứ quân có thưởng và đấu online 1vs1 do server làm trọng tài. Tranh quân, sa bàn và thẻ chế độ do Shan vẽ (23/11/2026).
+> Cập nhật: 07/12/2026 (Cờ Lau thành nguồn luật duy nhất sau khi Shanverse gỡ Cờ Việt Nam; thêm mục nguồn luật và cách hiểu)
+> Trạng thái: **IMPLEMENTED (bản thử)** — ý tưởng và bản đề xuất của Shan; luật gốc lấy từ Cờ Việt Nam của Shanverse, nay chỉ còn ở Cờ Lau. Luyện với máy và hai người cùng máy chạy trên trình duyệt; đấu sứ quân có thưởng và đấu online 1vs1 do server làm trọng tài. Tranh quân, sa bàn và thẻ chế độ do Shan vẽ (23/11/2026).
 
 ## 1. Định vị
 
@@ -11,12 +11,28 @@ Thẻ chế độ nằm ở mục **Sắp ra mắt** trên màn Chiến Trườn
 
 ## 2. Luật
 
-Giữ **nguyên** luật Cờ Việt Nam của Shanverse (bàn 11 × 12, mỗi bên 19 quân, chở quân, vùng cấm bay, anh hùng, chiếu bí, giữ Soái trướng ba lượt). Không đổi luật cho hợp bối cảnh.
+Luật theo cờ tư lệnh (bàn 11 × 12, mỗi bên 19 quân, chở quân, vùng cấm bay, anh hùng, chiếu bí, giữ Soái trướng ba lượt). Không đổi luật cho hợp bối cảnh.
 
-- Engine chép từ repo `ShanChen6/shanverse`, `src/features/games/co-viet-nam/logic.ts` và `ai.ts` (commit `b3c8241`), vào `src/core/tam-quan-ky/`, ghi nguồn đầu file. Shan chọn chép thay vì tách package (23/11/2026): **sửa luật thì sửa cả hai repo**.
+- **Cờ Lau là nơi duy nhất còn giữ luật này** (Shan chốt 07/12/2026: "cờ giờ chỉ còn trong dự án cờ lau"). Shanverse đã gỡ Cờ Việt Nam (commit `d05c8d9` của repo shanverse), nên sửa luật chỉ cần sửa ở đây.
+- Engine `src/core/tam-quan-ky/logic.ts` và `ai.ts` vốn chép từ repo `ShanChen6/shanverse` (`src/features/games/co-viet-nam/`, commit `b3c8241`). Bản gốc còn xem lại được trong lịch sử repo shanverse: commit `7112bb6` (luật) và `a744e12` (AI).
 - Khác bản gốc một chỗ: `chooseMove` nhận đồng hồ `now` từ nơi gọi, vì `src/core` không được đọc giờ hệ thống.
 - Test luật và AI chép theo vào `tests/core/tam-quan-ky/`.
 - Luật đầy đủ cho người chơi nằm ở thẻ Hướng dẫn (`MODE_GUIDES.TAM_QUAN_KY` trong `src/app/game/modeGuides.ts`).
+
+### 2.1 Nguồn luật và cách hiểu đã chốt
+
+Cờ Tư Lệnh là trò của tác giả Nguyễn Quí Hải (có đăng ký bản quyền). Ta chỉ dùng cơ chế chơi; tên chế độ, tên quân, hình và lời luật đều là của mình, không chép sách luật gốc.
+
+- Nguồn: Shan chọn theo bản cộng đồng [cotulenh.vn](https://www.cotulenh.vn/) (`/kien-thuc/luat-choi-co-tu-lenh`, `/guide`) ở chỗ các nguồn lệch nhau (22/11/2026); chỗ trang đó không ghi thì lấy theo sách luật của tác giả ([haiduongblog](https://haiduongblog.wordpress.com/2017/07/22/3394/)).
+- Thế xếp quân: Shan đối chiếu bằng ảnh chụp cotulenh.vn (22/11/2026). Mỗi bên 19 quân: Chủ tướng 1, Soái trướng 2, Bộ binh 2, Hương binh 1, Phu cầu 2, Voi chiến 2, Máy bắn đá 2, Nỏ thủ 2, Hỏa tiễn 1, Thiên mã 2, Chiến thuyền 2. Soái trướng ở f2, h2, f11, h11.
+- Chỗ cotulenh.vn ghi mơ hồ, Claude chọn cách hiểu sau và Shan không đổi (22/11/2026):
+  1. Mỗi lượt đi một quân: cả chồng đi theo luật quân chở, hoặc một quân được chở tách ra. Không tách nhiều quân trong một lượt.
+  2. Chỉ Máy bắn đá, Nỏ thủ, Hỏa tiễn phải đi thẳng qua cầu (hoặc được Phu cầu chở). Voi chiến, Bộ binh qua sông ở đâu cũng được.
+  3. Thiên mã không bay xuyên vùng cấm bay. Tấn công mục tiêu trong hoặc sau vùng đó thì mất cả hai (một đổi một). Thiên mã anh hùng thì không sợ.
+  4. Chiến thuyền bắn thuyền xa 4 ô, bắn lên bờ xa 3 ô.
+  5. Quân chiếu Chủ tướng địch thành anh hùng mãi mãi: thêm 1 ô tầm, đi được đường chéo. Quân cuối cùng còn lại (trừ Chủ tướng, Soái trướng) cũng thành anh hùng.
+  6. Không được đi nước để Chủ tướng mình bị ăn, hai Chủ tướng không được đối mặt trên đường trống; nên thắng bằng chiếu bí. Hết nước mà không bị chiếu thì hòa.
+- Thắng: chiếu bí, giữ ô Soái trướng địch đủ 3 lượt của mình, đối thủ đầu hàng hoặc hết giờ.
 
 ## 3. Tên quân
 

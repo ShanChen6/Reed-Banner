@@ -36,21 +36,21 @@ Giữ voice profile nhất quán theo ID nhân vật; music/ambience/SFX/voice h
 | Vây Thành Kỳ (`VAY_THANH_KY`) | `go.place`, `capture_small`, `capture_big`, `atari`, `pass`, `illegal`, `score`, `clock`, `win`, `lose` có tệp và đã nối, nhạc `vay_thanh_ky` (26/11/2026) (xem mục 5.10) |
 | Điền Trang Ký (`DIEN_TRANG_KY`) | `dtk.roll`, `move`, `salary`, `buy`, `build`, `rent`, `pay`, `gain`, `sell`, `jailed`, `freed`, `blessing`, `omen`, `quake`, `storm`, `monopoly`, `out` (28/11/2026), `win`, `lose` (29/11/2026) có tệp và đã nối, nhạc `dien_trang_ky` (xem mục 5.12) |
 | Hành Thương Ký (`TRADE`) | `trade.buy`, `sell`, `travel`, `toll` có tệp và đã nối, nhạc `trade` (29/11/2026) (xem mục 5.13) |
-| Nhật Lệnh (`DAILY`) | Màn chọn thử thách phát `music/daily`, điểm danh phát `daily.checkin` (23/11/2026); trong trận dùng `battle_normal`, `daily.complete` có tệp |
+| Nhật Lệnh (`DAILY`) | Màn chọn thử thách phát `music/daily`, điểm danh phát `daily.checkin` (23/11/2026); trong trận dùng `battle_normal`; bỏ `daily.complete` 04/12/2026 |
 
 ### Màn đã nối code nhưng còn thiếu tệp
 
 | Màn | Có tiếng | Thiếu tệp |
 |---|---|---|
 | Trận Đồ | `formation_menu`, `formation_play` (kèm lớp căng thẳng `formation_play_layer2`), `formation_result_win`, `formation_result_lose` và 17/17 cue `formation.*` | — |
-| Trận đánh (Giao Tranh, Thao Luyện, Bình Loạn, Viễn Chinh…) | `battle_normal`, `battle_boss`; `swap`, `invalid`, `match3`, `match4`, `match5`, `combo1..4`, `ultimate`, `heal`, `shield`, `buff`, `debuff`, `burn`, `freeze`, `poison`, `hit.*`, `skill.*`, `damage`, `ko`, `win`, `lose` | Mọi cue đã có tệp (21/11/2026). `hit.<nghề>` và `skill.<hệ>` có tệp riêng cho từng nghề, từng hệ (01/12/2026) |
+| Trận đánh (Giao Tranh, Thao Luyện, Bình Loạn, Viễn Chinh…) | `battle_normal`, `battle_boss`; `match` (một tiếng cho mọi lần xóa ô), `skill.<hệ>`, `win`, `lose` | Shan chốt 04/12/2026 chỉ giữ bốn loại: nhạc nền, thắng/thua, xóa ô, ra kỹ năng; các tiếng khác trong trận đã bỏ (xem mục 5.3) |
 | Bình Loạn (ngoài trận) | `atlas`, `dialogue`, `ending`, âm nền `amb/atlas`, cue `atlas.select` (23/11/2026) | Cue `dialogue.next` |
 | Tháp Thí Luyện | Nhạc `tower_trial` ở màn Tháp (21/11/2026); trận trong Tháp dùng `battle_normal` | — |
 | Tháp Thiên Mệnh | Nhạc `tower_destiny` cho cả màn Tháp lẫn trận trong Tháp (22/11/2026) | — |
-| Trấn Ải (Sinh tồn) | `survival` | Cue `survival.wave`, `survival.warn` |
+| Trấn Ải (Sinh tồn) | `survival` | Không có cue riêng (bỏ 04/12/2026) |
 | Sử Lộ | Đã nối 19/11/2026: 16 cue `sulo.*`, tiếng ghép ô trận trùm, nhạc `sulo_maze`/`sulo_boss` ([bảng 5.6](02-architecture-and-assets.md#56-sử-lộ-sulo-đã-nối-19112026)) | Đủ tệp riêng cho 16 cue và hai bản nhạc (20/11/2026) |
 | Do Thám | Đã nối 19/11/2026: 8 cue `dotham.*`, tiếng đạo cụ theo hệ, nhạc `dotham` ([bảng 5.7](02-architecture-and-assets.md#57-do-thám-dotham-đã-nối-19112026)) | `dotham.open`, `cascade`, `flag`, `shield`, `reject` đã có tệp riêng (20/11/2026); `trap`, `win`, `lose` và bản nhạc đang mượn tệp của Trận Đồ và trận đánh |
-| Quần Hùng | `arena` | Cue `arena.rank`; nhạc `pvp` đã có tệp nhưng chưa nối vào trận PvP |
+| Quần Hùng | `arena` | Không có cue riêng (bỏ `arena.rank` 04/12/2026); nhạc `pvp` đã có tệp nhưng chưa nối vào trận PvP |
 
 ### Cue đã khai báo nhưng chưa nối code
 

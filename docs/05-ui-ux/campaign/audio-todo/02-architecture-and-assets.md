@@ -46,7 +46,7 @@ public/audio/
 - Hai định dạng: **Ogg/Opus** cho trình duyệt hỗ trợ và **M4A/AAC** cho Safari; engine chọn theo `canPlayType`.
 - Mono cho hiệu ứng, stereo cho nhạc và ambience; 44,1 kHz; hiệu ứng 96 kbps, nhạc 128 kbps.
 - Chuẩn hóa: nhạc nền khoảng −18 LUFS, hiệu ứng đỉnh −1 dBTP và ngang độ lớn nhau trong cùng bộ, giọng đọc khoảng −16 LUFS.
-- Tên cue: `chedo.hanhdong` không dấu (ví dụ `formation.place`, `battle.match3`). Thêm cue = thêm tệp + dòng manifest + hằng trong `cues.ts` (test kiểm đủ tệp, như test kho bản đồ).
+- Tên cue: `chedo.hanhdong` không dấu (ví dụ `formation.place`, `battle.match`). Thêm cue = thêm tệp + dòng manifest + hằng trong `cues.ts` (test kiểm đủ tệp, như test kho bản đồ).
 - Giấy phép: mỗi tệp ghi nguồn và giấy phép trong `public/audio/CREDITS.md`; chỉ dùng âm thanh tự tạo, mua có thương mại hoặc công cụ có giấy phép thương mại rõ ràng; không bắt chước một bản nhạc cụ thể.
 
 ## 4. Phong cách
@@ -67,6 +67,7 @@ Việt cổ thế kỷ X, ấm và trầm: **sáo trúc, đàn bầu, đàn tran
 | `ui.error` | Thao tác không hợp lệ | Gõ đục ngắn | 0,2 s | P1 |
 | `ui.reward` | Nhận thưởng vàng | Tiếng đồng xu đồng rơi, chuông nhỏ | 0,9 s | P1 |
 | `ui.levelup` | Lên cấp: tướng lên cấp sau trận (trễ 0,9 s sau tiếng thắng), dùng đủ sách kinh nghiệm để lên cấp kế (nối 24/11/2026) | Chiêng ngân + sáo lên | 1,5 s | P2 |
+| `music/home` | Màn chính `/game` và mọi phân cảnh không có nhạc riêng (nhiệm vụ, cửa hàng, xếp hạng, hồ sơ, đăng nhập...), nối 11/12/2026 | Làng quê Bắc Bộ yên bình: tiếng sáo vi vu | vòng lặp 104,5 s | P1 |
 
 ### 5.2 Trận Đồ (`formation.*`)
 
@@ -92,24 +93,13 @@ Nhạc Trận Đồ: `music/formation_menu` (màn chế độ: sáo + đàn tran
 
 ### 5.3 Trận đánh (chung cho Chiến dịch, Thường, Tháp, Sinh tồn, Thử thách, Đấu trường)
 
+Shan chốt 04/12/2026: trận đấu chỉ có bốn loại tiếng là nhạc nền, thắng/thua, xóa ô, ra kỹ năng. Đòn đánh theo nghề, sát thương, chí mạng, hồi, khiên, hiệu ứng, gục, đổi lượt, đồng hồ, đổi ô, đổi sai, tiếng đợt Trấn Ải và tiếng báo sau trận (điểm Nhật Lệnh, hạng Đấu trường, tầng tháp, lên cấp) đã bỏ cùng tệp. Tiếng giao diện chung (bấm nút, mở/đóng hộp thoại, báo lỗi qua `UiSounds`) vẫn giữ trong trận (Shan chốt 04/12/2026).
+
 | Cue | Sự kiện nguồn | Mô tả | Dài | Ưu tiên |
 |---|---|---|---|---|
-| `battle.swap` | Đổi hai ô | Gõ gỗ nhẹ | 0,12 s | P1 |
-| `battle.match3` / `match4` / `match5` | Nối 3/4/5 ô | Tiếng gỗ vang tăng nốt theo số ô | 0,3–0,5 s | P1 |
-| `battle.combo1..4` | Chuỗi tầng | Cao dần theo tầng, thêm chiêng ở tầng 4+ | 0,5 s | P1 |
-| `battle.invalid` | Đổi không tạo được hàng | Gõ đục + trượt về | 0,2 s | P1 |
-| `battle.hit.<nghe>` | Đòn đánh thường | Tệp riêng `battle/hit_<nghề>` (01/12/2026; mưu sĩ và quân sư ghép từ tiếng có sẵn: quạt `su-lo/counsel` + thẻ tre `dialogue/next`, cờ `do-tham/flag` + mõ `battle/turn`). Theo nghề: kiếm (tướng sĩ), giáo/khiên (binh lính), pháp lực (pháp sư), thuốc (y sĩ), quạt/sách (mưu sĩ), kỳ (quân sư), tên (xạ thủ), dao (sát thủ) | 0,3–0,5 s | P1 |
-| `battle.skill.<he>` | Kỹ năng theo hệ | Tệp riêng `battle/skill_<hệ>` (01/12/2026). Kim: va kim loại; Mộc: gỗ nứt, lá; Thủy: sóng; Hỏa: lửa; Thổ: đất rung; Lôi: sét; Phong: gió rít | 0,6–1,0 s | P1 |
-| `battle.ultimate` | Tuyệt chiêu ô 5 | Trống đồng + vút nghịch rồi nổ | 1,5 s | P2 |
-| `battle.damage` / `crit` | Nhận sát thương; `crit` cho đòn khắc hệ (game không có chí mạng) | Va nặng; đòn khắc hệ thêm chiêng gắt | 0,3 s | P1 |
-| `battle.heal` / `shield` / `buff` / `debuff` | Hồi, khiên, tăng, giảm | Chuông nhỏ, kim loại ngân, nốt lên, nốt xuống | 0,4–0,6 s | P2 |
-| `battle.burn` / `freeze` / `poison` | Trạng thái | Lách tách, đóng băng, sủi | 0,5 s | P2 |
-| `battle.ko` | Một nhân vật gục | Thịch nặng + tiếng thở ra | 0,8 s | P1 |
-| `battle.turn` | Đổi phe (thêm lượt cùng phe thì không) | Mõ một tiếng | 0,2 s | P2 |
-| `battle.timer` | Lượt người chơi còn 5 giây: mỗi giây một tiếng, hai giây cuối cao hơn | Mõ nhịp nhanh | 0,25 s | P2 |
+| `battle.match` | Mọi lần xóa ô: 3, 4, 5 ô và mọi tầng combo (`frameCue`, theo khung hoạt ảnh) | Tiếng gỗ vang, tệp `battle/match3_a` | 0,3 s | P1 |
+| `battle.skill.<he>` | Ra kỹ năng, cả tuyệt chiêu, theo hệ người thi triển (`start` của lô) | Tệp riêng `battle/skill_<hệ>` (01/12/2026). Kim: va kim loại; Mộc: gỗ nứt, lá; Thủy: sóng; Hỏa: lửa; Thổ: đất rung; Lôi: sét; Phong: gió rít | 0,6–1,0 s | P1 |
 | `battle.win` / `lose` | Kết thúc trận | Khải hoàn bằng trống đồng + sáo; thua: trống trầm + đàn bầu | 3–4 s | P1 |
-
-Đã nối (02/11/2026): tiếng ghép ô theo từng khung hoạt ảnh (`Frame.sound`), cue theo sự kiện ở hai thời điểm `start`/`end` của đạo diễn trận, nhạc `battle_normal`/`battle_boss` (chiến dịch có pha trùm)/`survival` khi đang trong trận. Nối thêm 21/11/2026: `battle.crit` (đòn kiếm hoặc kỹ năng của người đang hành động đánh vào hệ mình khắc, thay tiếng `battle.damage`), `battle.turn` (sự kiện `turnStart` đổi phe, sau tiếng gục), `battle.timer` (`timerCue` trong `battle/sounds.ts`, gọi từ `DemoGame`).
 
 Nhạc: `music/battle_normal`, `music/battle_boss` (căng hơn, trống chiến), `music/battle_tower` (u tối, vang), `music/survival` (nhịp tăng theo đợt). Ambience theo địa hình nhiệm vụ.
 
@@ -132,11 +122,11 @@ Nhạc: `music/battle_normal`, `music/battle_boss` (căng hơn, trống chiến)
 
 | Chế độ | Nhạc | Cue riêng | Ưu tiên |
 |---|---|---|---|
-| Tháp Thí Luyện | `music/tower_trial` (nhạc màn Tháp; trận đánh trong Tháp hiện dùng `battle_normal`) | `tower.floor` (lên tầng), `tower.firstclear` (thưởng đá lần đầu) | P2 |
-| Tháp Vận Mệnh | `music/tower_destiny` | `destiny.choose` (chọn thẻ/roster), `destiny.fail` | P2 |
-| Sinh tồn | `music/survival` + lớp tăng theo đợt | `survival.wave` (đợt mới), `survival.warn` (báo trước đợt kế) | P2 |
-| Thử thách hằng ngày | `music/daily` ở màn Nhật Lệnh (23/11/2026); trong trận dùng nhạc trận | `daily.complete`, `daily.checkin` (điểm danh thành công, nối 23/11/2026) | P2 |
-| Đấu trường bóng ma | `music/arena` | `arena.rank`, `arena.ghost` (đổi đối thủ, hiện các đội bóng ma; nối 23/11/2026) | P2 |
+| Tháp Thí Luyện | `music/tower_trial` (nhạc màn Tháp; trận đánh trong Tháp hiện dùng `battle_normal`) | Không có cue riêng (bỏ `tower.floor`, `tower.firstclear` 04/12/2026) | P2 |
+| Tháp Vận Mệnh | `music/tower_destiny` | `destiny.choose` (chọn thẻ/roster); bỏ `destiny.fail` 04/12/2026 | P2 |
+| Sinh tồn | `music/survival` + lớp tăng theo đợt | Không có cue riêng (bỏ `survival.wave`, `survival.warn` 04/12/2026) | P2 |
+| Thử thách hằng ngày | `music/daily` ở màn Nhật Lệnh (23/11/2026); trong trận dùng nhạc trận | `daily.checkin` (điểm danh thành công, nối 23/11/2026); bỏ `daily.complete` 04/12/2026 | P2 |
+| Đấu trường bóng ma | `music/arena` | `arena.ghost` (đổi đối thủ, hiện các đội bóng ma; nối 23/11/2026); bỏ `arena.rank` 04/12/2026 | P2 |
 | Quần Hùng online (sau này) | `music/pvp` | `pvp.found`, `pvp.turn`, `pvp.win`, `pvp.lose` | P3 |
 
 ### 5.6 Sử Lộ (`sulo.*`, đã nối 19/11/2026)
@@ -301,4 +291,4 @@ Phát sau khi server nhận lệnh (`trade/sounds.ts`, gọi trong `TradeScreen`
 
 ## 7. Nhạc theo phân cảnh và theo loại trận (đã nối)
 
-`audio/sceneMusic.ts` ánh xạ phân cảnh sang nhạc/âm nền; `SceneAudio` áp khi đổi phân cảnh. Trận Đồ và trận đánh (`SELF`) tự chọn nhạc ở màn của mình. Trong trận đánh (`DemoGame`): Sinh tồn → `survival`; Thiên Mệnh → `tower_destiny`; Đấu trường → `arena`; đánh trùm hoặc nhiệm vụ có pha trùm → `battle_boss`; còn lại `battle_normal`. Cue đã nối thêm: `survival.wave` (đợt mới), `survival.warn` (màn nghỉ giữa đợt), `daily.complete` (có điểm Nhật Lệnh), `arena.rank` (có kết quả Đấu trường). Nối 23/11/2026: `tower.firstclear` (vượt tầng Thí Luyện lần đầu), `tower.floor` (vượt tầng đã từng vượt, hoặc vượt tầng Thiên Mệnh), `destiny.fail` (gục ở Thiên Mệnh); `destiny.choose` ở màn Thiên Mệnh khi lập đội đầu lượt leo hoặc nhận ban thưởng. Nối 23/11/2026: `ui.click`/`ui.back` cho mọi nút, liên kết, thẻ tab trong `/game` qua `UiSounds` (luật ở `audio/uiSounds.ts`: nhãn bắt đầu bằng "Về", "Quay lại", "Trở lại", "Trở về", "Đóng", "Thoát" dùng `ui.back`; trong bàn cờ `role="grid"`/`"application"` im; `data-sfx="none" | "back" | "click"` ghi đè); nhạc `daily` ở màn Nhật Lệnh, `expedition` ở màn Viễn Chinh. Nối 24/11/2026, cũng trong `UiSounds`: `ui.open`/`ui.close` khi số hộp thoại đang mở (`dialog[open]`, `role="dialog"`/`"alertdialog"`, `aria-modal`) tăng/giảm, khi đó bỏ tiếng bấm của cú bấm mở/đóng; `ui.error` khi một `role="alert"` mới hiện (trong `data-sfx="none"` thì im). `ui.reward` gọi trực tiếp khi nhận thưởng thành công: `claimQuest`/`claimAchievement` trong `useProfile`, mọi bảng bậc thưởng (Quần Hùng, Giao Tranh, Trấn Ải, Trận Đồ, Bậc thưởng, bảng bậc theo chế độ) và thưởng hạng cuối kỳ. Manifest có thêm mục `ambience` (cùng dạng `music`, bus `ambience`).
+`audio/sceneMusic.ts` ánh xạ phân cảnh sang nhạc/âm nền; `SceneAudio` áp khi đổi phân cảnh. Trận Đồ và trận đánh (`SELF`) tự chọn nhạc ở màn của mình. Trong trận đánh (`DemoGame`): Sinh tồn → `survival`; Thiên Mệnh → `tower_destiny`; Đấu trường → `arena`; đánh trùm hoặc nhiệm vụ có pha trùm → `battle_boss`; còn lại `battle_normal`. Các tiếng báo trong và sau trận (`survival.wave`, `survival.warn`, `daily.complete`, `arena.rank`, `tower.firstclear`, `tower.floor`, `destiny.fail`) đã bỏ 04/12/2026 (mục 5.3). `destiny.choose` ở màn Thiên Mệnh khi lập đội đầu lượt leo hoặc nhận ban thưởng. Nối 23/11/2026: `ui.click`/`ui.back` cho mọi nút, liên kết, thẻ tab trong `/game` qua `UiSounds` (luật ở `audio/uiSounds.ts`: nhãn bắt đầu bằng "Về", "Quay lại", "Trở lại", "Trở về", "Đóng", "Thoát" dùng `ui.back`; trong bàn cờ `role="grid"`/`"application"` im; `data-sfx="none" | "back" | "click"` ghi đè); nhạc `daily` ở màn Nhật Lệnh, `expedition` ở màn Viễn Chinh. Nối 24/11/2026, cũng trong `UiSounds`: `ui.open`/`ui.close` khi số hộp thoại đang mở (`dialog[open]`, `role="dialog"`/`"alertdialog"`, `aria-modal`) tăng/giảm, khi đó bỏ tiếng bấm của cú bấm mở/đóng; `ui.error` khi một `role="alert"` mới hiện (trong `data-sfx="none"` thì im). `ui.reward` gọi trực tiếp khi nhận thưởng thành công: `claimQuest`/`claimAchievement` trong `useProfile`, mọi bảng bậc thưởng (Quần Hùng, Giao Tranh, Trấn Ải, Trận Đồ, Bậc thưởng, bảng bậc theo chế độ) và thưởng hạng cuối kỳ. Manifest có thêm mục `ambience` (cùng dạng `music`, bus `ambience`).

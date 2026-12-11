@@ -3,19 +3,14 @@
 // Trấn Ải: hạ hết một đợt thì hiện thẻ kết quả gọn trên bàn cờ rồi chuyển sang màn chuẩn bị đợt kế ở màn Trấn Ải
 // (đổi người, hồi sinh, nghề/hệ Đinh Bộ Lĩnh). Lượt chơi nằm trên máy chủ nên rời trận lúc này không mất gì.
 
-import { useEffect } from "react";
 import type { BattleState, SurvivalView } from "@/core";
 import { buttonVariants } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { Portrait } from "../art/portraits";
-import { useAudio } from "../audio/AudioProvider";
 import { SceneLink } from "../SceneContext";
 import { PLAYER } from "./demoSetup";
 
 export function SurvivalWaveResult({ survival, state }: { survival: SurvivalView; state: BattleState }) {
-  const { play } = useAudio();
-  // Báo trước đợt kế: một tiếng cảnh báo khi vừa hạ hết đợt.
-  useEffect(() => play("survival.warn"), [play]);
   const next = survival.next;
   const team = state.sides[PLAYER].fighters;
   return (

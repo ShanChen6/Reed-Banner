@@ -1,6 +1,7 @@
-// Tam Quân Kỳ: luật cờ tư lệnh, chép nguyên từ engine Cờ Việt Nam của Shanverse
+// Tam Quân Kỳ: luật cờ tư lệnh. Vốn chép từ engine Cờ Việt Nam của Shanverse
 // (repo ShanChen6/shanverse, src/features/games/co-viet-nam/logic.ts, commit b3c8241, 22/11/2026).
-// Không đổi luật để hai bên đồng bộ: sửa luật thì sửa cả hai repo. Tên quân cổ trang chỉ nằm ở lớp giao diện
+// Shanverse đã gỡ game này (07/12/2026), nên đây là bản luật duy nhất; nguồn và cách hiểu luật ở
+// docs/02-game-modes/tam-quan-ky/gdd.md mục 2. Tên quân cổ trang chỉ nằm ở lớp giao diện
 // (src/app/game/tam-quan-ky/pieces.ts); comment tiếng Anh bên dưới giữ nguyên bản gốc.
 //
 // Rules engine for Cờ Việt Nam, a two-player strategy board game for land, sea

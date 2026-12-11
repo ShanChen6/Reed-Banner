@@ -1,4 +1,4 @@
-// Chép từ Shanverse (src/features/games/co-viet-nam), xem nguồn ở src/core/tam-quan-ky/logic.ts.
+// Vốn chép từ Shanverse (đã gỡ ở đó 07/12/2026), xem nguồn ở src/core/tam-quan-ky/logic.ts.
 import assert from "node:assert/strict";
 import test from "node:test";
 

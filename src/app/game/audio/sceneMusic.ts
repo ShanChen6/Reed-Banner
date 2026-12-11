@@ -1,7 +1,7 @@
 // Nhạc và âm thanh nền theo phân cảnh /game (docs/05-ui-ux/campaign/audio-todo/02-architecture-and-assets.md mục 5.4, 5.5).
 //
 // `SELF`: phân cảnh tự lo nhạc của mình (Trận Đồ theo màn, trận đánh theo loại trận, Sử Lộ theo mê cung hay trận trùm, Do Thám, Khai Lộ theo chế độ) nên khung chung không đụng tới.
-// Phân cảnh không có nhạc thì nhạc cũ tắt dần.
+// Màn chính và các màn phụ (nhiệm vụ, cửa hàng, hồ sơ, đăng nhập...) dùng chung nhạc làng quê `home` (11/12/2026).
 
 import type { Scene } from "../scene";
 import type { AmbienceId, MusicId } from "./cues";
@@ -13,9 +13,9 @@ export interface SceneSound {
   readonly ambience: AmbienceId | null;
 }
 
-const SILENT: SceneSound = { music: null, ambience: null };
+const HOME: SceneSound = { music: "home", ambience: null };
 
-/** Âm thanh của một phân cảnh. Màn chính, cửa hàng, hồ sơ... im lặng. */
+/** Âm thanh của một phân cảnh. Màn chính, cửa hàng, hồ sơ... phát chung nhạc `home`. */
 export function soundOfScene(scene: Scene): SceneSound {
   switch (scene) {
     case "CAMPAIGN":
@@ -50,6 +50,6 @@ export function soundOfScene(scene: Scene): SceneSound {
     case "KHAI_LO":
       return { music: SELF, ambience: null };
     default:
-      return SILENT;
+      return HOME;
   }
 }

@@ -71,4 +71,4 @@ export function musicFor(game: SlState | null): MusicId {
 }
 
 /** Cue cần tải sẵn khi vào Sử Lộ: tiếng mê cung và tiếng ghép ô của trận trùm. */
-export const SULO_PRELOAD: readonly CueId[] = [...SULO_CUES, "battle.swap", "battle.invalid", "battle.match3", "battle.match4", "battle.match5"];
+export const SULO_PRELOAD: readonly CueId[] = [...SULO_CUES, "battle.match"];

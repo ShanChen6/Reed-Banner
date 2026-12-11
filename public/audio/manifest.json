@@ -133,12 +133,6 @@
       ],
       "volume": 0.9
     },
-    "battle.swap": {
-      "files": [
-        "sfx/battle/swap_a"
-      ],
-      "volume": 0.7
-    },
     "formation.tick": {
       "files": [
         "sfx/formation/tick_a"
@@ -151,101 +145,11 @@
       ],
       "volume": 0.9
     },
-    "battle.hit.tuongSi": {
-      "files": [
-        "sfx/battle/hit_tuongSi"
-      ],
-      "volume": 0.85
-    },
-    "battle.hit.binhLinh": {
-      "files": [
-        "sfx/battle/hit_binhLinh"
-      ],
-      "volume": 0.85
-    },
-    "battle.hit.phapSu": {
-      "files": [
-        "sfx/battle/hit_phapSu"
-      ],
-      "volume": 0.85
-    },
-    "battle.hit.ySu": {
-      "files": [
-        "sfx/battle/hit_ySu"
-      ],
-      "volume": 0.85
-    },
-    "battle.hit.muuSi": {
-      "files": [
-        "sfx/battle/hit_muuSi"
-      ],
-      "volume": 0.85
-    },
-    "battle.hit.quanSu": {
-      "files": [
-        "sfx/battle/hit_quanSu"
-      ],
-      "volume": 0.85
-    },
-    "battle.hit.xaThu": {
-      "files": [
-        "sfx/battle/hit_xaThu"
-      ],
-      "volume": 0.85
-    },
-    "battle.hit.satThu": {
-      "files": [
-        "sfx/battle/hit_satThu"
-      ],
-      "volume": 0.85
-    },
-    "battle.invalid": {
-      "files": [
-        "sfx/battle/invalid_a"
-      ],
-      "volume": 0.7
-    },
-    "battle.match3": {
+    "battle.match": {
       "files": [
         "sfx/battle/match3_a"
       ],
       "volume": 0.8
-    },
-    "battle.match4": {
-      "files": [
-        "sfx/battle/match4_a"
-      ],
-      "volume": 0.8
-    },
-    "battle.match5": {
-      "files": [
-        "sfx/battle/match5_a"
-      ],
-      "volume": 0.85
-    },
-    "battle.combo1": {
-      "files": [
-        "sfx/battle/combo1_a"
-      ],
-      "volume": 0.85
-    },
-    "battle.combo2": {
-      "files": [
-        "sfx/battle/combo2_a"
-      ],
-      "volume": 0.85
-    },
-    "battle.combo3": {
-      "files": [
-        "sfx/battle/combo3_a"
-      ],
-      "volume": 0.85
-    },
-    "battle.combo4": {
-      "files": [
-        "sfx/battle/combo4_a"
-      ],
-      "volume": 0.9
     },
     "battle.win": {
       "files": [
@@ -258,36 +162,6 @@
         "sfx/battle/lose_a"
       ],
       "volume": 0.9
-    },
-    "battle.ko": {
-      "files": [
-        "sfx/battle/ko_a"
-      ],
-      "volume": 0.85
-    },
-    "battle.damage": {
-      "files": [
-        "sfx/battle/damage_a"
-      ],
-      "volume": 0.85
-    },
-    "battle.crit": {
-      "files": [
-        "sfx/battle/crit_a"
-      ],
-      "volume": 0.85
-    },
-    "battle.turn": {
-      "files": [
-        "sfx/battle/turn_a"
-      ],
-      "volume": 0.6
-    },
-    "battle.timer": {
-      "files": [
-        "sfx/battle/timer_a"
-      ],
-      "volume": 0.7
     },
     "battle.skill.kim": {
       "files": [
@@ -330,54 +204,6 @@
         "sfx/battle/skill_phong"
       ],
       "volume": 0.8
-    },
-    "battle.ultimate": {
-      "files": [
-        "sfx/battle/ultimate_a"
-      ],
-      "volume": 0.9
-    },
-    "battle.heal": {
-      "files": [
-        "sfx/battle/heal_a"
-      ],
-      "volume": 0.8
-    },
-    "battle.shield": {
-      "files": [
-        "sfx/battle/shield_a"
-      ],
-      "volume": 0.8
-    },
-    "battle.buff": {
-      "files": [
-        "sfx/battle/buff_a"
-      ],
-      "volume": 0.75
-    },
-    "battle.debuff": {
-      "files": [
-        "sfx/battle/debuff_a"
-      ],
-      "volume": 0.75
-    },
-    "battle.burn": {
-      "files": [
-        "sfx/battle/burn_a"
-      ],
-      "volume": 0.8
-    },
-    "battle.freeze": {
-      "files": [
-        "sfx/battle/freeze_a"
-      ],
-      "volume": 0.8
-    },
-    "battle.poison": {
-      "files": [
-        "sfx/battle/poison_a"
-      ],
-      "volume": 0.75
     },
     "sulo.roll": {
       "files": [
@@ -541,35 +367,11 @@
       ],
       "volume": 0.5
     },
-    "survival.wave": {
-      "files": [
-        "sfx/survival/wave_a"
-      ],
-      "volume": 0.85
-    },
-    "survival.warn": {
-      "files": [
-        "sfx/survival/warn_a"
-      ],
-      "volume": 0.85
-    },
-    "arena.rank": {
-      "files": [
-        "sfx/arena/rank_a"
-      ],
-      "volume": 0.8
-    },
     "arena.ghost": {
       "files": [
         "sfx/arena/ghost_a"
       ],
       "volume": 0.75
-    },
-    "daily.complete": {
-      "files": [
-        "sfx/daily/complete_a"
-      ],
-      "volume": 0.8
     },
     "daily.checkin": {
       "files": [
@@ -582,24 +384,6 @@
         "sfx/destiny/choose_a"
       ],
       "volume": 0.7
-    },
-    "destiny.fail": {
-      "files": [
-        "sfx/destiny/fail_a"
-      ],
-      "volume": 0.8
-    },
-    "tower.floor": {
-      "files": [
-        "sfx/tower/floor_a"
-      ],
-      "volume": 0.8
-    },
-    "tower.firstclear": {
-      "files": [
-        "sfx/tower/firstclear_a"
-      ],
-      "volume": 0.85
     },
     "khailo.remove": {
       "files": [
@@ -1122,6 +906,10 @@
     "trade": {
       "file": "music/trade",
       "volume": 0.5
+    },
+    "home": {
+      "file": "music/home",
+      "volume": 0.45
     }
   },
   "ambience": {

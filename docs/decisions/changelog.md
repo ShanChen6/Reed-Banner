@@ -2,6 +2,11 @@
 
 > Trạng thái: **REFERENCE** — nhật ký quyết định theo ngày.
 
+## 07/12/2026
+
+**Tam Quân Kỳ: Cờ Lau thành nơi duy nhất giữ luật cờ tư lệnh (Shan: "cờ giờ chỉ còn trong dự án cờ lau")**
+- Shanverse gỡ Cờ Việt Nam. Bỏ quy ước "sửa luật thì sửa cả hai repo"; nguồn luật, thế xếp quân và sáu điểm cách hiểu đã chốt chuyển vào [GDD mục 2.1](../02-game-modes/tam-quan-ky/gdd.md).
+
 ## 27/11/2026
 
 **Hành Thương Ký: 40 món hàng, chợ dạng thẻ, chạy thử nhanh (Shan chốt "Chốt 40 mặt hàng")**

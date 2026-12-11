@@ -1,4 +1,5 @@
-// AI cho Tam Quân Kỳ, chép từ Shanverse (src/features/games/co-viet-nam/ai.ts, commit b3c8241, 22/11/2026).
+// AI cho Tam Quân Kỳ, vốn chép từ Shanverse (src/features/games/co-viet-nam/ai.ts, commit b3c8241, 22/11/2026).
+// Shanverse đã gỡ game này (07/12/2026), nên đây là bản duy nhất.
 // Khác bản gốc một chỗ: src/core không được đọc giờ hệ thống, nên đồng hồ `now` do nơi gọi truyền vào.
 //
 // Tianwu's brain for Cờ Việt Nam: iterative-deepening alpha-beta search over
