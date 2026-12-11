@@ -76,7 +76,7 @@ export const TRADE_CUES = ["trade.buy", "trade.sell", "trade.travel", "trade.tol
 export const CUE_IDS = [...UI_CUES, ...FORMATION_CUES, ...BATTLE_CUES, ...SULO_CUES, ...DOTHAM_CUES, ...MODE_CUES, ...KHAILO_CUES, ...TQK_CUES, ...GO_CUES, ...TTK_CUES, ...DTK_CUES, ...TRADE_CUES] as const;
 export type CueId = (typeof CUE_IDS)[number];
 
-export const MUSIC_IDS = ["formation_menu", "formation_play", "formation_result_win", "formation_result_lose", "battle_normal", "battle_boss", "survival", "atlas", "dialogue", "ending", "tower_trial", "tower_destiny", "arena", "pvp", "sulo_maze", "sulo_boss", "dotham", "prep", "daily", "expedition", "khai_lo", "khai_lo_timed", "tam_quan_ky", "vay_thanh_ky", "dien_trang_ky", "tam_tuong_ky", "trade"] as const;
+export const MUSIC_IDS = ["formation_menu", "formation_play", "formation_result_win", "formation_result_lose", "battle_normal", "battle_boss", "survival", "atlas", "dialogue", "ending", "tower_trial", "tower_destiny", "arena", "pvp", "sulo_maze", "sulo_boss", "dotham", "prep", "daily", "expedition", "khai_lo", "khai_lo_timed", "tam_quan_ky", "vay_thanh_ky", "dien_trang_ky", "tam_tuong_ky", "trade", "home"] as const;
 export const AMBIENCE_IDS = ["atlas"] as const;
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 export type MusicId = (typeof MUSIC_IDS)[number];

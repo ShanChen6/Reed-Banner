@@ -18,8 +18,8 @@ describe("âm thanh theo phân cảnh", () => {
     assert.deepEqual(soundOfScene("CAMPAIGN"), { music: "atlas", ambience: "atlas" });
   });
 
-  it("màn chính, cửa hàng, hồ sơ và đăng nhập im lặng", () => {
-    for (const s of ["MENU", "SHOP", "PROFILE", "LOGIN", "QUESTS", "LEADERBOARD"] as const) assert.deepEqual(soundOfScene(s), { music: null, ambience: null });
+  it("màn chính, cửa hàng, hồ sơ và đăng nhập dùng chung nhạc làng quê", () => {
+    for (const s of ["MENU", "SHOP", "PROFILE", "LOGIN", "QUESTS", "LEADERBOARD"] as const) assert.deepEqual(soundOfScene(s), { music: "home", ambience: null });
   });
 
   it("Nhật Lệnh, Viễn Chinh, Tam Quân Kỳ và Vây Thành Kỳ có nhạc riêng", () => {
