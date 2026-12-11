@@ -906,6 +906,10 @@
     "trade": {
       "file": "music/trade",
       "volume": 0.5
+    },
+    "home": {
+      "file": "music/home",
+      "volume": 0.45
     }
   },
   "ambience": {

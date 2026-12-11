@@ -67,6 +67,7 @@ Việt cổ thế kỷ X, ấm và trầm: **sáo trúc, đàn bầu, đàn tran
 | `ui.error` | Thao tác không hợp lệ | Gõ đục ngắn | 0,2 s | P1 |
 | `ui.reward` | Nhận thưởng vàng | Tiếng đồng xu đồng rơi, chuông nhỏ | 0,9 s | P1 |
 | `ui.levelup` | Lên cấp: tướng lên cấp sau trận (trễ 0,9 s sau tiếng thắng), dùng đủ sách kinh nghiệm để lên cấp kế (nối 24/11/2026) | Chiêng ngân + sáo lên | 1,5 s | P2 |
+| `music/home` | Màn chính `/game` và mọi phân cảnh không có nhạc riêng (nhiệm vụ, cửa hàng, xếp hạng, hồ sơ, đăng nhập...), nối 11/12/2026 | Làng quê Bắc Bộ yên bình: tiếng sáo vi vu | vòng lặp 104,5 s | P1 |
 
 ### 5.2 Trận Đồ (`formation.*`)
 
