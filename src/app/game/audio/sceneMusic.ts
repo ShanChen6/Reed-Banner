@@ -10,20 +10,16 @@ import type { AmbienceId, MusicId } from "./cues";
 export const SELF = "self" as const;
 export const ROTATION = "rotation" as const;
 
-/** Nhạc nền các chế độ, lần lượt xen vào giữa các lượt tiếng sáo. */
+/**
+ * Nhạc nền êm của các chế độ, lần lượt xen vào giữa các lượt tiếng sáo. Bài căng thẳng (Đấu trường, Sinh tồn, Tháp Thiên Mệnh) và nhạc
+ * các cờ (Tam Quân Kỳ, Vây Thành Kỳ, Điền Trang Ký) chỉ phát khi đang đánh ván đó (Shan chốt 12/12/2026); Hành Thương Ký cũng có nhạc riêng khi vào bản đồ.
+ */
 const MODE_TRACKS: readonly MusicId[] = [
   "atlas",
   "daily",
-  "trade",
   "expedition",
   "tam_tuong_ky",
-  "dien_trang_ky",
-  "tam_quan_ky",
-  "vay_thanh_ky",
   "tower_trial",
-  "tower_destiny",
-  "arena",
-  "survival",
 ];
 
 /** Thứ tự vòng xoay: tiếng sáo làng quê (`home`) được ưu tiên, phát xen kẽ sau mỗi bài chế độ, hết thì quay lại đầu. */

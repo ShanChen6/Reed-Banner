@@ -226,7 +226,7 @@ export default function DemoGame({
   /** Kênh động tác cho sân khấu trận. */
   const [cueBus] = useState(createCueBus);
   // Âm thanh trận: cue theo sự kiện (start/end khớp đạo diễn trận), tiếng ghép ô theo từng khung, nhạc nền theo loại trận.
-  const { play: playSound, preload: preloadSounds, playMusic, stopMusic } = useAudio();
+  const { play: playSound, preload: preloadSounds, playMusic, stopMusic, playRotation } = useAudio();
   const playCues = useCallback(
     (list: readonly CuePlay[]) => {
       for (const c of list) {
@@ -283,7 +283,7 @@ export default function DemoGame({
   /** Sinh tồn: vừa hạ hết một đợt, chờ người chơi vào đợt kế (hoặc dừng). */
   const atBreak =
     survival !== null && !survival.done && state.winner === PLAYER;
-  // Nhạc nền: màn chuẩn bị phát `prep`; trong trận theo loại trận (Sinh tồn, trùm chiến dịch, trận thường); rời trận thì tắt dần.
+  // Nhạc nền: màn chuẩn bị phát `prep`; trong trận theo loại trận (Sinh tồn, trùm chiến dịch, trận thường); rời trận thì về vòng xoay chung.
   const battleMusic: MusicId | null = !started
     ? "prep"
     : survival
@@ -299,7 +299,8 @@ export default function DemoGame({
     if (battleMusic) playMusic(battleMusic);
     else stopMusic(600);
   }, [battleMusic, playMusic, stopMusic]);
-  useEffect(() => () => stopMusic(600), [stopMusic]);
+  // Rời trận (kể cả khi vẫn ở sảnh của chế độ đó): về vòng xoay chung, phát tiếp đúng chỗ cũ.
+  useEffect(() => () => playRotation(600), [playRotation]);
   useEffect(() => preloadSounds(BATTLE_PRELOAD), [preloadSounds]);
   // Trận đấu chỉ có bốn loại tiếng (Shan chốt 04/12/2026): nhạc nền, thắng/thua, xóa ô, ra kỹ năng. Không thêm tiếng báo điểm
   // Nhật Lệnh, hạng Đấu trường, tầng tháp hay lên cấp sau trận.

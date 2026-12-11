@@ -22,7 +22,7 @@ import { OnlinePlay } from "./OnlinePlay";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
 import { useVtkEngine } from "./useEngine";
 import { savedOnline } from "./useOnlineMatch";
-import { useAudio } from "../audio/AudioProvider";
+import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_AFTER_SCORE_MS, goMoveSounds, goResultCue, playInTurn } from "./sounds";
 
 const SAVE_KEY = "reed-banner:vay-thanh-ky:save:v1";
@@ -85,6 +85,7 @@ export default function VayThanhKyScreen() {
   const position = useMemo<Position>(() => replay(size, rule, moves) ?? replay(size, rule, [])!, [size, rule, moves]);
   const machine: Color | null = mode === "ai" ? opponent(human) : null;
   const myTurn = phase === "playing" && !thinking && position.toPlay !== machine;
+  useMatchMusic("vay_thanh_ky", phase === "playing" || phase === "scoring");
 
   const names: Record<Color, string> = useMemo(() => {
     if (machine) return { [human]: "Bạn", [machine]: rival.name } as Record<Color, string>;

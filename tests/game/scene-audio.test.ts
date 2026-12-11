@@ -9,6 +9,7 @@ describe("âm thanh theo phân cảnh", () => {
     for (const id of MUSIC_ROTATION) assert.ok((MUSIC_IDS as readonly string[]).includes(id), id);
     assert.equal(MUSIC_ROTATION[0], "home");
     MUSIC_ROTATION.forEach((id, i) => assert.equal(id === "home", i % 2 === 0, `vị trí ${i}`));
+    for (const loud of ["arena", "survival", "tower_destiny", "tam_quan_ky", "vay_thanh_ky", "dien_trang_ky", "trade"]) assert.ok(!(MUSIC_ROTATION as readonly string[]).includes(loud), `${loud} chỉ phát khi đang chơi`);
     for (const scene of SCENES) {
       const a = soundOfScene(scene).ambience;
       if (a !== null) assert.ok((AMBIENCE_IDS as readonly string[]).includes(a), `${scene}: ${a}`);

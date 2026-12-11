@@ -93,6 +93,19 @@ export function useSiteMusic(): { muted: boolean; toggleMuted(): void } {
 
 export const useAudio = (): AudioApi => useContext(AudioContextApi);
 
+/**
+ * Nhạc riêng khi đang chơi một ván (các chế độ cờ, Hành Thương Ký): `active` bật thì phát `id`, tắt hoặc rời màn thì trả về vòng xoay chung
+ * (phát tiếp đúng chỗ cũ). Chưa từng bật thì không đụng tới nhạc, nên dùng nhiều chỗ trong cùng màn không giành nhau.
+ */
+export function useMatchMusic(id: MusicId, active: boolean): void {
+  const { playMusic, playRotation } = useAudio();
+  useEffect(() => {
+    if (!active) return;
+    playMusic(id);
+    return () => playRotation();
+  }, [active, id, playMusic, playRotation]);
+}
+
 export default function AudioProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<AudioSettings>(DEFAULT_SETTINGS);
 

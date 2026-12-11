@@ -16,7 +16,7 @@ import { LEVEL_NAME, LEVELS, Options, RivalPicker, rivalById } from "../tam-quan
 import { Board } from "./Board";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines } from "./parts";
 import { SERVER_ERROR, useOnlineMatch, type ServerKind } from "./useOnlineMatch";
-import { useAudio } from "../audio/AudioProvider";
+import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { clockTickDue } from "../tam-quan-ky/sounds";
 import { RESULT_AFTER_SCORE_MS, goMoveSounds, goResultCue, playInTurn } from "./sounds";
 
@@ -60,6 +60,7 @@ export function OnlinePlay({ kind, modePicker, phone, onMoves }: Props) {
   const shown = useMemo(() => (last && pending !== null && isLegal(last, pending) ? play(last, pending).position : last), [last, pending]);
   const result = view?.result ?? null;
   const waiting = view?.status === "waiting";
+  useMatchMusic("vay_thanh_ky", view?.status === "playing" && !result);
   const canMove = !!view && s.myTurn && pending === null && !s.busy && !result;
 
   useEffect(() => onMoves(moves.length), [moves.length, onMoves]);
