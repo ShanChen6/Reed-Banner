@@ -3,11 +3,14 @@
 // Lưới tướng có tìm tên, lọc theo hệ và nghề, cắt trang: dùng cho lượt cấm và lượt chọn ở Đấu người 3vs3, và chia hai
 // đạo quân ở Viễn Chinh.
 
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Element, Profession } from "@/core";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
+import { FrameDialog } from "@/components/game-ui";
+import { Button, Input } from "@/components/ui";
+import { SlidersIcon } from "@/components/ui/icons";
 import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
 import { HeroFilterBar, filterHeroes, useHeroFilter } from "./HeroFilterBar";
 
@@ -53,7 +56,8 @@ export default function HeroGrid({
   extraFilter?: { readonly node: ReactNode; readonly matches: (id: string) => boolean };
   /** Lớp thêm cho lưới; số cột tự chia theo bề rộng (thẻ chữ nhật tối thiểu 6.25rem). */
   gridClassName?: string;
-  /** Từ 1280px lưới lấp phần còn lại của khung cha (cao cố định) và số tướng mỗi trang tính theo chỗ trống. */
+  /** Từ 1280px lưới lấp phần còn lại của khung cha (cao cố định) và số tướng mỗi trang tính theo chỗ trống; ô tìm tên
+   *  giữ trên lưới, hàng chip lọc vào hộp Lọc (như Tháp Thí Luyện) để lưới đủ chỗ. */
   fit?: boolean;
 }) {
   const matches = extraFilter?.matches;
@@ -68,9 +72,24 @@ export default function HeroGrid({
   const paged = usePagedItems(shown, size);
   // Đổi bộ lọc thì về trang đầu.
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => { updateFilter(patch); paged.setPage(0); };
+  const [filterOpen, setFilterOpen] = useState(false);
   return (
     <div className={cn("flex flex-col gap-2", fit && "xl:min-h-0 xl:flex-1")} role="group" aria-label={label}>
-      <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} />
+      {fitting ? (
+        <div className="flex gap-2">
+          <Input type="search" aria-label="Tìm tướng theo tên" placeholder="Tìm tên tướng…" value={filter.query}
+            onChange={(e) => setFilter({ query: e.currentTarget.value })} className="min-h-11 flex-1" />
+          <Button variant="secondary" type="button" className="min-h-11 min-w-11 px-0" aria-haspopup="dialog"
+            aria-label="Lọc tướng" title="Lọc tướng" onClick={() => setFilterOpen(true)}>
+            <SlidersIcon className="size-5" />
+          </Button>
+          <FrameDialog open={filterOpen} title="Lọc tướng" onClose={() => setFilterOpen(false)}>
+            <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} search={false} />
+          </FrameDialog>
+        </div>
+      ) : (
+        <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} />
+      )}
       <p className="text-caption text-on-wood-soft" role="status">
         {shown.length === items.length ? `${items.length} tướng` : `${shown.length}/${items.length} tướng khớp bộ lọc`}
       </p>

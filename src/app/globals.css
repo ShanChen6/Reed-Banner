@@ -1587,9 +1587,9 @@ html {
 /* Vùng chơi (src/app/game/PlayCard.tsx). Shan 20/11/2026: ở trang thường KHÔNG bọc thẻ (đã quá nhiều khung), chỉ chừa
    một dải dưới cho nút "Phóng to màn chơi" ở góc dưới phải. Khi phóng to, lớp ngoài .play-card thành nền tối có lề và lớp
    trong .play-card-body thành một khung riêng của màn toàn cảnh: viền vàng đôi, bốn góc hoa văn, nền gỗ có quầng sáng. */
+/* Nút phóng to đè lên góc dưới phải của màn chơi, không chiếm một dải riêng (Shan 13/12/2026: tốn chỗ). */
 .play-card {
   position: relative;
-  padding-bottom: 3rem;
 }
 .play-card-body {
   display: flex;
@@ -1598,10 +1598,17 @@ html {
 }
 .play-card-toggle {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: 0.5rem;
+  bottom: 0.5rem;
   z-index: 30;
   background: var(--wood-lo);
+}
+/* Đè lên màn nên mờ hẳn; rê chuột vào màn chơi thì rõ hơn, rê vào nút thì hiện đủ (Shan 13/12/2026). */
+@media (hover: hover) {
+  .play-card-toggle { opacity: 0.15; }
+  .play-card:hover .play-card-toggle { opacity: 0.5; }
+  .play-card .play-card-toggle:hover,
+  .play-card .play-card-toggle:focus-visible { opacity: 1; }
 }
 /* Toàn màn hình: lề mỏng (0.5rem tới 1rem, cộng vùng tai thỏ) để khung lấp gần hết màn; màn siêu rộng thì nội dung tối đa
    2400px ở giữa. Shan 20/11/2026: lề cũ (2.5rem, đáy 5rem, tối đa 1600px) để lại viền đen rộng quanh khung. */

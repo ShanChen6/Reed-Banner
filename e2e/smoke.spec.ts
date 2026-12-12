@@ -162,7 +162,10 @@ test("Viễn Chinh: sa bàn có tranh riêng, chia đạo quân có lọc và t�
   await page.getByRole("button", { name: "Tự chia theo cấp" }).click();
   await expect(page.getByText(/Đạo Chính, 3\/3/)).toBeVisible();
   await expect(page.getByText(/Biệt Đạo, 3\/3/)).toBeVisible();
+  // Máy tính (từ 1280px) hàng chip lọc nằm trong hộp Lọc tướng (13/12/2026).
+  if (!isPhone()) await page.getByRole("button", { name: "Lọc tướng" }).click();
   await page.getByRole("group", { name: "Lọc theo đạo quân" }).getByRole("button", { name: "Biệt Đạo" }).click();
+  if (!isPhone()) await page.keyboard.press("Escape");
   await expect(page.getByText("3/5 tướng khớp bộ lọc")).toBeVisible();
   expectClean(problems);
 });
@@ -365,16 +368,22 @@ test.describe("tài khoản đã đăng nhập", () => {
       await grid.getByRole("searchbox").fill(name);
       await grid.getByRole("button").filter({ hasText: name }).first().click();
     };
+    // Máy tính (từ 1280px) hàng chip lọc nằm trong hộp Lọc tướng (13/12/2026).
+    const filterBy = async (chip: string) => {
+      if (!isPhone()) await grid.getByRole("button", { name: "Lọc tướng" }).click();
+      await grid.getByRole("button", { name: chip }).click();
+      if (!isPhone()) await page.keyboard.press("Escape");
+    };
     await openSlot(1);
     await choose("Hà Vân");
     await expect(page.getByRole("button", { name: "Ô tướng 1: Hà Vân" })).toBeVisible();
     // Đinh Bộ Lĩnh khớp mọi bộ lọc; bấm ông khi đang lọc hệ Hỏa thì ông mang hệ Hỏa.
     await openSlot(2);
-    await grid.getByRole("button", { name: "Hệ Hỏa" }).click();
+    await filterBy("Hệ Hỏa");
     await choose("Đinh Bộ Lĩnh");
     await expect(page.getByRole("button", { name: "Ô tướng 2: Đinh Bộ Lĩnh" })).toContainText("Hỏa");
     await openSlot(3);
-    await grid.getByRole("button", { name: "Mọi hệ" }).click();
+    await filterBy("Mọi hệ");
     await choose("Mai Thanh");
     await expect(page.getByRole("table", { name: /Số liên kết theo người phát tín hiệu/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Chuỗi phản ứng" })).toBeVisible();
