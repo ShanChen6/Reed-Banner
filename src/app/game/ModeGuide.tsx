@@ -262,7 +262,8 @@ function markSheetSeen(scene: GuideScene): void {
 }
 
 /** Nút "?" mở Hướng dẫn dạng bảng trượt đáy trên điện thoại (Shan chọn 5B, 21/11/2026). */
-export function GuideSheetButton({ scene }: { scene: GuideScene }) {
+/** `className`: thay kiểu nút mặc định để nút khớp hàng thẻ chứa nó (ví dụ thẻ Sử ký Bình Loạn). */
+export function GuideSheetButton({ scene, className }: { scene: GuideScene; className?: string }) {
   const [open, setOpen] = useState(false);
   // Lần đầu vào chế độ trên trình duyệt này thì tự mở; chỉ ghi nhớ khi người chơi đóng bảng, để màn dựng lại (đang
   // tải xong) vẫn mở tiếp chứ không chớp rồi mất.
@@ -277,7 +278,7 @@ export function GuideSheetButton({ scene }: { scene: GuideScene }) {
   return (
     <>
       <button type="button" aria-label="Hướng dẫn" aria-haspopup="dialog" onClick={() => setOpen(true)}
-        className={choiceVariants({ className: "min-h-11 w-11 shrink-0 px-0 font-bold" })}>
+        className={className ?? choiceVariants({ className: "min-h-11 w-11 shrink-0 px-0 font-bold" })}>
         ?
       </button>
       <BottomSheet open={open} onClose={close} title="Hướng dẫn">

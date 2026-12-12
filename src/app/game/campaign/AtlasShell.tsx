@@ -807,7 +807,7 @@ export function AtlasHeader({
               <span className="ui-icon-label">{t.label}</span>
             </button>
           ))}
-          {phone && <GuideSheetButton scene="CAMPAIGN" />}
+          {phone && <GuideSheetButton scene="CAMPAIGN" className={`${tabClass(false)} h-auto! w-11 text-lg!`} />}
         </nav>
     </StickyTabBar>
     </>
