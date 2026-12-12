@@ -88,12 +88,27 @@ test.describe("chống nhảy giao diện", () => {
     });
   }
 
+  // Shan 13/12/2026: Do Thám bàn Khó 30×16 tràn khung; cột trái chuẩn bị ván, sa bàn co vừa phần còn lại ở mọi bậc.
+  test("1366×768: Do Thám ba bậc đều vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/scout");
+    await page.getByRole("tab", { name: "Dò bẫy" }).click();
+    for (const level of [/^Nhập môn/, /^Thường/, /^Khó/]) {
+      await page.getByRole("group", { name: "Bậc độ khó" }).getByRole("button", { name: level }).click();
+      await expect(page.getByRole("grid", { name: /Sa bàn Do Thám/ })).toBeVisible();
+      const extra = await page.locator('[data-slot="mode-fit-body"]').evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(extra, "phần dưới thẻ không cuộn").toBeLessThanOrEqual(1);
+      const box = await page.getByRole("grid", { name: /Sa bàn Do Thám/ }).boundingBox();
+      expect(box && box.y + box.height, "sa bàn nằm trong cửa sổ").toBeLessThanOrEqual(768);
+    }
+  });
+
   // Shan 13/12/2026: bàn Khai Lộ bị cuộn trong khung vì hai cột bên cao hơn bàn; ba cột phải nằm gọn trong khung.
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 900 }]) {
-    test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Dọn bàn không cuộn trong khung`, async ({ page }) => {
+    test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Mở lối không cuộn trong khung`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/game/clear-path");
-      await page.getByRole("tab", { name: "Dọn bàn" }).click();
+      await page.getByRole("tab", { name: "Mở lối" }).click();
       await expect(page.getByRole("grid", { name: /Bàn Khai Lộ/ })).toBeVisible();
       const extra = await page.locator('[data-slot="mode-fit-body"]').evaluate((el) => el.scrollHeight - el.clientHeight);
       expect(extra, "phần dưới thẻ không cuộn").toBeLessThanOrEqual(1);

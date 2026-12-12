@@ -456,7 +456,7 @@ export default function KhaiLoScreen() {
           <Button variant="secondary" size="sm" onClick={newGame}>Ván mới</Button>
         </div>
       </div>
-      <ModeGuideTabs fit scene="KHAI_LO" playLabel="Dọn bàn" playIcon={GemIcon}>
+      <ModeGuideTabs fit scene="KHAI_LO" playLabel="Mở lối" playIcon={GemIcon}>
 
       <PlayCard className="kl-play">
       {/* Điện thoại: thanh số liệu → bàn → đạo cụ ngay dưới bàn. Máy tính: bàn bên trái, số liệu và đạo cụ ở cột phải. */}

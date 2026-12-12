@@ -2054,3 +2054,15 @@ html {
   .kl-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .kl-play:not(:fullscreen):not(.play-card--overlay) .kl-layout { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
 }
+
+/* Do Thám vừa một màn từ 1280px (Shan 13/12/2026): sa bàn cao bằng phần còn lại của cột phải; ô co theo cả bề ngang lẫn
+   bề cao hộp chứa (container query) nên bàn 30×16 hay 9×9 đều nằm gọn, tối đa 72px. 28px là đệm và viền ô lõm quanh bàn. */
+@media (min-width: 1280px) {
+  .dt-play:not(:fullscreen):not(.play-card--overlay) { display: flex; min-height: 0; flex-direction: column; }
+  .dt-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .dt-play:not(:fullscreen):not(.play-card--overlay) .dt-frame { flex: 1 1 0; min-height: 0; justify-content: center; }
+  .dt-play:not(:fullscreen):not(.play-card--overlay) .dt-board-box { flex: 1 1 0; min-height: 0; overflow: hidden; container-type: size; display: grid; place-items: center; padding-bottom: 0; }
+  .dt-play:not(:fullscreen):not(.play-card--overlay) .dt-board {
+    --dt-cell: min(72px, calc((100cqw - 28px) / var(--dt-cols)), calc((100cqh - 28px) / var(--dt-rows)));
+  }
+}

@@ -27,13 +27,14 @@ import {
 } from "@/core/do-tham";
 import { Button, ChoiceChip } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
-import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ElementIcon } from "../art/icons";
+import { TargetIcon } from "@/components/ui/icons";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
 import { DT_ITEM_INFO as ITEM_INFO } from "./items";
-import { PlayCard } from "../PlayCard";
+import { PlayCard, usePlayCardExpanded } from "../PlayCard";
 import { useAudio } from "../audio/AudioProvider";
 import { cuesForAction, cueTimes, DOTHAM_MUSIC, DOTHAM_PRELOAD, REJECT } from "./sounds";
 
@@ -185,6 +186,8 @@ export default function DoThamScreen() {
   const [zoom, setZoom] = useState(1);
   const [setupOpen, setSetupOpen] = useState(false);
   const phone = useMediaQuery(PHONE_QUERY);
+  const fitDesktop = useMediaQuery(DESKTOP_FIT_QUERY);
+  const [expanded, setExpanded] = useState(false);
   const portrait = useMediaQuery("(orientation: portrait)");
   const viewportWidth = useViewportWidth();
   const { play: playSound, preload, playMusic, stopMusic } = useAudio();
@@ -393,9 +396,9 @@ export default function DoThamScreen() {
     <>
           <div className="flex flex-col gap-2">
             <h2 className="ui-title-on-wood font-bold">Bậc độ khó</h2>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Bậc độ khó">
+            <div className="flex flex-wrap gap-2 xl:flex-col" role="group" aria-label="Bậc độ khó">
               {DT_LEVEL_ORDER.map((lv) => (
-                <ChoiceChip key={lv} selected={lv === level} size="md" onClick={() => chooseLevel(lv)}>
+                <ChoiceChip key={lv} selected={lv === level} size="md" onClick={() => chooseLevel(lv)} className="xl:w-full fit-short:min-h-9 fit-short:py-1">
                   {LEVEL_NAME[lv]}, {DT_LEVELS[lv].width}×{DT_LEVELS[lv].height}, {DT_LEVELS[lv].mines} bẫy
                 </ChoiceChip>
               ))}
@@ -403,13 +406,14 @@ export default function DoThamScreen() {
           </div>
           <div className="flex flex-col gap-2">
             <h2 className="ui-title-on-wood font-bold">
-              Đạo cụ mang theo <span className="text-sm font-normal text-on-wood-soft">(tối đa {DT_ITEM_PICKS}, đổi trước nước đầu)</span>
+              Đạo cụ mang theo <span className="text-sm font-normal text-on-wood-soft fit-short:sr-only">(tối đa {DT_ITEM_PICKS}, đổi trước nước đầu)</span>
             </h2>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn đạo cụ">
+            {/* Máy tính (Shan 13/12/2026): cột trái gọn, đạo cụ chỉ icon xếp bốn cột; tên đọc ở nhãn và khi rê chuột. */}
+            <div className="flex flex-wrap gap-2 xl:grid xl:grid-cols-4" role="group" aria-label="Chọn đạo cụ">
               {ELEMENTS.map((e) => (
-                <ChoiceChip key={e} selected={picks.includes(e)} size="md" title={`${ITEM_INFO[e].name}: ${ITEM_INFO[e].text}`} onClick={() => togglePick(e)}>
-                  <ElementIcon element={e} className="size-4" />
-                  {ITEM_INFO[e].name}
+                <ChoiceChip key={e} selected={picks.includes(e)} size="md" title={`${ITEM_INFO[e].name}: ${ITEM_INFO[e].text}`} onClick={() => togglePick(e)} className="xl:px-0">
+                  <ElementIcon element={e} className="size-4 xl:size-7" />
+                  <span className="xl:sr-only">{ITEM_INFO[e].name}</span>
                 </ChoiceChip>
               ))}
             </div>
@@ -417,36 +421,15 @@ export default function DoThamScreen() {
     </>
   );
 
-  return (
-    <ModeScreen card fit="scroll" label="Do Thám">
-      <ModeBanner fit
-        title="Do Thám"
-        art="/art/home/do-tham.webp"
-        kicker={`Giải đố – ${LEVEL_NAME[level]}`}
-        description="Mở từng ô, suy ra chỗ giấu bẫy từ các con số rồi cắm cờ lau. Bàn nào cũng suy luận được, không cần đoán."
-        stats={[
-          { label: "Bẫy còn lại", value: left },
-          { label: "Thời gian", value: clock(secs) },
-          { label: "Kỷ lục bậc này", value: best[level] === undefined ? "–" : clock(best[level] as number) },
-        ]}
-      />
-      <ModeGuideTabs fit scene="DO_THAM">
-        {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (21/11/2026). */}
-        <section className="ui-frame flex flex-col gap-4 p-4 max-sm:hidden lg:flex-row lg:items-start lg:gap-10" aria-label="Chuẩn bị ván">
-          {setup}
-        </section>
-        {phone && (
-          <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">
-            <div className="flex flex-col gap-4">{setup}</div>
-          </BottomSheet>
-        )}
-        <PlayCard className="sm:mt-5">
-          <OrnateFrame aria-label="Vùng chơi" flush className="flex min-w-0 flex-col items-center gap-3 p-2 sm:p-5">
-            <div className="flex w-full flex-wrap items-center justify-center gap-2" role="toolbar" aria-label="Thao tác và đạo cụ">
+  // Máy tính, khung chưa phóng to: hàng thao tác nằm ở cột trái để sa bàn được cao hơn; phóng to thì về trên sa bàn.
+  const sideControls = fitDesktop && !expanded;
+  const controls = (
+    <>
+            <div className={`flex w-full flex-wrap items-center gap-2 ${sideControls ? "grid grid-cols-2 [&>*]:w-full [&>*]:whitespace-nowrap [&>*]:px-2" : "justify-center"}`} role="toolbar" aria-label="Thao tác và đạo cụ">
               <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden">
                 {LEVEL_NAME[level]}, {picks.length} đạo cụ
               </Button>
-              <ChoiceChip selected={flagMode} onClick={() => setFlagMode((v) => !v)} size="md">
+              <ChoiceChip selected={flagMode} onClick={() => setFlagMode((v) => !v)} size="md" className={sideControls ? "col-span-2" : undefined}>
                 <span aria-hidden className="grid size-6 place-items-center text-on-wood [&>svg]:size-full">
                   <FlagGlyph />
                 </span>
@@ -462,7 +445,7 @@ export default function DoThamScreen() {
                   onConfirm={() => void act({ type: "surrender" })}
                 />
               )}
-              <span aria-hidden className="mx-1 hidden h-8 w-px bg-frame-line-soft sm:block" />
+              {!sideControls && <span aria-hidden className="mx-1 hidden h-8 w-px bg-frame-line-soft sm:block" />}
               {game.items.length === 0 ? (
                 <span className="text-caption text-on-wood-soft max-sm:hidden">Chưa mang đạo cụ nào</span>
               ) : (
@@ -494,6 +477,39 @@ export default function DoThamScreen() {
                 {armed ? `${ITEM_INFO[armed].name}: ${ITEM_INFO[armed].text}` : "Khiên đất đang giữ: lần sa bẫy kế tiếp được đỡ."}
               </p>
             )}
+    </>
+  );
+
+  return (
+    <ModeScreen card fit="scroll" label="Do Thám">
+      <ModeBanner fit
+        title="Do Thám"
+        art="/art/home/do-tham.webp"
+        kicker={`Giải đố – ${LEVEL_NAME[level]}`}
+        description="Mở từng ô, suy ra chỗ giấu bẫy từ các con số rồi cắm cờ lau. Bàn nào cũng suy luận được, không cần đoán."
+        stats={[
+          { label: "Bẫy còn lại", value: left },
+          { label: "Thời gian", value: clock(secs) },
+          { label: "Kỷ lục bậc này", value: best[level] === undefined ? "–" : clock(best[level] as number) },
+        ]}
+      />
+      <ModeGuideTabs fit scene="DO_THAM" playLabel="Dò bẫy" playIcon={TargetIcon}>
+        {/* Từ 1280px: cột trái chuẩn bị ván, bên phải sa bàn co theo cả bề ngang lẫn bề cao còn lại (Shan 13/12/2026). */}
+        <div className="flex flex-col xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[16rem_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-4">
+        {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (21/11/2026). */}
+        <section className="ui-frame flex flex-col gap-4 p-4 max-sm:hidden lg:flex-row lg:items-start lg:gap-10 xl:min-h-0 xl:flex-col xl:items-stretch xl:justify-start xl:gap-5 xl:overflow-y-auto fit-short:gap-3 fit-short:p-3" aria-label="Chuẩn bị ván">
+          {setup}
+          {sideControls && <div className="flex flex-col gap-3 border-t border-frame-line-soft pt-4 fit-short:gap-2 fit-short:pt-3">{controls}</div>}
+        </section>
+        {phone && (
+          <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">
+            <div className="flex flex-col gap-4">{setup}</div>
+          </BottomSheet>
+        )}
+        <PlayCard className="dt-play sm:mt-5 xl:mt-0">
+          <OrnateFrame aria-label="Vùng chơi" flush className="dt-frame flex min-w-0 flex-col items-center gap-3 p-2 sm:p-5">
+            {!sideControls && controls}
+            <ExpandedProbe onChange={setExpanded} />
             {zoomable && (
               <div className="flex items-center gap-2" role="group" aria-label="Cỡ sa bàn">
                 <Button variant="secondary" size="sm" aria-label="Thu nhỏ sa bàn" disabled={scale <= 1} onClick={() => setScale(scale - 0.5)} className="min-w-11">
@@ -508,7 +524,7 @@ export default function DoThamScreen() {
               </div>
             )}
             <div
-              className={`w-full overflow-x-auto pb-1 ${scale > 1 ? "max-h-[70dvh] overflow-y-auto overscroll-contain" : ""} ${zoomable ? "touch-pan-x touch-pan-y" : ""}`}
+              className={`dt-board-box w-full overflow-x-auto pb-1 ${scale > 1 ? "max-h-[70dvh] overflow-y-auto overscroll-contain" : ""} ${zoomable ? "touch-pan-x touch-pan-y" : ""}`}
               onTouchStart={onPinchStart}
               onTouchMove={onPinchMove}
               onTouchEnd={onPinchEnd}
@@ -605,7 +621,15 @@ export default function DoThamScreen() {
             </ResultModal>
           </OrnateFrame>
         </PlayCard>
+        </div>
       </ModeGuideTabs>
     </ModeScreen>
   );
+}
+
+/** Báo ra ngoài khi khung chơi phóng to hay thu lại (trạng thái nằm trong PlayCard). */
+function ExpandedProbe({ onChange }: { onChange: (expanded: boolean) => void }) {
+  const expanded = usePlayCardExpanded();
+  useEffect(() => onChange(expanded), [expanded, onChange]);
+  return null;
 }
