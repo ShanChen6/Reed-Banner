@@ -107,6 +107,26 @@ test("Do Thám: điện thoại thấy trọn sa bàn, bàn Khó xoay dọc và 
   expectClean(problems);
 });
 
+test("Thao Luyện: máy tính dùng sân khấu cố định co giãn đều, cửa sổ nhỏ dùng bố cục cũ", async ({ page }) => {
+  test.skip(isPhone(), "Sân khấu chỉ dùng cho cửa sổ máy tính (Shan chốt 12/12/2026)");
+  const board = page.getByRole("grid", { name: "Bàn cờ" });
+  const stage = page.locator('[data-slot="stage"].ui-stage');
+  for (const size of [{ width: 1280, height: 720 }, { width: 1600, height: 700 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(size);
+    if (size.width === 1280) await page.goto("/game/practice");
+    await expect(board).toBeVisible();
+    await expect(stage, `${size.width}×${size.height}: có sân khấu`).toBeVisible();
+    const box = (await board.boundingBox())!;
+    expect(box.y + box.height, `${size.width}×${size.height}: thấy trọn bàn cờ`).toBeLessThanOrEqual(size.height);
+    const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect(extra, `${size.width}×${size.height}: không cuộn trang`).toBeLessThanOrEqual(1);
+  }
+  // Hệ số dưới 0,7 thì bỏ sân khấu, bàn cờ vẫn hiện.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(stage).toHaveCount(0);
+  await expect(board).toBeVisible();
+});
+
 test("Thao Luyện: Đầu hàng hỏi lại trước khi chốt thua", async ({ page }) => {
   const problems = watchProblems(page);
   await page.goto("/game/practice");
