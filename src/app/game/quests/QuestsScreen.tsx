@@ -189,7 +189,7 @@ export default function QuestsScreen({
                   </div>
                 </FrameInset>
                 <SectionTitle description={weekly.note}>{weekly.title}</SectionTitle>
-                <ul className="grid gap-2 lg:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
                   {weekly.rows.map((r) => (
                     <QuestItem key={r.id} r={r} busy={busy} onClaim={(row) => void act(row.action)} />
                   ))}
