@@ -447,7 +447,7 @@ export default function DoThamScreen() {
               )}
               {!sideControls && <span aria-hidden className="mx-1 hidden h-8 w-px bg-frame-line-soft sm:block" />}
               {game.items.length === 0 ? (
-                <span className="text-caption text-on-wood-soft max-sm:hidden">Chưa mang đạo cụ nào</span>
+                <span className={`text-caption text-on-wood-soft max-sm:hidden ${sideControls ? "col-span-2 !whitespace-normal" : ""}`}>Chưa mang đạo cụ nào</span>
               ) : (
                 game.items.map((it) => (
                   <Button

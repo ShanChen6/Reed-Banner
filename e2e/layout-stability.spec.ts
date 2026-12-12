@@ -103,6 +103,19 @@ test.describe("chống nhảy giao diện", () => {
     }
   });
 
+  // Shan 13/12/2026: Sử Lộ sảnh hai cột và màn chơi sa bàn cả cột trái đều vừa khung.
+  test("1366×768: Sử Lộ sảnh và ván vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/maze");
+    await page.getByRole("tab", { name: "Xuất hành" }).click();
+    const body = page.locator('[data-slot="mode-fit-body"]');
+    const extra = () => body.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(await extra(), "sảnh không cuộn").toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "Lên đường" }).click();
+    await expect(page.getByRole("group", { name: /Sa bàn mê cung/ })).toBeVisible();
+    expect(await extra(), "ván không cuộn").toBeLessThanOrEqual(1);
+  });
+
   // Shan 13/12/2026: bàn Khai Lộ bị cuộn trong khung vì hai cột bên cao hơn bàn; ba cột phải nằm gọn trong khung.
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 900 }]) {
     test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Mở lối không cuộn trong khung`, async ({ page }) => {
