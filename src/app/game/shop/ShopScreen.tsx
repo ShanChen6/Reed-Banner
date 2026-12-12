@@ -90,7 +90,7 @@ export default function ShopScreen() {
                 onClick={() => setTab(s.value)}
                 className={cn(
                   "flex min-h-14 min-w-0 items-center gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-sm:flex-col max-sm:justify-center max-sm:text-center sm:gap-3 sm:px-3",
-                  on ? "border-frame-gold bg-frame-gold/15 shadow-[inset_3px_0_0_var(--frame-gold)]" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
+                  on ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
                 )}
               >
                 <span aria-hidden className="grid size-10 shrink-0 place-items-center sm:size-12">{s.icon}</span>
