@@ -1,11 +1,14 @@
 "use client";
 
-// Màn chọn chế độ Trận Đồ (Shan 18/11/2026): thẻ Chơi thường (mặc định), Xếp hạng, Chiến tích, Hướng dẫn. Mỗi bậc có ảnh
+// Màn chọn chế độ Trận Đồ (Shan 18/11/2026): thẻ Bày trận (chơi thường, mặc định), Tranh kỳ (xếp hạng), Chiến tích, Hướng dẫn
+// (tên theo việc và icon, Shan 13/12/2026). Mỗi bậc có ảnh
 // thumbnail cố định (V2-02). Thẻ xếp hạng gọn: đồng hồ kỳ, số người thắng, ván của mình và thưởng dự kiến. Chiến tích gộp
 // thưởng chờ nhận, bảng xếp hạng từng bậc (kiểu bục vinh danh) kèm thang thưởng, bảng thưởng theo hạng và bộ sưu tập địa danh.
 
-import { ModeBanner, StickyTabBar } from "@/components/game-ui";
+import { ModeBanner } from "@/components/game-ui";
 import { Tabs, buttonVariants } from "@/components/ui";
+import { CrownIcon, MapIcon, SlidersIcon, TrophyIcon } from "@/components/ui/icons";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { useEffect, useRef, useState } from "react";
 import { useAudio } from "../audio/AudioProvider";
 import { REWARD_GOLD, REWARD_TIERS, RULESETS, rewardGold, type Ruleset } from "@/core/binh-phap";
@@ -14,13 +17,15 @@ import CustomForm from "./CustomForm";
 import LevelCard from "./LevelCard";
 import { MAP_POOL } from "./maps";
 import type { LevelOverview, Overview } from "./rankedClient";
-import { GuideSheetButton, guideFirst, markGuideSeen, ModeGuidePanel } from "../ModeGuide";
-import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { ModeGuideTabs } from "../ModeGuide";
 import { formatRemaining } from "./time";
 import { RankBoard } from "../leaderboard/RankBoard";
+import { BoardColumns } from "../leaderboard/boards";
 import FormationTierPanel from "./FormationTierPanel";
 
-type Tab = "practice" | "ranked" | "record" | "guide";
+type PlayTab = "practice" | "ranked";
+/** Tên thẻ theo việc (Shan 13/12/2026): chơi thường là Bày trận, xếp hạng là Tranh kỳ. */
+const TAB_NAME = { practice: "Bày trận", ranked: "Tranh kỳ" } as const;
 const TIER_LABEL = Object.fromEntries(REWARD_TIERS.map((t) => [t.tier, t.label])) as Record<string, string>;
 const CADENCE = { day: "Kỳ theo ngày", week: "Kỳ theo tuần" } as const;
 
@@ -69,9 +74,9 @@ function RankedCard({ l, now, busy, canPlay, onPlay }: { l: LevelOverview; now: 
   const action = !m ? "Chơi" : m.status === "playing" ? "Tiếp tục" : "Xem ván";
   const size = rules?.randomSize ? `cỡ ${rules.randomSize.min}–${rules.randomSize.max}` : `${rules?.width}×${rules?.height}`;
   return (
-    <li className="home-mode ui-frame flex h-full flex-col">
-      <LevelCard level={l.level} ranked name={rules?.name} caption={CADENCE[l.cadence]} />
-      <div className="flex flex-1 flex-col gap-3 p-4">
+    <li className="home-mode ui-frame flex h-full flex-col xl:min-h-0">
+      <LevelCard level={l.level} ranked name={rules?.name} caption={CADENCE[l.cadence]} fill />
+      <div className="flex flex-1 flex-col gap-3 p-4 xl:flex-none">
         <h3 className="sr-only">{rules?.name}</h3>
         <ul className="flex flex-wrap gap-1.5 text-caption" aria-label="Thông tin kỳ">
           <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">{size}</li>
@@ -119,10 +124,10 @@ function RankedCard({ l, now, busy, canPlay, onPlay }: { l: LevelOverview; now: 
 
 function PracticeCard({ rules, best, onStart }: { rules: Ruleset; best: number; onStart: (r: Ruleset) => void }) {
   return (
-    <li className="h-full">
+    <li className="h-full xl:min-h-0">
       <button type="button" aria-label={`${rules.name}: chơi thường. ${rules.blurb}`} onClick={() => onStart(rules)} className="home-mode ui-frame flex h-full w-full flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frame-gold">
-        <LevelCard level={rules.id} name={rules.name} caption="Bản đồ đổi mỗi ván" />
-        <span className="flex flex-col gap-1 p-4">
+        <LevelCard level={rules.id} name={rules.name} caption="Bản đồ đổi mỗi ván" fill />
+        <span className="flex shrink-0 flex-col gap-1 p-4">
           <span className="text-[15px] leading-snug text-on-wood/90">{rules.blurb}</span>
           <span className="text-sm text-on-wood-soft">
             {rules.randomSize ? `cỡ ngẫu nhiên ${rules.randomSize.min}–${rules.randomSize.max}` : `${rules.width}×${rules.height}`}, {rules.professions.length} nghề × {rules.elements.length} hệ{rules.obstaclePercent > 0 ? ", có chướng ngại" : ""}
@@ -139,7 +144,7 @@ function Collection({ collected }: { collected: readonly string[] }) {
     <p className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-2 p-4 text-[15px]">
       <span>
         Bộ sưu tập địa danh: <b className="text-title-on-wood">{collected.length}/{MAP_POOL.length}</b>
-        <span className="block text-sm text-on-wood-soft">Khai thông trọn một sa bàn để thêm địa danh (chơi thường hay xếp hạng đều tính).</span>
+        <span className="block text-sm text-on-wood-soft">Khai thông trọn một sa bàn để thêm địa danh (Bày trận hay Tranh kỳ đều tính).</span>
       </span>
       <SceneLink scene="QUESTS" className={buttonVariants({ className: "flex min-h-11 items-center px-5" })}>Xem trong Nhiệm vụ</SceneLink>
     </p>
@@ -171,16 +176,13 @@ export default function ModeScreen({
   onExpire: () => void;
 }) {
   const rankedOn = overview?.enabled === true;
-  const [tab, setTabState] = useState<Tab>(() => (guideFirst("FORMATION") ? "guide" : "practice"));
-  const setTab = (next: Tab) => {
-    if (next !== "guide") markGuideSeen("FORMATION");
-    setTabState(next);
-  };
+  const [tab, setTab] = useState<PlayTab>("practice");
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  const [customOpen, setCustomOpen] = useState(false);
   const [boardLevel, setBoardLevel] = useState<string | null>(null);
-  // Vào Trận Đồ mặc định ở Chơi thường; xếp hạng tắt thì chỉ còn Chơi thường, Chiến tích (bộ sưu tập) và Hướng dẫn.
-  // Điện thoại: Hướng dẫn là bảng trượt đáy mở từ nút "?" (Shan chọn 5B, 21/11/2026), không có thẻ.
-  const phone = useMediaQuery(PHONE_QUERY);
-  const active: Tab = (!rankedOn && tab === "ranked") || (phone && tab === "guide") ? "practice" : tab;
+  // Vào Trận Đồ mặc định ở Bày trận; xếp hạng tắt thì chỉ còn Bày trận, Chiến tích (bộ sưu tập) và Hướng dẫn. Thẻ Hướng
+  // dẫn (và bảng trượt trên điện thoại) do ModeGuideTabs lo.
+  const active: PlayTab = !rankedOn && tab === "ranked" ? "practice" : tab;
   const now = useServerNow(overview, onExpire);
   const pending = (overview?.levels ?? []).flatMap((l) => l.claimable);
   // Năm giây cuối của một kỳ: mõ điểm từng giây (`now` cập nhật mỗi 20 giây nên hẹn giờ theo phần còn lại tại thời điểm đó).
@@ -203,17 +205,73 @@ export default function ModeScreen({
     <>
       {overview?.failed && (
         <div role="alert" className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="max-w-xl text-[15px]">Chưa mở được chế độ xếp hạng. Xin kiểm tra mạng rồi thử lại; chơi thường vẫn chơi được.</p>
+          <p className="max-w-xl text-[15px]">Chưa mở được chế độ xếp hạng. Xin kiểm tra mạng rồi thử lại; thẻ Bày trận vẫn chơi được.</p>
           <button type="button" onClick={onExpire} className={buttonVariants({ className: "flex min-h-12 items-center px-6" })}>Thử lại</button>
         </div>
       )}
       {!overview?.canPlay && !overview?.failed && (
         <div role="note" className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="max-w-xl text-[15px]">Chế độ xếp hạng chỉ dành cho tài khoản đã ghi danh. Chơi thường vẫn thoải mái, không cần trình danh.</p>
+          <p className="max-w-xl text-[15px]">Chế độ xếp hạng chỉ dành cho tài khoản đã ghi danh. Bày trận vẫn chơi thoải mái, không cần trình danh.</p>
           <SceneLink scene="LOGIN" className={buttonVariants({ className: "flex min-h-12 items-center px-6" })}>Trình danh</SceneLink>
         </div>
       )}
     </>
+  );
+
+  // Chiến tích hai cột chạm đáy như mọi thẻ Công trạng (Shan 12/12/2026): trái thưởng chờ, bậc, bộ sưu tập; phải bảng hạng.
+  const showBoard = rankedOn && overview?.canPlay === true && overview.levels.length > 0;
+  const boardOf = showBoard ? (boardLevel ?? overview.levels[0]!.level) : null;
+  const recordLeft = (
+    <>
+      {rankedOn && gate}
+      <p role="status" aria-live="polite" className={note ? "text-[15px] text-title-on-wood" : "sr-only"}>{note}</p>
+      {rankedOn && overview?.canPlay && pending.length > 0 && (
+        <section aria-label="Thưởng chờ nhận" className="ui-frame border-frame-gold p-4">
+          <h2 className="mb-2 font-serif text-xl font-bold text-title-on-wood">Thưởng chờ nhận</h2>
+          <ul className="flex flex-col gap-2">
+            {pending.map((c) => (
+              <li key={`${c.level}-${c.period}`} className="flex flex-wrap items-center justify-between gap-2 text-[15px]">
+                <span>
+                  {RULESETS.find((r) => r.id === c.level)?.name}, kỳ {c.period}: hạng {c.rank}/{c.winners} ({TIER_LABEL[c.tier]}), <b>{c.gold} vàng</b>{c.tickets ? <>, {c.tickets} phiếu Tầm Tướng Ký</> : null}
+                </span>
+                <button type="button" onClick={() => onClaim(c.level, c.period)} className={buttonVariants({ className: "min-h-11 px-5" })}>Nhận</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {rankedOn && overview?.canPlay && <FormationTierPanel />}
+      <Collection collected={collection} />
+    </>
+  );
+  const recordRight = showBoard && boardOf && (
+    <>
+      <Tabs
+        label="Bậc"
+        value={boardOf}
+        onChange={setBoardLevel}
+        size="sm"
+        items={overview.levels.map((l) => ({ value: l.level, label: RULESETS.find((r) => r.id === l.level)?.name ?? l.level }))}
+      />
+      {overview.levels.filter((l) => l.level === boardOf).map((l) => (
+        <div key={l.level} className="ui-frame flex flex-col gap-4 p-4 xl:flex-1">
+          <p className="text-sm text-on-wood-soft">{CADENCE[l.cadence]}, còn {now ? formatRemaining(l.endsAt - now) : "…"}, {l.winners} người đã thắng</p>
+          <RankBoard
+            entries={l.top.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, mine: r.mine, score: `${r.score} đ`, detail: `${r.turns} nước`, reward: rewardGold(l.level, r.rank, l.winners)?.gold ?? null }))}
+            mine={
+              l.mine?.status === "won" && l.mine.rank
+                ? { rank: l.mine.rank, score: `${l.mine.score} đ`, reward: rewardGold(l.level, l.mine.rank, l.winners)?.gold ?? null }
+                : { rank: null, score: null }
+            }
+          />
+        </div>
+      ))}
+    </>
+  );
+  const record = (
+    <section aria-label="Chiến tích" className="flex flex-col gap-4 xl:min-h-0 xl:flex-1">
+      {recordRight ? <BoardColumns left={recordLeft} right={recordRight} /> : recordLeft}
+    </section>
   );
 
   return (
@@ -226,44 +284,39 @@ export default function ModeScreen({
         description="Bày quân tướng theo nghề và hệ để khai thông toàn bộ sa bàn. Mỗi ô khai thông lộ một mảnh bản đồ thời Loạn 12 sứ quân."
       />
 
-      <StickyTabBar active={active} className="flex items-center gap-2">
-      <Tabs
-        label="Chế độ"
-        className="flex-1 max-sm:min-w-0"
-        value={active}
-        onChange={setTab}
-        items={[
-          { value: "practice" as const, label: "Chơi thường" },
-          // Đang tải (overview null) thì theo cờ server, để dãy thẻ không xếp lại khi dữ liệu về.
-          ...((overview === null && rankedEnabled) || rankedOn ? [{ value: "ranked" as const, label: "Xếp hạng" }] : []),
+      <ModeGuideTabs
+        fit
+        scene="FORMATION"
+        playTabs={{
+          items: [
+            { value: "practice", label: TAB_NAME.practice, icon: MapIcon },
+            // Đang tải (overview null) thì theo cờ server, để dãy thẻ không xếp lại khi dữ liệu về.
+            ...((overview === null && rankedEnabled) || rankedOn ? [{ value: "ranked", label: TAB_NAME.ranked, icon: CrownIcon }] : []),
+          ],
+          value: active,
+          onChange: (next) => setTab(next as PlayTab),
+        }}
+        extraTabs={[
           {
-            value: "record" as const,
-            label: (
-              <>
-                Chiến tích
-                {overview?.canPlay && pending.length > 0 && <span role="img" aria-label={`${pending.length} thưởng chờ nhận`} className="ml-1.5 inline-block size-2 rounded-full bg-lacquer-hi align-middle" />}
-              </>
-            ),
+            value: "record",
+            label: "Chiến tích",
+            icon: TrophyIcon,
+            badge: overview?.canPlay && pending.length > 0
+              ? <span role="img" aria-label={`${pending.length} thưởng chờ nhận`} className="ml-1.5 inline-block size-2 rounded-full bg-lacquer-hi align-middle" />
+              : undefined,
+            content: record,
           },
-          ...(phone ? [] : [{ value: "guide" as const, label: "Hướng dẫn" }]),
         ]}
-      />
-      {phone && <GuideSheetButton scene="FORMATION" />}
-      </StickyTabBar>
-
-      {/* Vừa khung máy tính: thẻ đứng yên, phần dưới tự cuộn trong khung (components.css, mode-fit-body). */}
-      <div data-slot="mode-fit-body" className="ui-tab-body flex min-w-0 flex-col gap-4 sm:gap-5">
-      {active === "guide" && <ModeGuidePanel scene="FORMATION" onPlay={() => setTab("practice")} />}
-
+      >
       {active === "ranked" && rankedOn && (
-        <section aria-label="Xếp hạng" className="flex flex-col gap-4">
+        <section aria-label={TAB_NAME.ranked} className="flex flex-col gap-4 xl:min-h-0 xl:flex-1">
           <p className="max-w-3xl text-sm text-on-wood-soft">
             Mỗi kỳ mỗi bậc một ván, cùng một bản đồ cho mọi người. Thắng mới có hạng: điểm cao hơn, rồi ít nước hơn, rồi nộp sớm hơn. Bảng và thưởng ở thẻ Chiến tích.
           </p>
           {gate}
-          <p role="status" aria-live="polite" className="min-h-6 text-[15px] text-title-on-wood">{note}</p>
+          <p role="status" aria-live="polite" className={note ? "text-[15px] text-title-on-wood" : "sr-only"}>{note}</p>
           {overview && overview.levels.length > 0 && (
-            <ul className="grid gap-4 lg:grid-cols-3">
+            <ul className="grid gap-4 lg:grid-cols-3 xl:min-h-0 xl:flex-1">
               {overview.levels.map((l) => (
                 <RankedCard key={l.level} l={l} now={now} busy={busy} canPlay={overview.canPlay} onPlay={onPlayRanked} />
               ))}
@@ -273,65 +326,26 @@ export default function ModeScreen({
       )}
 
       {active === "practice" && (
-        <section aria-label="Chơi thường" className="flex flex-col gap-4">
-          <p className="max-w-2xl text-sm text-on-wood-soft">Chơi bao nhiêu ván tùy thích. Bản đồ và chướng ngại ngẫu nhiên mỗi ván.</p>
-          <ul className="grid gap-4 sm:grid-cols-2">
+        <section aria-label={TAB_NAME.practice} className="flex flex-col gap-4 xl:min-h-0 xl:flex-1">
+          {/* Vừa khung (Shan 13/12/2026): bốn bậc một hàng cao hết khung, Tùy chỉnh là nút mở hộp cạnh dòng mô tả. */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="max-w-2xl text-sm text-on-wood-soft">Chơi bao nhiêu ván tùy thích. Bản đồ và chướng ngại ngẫu nhiên mỗi ván.</p>
+            {fit && (
+              <button type="button" aria-haspopup="dialog" onClick={() => setCustomOpen(true)} className={buttonVariants({ variant: "secondary", size: "sm", className: "gap-2" })}>
+                <SlidersIcon className="size-4" />Tùy chỉnh
+              </button>
+            )}
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-4">
             {RULESETS.map((r) => (
               <PracticeCard key={r.id} rules={r} best={best[r.id] ?? 0} onStart={onStart} />
             ))}
           </ul>
-          <CustomForm onStart={onStart} />
+          <CustomForm onStart={onStart} dialog={fit ? { open: customOpen, onClose: () => setCustomOpen(false) } : undefined} />
         </section>
       )}
 
-      {active === "record" && (
-        <section aria-label="Chiến tích" className="flex flex-col gap-4">
-          {rankedOn && gate}
-          <p role="status" aria-live="polite" className="min-h-6 text-[15px] text-title-on-wood">{note}</p>
-          {rankedOn && overview?.canPlay && pending.length > 0 && (
-            <section aria-label="Thưởng chờ nhận" className="ui-frame border-frame-gold p-4">
-              <h2 className="mb-2 font-serif text-xl font-bold text-title-on-wood">Thưởng chờ nhận</h2>
-              <ul className="flex flex-col gap-2">
-                {pending.map((c) => (
-                  <li key={`${c.level}-${c.period}`} className="flex flex-wrap items-center justify-between gap-2 text-[15px]">
-                    <span>
-                      {RULESETS.find((r) => r.id === c.level)?.name}, kỳ {c.period}: hạng {c.rank}/{c.winners} ({TIER_LABEL[c.tier]}), <b>{c.gold} vàng</b>{c.tickets ? <>, {c.tickets} phiếu Tầm Tướng Ký</> : null}
-                    </span>
-                    <button type="button" onClick={() => onClaim(c.level, c.period)} className={buttonVariants({ className: "min-h-11 px-5" })}>Nhận</button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {rankedOn && overview?.canPlay && <FormationTierPanel />}
-          {rankedOn && overview?.canPlay && overview.levels.length > 0 && (
-            <>
-              <Tabs
-                label="Bậc"
-                value={boardLevel ?? overview.levels[0]!.level}
-                onChange={setBoardLevel}
-                size="sm"
-                items={overview.levels.map((l) => ({ value: l.level, label: RULESETS.find((r) => r.id === l.level)?.name ?? l.level }))}
-              />
-              {overview.levels.filter((l) => l.level === (boardLevel ?? overview.levels[0]!.level)).map((l) => (
-                <div key={l.level} className="ui-frame flex flex-col gap-4 p-4">
-                  <p className="text-sm text-on-wood-soft">{CADENCE[l.cadence]}, còn {now ? formatRemaining(l.endsAt - now) : "…"}, {l.winners} người đã thắng</p>
-                  <RankBoard
-                      entries={l.top.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, mine: r.mine, score: `${r.score} đ`, detail: `${r.turns} nước`, reward: rewardGold(l.level, r.rank, l.winners)?.gold ?? null }))}
-                      mine={
-                        l.mine?.status === "won" && l.mine.rank
-                          ? { rank: l.mine.rank, score: `${l.mine.score} đ`, reward: rewardGold(l.level, l.mine.rank, l.winners)?.gold ?? null }
-                          : { rank: null, score: null }
-                      }
-                    />
-                </div>
-              ))}
-            </>
-          )}
-          <Collection collected={collection} />
-        </section>
-      )}
-      </div>
+      </ModeGuideTabs>
     </>
   );
 }

@@ -431,14 +431,15 @@ test.describe("tài khoản đã đăng nhập", () => {
     expectClean(problems);
   });
 
-  test("Trận Đồ: mặc định Chơi thường, Chiến tích gộp bảng, thưởng và bộ sưu tập", async ({ page }) => {
+  test("Trận Đồ: mặc định Bày trận, Chiến tích gộp bảng, thưởng và bộ sưu tập", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/formation");
     await playMode(page);
-    const tabs = page.getByRole("tablist", { name: "Chế độ" }).getByRole("tab");
-    await expect(tabs).toHaveText(modeTabs("Chơi thường", "Xếp hạng", "Chiến tích"));
-    await expect(page.getByRole("tab", { name: "Chơi thường" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Xếp hạng" }).click();
+    // Thẻ đổi tên theo việc và có icon (Shan 13/12/2026): Bày trận (chơi thường), Tranh kỳ (xếp hạng).
+    const tabs = page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab");
+    await expect(tabs).toHaveText(modeTabs("Bày trận", "Tranh kỳ", "Chiến tích"));
+    await expect(page.getByRole("tab", { name: "Bày trận" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "Tranh kỳ" }).click();
     await expect(page.getByRole("button", { name: "Chơi", exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: /Chiến tích/ }).click();
     await expect(page.getByText(/Bộ sưu tập địa danh/)).toBeVisible();

@@ -3,6 +3,7 @@
 // Chế độ tùy chỉnh của Chơi thường: tự chọn cỡ bàn (cột × hàng), nghề, hệ và quân đặc biệt xuất hiện. Không thưởng, không
 // xếp hạng, không ghi điểm cao nhất. Giới hạn ở CUSTOM_LIMITS (src/core/binh-phap/rulesets.ts); engine kiểm lại khi tạo ván.
 
+import { FrameDialog } from "@/components/game-ui";
 import { buttonVariants } from "@/components/ui";
 import { useState } from "react";
 import { ELEMENTS, PROFESSIONS, type Element, type Profession } from "@/core/battle";
@@ -51,7 +52,8 @@ function Slider({ id, label, value, min, max, step = 1, unit, onChange, disabled
   );
 }
 
-export default function CustomForm({ onStart }: { onStart: (rules: Ruleset) => void }) {
+/** `dialog`: máy tính vừa khung mở form trong hộp (nút Tùy chỉnh cạnh bốn bậc, Shan 13/12/2026); không có thì là khối mở rộng. */
+export default function CustomForm({ onStart, dialog }: { onStart: (rules: Ruleset) => void; dialog?: { open: boolean; onClose: () => void } }) {
   // Giá trị lưu lần trước nạp lười ở lần mở đầu tiên của khối (chỉ chạy ở client, vì form nằm sau một lần bấm mở).
   const [o, setO] = useState<CustomOptions>(() => (typeof window === "undefined" ? DEFAULTS : load()));
   const L = CUSTOM_LIMITS;
@@ -60,9 +62,8 @@ export default function CustomForm({ onStart }: { onStart: (rules: Ruleset) => v
   const set = (patch: Partial<CustomOptions>) => setO((cur) => ({ ...cur, ...patch }));
   const area = o.width * o.height;
 
-  return (
-    <details className="ui-frame p-4">
-      <summary className="cursor-pointer font-serif text-xl font-bold text-title-on-wood pointer-coarse:py-3.5">Tùy chỉnh</summary>
+  const body = (
+    <>
       <p className="mt-1 text-sm text-on-wood-soft">Tự dựng sa bàn của riêng bạn. Không thưởng, không xếp hạng, không lưu điểm cao nhất.</p>
 
       <div className="mt-3 grid gap-4 md:grid-cols-2">
@@ -128,6 +129,20 @@ export default function CustomForm({ onStart }: { onStart: (rules: Ruleset) => v
         </button>
         <span className="text-sm text-on-wood-soft">{o.professions.length} nghề × {o.elements.length} hệ = {o.professions.length * o.elements.length} loại quân</span>
       </div>
+    </>
+  );
+
+  if (dialog) {
+    return (
+      <FrameDialog open={dialog.open} title="Tùy chỉnh" onClose={dialog.onClose}>
+        {body}
+      </FrameDialog>
+    );
+  }
+  return (
+    <details className="ui-frame p-4">
+      <summary className="cursor-pointer font-serif text-xl font-bold text-title-on-wood pointer-coarse:py-3.5">Tùy chỉnh</summary>
+      {body}
     </details>
   );
 }

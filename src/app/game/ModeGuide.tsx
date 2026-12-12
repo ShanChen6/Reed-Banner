@@ -295,6 +295,8 @@ export interface ModeExtraTab {
   readonly label: string;
   /** Icon của thẻ (khi màn có `playIcon`, mọi thẻ đều có icon). */
   readonly icon?: ComponentType<{ className?: string }>;
+  /** Dấu nhỏ cạnh tên thẻ (ví dụ chấm báo thưởng chờ nhận ở Chiến tích Trận Đồ). */
+  readonly badge?: ReactNode;
   readonly content: ReactNode;
 }
 
@@ -373,7 +375,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
           onChange={pick}
           items={[
             ...plays,
-            ...extraTabs.map(({ value, label, icon }) => ({ value, label: withIcon(tabIcon && icon, label) })),
+            ...extraTabs.map(({ value, label, icon, badge }) => ({ value, label: badge ? <span className="flex items-center">{withIcon(tabIcon && icon, label)}{badge}</span> : withIcon(tabIcon && icon, label) })),
             ...(phone ? [] : [{ value: "guide", label: withIcon(tabIcon && CircleHelpIcon, "Hướng dẫn") }]),
           ]}
         />
