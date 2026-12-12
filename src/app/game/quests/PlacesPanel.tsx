@@ -36,17 +36,19 @@ function PlaceViewer({ place, onClose }: { place: FormationMap; onClose: () => v
   );
 }
 
-export default function PlacesPanel({ collected }: { collected: readonly string[] }) {
+/** `bare`: nằm trong khung của màn (mục Địa danh ở Nhiệm vụ), không tự bọc khung, danh sách mở sẵn. */
+export default function PlacesPanel({ collected, bare = false }: { collected: readonly string[]; bare?: boolean }) {
   const [open, setOpen] = useState<FormationMap | null>(null);
   const [showAll, setShowAll] = useState(false);
   const have = MAP_POOL.filter((m) => collected.includes(m.id)).length;
+  const Frame = bare ? "div" : OrnateFrame;
   return (
-    <OrnateFrame className="flex flex-col">
+    <Frame className="flex flex-col">
       <SectionTitle description="Khai thông trọn một sa bàn Trận Đồ để thêm địa danh. Bấm địa danh đã có để xem lại tranh.">
         Bộ sưu tập địa danh: {have}/{MAP_POOL.length}
       </SectionTitle>
-      <details className="group" open={showAll} onToggle={(e) => setShowAll(e.currentTarget.open)}>
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-title-on-wood">
+      <details className={bare ? "group is-bare" : "group"} open={bare || showAll} onToggle={(e) => setShowAll(e.currentTarget.open)}>
+      <summary className="flex min-h-11 group-[.is-bare]:hidden cursor-pointer items-center gap-2 font-semibold text-title-on-wood">
         <span aria-hidden className="text-frame-gold transition group-open:rotate-90">›</span>
         {showAll ? "Thu gọn danh sách" : `Xem ${MAP_POOL.length} địa danh`}
       </summary>
@@ -68,6 +70,6 @@ export default function PlacesPanel({ collected }: { collected: readonly string[
       </ul>
       </details>
       {open && <PlaceViewer place={open} onClose={() => setOpen(null)} />}
-    </OrnateFrame>
+    </Frame>
   );
 }

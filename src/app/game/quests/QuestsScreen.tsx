@@ -1,12 +1,13 @@
 "use client";
 
-import { Alert, buttonVariants } from "@/components/ui";
-import { ModeBanner, ModeLoading, ModeScreen, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { Alert, buttonVariants, MapIcon, ScrollTextIcon, TrophyIcon, UsersIcon } from "@/components/ui";
+import { FrameInset, ModeBanner, ModeLoading, ModeScreen, OrnateFrame, SectionTitle, StickyTabBar } from "@/components/game-ui";
+import { cn } from "@/lib/cn";
 
 // Nhiệm vụ: nhiệm vụ tuần, thành tựu; điểm danh và nhiệm vụ ngày nằm ở Nhật Lệnh (ở đây chỉ còn thẻ dẫn sang). Tiến độ do server cộng khi trận kết thúc; bấm
 // Nhận thì server kiểm tra lại rồi cộng vàng.
 
-import { useState } from "react";
+import { useState, type ComponentType, type KeyboardEvent } from "react";
 import {
   ACHIEVEMENTS,
   achievementProgress,
@@ -20,7 +21,6 @@ import { QuestItem, claimable, questRow, type Row } from "./QuestItem";
 import SpecialQuestsPanel from "./SpecialQuestsPanel";
 import { useProfile } from "../profile/useProfile";
 import { SceneLink } from "../SceneContext";
-import { ColumnFill } from "../ColumnFill";
 
 /** Thành tựu Tầm Tướng Ký (`ttk.*`) chỉ hiện khi chế độ đã bật, để không lộ chế độ chưa phát hành. */
 export const isTamTuongKyAchievement = (id: string) => id.startsWith("ttk.");
@@ -39,6 +39,7 @@ export default function QuestsScreen({
   tamTuongKyPack3?: boolean;
 }) {
   const { profile, loadError, busy, message, act } = useProfile();
+  const [tab, setTab] = useState<Tab>("weekly");
   // Giờ lúc mở trang, chỉ để hiển thị; server dùng giờ của server khi nhận thưởng.
   const [now] = useState(() => Date.now());
 
@@ -85,6 +86,24 @@ export default function QuestsScreen({
   ];
 
   const readyTotal = dailyReady + sections.reduce((n, sec) => n + sec.rows.filter(claimable).length, 0);
+  const [weekly, achievements] = sections as [(typeof sections)[0], (typeof sections)[0]];
+  const tabs: readonly { value: Tab; label: string; note: string; icon: ComponentType<{ className?: string }>; ready: number }[] = [
+    { value: "weekly", label: "Ngày và tuần", note: "Nhật Lệnh, nhiệm vụ tuần", icon: ScrollTextIcon, ready: dailyReady + weekly.rows.filter(claimable).length },
+    { value: "achievements", label: "Thành tựu", note: "Nhận một lần mỗi mốc", icon: TrophyIcon, ready: achievements.rows.filter(claimable).length },
+    { value: "special", label: "Tướng đặc biệt", note: "Nhiệm vụ phụ ba bước", icon: UsersIcon, ready: 0 },
+    { value: "places", label: "Địa danh", note: "Bộ sưu tập Trận Đồ", icon: MapIcon, ready: 0 },
+  ];
+  // Mũi tên đổi mục như một nhóm thẻ (lên/xuống trên máy tính, trái/phải trên điện thoại).
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const at = tabs.findIndex((t) => t.value === tab);
+    const next = tabs[(at + step + tabs.length) % tabs.length]!.value;
+    setTab(next);
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-quest-tab="${next}"]`)?.focus();
+  };
+  const current = tabs.find((t) => t.value === tab)!;
 
   return (
     <Shell>
@@ -100,61 +119,103 @@ export default function QuestsScreen({
       />
       {message && <Alert>{message}</Alert>}
 
-      {/* Vừa một màn hình (12/12/2026, theo mẫu Cửa Hàng): từ 1280px phần dưới banner tự cuộn trong khung. */}
-      <div data-slot="mode-fit-body" className="flex *:shrink-0 min-w-0 flex-col gap-4 sm:gap-5">
-      <SpecialQuestsPanel profile={profile} />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        {/* Cột ngắn: khung lấp (mẹo, thơ) giãn tới đáy để ba cột bằng nhau (quy tắc card 20/11/2026). */}
-        <div className="flex min-w-0 flex-col gap-4">
-        <OrnateFrame className="flex flex-col gap-3">
-          <SectionTitle description="Điểm danh và nhiệm vụ ngày đã chuyển sang Nhật Lệnh, làm và nhận thưởng ngay cạnh đề hôm nay.">
-            Điểm danh – nhiệm vụ ngày
-          </SectionTitle>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-on-wood">
-            <li>{checkedToday ? "Hôm nay đã điểm danh." : "Hôm nay chưa điểm danh."}</li>
-            <li>
-              {dailyReady > 0
-                ? `${dailyReady} nhiệm vụ ngày đang chờ nhận thưởng.`
-                : `Đã nhận ${dailyClaimed}/${DAILY_QUESTS.length} nhiệm vụ hôm nay.`}
-            </li>
-          </ul>
-          <div className="flex flex-wrap gap-2">
-            <SceneLink scene="DAILY" className={buttonVariants({ className: "min-h-11" })}>
-              Sang Nhật Lệnh
-            </SceneLink>
-            <SceneLink scene="TIERS" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
-              Ban Thưởng
-            </SceneLink>
+      {/* Cột mục như Cửa Hàng (Shan chọn 12/12/2026): cột trái chọn mục, bên phải hiện mục đang chọn; từ 1280px vừa khung,
+          mục dài tự cuộn trong khung; dưới 1280px hàng mục dính đỉnh, điện thoại chỉ icon. */}
+      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]">
+        <StickyTabBar active={tab} className="lg:self-start xl:min-h-0 xl:self-stretch">
+          <OrnateFrame as="div" className="p-3.5 xl:h-full">
+            <div role="tablist" aria-label="Mục nhiệm vụ" aria-orientation="vertical" onKeyDown={onKey} className="flex gap-2 lg:flex-col">
+              {tabs.map((t) => {
+                const on = t.value === tab;
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    role="tab"
+                    data-quest-tab={t.value}
+                    aria-selected={on}
+                    aria-controls="quests-panel"
+                    tabIndex={on ? 0 : -1}
+                    title={t.label}
+                    onClick={() => setTab(t.value)}
+                    className={cn(
+                      "relative flex min-h-14 min-w-0 flex-1 items-center max-md:aria-selected:flex-[2.5] lg:flex-none gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-md:flex-col max-md:justify-center max-md:text-center sm:gap-3 sm:px-3",
+                      on ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
+                    )}
+                  >
+                    <t.icon className={cn("size-6 shrink-0", on ? "text-title-on-wood" : "text-frame-gold")} />
+                    <span className="ui-icon-label min-w-0 flex-1">
+                      <span className={cn("block font-serif font-bold whitespace-nowrap", on ? "text-title-on-wood" : "text-on-wood")}>{t.label}</span>
+                      <span className="block truncate text-caption text-on-wood-soft max-lg:hidden">{t.note}</span>
+                    </span>
+                    {t.ready > 0 && (
+                      <span aria-label={`${t.ready} chờ nhận`} className="rounded-full bg-jade/15 px-2 text-caption font-bold text-jade max-md:absolute max-md:top-1 max-md:right-1">
+                        {t.ready}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </OrnateFrame>
+        </StickyTabBar>
+        <OrnateFrame as="div" className="flex min-w-0 flex-col xl:min-h-0">
+          <div
+            id="quests-panel"
+            role="tabpanel"
+            aria-label={current.label}
+            data-slot="mode-fit-body"
+            className="ui-tab-body flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-1"
+          >
+            {tab === "weekly" && (
+              <>
+                <FrameInset className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-serif font-bold text-title-on-wood">Điểm danh – nhiệm vụ ngày ở Nhật Lệnh</p>
+                    <p className="text-sm text-on-wood">
+                      {checkedToday ? "Hôm nay đã điểm danh." : "Hôm nay chưa điểm danh."}{" "}
+                      {dailyReady > 0
+                        ? `${dailyReady} nhiệm vụ ngày đang chờ nhận thưởng.`
+                        : `Đã nhận ${dailyClaimed}/${DAILY_QUESTS.length} nhiệm vụ hôm nay.`}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <SceneLink scene="DAILY" className={buttonVariants({ className: "min-h-11" })}>
+                      Sang Nhật Lệnh
+                    </SceneLink>
+                    <SceneLink scene="TIERS" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+                      Ban Thưởng
+                    </SceneLink>
+                  </div>
+                </FrameInset>
+                <SectionTitle description={weekly.note}>{weekly.title}</SectionTitle>
+                <ul className="grid gap-2 lg:grid-cols-2">
+                  {weekly.rows.map((r) => (
+                    <QuestItem key={r.id} r={r} busy={busy} onClaim={(row) => void act(row.action)} />
+                  ))}
+                </ul>
+              </>
+            )}
+            {tab === "achievements" && (
+              <>
+                <SectionTitle description={achievements.note}>{achievements.title}</SectionTitle>
+                <div className="flex flex-col gap-2">
+                  {groupRows(achievements.rows).map((g) => (
+                    <QuestGroup key={g.id} title={g.title} rows={g.rows} busy={busy} onClaim={(r) => void act(r.action)} />
+                  ))}
+                </div>
+              </>
+            )}
+            {tab === "special" && <SpecialQuestsPanel bare profile={profile} />}
+            {tab === "places" && <PlacesPanel bare collected={profile.formation?.collection ?? []} />}
           </div>
         </OrnateFrame>
-        <ColumnFill mode="quests" />
-        </div>
-        {sections.map((sec) => (
-          <OrnateFrame key={sec.title} className="flex flex-col">
-            <SectionTitle description={sec.note}>{sec.title}</SectionTitle>
-            {sec.grouped ? (
-              <div className="flex flex-col gap-2">
-                {groupRows(sec.rows).map((g) => (
-                  <QuestGroup key={g.id} title={g.title} rows={g.rows} busy={busy} onClaim={(r) => void act(r.action)} />
-                ))}
-              </div>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {sec.rows.map((r) => (
-                  <QuestItem key={r.id} r={r} busy={busy} onClaim={(row) => void act(row.action)} />
-                ))}
-              </ul>
-            )}
-          </OrnateFrame>
-        ))}
-      </div>
-
-      <PlacesPanel collected={profile.formation?.collection ?? []} />
       </div>
     </Shell>
   );
 }
+
+type Tab = "weekly" | "achievements" | "special" | "places";
 
 /** Nhóm thành tựu theo chủ đề để danh sách dài gập được (trang Nhiệm vụ trên điện thoại từng cao ~6600px). */
 const ACHIEVEMENT_GROUPS: readonly { id: string; title: string; match: (id: string) => boolean }[] = [
