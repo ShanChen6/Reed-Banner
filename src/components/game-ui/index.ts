@@ -10,3 +10,4 @@ export * from "./FrameDialog";
 export * from "./fitArea";
 export * from "./StickyTabBar";
 export * from "./FixedStage";
+export * from "./PrepSteps";

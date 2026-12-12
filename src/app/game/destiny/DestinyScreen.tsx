@@ -1,8 +1,8 @@
 "use client";
 import { requestJson, postJson } from "../api";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
-import { FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, SlidersIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
+import { FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
+import { CheckIcon, SlidersIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, SHORT_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Alert, Button, ChoiceChip, choiceVariants } from "@/components/ui";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
@@ -339,10 +339,10 @@ export default function DestinyScreen() {
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const short = useMediaQuery(SHORT_FIT_QUERY);
-  const phone = useMediaQuery(PHONE_QUERY);
   // Điện thoại (Shan chọn 12/12/2026): màn chuẩn bị chia bước, mỗi bước một màn. Bước 1 chọn đội hình, bấm Tiếp
   // sang bước 2 xem tháp và khóa đội; đội đã chọn thu thành một dải chân dung có nút Sửa.
-  const [step, setStep] = useState<"team" | "tower">("team");
+  const prep = usePrepSteps(2);
+  const phone = useMediaQuery(PHONE_QUERY);
   const [dialog, setDialog] = useState<"filter" | "leader" | "bench" | null>(null);
   // Danh sách tướng chọn vào đội, cấp cao trước, qua bộ lọc: cắt trang 12 (chọn giữ nguyên khi sang trang).
   // Hook đặt trước các return sớm.
@@ -480,11 +480,9 @@ export default function DestinyScreen() {
 
   const fighterName = (id: string) => run?.fighters?.[id]?.config.name ?? (id === MAIN_ID ? "Đinh Bộ Lĩnh" : companionById(id)?.name ?? id);
   const noActiveRun = !run?.active && run?.phase !== "reward";
-  const phoneSteps = phone && noActiveRun;
-  const goStep = (next: "team" | "tower") => {
-    setStep(next);
-    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
-  };
+  const phoneSteps = prep.on && noActiveRun;
+  const step = prep.index === 0 ? "team" : "tower";
+  const goStep = (next: "team" | "tower") => prep.go(next === "team" ? 0 : 1);
   const floorCount = overview.floorCount ?? 10;
   const version: DestinyRulesVersion = overview.rulesVersion ?? (floorCount > 10 ? 2 : 1);
   const best = overview.progress?.cycleBest ?? 0;
@@ -679,50 +677,36 @@ export default function DestinyScreen() {
 
   // Bước 2 trên điện thoại: đội đã chọn thu thành dải chân dung, nút Sửa quay lại bước 1.
   const lineupStrip = phoneSteps && (
-    <OrnateFrame aria-labelledby="destiny-strip-title" className="flex flex-col gap-3">
-      <SectionTitle id="destiny-strip-title" description="Bước 2/2: xem tháp rồi khóa đội hình."
-        action={(
-          <Button variant="secondary" className="min-h-11" onClick={() => goStep("team")}>
-            <ArrowLeftIcon className="size-5" /> Sửa đội
-          </Button>
-        )}>
-        Đội hình
-      </SectionTitle>
-      <ul aria-label="Đội hình đang chọn" className="flex flex-wrap gap-1.5">
-        {roster.map((id) => {
-          const c = id === MAIN_ID ? null : companionById(id);
-          const element = c?.element ?? profile?.element;
-          const profession = c?.profession ?? profile?.profession;
-          if (!element || !profession) return null;
-          const name = c?.name ?? "Đinh Bộ Lĩnh";
-          return (
-            <li key={id} title={name}>
-              <Portrait id={id} element={element} profession={profession} className="size-11" />
-              <span className="sr-only">{name}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </OrnateFrame>
+    <PrepTeamStrip description="Bước 2/2: xem tháp rồi khóa đội hình." onEdit={() => goStep("team")}>
+      {roster.map((id) => {
+        const c = id === MAIN_ID ? null : companionById(id);
+        const element = c?.element ?? profile?.element;
+        const profession = c?.profession ?? profile?.profession;
+        if (!element || !profession) return null;
+        const name = c?.name ?? "Đinh Bộ Lĩnh";
+        return (
+          <span key={id} title={name}>
+            <Portrait id={id} element={element} profession={profession} className="size-11" />
+            <span className="sr-only">{name}</span>
+          </span>
+        );
+      })}
+    </PrepTeamStrip>
   );
   // Nút chính của từng bước dính đáy trong tầm ngón cái (.ui-action-bar), kèm một dòng tóm tắt.
   const stepBar = phoneSteps && (
-    <div className="ui-action-bar flex items-center gap-3">
-      <p className="min-w-0 flex-1 text-sm text-on-wood-soft">
-        Đã chọn <strong className="text-title-on-wood tabular-nums">{Math.max(0, roster.length - 1)}/{companionMax}</strong> tướng
-      </p>
+    <PrepStepBar summary={<>Đã chọn <strong className="text-title-on-wood tabular-nums">{Math.max(0, roster.length - 1)}/{companionMax}</strong> tướng</>}>
       {step === "team" ? (
-        <Button disabled={roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
-          onClick={() => goStep("tower")} className="min-h-11">
-          Tiếp: xem tháp <ArrowRightIcon className="size-5" />
-        </Button>
+        <PrepNextButton disabled={roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX} onClick={() => goStep("tower")}>
+          Tiếp: xem tháp
+        </PrepNextButton>
       ) : (
         <Button disabled={busy || roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
           onClick={() => void startRun()} className="min-h-11">
           {busy ? "Đang khóa…" : "Khóa đội và leo"}
         </Button>
       )}
-    </div>
+    </PrepStepBar>
   );
 
   const pickPanel = noActiveRun && (

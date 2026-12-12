@@ -5,7 +5,11 @@ import {
   FrameInset,
   ModeBanner,
   OrnateFrame,
+  PrepNextButton,
+  PrepStepBar,
+  PrepTeamStrip,
   SurrenderButton,
+  usePrepSteps,
 } from "@/components/game-ui";
 import {
   Alert,
@@ -518,9 +522,12 @@ function FloorDetail(
     entry: TrialFloorEntry;
     fit: boolean;
     short: boolean;
+    prep: ReturnType<typeof usePrepSteps>;
   },
 ) {
-  const { entry, profile, companions, busy, message, fit, short } = props;
+  const { entry, profile, companions, busy, message, fit, short, prep } = props;
+  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn tầng và xem tầng, bước 2 chọn đội rồi Khiêu chiến.
+  const compact = fit || prep.on;
   const f = entry.floor;
   const rules = describeRules(f.rules);
   const win = describeWin(f.win);
@@ -665,6 +672,7 @@ function FloorDetail(
 
   return (
     <>
+      {prep.at(0) && (
       <OrnateFrame aria-labelledby="trial-floor-title" className={frameClass}>
         <header>
           <p className="text-kicker text-frame-gold">
@@ -819,7 +827,21 @@ function FloorDetail(
 
         {(fit || hasActiveHere) && actions}
       </OrnateFrame>
+      )}
 
+      {prep.on && prep.index === 1 && (
+        <PrepTeamStrip title={`Tầng ${f.floor}: ${f.narrative.title}`} description="Bước 2/2: chọn đội rồi Khiêu chiến."
+          editLabel="Đổi tầng" onEdit={() => prep.go(0)}>
+          {foes.map((foe, i) => (
+            <span key={i} title={foe.name}>
+              {foe.element && foe.profession && <Portrait id={foe.id} element={foe.element} profession={foe.profession} className="size-11" />}
+              <span className="sr-only">{foe.name}</span>
+            </span>
+          ))}
+        </PrepTeamStrip>
+      )}
+
+      {prep.at(1) && (
       <OrnateFrame aria-labelledby="trial-team-title" className={frameClass}>
         <h2 id="trial-team-title" className="ui-title-on-wood text-title">
           Đội hình
@@ -879,7 +901,7 @@ function FloorDetail(
                   );
                 })}
               </ul>
-              {fit ? (
+              {compact ? (
                 <div className="flex gap-2">
                   <Input
                     type="search"
@@ -1043,10 +1065,29 @@ function FloorDetail(
                 </ul>
               )}
             </div>
-            {!fit && actions}
+            {!fit && !prep.on && actions}
           </>
         )}
       </OrnateFrame>
+      )}
+
+      {prep.on && !hasActiveHere && (
+        <PrepStepBar summary={prep.index === 0 ? <>Tầng <strong className="text-title-on-wood">{f.floor}</strong>, {DIFFICULTY_NAME[f.difficulty].toLowerCase()}</> : message ? <span role="alert" className="text-danger">{message}</span> : preview.status === "valid" ? <span className="text-jade">Đội hợp luật</span> : preview.status === "incomplete" ? `Cần thêm ${preview.missing} tướng` : <span className="text-danger">Chưa hợp luật</span>}>
+          {prep.index === 0 ? (
+            <PrepNextButton disabled={locked} onClick={() => prep.go(1)}>Tiếp: chọn đội</PrepNextButton>
+          ) : (
+            <>
+              <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setDialog("sweep")} className="relative min-h-11 px-3">
+                Quét
+                {sweepReady && <span aria-label="Có đá chờ nhận" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-jade" />}
+              </Button>
+              <Button type="button" disabled={!canStart} onClick={props.onStart} className="min-h-11 px-4">
+                {busy ? "Đang vào…" : entry.state === "cleared" ? "Đánh lại" : "Khiêu chiến"}
+              </Button>
+            </>
+          )}
+        </PrepStepBar>
+      )}
 
       <FrameDialog
         open={dialog === "sweep"}
@@ -1059,7 +1100,7 @@ function FloorDetail(
           onSweep={props.onSweep}
         />
       </FrameDialog>
-      {fit && (
+      {compact && (
         <>
           <FrameDialog
             open={dialog === "filter"}
@@ -1216,6 +1257,7 @@ export default function TrialView(props: TrialViewProps) {
   // Vừa một màn hình (Shan chốt 28/11/2026): từ 1280px ba cột cao bằng khung, xem FloorDetail.
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const short = useMediaQuery(SHORT_FIT_QUERY);
+  const prep = usePrepSteps(2, overview.available);
   // Bố cục một cột (dưới lg): chọn tầng xong cuộn tới khung chi tiết, khỏi phải tự kéo qua lưới tầng.
   const selectFloor = (next: number) => {
     props.onSelectFloor(next);
@@ -1286,7 +1328,7 @@ export default function TrialView(props: TrialViewProps) {
           </>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(340px,0.32fr)_minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
-            <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3">
+            <div className={cn("flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3", !prep.at(0) && "hidden")}>
               <OrnateFrame
                 aria-labelledby="trial-floors-title"
                 className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 fit-short:gap-2"
@@ -1319,7 +1361,7 @@ export default function TrialView(props: TrialViewProps) {
               className="flex min-w-0 scroll-mt-20 flex-col gap-4 xl:contents"
             >
               {entry ? (
-                <FloorDetail {...props} entry={entry} fit={fit} short={short} />
+                <FloorDetail {...props} entry={entry} fit={fit} short={short} prep={prep} />
               ) : (
                 <OrnateFrame
                   as="div"
