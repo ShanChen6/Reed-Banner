@@ -5,7 +5,11 @@ import {
   FrameInset,
   ModeBanner,
   OrnateFrame,
+  PrepNextButton,
+  PrepStepBar,
+  PrepTeamStrip,
   SurrenderButton,
+  usePrepSteps,
 } from "@/components/game-ui";
 import {
   Alert,
@@ -188,7 +192,7 @@ function FloorNavigator({
       <ul
         ref={listRef}
         aria-label={`Tầng ${rows.at(-1)!.floor.floor} đến ${rows[0]!.floor.floor}`}
-        className="ui-tower__list relative flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain p-3 xl:max-h-none xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-1.5"
+        className="ui-tower__list ui-scroll-fade relative flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain p-3 xl:max-h-none xl:min-h-0 xl:flex-1 fit-short:gap-1.5"
       >
         {rows.map((f, i) => {
           const isSel = f.floor.floor === selected;
@@ -220,7 +224,7 @@ function FloorNavigator({
                 {isSel ? (
                   <FloorPlate entry={f} active={isActive} />
                 ) : (
-                  <span className="flex h-11 items-center justify-between gap-2 px-3.5 [@media(max-height:860px)]:xl:h-9">
+                  <span className="flex h-11 items-center justify-between gap-2 px-3.5 fit-short:h-9">
                     <span className="font-bold">Tầng {f.floor.floor}</span>
                     <span className="flex items-center gap-2">
                       {isBossFloor(f) && (
@@ -254,7 +258,7 @@ function FloorPlate({
   const f = entry.floor;
   const foes = f.foeIds.map(foeInfo);
   return (
-    <span className="ui-tower__plate flex flex-col gap-2 px-3.5 py-3 [@media(max-height:860px)]:xl:gap-1.5 [@media(max-height:860px)]:xl:py-2">
+    <span className="ui-tower__plate flex flex-col gap-2 px-3.5 py-3 fit-short:gap-1.5 fit-short:py-2">
       <span className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate">
           <span className="text-xl font-bold text-title-on-wood">
@@ -277,7 +281,7 @@ function FloorPlate({
                 id={foe.id}
                 element={foe.element}
                 profession={foe.profession}
-                className="size-14 [@media(max-height:860px)]:xl:size-11"
+                className="size-14 fit-short:size-11"
               />
             )}
             <span className="w-full truncate text-caption font-semibold text-on-wood">
@@ -461,7 +465,7 @@ function RewardTile({
     >
       <ItemIcon
         id={art}
-        className="size-14 [@media(max-height:860px)]:xl:size-11"
+        className="size-14 fit-short:size-11"
       />
       <span className="ui-reward-tile__count">{amount}</span>
       {claimed && (
@@ -488,13 +492,13 @@ function FloorSection({
   return (
     <FrameInset
       className={cn(
-        "flex flex-col gap-2 p-3.5 [@media(max-height:860px)]:xl:gap-1.5 [@media(max-height:860px)]:xl:p-3",
+        "flex flex-col gap-2 p-3.5 fit-short:gap-1.5 fit-short:p-3",
         className,
       )}
     >
       <h3
         className={cn(
-          "flex items-center gap-2 whitespace-nowrap text-base font-bold text-frame-gold [@media(max-height:860px)]:xl:text-sm",
+          "flex items-center gap-2 whitespace-nowrap text-base font-bold text-frame-gold fit-short:text-sm",
           headingClassName,
         )}
       >
@@ -518,9 +522,12 @@ function FloorDetail(
     entry: TrialFloorEntry;
     fit: boolean;
     short: boolean;
+    prep: ReturnType<typeof usePrepSteps>;
   },
 ) {
-  const { entry, profile, companions, busy, message, fit, short } = props;
+  const { entry, profile, companions, busy, message, fit, short, prep } = props;
+  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn tầng và xem tầng, bước 2 chọn đội rồi Khiêu chiến.
+  const compact = fit || prep.on;
   const f = entry.floor;
   const rules = describeRules(f.rules);
   const win = describeWin(f.win);
@@ -661,10 +668,11 @@ function FloorDetail(
   );
 
   const frameClass =
-    "flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto [@media(max-height:860px)]:xl:gap-3";
+    "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3";
 
   return (
     <>
+      {prep.at(0) && (
       <OrnateFrame aria-labelledby="trial-floor-title" className={frameClass}>
         <header>
           <p className="text-kicker text-frame-gold">
@@ -690,31 +698,31 @@ function FloorDetail(
         <FloorSection
           icon={<SwordsIcon className="size-5" />}
           title="Quân trấn tầng"
-          headingClassName="[@media(max-height:860px)]:xl:sr-only"
-          className="overflow-hidden xl:min-h-36 [@media(max-height:860px)]:xl:py-2 xl:flex-1 [@media(max-height:860px)]:xl:min-h-0"
+          headingClassName="fit-short:sr-only"
+          className="overflow-hidden xl:min-h-36 fit-short:py-2 xl:flex-1 fit-short:min-h-0"
         >
           <ul
             aria-label="Đối thủ"
-            className="grid flex-1 grid-cols-3 content-center gap-3 [@media(max-height:860px)]:xl:gap-1"
+            className="ui-foes grid flex-1 grid-cols-3 content-center gap-3 fit-short:gap-1"
           >
             {foes.map((foe) => (
               <li
                 key={foe.id}
-                className="flex min-w-0 flex-col items-center gap-1 text-center [@media(max-height:860px)]:xl:gap-0.5"
+                className="flex min-w-0 flex-col items-center gap-1 text-center"
               >
                 {foe.element && foe.profession && (
                   <Portrait
                     id={foe.id}
                     element={foe.element}
                     profession={foe.profession}
-                    className="size-20 [@media(max-height:860px)]:xl:size-10 [@media(min-height:1000px)]:xl:size-28"
+                    className="ui-foes__portrait"
                   />
                 )}
-                <span className="w-full truncate font-semibold text-on-wood [@media(max-height:860px)]:xl:text-caption">
+                <span className="w-full truncate font-semibold text-on-wood">
                   {foe.name}
                 </span>
                 {foe.element && foe.profession && (
-                  <span className="flex items-center gap-1 text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+                  <span className="ui-foes__meta items-center gap-1 text-caption text-on-wood-soft">
                     <ElementIcon element={foe.element} className="size-4" />
                     {ELEMENT_NAME[foe.element]}
                     <ProfessionIcon
@@ -729,7 +737,7 @@ function FloorDetail(
           </ul>
         </FloorSection>
 
-        <div className="grid gap-3 sm:grid-cols-2 [@media(max-height:860px)]:xl:gap-2">
+        <div className="grid gap-3 sm:grid-cols-2 fit-short:gap-2">
           <FloorSection
             icon={<ScrollTextIcon className="size-5" />}
             title="Luật tầng"
@@ -819,7 +827,21 @@ function FloorDetail(
 
         {(fit || hasActiveHere) && actions}
       </OrnateFrame>
+      )}
 
+      {prep.on && prep.index === 1 && (
+        <PrepTeamStrip title={`Tầng ${f.floor}: ${f.narrative.title}`} description="Bước 2/2: chọn đội rồi Khiêu chiến."
+          editLabel="Đổi tầng" onEdit={() => prep.go(0)}>
+          {foes.map((foe, i) => (
+            <span key={i} title={foe.name}>
+              {foe.element && foe.profession && <Portrait id={foe.id} element={foe.element} profession={foe.profession} className="size-11" />}
+              <span className="sr-only">{foe.name}</span>
+            </span>
+          ))}
+        </PrepTeamStrip>
+      )}
+
+      {prep.at(1) && (
       <OrnateFrame aria-labelledby="trial-team-title" className={frameClass}>
         <h2 id="trial-team-title" className="ui-title-on-wood text-title">
           Đội hình
@@ -838,7 +860,7 @@ function FloorDetail(
                   (đã chọn {companions.length}/2)
                 </span>
               </h3>
-              <p className="mb-2 text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+              <p className="mb-2 text-caption text-on-wood-soft fit-short:hidden">
                 <span className="font-bold text-jade">★</span> tướng có hệ khắc
                 ít nhất một đối thủ tầng này.
               </p>
@@ -879,7 +901,7 @@ function FloorDetail(
                   );
                 })}
               </ul>
-              {fit ? (
+              {compact ? (
                 <div className="flex gap-2">
                   <Input
                     type="search"
@@ -1043,10 +1065,29 @@ function FloorDetail(
                 </ul>
               )}
             </div>
-            {!fit && actions}
+            {!fit && !prep.on && actions}
           </>
         )}
       </OrnateFrame>
+      )}
+
+      {prep.on && !hasActiveHere && (
+        <PrepStepBar summary={prep.index === 0 ? <>Tầng <strong className="text-title-on-wood">{f.floor}</strong>, {DIFFICULTY_NAME[f.difficulty].toLowerCase()}</> : message ? <span role="alert" className="text-danger">{message}</span> : preview.status === "valid" ? <span className="text-jade">Đội hợp luật</span> : preview.status === "incomplete" ? `Cần thêm ${preview.missing} tướng` : <span className="text-danger">Chưa hợp luật</span>}>
+          {prep.index === 0 ? (
+            <PrepNextButton disabled={locked} onClick={() => prep.go(1)}>Tiếp: chọn đội</PrepNextButton>
+          ) : (
+            <>
+              <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setDialog("sweep")} className="relative min-h-11 px-3">
+                Quét
+                {sweepReady && <span aria-label="Có đá chờ nhận" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-jade" />}
+              </Button>
+              <Button type="button" disabled={!canStart} onClick={props.onStart} className="min-h-11 px-4">
+                {busy ? "Đang vào…" : entry.state === "cleared" ? "Đánh lại" : "Khiêu chiến"}
+              </Button>
+            </>
+          )}
+        </PrepStepBar>
+      )}
 
       <FrameDialog
         open={dialog === "sweep"}
@@ -1059,7 +1100,7 @@ function FloorDetail(
           onSweep={props.onSweep}
         />
       </FrameDialog>
-      {fit && (
+      {compact && (
         <>
           <FrameDialog
             open={dialog === "filter"}
@@ -1171,7 +1212,7 @@ function SweepPanel({
     <OrnateFrame
       aria-labelledby="trial-sweep-title"
       className={cn(
-        "flex min-w-0 flex-col gap-3 [@media(max-height:860px)]:xl:gap-2",
+        "flex min-w-0 flex-col gap-3 fit-short:gap-2",
         className,
       )}
     >
@@ -1180,18 +1221,18 @@ function SweepPanel({
           Quét tháp hằng ngày
         </h2>
         {sweep.eligible ? (
-          <p className="mt-0.5 text-sm text-on-wood [@media(max-height:860px)]:xl:hidden">
+          <p className="mt-0.5 text-sm text-on-wood fit-short:hidden">
             Bậc {sweep.tier}: mỗi ngày nhận{" "}
             <strong>{sweep.amount} Đá Cường Hóa</strong> mà không cần đánh lại.
           </p>
         ) : (
-          <p className="mt-0.5 text-sm text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+          <p className="mt-0.5 text-sm text-on-wood-soft fit-short:hidden">
             Vượt tầng 1 để mở quyền quét: mỗi ngày nhận đá một lần mà không cần
             đánh lại.
           </p>
         )}
         {sweep.eligible && hint && (
-          <p className="mt-1 text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+          <p className="mt-1 text-caption text-on-wood-soft fit-short:hidden">
             {hint}.
           </p>
         )}
@@ -1216,6 +1257,7 @@ export default function TrialView(props: TrialViewProps) {
   // Vừa một màn hình (Shan chốt 28/11/2026): từ 1280px ba cột cao bằng khung, xem FloorDetail.
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const short = useMediaQuery(SHORT_FIT_QUERY);
+  const prep = usePrepSteps(2, overview.available);
   // Bố cục một cột (dưới lg): chọn tầng xong cuộn tới khung chi tiết, khỏi phải tự kéo qua lưới tầng.
   const selectFloor = (next: number) => {
     props.onSelectFloor(next);
@@ -1235,10 +1277,6 @@ export default function TrialView(props: TrialViewProps) {
   };
   const stats = [
     { label: "Đã qua", value: `${overview.cleared}/${total}` },
-    {
-      label: "Đá Cường Hóa",
-      value: <span data-testid="stones">{overview.stones}</span>,
-    },
   ];
   return (
     <>
@@ -1290,10 +1328,10 @@ export default function TrialView(props: TrialViewProps) {
           </>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(340px,0.32fr)_minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
-            <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3">
+            <div className={cn("flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3", !prep.at(0) && "hidden")}>
               <OrnateFrame
                 aria-labelledby="trial-floors-title"
-                className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-2"
+                className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 fit-short:gap-2"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2
@@ -1323,7 +1361,7 @@ export default function TrialView(props: TrialViewProps) {
               className="flex min-w-0 scroll-mt-20 flex-col gap-4 xl:contents"
             >
               {entry ? (
-                <FloorDetail {...props} entry={entry} fit={fit} short={short} />
+                <FloorDetail {...props} entry={entry} fit={fit} short={short} prep={prep} />
               ) : (
                 <OrnateFrame
                   as="div"

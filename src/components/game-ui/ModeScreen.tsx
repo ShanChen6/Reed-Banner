@@ -43,7 +43,7 @@ export function ModeScreen({
 }
 
 /** Lề trong và khoảng cách gọn của đại card khi màn vừa một màn hình (máy tính thấp còn gọn hơn). */
-const FIT_CARD_CLASS = "xl:gap-3 xl:p-5 [@media(max-height:860px)]:xl:gap-2.5 [@media(max-height:860px)]:xl:px-4 [@media(max-height:860px)]:xl:py-3.5";
+const FIT_CARD_CLASS = "xl:gap-3 xl:p-5 fit-short:gap-2.5 fit-short:px-4 fit-short:py-3.5";
 
 /** Đại card của màn chế độ: khung gỗ viền đồng, góc hoa văn, như khung Sử ký của Bình Loạn. */
 export function ModeCard({ children, className }: { children: ReactNode; className?: string }) {
@@ -104,7 +104,7 @@ export function ModeBanner(props: ModeBannerProps) {
       <header className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-1", className)}>
         <div className="min-w-0">
           <h1 className="ui-title-on-wood text-2xl leading-tight font-bold tracking-wide uppercase">{title}</h1>
-          {tagline && <p className="text-caption text-on-wood-soft [@media(max-height:860px)]:hidden">{tagline}</p>}
+          {tagline && <p className="text-caption text-on-wood-soft [@media(max-height:899px)]:hidden">{tagline}</p>}
         </div>
         {(stats?.length || actions) && (
           <div className="flex flex-wrap items-center justify-end gap-1.5">

@@ -22,7 +22,8 @@ import { useScene } from "../SceneContext";
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"];
 
-export default function SpecialQuestsPanel({ profile }: { profile: Profile }) {
+/** `bare`: nằm trong khung của màn (mục Tướng đặc biệt ở Nhiệm vụ), không tự bọc khung. */
+export default function SpecialQuestsPanel({ profile, bare = false }: { profile: Profile; bare?: boolean }) {
   const { go } = useScene();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -51,8 +52,9 @@ export default function SpecialQuestsPanel({ profile }: { profile: Profile }) {
     go("PLAYING", { resume: "1" });
   };
 
+  const Frame = bare ? "div" : OrnateFrame;
   return (
-    <OrnateFrame className="flex flex-col gap-3">
+    <Frame className="flex flex-col gap-3">
       <SectionTitle description="Làm đủ ba bước để tướng quân gia nhập đội ở cấp 1. Không bán ở Cửa Hàng.">
         Nhiệm vụ phụ: tướng quân đặc biệt
       </SectionTitle>
@@ -113,6 +115,6 @@ export default function SpecialQuestsPanel({ profile }: { profile: Profile }) {
           );
         })}
       </div>
-    </OrnateFrame>
+    </Frame>
   );
 }

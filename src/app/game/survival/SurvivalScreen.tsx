@@ -1,6 +1,6 @@
 "use client";
 
-import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
 import { cn } from "@/lib/cn";
@@ -15,14 +15,7 @@ import {
   ownsCompanion,
   profileTeam,
   progressOf,
-  SURVIVAL_BOSS_EVERY,
-  SURVIVAL_FOOD,
-  SURVIVAL_HEAL,
   SURVIVAL_RESERVE_HEAL,
-  SURVIVAL_REVIVE_FOOD,
-  SURVIVAL_REVIVE_HP,
-  SURVIVAL_REVIVE_WAVES,
-  SURVIVAL_WAVE_GOLD,
   survivalWave,
   ELEMENTS,
   type Element,
@@ -176,6 +169,8 @@ export default function SurvivalScreen() {
     [filter, ownedFighters],
   );
   const paged = usePagedItems(shown, 12);
+  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn đội phòng thủ, bước 2 xem đợt đầu rồi Bắt đầu.
+  const prep = usePrepSteps(2, !openRun);
 
   if (!profile) {
     return (
@@ -352,10 +347,22 @@ export default function SurvivalScreen() {
     <OpenRunPanel run={openRun} busy={busy} onResume={() => enterBattle(openRun.id)} />
   ));
 
+  const startButton = (
+    <Button
+      size="lg"
+      type="button"
+      disabled={busy || selectionError !== null || runError}
+      onClick={() => void start()}
+      className="min-h-11"
+    >
+      {busy ? "Đang vào trận…" : "Bắt đầu Trấn Ải"}
+    </Button>
+  );
   const newRunPanel = !openRun && (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {prep.at(0) && (
       <OrnateFrame className="flex min-w-0 flex-col gap-4">
-        <SectionTitle description="Đinh Bộ Lĩnh luôn là thủ lĩnh. Chọn hai phó tướng ra trận và tối đa hai dự bị ở Doanh Trại.">
+        <SectionTitle description={`${prep.on ? "Bước 1/2. " : ""}Đinh Bộ Lĩnh luôn là thủ lĩnh. Chọn hai phó tướng ra trận và tối đa hai dự bị ở Doanh Trại.`}>
           Đội phòng thủ
         </SectionTitle>
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -457,23 +464,27 @@ export default function SurvivalScreen() {
           </p>
         </section>
       </OrnateFrame>
+      )}
 
+      {prep.at(1) && (
       <div className="flex min-w-0 flex-col gap-4">
+        {prep.on && (
+          <PrepTeamStrip description="Bước 2/2: xem đợt đầu rồi bắt đầu." onEdit={() => prep.go(0)}>
+            {[leader.id, ...slots].map((id, i) => {
+              const f = id === leader.id ? leader : fighterById.get(id)?.fighter;
+              if (!f) return null;
+              return (
+                <span key={`${id}-${i}`} title={`${f.name}${i > 2 ? " (dự bị)" : ""}`} className={cn(i > 2 && "opacity-70")}>
+                  <Portrait id={f.id} element={f.element} profession={f.profession} className="size-11" />
+                  <span className="sr-only">{f.name}{i > 2 ? ", dự bị" : ""}</span>
+                </span>
+              );
+            })}
+          </PrepTeamStrip>
+        )}
         <OrnateFrame className="flex min-w-0 flex-col gap-3">
+          {/* Luật lượt chơi nằm ở Hướng dẫn (quy tắc 20/11/2026), khung này chỉ còn thông tin của lượt sắp mở. */}
           <SectionTitle>Lượt chơi mới</SectionTitle>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-on-wood">
-            <li>
-              Đối thủ kéo đến theo đợt, mạnh dần trên cùng bàn cờ; cứ {SURVIVAL_BOSS_EVERY} đợt có một sứ quân dẫn quân.
-            </li>
-            <li>
-              Hạ hết một đợt thì nghỉ: ra trận còn sống hồi {pct(SURVIVAL_HEAL)} máu, dự bị hồi {pct(SURVIVAL_RESERVE_HEAL)}, thêm {SURVIVAL_FOOD} lương.
-              Người gục tự đứng dậy sau {SURVIVAL_REVIVE_WAVES} đợt, hoặc trả {SURVIVAL_REVIVE_FOOD} lương để đứng dậy ngay với {pct(SURVIVAL_REVIVE_HP)} máu.
-            </li>
-            <li>
-              Lúc nghỉ có thể tạm nghỉ để quay lại sau: tiến độ giữ tới hết mùa tuần. Đang đánh dở một đợt mà bỏ quá 24 giờ thì dừng ở đợt cuối đã vượt.
-            </li>
-            <li>Mỗi đợt vượt qua thưởng {SURVIVAL_WAVE_GOLD} vàng; điểm mùa là số đợt cao nhất trong một lượt chơi.</li>
-          </ul>
           <p className="text-sm text-on-wood-soft">
             Đợt 1: {first.foes.length} đối thủ cấp {first.level}, {DIFFICULTY_NAME[first.difficulty]}. Đối thủ mỗi lượt chơi một khác.
           </p>
@@ -488,18 +499,18 @@ export default function SurvivalScreen() {
               <Button variant="link" size="sm" onClick={() => void load()}>Tải lại</Button>
             </Alert>
           )}
-          <Button
-            size="lg"
-            type="button"
-            disabled={busy || selectionError !== null || runError}
-            onClick={() => void start()}
-            className="min-h-11"
-          >
-            {busy ? "Đang vào trận…" : "Bắt đầu Trấn Ải"}
-          </Button>
+          {!prep.on && startButton}
         </OrnateFrame>
-        <ColumnFill mode="survival" />
+        {!prep.on && <ColumnFill mode="survival" />}
       </div>
+      )}
+      {prep.on && (
+        <PrepStepBar summary={<>Ra trận <strong className="text-title-on-wood tabular-nums">{activeIds.filter(Boolean).length}/2</strong>, dự bị <strong className="text-title-on-wood tabular-nums">{reserveIds.filter(Boolean).length}/2</strong></>}>
+          {prep.index === 0 ? (
+            <PrepNextButton disabled={selectionError !== null} onClick={() => prep.go(1)}>Tiếp</PrepNextButton>
+          ) : startButton}
+        </PrepStepBar>
+      )}
     </div>
   );
 

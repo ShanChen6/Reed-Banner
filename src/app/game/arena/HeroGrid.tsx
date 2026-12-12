@@ -6,7 +6,8 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import type { Element, Profession } from "@/core";
 import { ChoiceChip } from "@/components/ui";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { Portrait } from "../art/portraits";
@@ -37,6 +38,7 @@ export default function HeroGrid({
   cardStyle,
   extraFilter,
   gridClassName = "sm:grid-cols-2 lg:grid-cols-3",
+  fit = false,
 }: {
   items: readonly HeroGridItem[];
   selected: string | null;
@@ -54,6 +56,8 @@ export default function HeroGrid({
   extraFilter?: { readonly node: ReactNode; readonly matches: (id: string) => boolean };
   /** Số cột theo khổ màn (mặc định 1/2/3); màn rộng như sảnh Giao Tranh truyền thêm cột. */
   gridClassName?: string;
+  /** Từ 1280px lưới lấp phần còn lại của khung cha (cao cố định) và số tướng mỗi trang tính theo chỗ trống. */
+  fit?: boolean;
 }) {
   const matches = extraFilter?.matches;
   const [filter, updateFilter] = useHeroFilter();
@@ -62,11 +66,13 @@ export default function HeroGrid({
     () => filterHeroes(items, filter.query, element, profession).filter((h) => !matches || matches(h.id)),
     [items, filter.query, element, profession, matches],
   );
-  const paged = usePagedItems(shown, pageSize);
+  const fitting = useMediaQuery(DESKTOP_FIT_QUERY) && fit;
+  const { areaRef, pageSize: size } = useFitPageSize(fitting, pageSize);
+  const paged = usePagedItems(shown, size);
   // Đổi bộ lọc thì về trang đầu.
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => { updateFilter(patch); paged.setPage(0); };
   return (
-    <div className="flex flex-col gap-2" role="group" aria-label={label}>
+    <div className={cn("flex flex-col gap-2", fit && "xl:min-h-0 xl:flex-1")} role="group" aria-label={label}>
       <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} />
       <p className="text-caption text-on-wood-soft" role="status">
         {shown.length === items.length ? `${items.length} tướng` : `${shown.length}/${items.length} tướng khớp bộ lọc`}
@@ -74,7 +80,8 @@ export default function HeroGrid({
       {shown.length === 0 ? (
         <p className="py-4 text-center text-sm text-on-wood-soft">Không có tướng khớp bộ lọc.</p>
       ) : (
-        <div {...paged.listProps} className={cn("grid grid-cols-1 gap-2", gridClassName)}>
+        <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
+        <div {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn("grid grid-cols-1 gap-2", gridClassName)}>
           {paged.pageItems.map((h) => (
             <ChoiceChip
               key={h.id}
@@ -104,8 +111,9 @@ export default function HeroGrid({
             </ChoiceChip>
           ))}
         </div>
+        </div>
       )}
-      <PageControls paged={paged} label={`Phân trang ${label.toLowerCase()}`} />
+      <PageControls paged={paged} always={fitting} label={`Phân trang ${label.toLowerCase()}`} />
     </div>
   );
 }

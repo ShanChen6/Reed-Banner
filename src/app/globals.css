@@ -8,6 +8,10 @@
 /* Màn ngang thấp (điện thoại xoay ngang, quy tắc 21/11/2026): bố cục trận riêng. Dùng `landscape-short:` trong lớp Tailwind. */
 @custom-variant landscape-short (@media (orientation: landscape) and (max-height: 499px));
 
+/* Sảnh chế độ ba mức mật độ theo chiều cao (Shan chốt 12/12/2026): từ 1280px, cửa sổ cao từ 900px bản đầy đủ; 700–899px
+   bản gọn (`fit-short:`: ảnh nhỏ, bỏ dòng phụ, gộp ô); dưới 700px khung giữ tối thiểu và cả trang cuộn. */
+@custom-variant fit-short (@media (min-width: 1280px) and (max-height: 899px));
+
 /* Sân khấu cố định (FixedStage, Shan chốt 12/12/2026): khung thiết kế 1600×832 nên bên trong `.ui-stage` bố cục là bố cục
    cửa sổ 1600px dù cửa sổ thật rộng bao nhiêu: xl, 2xl luôn bật, 3xl luôn tắt. sm, md, lg vốn đã bật vì sân khấu chỉ
    dùng khi cửa sổ rộng từ khoảng 1120px. */

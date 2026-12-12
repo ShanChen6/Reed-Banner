@@ -8,12 +8,14 @@ import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { FrameCorners } from "./FrameCorners";
 
-export function FrameDialog({ open, title, onClose, children, className }: {
+export function FrameDialog({ open, title, onClose, children, className, narrow = false }: {
   open: boolean;
   title: ReactNode;
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  /** Hộp hẹp (28rem) cho nội dung ngắn như chi tiết nhiệm vụ. */
+  narrow?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -37,7 +39,7 @@ export function FrameDialog({ open, title, onClose, children, className }: {
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(44rem,calc(100vw-2rem))] overflow-visible bg-transparent p-0 text-on-wood backdrop:bg-black/70 backdrop:backdrop-blur-[2px]"
+      className={cn("m-auto max-h-[calc(100dvh-2rem)]", narrow ? "w-[min(28rem,calc(100vw-2rem))]" : "w-[min(44rem,calc(100vw-2rem))]", "overflow-visible bg-transparent p-0 text-on-wood backdrop:bg-black/70 backdrop:backdrop-blur-[2px]")}
     >
       {open && (
         <section className={cn("ui-frame ui-frame--raised relative flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto p-5 sm:p-6", className)}>
