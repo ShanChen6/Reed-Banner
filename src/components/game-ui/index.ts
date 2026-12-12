@@ -8,3 +8,4 @@ export * from "./BottomSheet";
 export * from "./FitPages";
 export * from "./FrameDialog";
 export * from "./fitArea";
+export * from "./FixedStage";

@@ -8,6 +8,27 @@
 /* Màn ngang thấp (điện thoại xoay ngang, quy tắc 21/11/2026): bố cục trận riêng. Dùng `landscape-short:` trong lớp Tailwind. */
 @custom-variant landscape-short (@media (orientation: landscape) and (max-height: 499px));
 
+/* Sân khấu cố định (FixedStage, Shan chốt 12/12/2026): khung thiết kế 1600×832 nên bên trong `.ui-stage` bố cục là bố cục
+   cửa sổ 1600px dù cửa sổ thật rộng bao nhiêu: xl, 2xl luôn bật, 3xl luôn tắt. sm, md, lg vốn đã bật vì sân khấu chỉ
+   dùng khi cửa sổ rộng từ khoảng 1120px. */
+@custom-variant xl {
+  @media (width >= 80rem) { @slot; }
+  &:where(.ui-stage, .ui-stage *) { @slot; }
+}
+@custom-variant 2xl {
+  @media (width >= 96rem) { @slot; }
+  &:where(.ui-stage, .ui-stage *) { @slot; }
+}
+@custom-variant 3xl {
+  @media (width >= 112.5rem) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
+}
+@custom-variant max-xl {
+  @media (width < 80rem) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
+}
+@custom-variant max-2xl {
+  @media (width < 96rem) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
+}
+
 /* Hoạt ảnh bàn cờ trang /demo (src/app/demo/animation.ts). --dx/--dy tính bằng số ô; 2px là khe giữa các ô. */
 .tile-anim {
   --step-x: calc(var(--dx, 0) * (100% + 2px));
@@ -1809,6 +1830,78 @@ html {
     max-width: none;
   }
 }
+/* Sân khấu cố định (FixedStage): vùng dưới header, nội dung là khung 1600×832 đặt giữa và co giãn đều; phần dư là viền
+   tối. Bên trong dùng đúng bố cục trận vừa khung của cửa sổ 1600px ở trên, chỉ khác khung cao bằng sân khấu. */
+.battle-staged {
+  padding: 0;
+}
+.ui-stage-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.ui-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: 1600px;
+  height: 832px;
+  padding: 1rem 1.5rem;
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+}
+/* Sân đấu: cao như cửa sổ 1600×900 (md:h-44), không theo chiều cao cửa sổ thật. */
+.ui-stage .battle-stage-view {
+  height: 11rem;
+}
+.ui-stage .battle-shell {
+  height: 100%;
+  max-width: none;
+}
+.ui-stage .play-card:not(:fullscreen):not(.play-card--overlay) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.ui-stage .play-card:not(:fullscreen):not(.play-card--overlay) > .play-card-body {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* Trang không cuộn nên sân đấu thôi dính, bỏ luôn lớp nền phủ quanh sân (Shan 28/11/2026: nền tràn ra ngoài viền sân). */
+.ui-stage .play-card:not(:fullscreen):not(.play-card--overlay) .play-card-sticky {
+  position: static;
+  margin-inline: 0;
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
+}
+.ui-stage .play-card:not(:fullscreen):not(.play-card--overlay) .battle-fill {
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: stretch;
+}
+/* Đội ba người trên laptop thấp: cột thẻ tướng dài hơn khung thì cuộn riêng trong cột, bàn cờ không bị đẩy. */
+.ui-stage .play-card:not(:fullscreen):not(.play-card--overlay) .battle-side {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 2px 2px 0.75rem;
+}
+.ui-stage .play-card:not(:fullscreen):not(.play-card--overlay) .battle-board-box {
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  margin-top: 0.75rem;
+}
+.ui-stage .play-card:not(:fullscreen):not(.play-card--overlay) .battle-board {
+  margin-top: 0;
+  width: min(100cqw, calc((100cqh - 16px) * var(--board-ratio) + 16px));
+  max-width: none;
+}
+
 /* Do Thám: trang thường ô 26–38px theo bề ngang màn. Phóng to màn chơi thì ô giãn lấp cả bề ngang lẫn bề cao màn (trừ lề,
    bảng tên chế độ, hàng nút đạo cụ, dòng thông báo), tối đa 96px (Shan 20/11/2026: phóng to còn rất nhiều chỗ trống). */
 .dt-board {

@@ -77,7 +77,7 @@ import {
 
 import BattleStage from "../stage/BattleStage";
 
-import { MODE_CONTENT_WIDTH, OrnateFrame } from "@/components/game-ui";
+import { FixedStage, MODE_CONTENT_WIDTH, OrnateFrame, useFixedStage } from "@/components/game-ui";
 import { createCueBus, stageCues } from "../stage/director";
 import {
   PLAYER,
@@ -245,6 +245,9 @@ export default function DemoGame({
   const clockOffset = useRef(0);
   const [clock, setClock] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Nhúng trong iframe (ShanVerse) thì trang cha tự lo chiều cao, không dùng sân khấu.
+  const [embedded] = useState(() => typeof window !== "undefined" && window.parent !== window);
+  const stage = useFixedStage(started && !embedded);
 
   /** Campaign V2: trạng thái mục tiêu, tính từ trạng thái server bằng chính hàm chốt của server. */
   const scenarioStatus = useMemo(() => {
@@ -1209,8 +1212,10 @@ export default function DemoGame({
     <div
       ref={rootRef}
       // battle-live: đang ở màn trận (cả lúc hiện kết quả); màn ngang thấp ẩn header chung và dồn bàn cờ vừa chiều cao (components.css).
-      className={`${palette} ui-mode-screen ${started ? "battle-live ui-mode-fit" : ""}`}
+      className={`${palette} ui-mode-screen ${started ? (stage ? "battle-live battle-staged" : "battle-live ui-mode-fit") : ""}`}
     >
+      {/* Sân khấu cố định 1600×832 co giãn đều khi cửa sổ đủ lớn (Shan chốt 12/12/2026); nhỏ hơn thì bố cục cũ. */}
+      <FixedStage fit={stage}>
       {/* Điện thoại: khung ngoài phẳng (.ui-frame--phone-flat) để bàn cờ lấp ngang (Shan chọn 1A, 21/11/2026). */}
       <OrnateFrame level="raised" flush className={`battle-shell ui-frame--phone-flat mx-auto flex w-full flex-col gap-2 p-0 sm:gap-3 sm:p-6 ${started ? "landscape-short:gap-1.5 landscape-short:p-0" : ""} ${MODE_CONTENT_WIDTH}`}>
         <BattleHeader
@@ -1521,6 +1526,7 @@ export default function DemoGame({
         )}
 
       </OrnateFrame>
+      </FixedStage>
     </div>
   );
 }
