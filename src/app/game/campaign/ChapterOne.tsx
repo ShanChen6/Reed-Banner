@@ -286,6 +286,8 @@ export default function ChapterOne({
   const shownView = useRef(atlas.view);
   /** Khung cần tới khi về bản đồ (Hội quân, hồi kết) để không phải tự tìm dưới bản đồ. */
   const jumpTo = useRef<string | null>(null);
+  /** Đổi màn bằng hàng thẻ: StickyTabBar tự giữ chỗ cuộn, effect dưới không kéo trang về đầu card nữa. */
+  const fromTabs = useRef(false);
   // Đổi màn thì đưa tiêu điểm tới tiêu đề nhiệm vụ hoặc về bản đồ (người dùng bàn phím, đọc màn hình không lạc).
   // Không để trình duyệt tự cuộn theo tiêu điểm (preventScroll) và chỉ cuộn trang khi đầu card đang nằm trên khung nhìn
   // (ví dụ mở nhiệm vụ từ danh sách ở cuối bản đồ); bấm tab ở đầu card thì giữ nguyên vị trí cuộn.
@@ -295,12 +297,14 @@ export default function ChapterOne({
     const section = sectionRef.current;
     const jump = jumpTo.current ? document.getElementById(jumpTo.current) : null;
     jumpTo.current = null;
+    const tabbed = fromTabs.current;
+    fromTabs.current = false;
     if (jump && atlas.view === "atlas") {
       jump.scrollIntoView({ block: "start" });
       jump.focus({ preventScroll: true });
       return;
     }
-    if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView({ block: "start" });
+    if (!tabbed && section && section.getBoundingClientRect().top < 0) section.scrollIntoView({ block: "start" });
     if (atlas.view === "mission") {
       missionHeadingRef.current?.focus({ preventScroll: true });
       return;
@@ -489,8 +493,13 @@ export default function ChapterOne({
             level={profile.main.level}
             gold={profile.gold}
             supply={campaign.supply}
-            onView={(view) => updateAtlas({ ...atlas, view })}
+            onView={(view) => {
+              fromTabs.current = true;
+              updateAtlas({ ...atlas, view });
+            }}
           />
+          {/* Phần dưới hàng thẻ cao tối thiểu bằng cửa sổ trừ header (dưới 1280px; hàng thẻ Sử ký cao hơn 4rem nên đặt riêng) để đổi thẻ không kéo trang lên xuống. */}
+          <div className="ui-tab-body flex flex-col gap-3 max-xl:min-h-[calc(100dvh-var(--game-header-h))] xl:min-h-0 xl:flex-1">
           {view === "atlas" && (() => {
             const extras: { key: ExtraKey; label: string; node: (footer?: ReactNode) => ReactNode }[] = [];
             if (chapter.chapter === 6 && campaignCompleted(campaign))
@@ -823,6 +832,7 @@ export default function ChapterOne({
           </article>
         </>
       )}
+          </div>
         </div>
       </div>
     </section>

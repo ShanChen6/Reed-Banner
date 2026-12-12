@@ -5,6 +5,7 @@
 // - Cùng máy: 2–4 ghế, mỗi ghế là người ngồi chung máy hoặc sứ quân máy; trình duyệt tự chạy luật, lưu ván dở, không thưởng.
 // - Phòng mã: 2–4 người qua mã 6 ký tự, chủ phòng thêm sứ quân máy vào ghế trống.
 
+import { useMatchMusic } from "../audio/AudioProvider";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ELEMENTS, type Element } from "@/core";
 import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, freeColor, newDtk, resign, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
@@ -117,6 +118,7 @@ function LocalPlay({ modePicker }: { modePicker: ReactNode }) {
   const [rivals, setRivals] = useState<string[]>(["tranLam", "phamBachHo"]);
   const [dismissed, setDismissed] = useState(false);
   const loaded = useRef(false);
+  useMatchMusic("dien_trang_ky", state !== null && state.phase.k !== "ended");
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- nạp ván dở từ trình duyệt một lần khi mở màn
@@ -247,6 +249,7 @@ function ServerPlay({ kind, modePicker }: { kind: "reward" | "room"; modePicker:
   const [code, setCode] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const v = m.view;
+  useMatchMusic("dien_trang_ky", !!v && v.you >= 0 && v.status !== "waiting" && !!v.state && v.state.phase.k !== "ended");
   const err = m.error ? (SERVER_ERROR[m.error] ?? SERVER_ERROR.network) : null;
   const errorLine = err && <p role="alert" className="text-caption text-[var(--danger,#e57373)]">{err}</p>;
 

@@ -13,7 +13,7 @@ import { lineAfterMove, type LineKind } from "./lines";
 import { KIND_NAME } from "./pieces";
 import { BOARD_ASPECT, BO_LINH, Board, LEVEL_NAME, LEVELS, MoveList, Options, RivalPicker, SelectedPanel, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
 import { SERVER_ERROR, useServerMatch, type ServerKind } from "./useServerMatch";
-import { useAudio } from "../audio/AudioProvider";
+import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_DELAY_MS, clockTickDue, moveSounds, playInTurn, resultCue } from "./sounds";
 
 /** Vàng thắng sứ quân theo độ khó và số ván có vàng mỗi ngày; khớp TQK_GOLD, TQK_REWARDS_PER_DAY ở src/server/tamQuanKy.ts. */
@@ -71,6 +71,7 @@ export function ServerPlay({ kind, modePicker, mapPicker, map, rivalId, onRival,
   const you = view?.you ?? RED;
   const online = (view?.mode ?? (kind === "online" ? "online" : "ai")) === "online";
   const waiting = view?.status === "waiting";
+  useMatchMusic("tam_quan_ky", view?.status === "playing" && !result);
   const canMove = !!view && s.myTurn && !pending && !s.busy && !result;
 
   useEffect(() => onMoves(moves.length), [moves.length, onMoves]);

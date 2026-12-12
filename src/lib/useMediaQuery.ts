@@ -28,4 +28,4 @@ export function useMediaQuery(query: string, fallback = false): boolean {
 export const DESKTOP_FIT_QUERY = "(min-width: 1280px)";
 
 /** Máy tính thấp (laptop 1366×768): khung vừa màn hình còn ít chỗ, các màn gọn thêm (chặng lật trang, ẩn chữ phụ). */
-export const SHORT_FIT_QUERY = "(min-width: 1280px) and (max-height: 860px)";
+export const SHORT_FIT_QUERY = "(min-width: 1280px) and (max-height: 899px)";

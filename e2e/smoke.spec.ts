@@ -17,6 +17,35 @@ test("trang chủ mở được", async ({ page }) => {
   expectClean(problems);
 });
 
+test("trang chủ: Hỏi đáp một cột, mở một câu không xô câu phía trên hay bên cạnh", async ({ page }) => {
+  await page.goto("/");
+  const items = page.locator("#faq details");
+  const count = await items.count();
+  expect(count, "có câu hỏi").toBeGreaterThan(1);
+  // Tọa độ theo trang (cộng scrollY) vì bấm vào câu có thể làm trang cuộn.
+  const boxes = () =>
+    page.locator("#faq summary").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y + window.scrollY, width: r.width };
+      }),
+    );
+  const closed = await boxes();
+  // Một cột: mọi câu cùng mép trái và bề rộng, nên không còn ô bên cạnh để lệch.
+  for (const b of closed) {
+    expect(Math.abs((b?.x ?? 0) - (closed[0]?.x ?? 0)), "cùng mép trái").toBeLessThanOrEqual(1);
+    expect(Math.abs((b?.width ?? 0) - (closed[0]?.width ?? 0)), "cùng bề rộng").toBeLessThanOrEqual(1);
+  }
+  for (let i = 0; i < count; i++) {
+    await items.nth(i).locator("summary").click();
+    const open = await boxes();
+    for (let j = 0; j <= i; j++) {
+      expect(Math.abs((open[j]?.y ?? 0) - (closed[j]?.y ?? 0)), `mở câu ${i + 1}: câu ${j + 1} đứng yên`).toBeLessThanOrEqual(1);
+    }
+    await items.nth(i).locator("summary").click();
+  }
+});
+
 test("khách chơi được trận Thao Luyện", async ({ page }) => {
   const problems = watchProblems(page);
   // Thao Luyện vào thẳng một trận offline, không qua sảnh chọn đội.
@@ -78,6 +107,26 @@ test("Do Thám: điện thoại thấy trọn sa bàn, bàn Khó xoay dọc và 
   expectClean(problems);
 });
 
+test("Thao Luyện: máy tính dùng sân khấu cố định co giãn đều, cửa sổ nhỏ dùng bố cục cũ", async ({ page }) => {
+  test.skip(isPhone(), "Sân khấu chỉ dùng cho cửa sổ máy tính (Shan chốt 12/12/2026)");
+  const board = page.getByRole("grid", { name: "Bàn cờ" });
+  const stage = page.locator('[data-slot="stage"].ui-stage');
+  for (const size of [{ width: 1280, height: 720 }, { width: 1600, height: 700 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(size);
+    if (size.width === 1280) await page.goto("/game/practice");
+    await expect(board).toBeVisible();
+    await expect(stage, `${size.width}×${size.height}: có sân khấu`).toBeVisible();
+    const box = (await board.boundingBox())!;
+    expect(box.y + box.height, `${size.width}×${size.height}: thấy trọn bàn cờ`).toBeLessThanOrEqual(size.height);
+    const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect(extra, `${size.width}×${size.height}: không cuộn trang`).toBeLessThanOrEqual(1);
+  }
+  // Hệ số dưới 0,7 thì bỏ sân khấu, bàn cờ vẫn hiện.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(stage).toHaveCount(0);
+  await expect(board).toBeVisible();
+});
+
 test("Thao Luyện: Đầu hàng hỏi lại trước khi chốt thua", async ({ page }) => {
   const problems = watchProblems(page);
   await page.goto("/game/practice");
@@ -108,6 +157,8 @@ test("Viễn Chinh: sa bàn có tranh riêng, chia đạo quân có lọc và t�
   await playMode(page);
   const art = await page.request.get("/art/expedition/ai-bac.webp");
   expect(art.ok()).toBe(true);
+  // Điện thoại chia bước (12/12/2026): bước 1 chọn sa bàn, bước 2 chia đạo quân.
+  if (isPhone()) await page.getByRole("button", { name: "Tiếp: chia quân" }).click();
   await page.getByRole("button", { name: "Tự chia theo cấp" }).click();
   await expect(page.getByText(/Đạo Chính, 3\/3/)).toBeVisible();
   await expect(page.getByText(/Biệt Đạo, 3\/3/)).toBeVisible();
@@ -150,7 +201,18 @@ test.describe("tài khoản đã đăng nhập", () => {
     await page.goto("/game/destiny");
     await playMode(page);
     // Mặc định đã chọn các tướng cấp cao nhất, tối đa 8 (tài khoản mới có 5 tướng nên chọn hết).
-    await page.getByRole("button", { name: "Khóa đội hình và bắt đầu leo" }).click();
+    if (isPhone()) {
+      // Điện thoại chia bước (12/12/2026): bước 1 chọn đội, bước 2 xem tháp rồi khóa; Sửa đội quay lại bước 1.
+      await expect(page.getByRole("heading", { name: "Hành trình 20 tầng" })).toBeHidden();
+      await page.getByRole("button", { name: "Tiếp: xem tháp" }).click();
+      await expect(page.getByRole("heading", { name: "Hành trình 20 tầng" })).toBeVisible();
+      await page.getByRole("button", { name: "Sửa đội" }).click();
+      await expect(page.getByRole("heading", { name: "Chọn tướng" })).toBeVisible();
+      await page.getByRole("button", { name: "Tiếp: xem tháp" }).click();
+      await page.getByRole("button", { name: "Khóa đội và leo" }).click();
+    } else {
+      await page.getByRole("button", { name: "Khóa đội hình và bắt đầu leo" }).click();
+    }
     await expect(page.getByRole("heading", { name: /Chuẩn bị tầng 1\// })).toBeVisible();
     // Dừng phải xác nhận; bấm Leo tiếp thì giữ nguyên lượt leo.
     await page.getByRole("button", { name: "Dừng lượt leo" }).click();
@@ -170,6 +232,7 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(page.getByRole("region", { name: "Bậc Trấn Ải" }).getByRole("button", { name: "Bậc Đồng: chưa đạt mốc" })).toHaveText("Còn 1 đợt");
     await page.getByRole("tab", { name: "Chơi" }).click();
     await page.getByRole("button", { name: "Tự chọn đội mạnh" }).click();
+    if (isPhone()) await page.getByRole("button", { name: "Tiếp", exact: true }).click();
     await page.getByRole("button", { name: "Bắt đầu Trấn Ải" }).click();
     await expect(page.getByRole("grid", { name: "Bàn cờ" })).toBeVisible();
     // Lượt chơi lưu trên máy chủ: về màn Trấn Ải thấy tiến độ và nút vào lại, không mở lượt mới chồng lên.
@@ -327,10 +390,18 @@ test.describe("tài khoản đã đăng nhập", () => {
     // Hai cách đấu là thẻ ngang hàng Công trạng, Hướng dẫn; không còn thẻ Chơi (Shan 21/11/2026).
     await expect(page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab")).toHaveText(modeTabs("Phá Doanh", "Thư Hùng", "Công trạng"));
     await expect(page.getByRole("heading", { name: "Đội ra trận" })).toBeVisible();
-    await page.getByText(/Đổi tướng ra trận/).click();
+    // Điện thoại: bước chọn đội mở sẵn danh sách tướng.
+    if (!isPhone()) await page.getByText(/Đổi tướng ra trận/).click();
     await page.getByRole("button", { name: "Bỏ Hà Vân khỏi đội ra trận" }).click();
-    await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeDisabled();
-    await page.getByRole("button", { name: "Lấy theo Doanh Trại" }).click();
+    if (isPhone()) {
+      // Điện thoại chia bước (12/12/2026): đội thiếu thì chưa sang được bước chọn đối thủ.
+      await expect(page.getByRole("button", { name: "Tiếp: chọn đối thủ" })).toBeDisabled();
+      await page.getByRole("button", { name: "Lấy theo Doanh Trại" }).click();
+      await page.getByRole("button", { name: "Tiếp: chọn đối thủ" }).click();
+    } else {
+      await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeDisabled();
+      await page.getByRole("button", { name: "Lấy theo Doanh Trại" }).click();
+    }
     await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeEnabled();
     await expect(page.getByText("Ngang sức").first()).toBeVisible();
     await page.getByRole("tab", { name: "Công trạng" }).click();
@@ -372,6 +443,11 @@ test.describe("tài khoản đã đăng nhập", () => {
     const problems = watchProblems(page);
     await page.goto("/game/trial");
     await playMode(page);
+    // Điện thoại chia bước (12/12/2026): bước 1 chọn tầng, bước 2 chọn đội và Khiêu chiến; Đổi tầng quay lại.
+    if (isPhone()) {
+      await page.getByRole("button", { name: "Tiếp: chọn đội" }).click();
+      await expect(page.getByRole("button", { name: "Đổi tầng" })).toBeVisible();
+    }
     await expect(page.getByRole("button", { name: "Khiêu chiến" })).toBeVisible();
     expectClean(problems);
   });

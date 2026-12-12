@@ -4,7 +4,7 @@
 // thumbnail cố định (V2-02). Thẻ xếp hạng gọn: đồng hồ kỳ, số người thắng, ván của mình và thưởng dự kiến. Chiến tích gộp
 // thưởng chờ nhận, bảng xếp hạng từng bậc (kiểu bục vinh danh) kèm thang thưởng, bảng thưởng theo hạng và bộ sưu tập địa danh.
 
-import { ModeBanner } from "@/components/game-ui";
+import { ModeBanner, StickyTabBar } from "@/components/game-ui";
 import { Tabs, buttonVariants } from "@/components/ui";
 import { useEffect, useRef, useState } from "react";
 import { useAudio } from "../audio/AudioProvider";
@@ -226,7 +226,7 @@ export default function ModeScreen({
         description="Bày quân tướng theo nghề và hệ để khai thông toàn bộ sa bàn. Mỗi ô khai thông lộ một mảnh bản đồ thời Loạn 12 sứ quân."
       />
 
-      <div className="flex items-center gap-2">
+      <StickyTabBar active={active} className="flex items-center gap-2">
       <Tabs
         label="Chế độ"
         className="flex-1 max-sm:min-w-0"
@@ -249,10 +249,10 @@ export default function ModeScreen({
         ]}
       />
       {phone && <GuideSheetButton scene="FORMATION" />}
-      </div>
+      </StickyTabBar>
 
       {/* Vừa khung máy tính: thẻ đứng yên, phần dưới tự cuộn trong khung (components.css, mode-fit-body). */}
-      <div data-slot="mode-fit-body" className="flex min-w-0 flex-col gap-4 sm:gap-5">
+      <div data-slot="mode-fit-body" className="ui-tab-body flex min-w-0 flex-col gap-4 sm:gap-5">
       {active === "guide" && <ModeGuidePanel scene="FORMATION" onPlay={() => setTab("practice")} />}
 
       {active === "ranked" && rankedOn && (

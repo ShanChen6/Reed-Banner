@@ -53,6 +53,7 @@ CI có hai job chạy song song, cả hai phải xanh:
 Smoke test (`e2e/smoke.spec.ts`) kiểm game còn chạy được trên trình duyệt thật, không kiểm luật chơi:
 
 - Mọi màn trong `src/app/game/scene.ts` (trừ màn đăng nhập và màn trận) mở được khi đã đăng nhập: không lỗi JS, không phản hồi 5xx, không tràn ngang, thanh đầu trang hiện đúng tên màn, không có dòng "Không tải được". **Thêm màn mới vào `scene.ts` là smoke test tự đi qua màn đó.**
+- Chống nhảy giao diện (`e2e/layout-stability.spec.ts`, chỉ chạy ở project `desktop`, tự đặt bốn cỡ 390×844, 844×390, 1024×768, 1366×768): mọi màn tải xong CLS ≤0,05; đổi từng thẻ sau khi cuộn xuống đáy thì hàng thẻ không nhích; từ 1280px màn vừa khung không cuộn trang. Test đỏ thì thông báo ghi phần tử bị xô.
 - Trang chủ mở được.
 - Khách vào được trận Thao Luyện; khách bị chặn ở chế độ xếp hạng và thấy nút "Đăng nhập để chơi".
 - Tài khoản tạo được trận Giao Tranh trên máy chủ.

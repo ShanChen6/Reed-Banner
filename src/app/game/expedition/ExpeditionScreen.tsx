@@ -5,7 +5,7 @@
 
 import { requestJson, postJson } from "../api";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ModeBanner, ModeScreen, ModeSkeleton, SurrenderButton } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, ModeSkeleton, PrepNextButton, PrepStepBar, PrepTeamStrip, SurrenderButton, usePrepSteps } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, choiceVariants, XIcon } from "@/components/ui";
 import {
   EXPEDITION_PINCER_HP,
@@ -402,6 +402,8 @@ function SetupView(props: {
   const map = maps.find((m) => m.id === mapId) ?? maps[0]!;
   const info = map.tiers.find((t) => t.tier === tier)!;
   const ready = main.length === 2 && second.length === 3 && info.unlocked && props.runsLeft > 0;
+  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn sa bàn và bậc, bước 2 chia hai đạo quân rồi xuất quân.
+  const prep = usePrepSteps(2);
 
   const [armyFilter, setArmyFilter] = useState<ArmyFilter>("all");
   // Lưới tướng: cấp cao trước, rồi theo tên.
@@ -434,6 +436,7 @@ function SetupView(props: {
 
   return (
     <>
+      {prep.at(0) && (
       <section className="ui-frame p-4 sm:p-5">
         <h2 className="font-serif text-xl font-bold">1. Chọn sa bàn</h2>
         {/* Điện thoại: sa bàn là một dải vuốt ngang, mỗi thẻ gần hết bề ngang, để phần chia đạo quân lên gần (21/11/2026). */}
@@ -484,7 +487,22 @@ function SetupView(props: {
           ))}
         </div>
       </section>
+      )}
+      {prep.on && prep.index === 0 && (
+        <PrepStepBar summary={<><strong className="text-title-on-wood">{map.name}</strong>, {info.name}</>}>
+          <PrepNextButton disabled={!info.unlocked} onClick={() => prep.go(1)}>Tiếp: chia quân</PrepNextButton>
+        </PrepStepBar>
+      )}
 
+      {prep.on && prep.index === 1 && (
+        <PrepTeamStrip title={`${map.name}, ${info.name}`} description="Bước 2/2: chia hai đạo quân rồi xuất quân." editLabel="Đổi sa bàn" onEdit={() => prep.go(0)}>
+          <span className="text-sm text-on-wood-soft">
+            Chiến địa hệ {ELEMENT_NAME[map.element]}, {map.days} ngày, cấp gợi ý {info.level}
+          </span>
+        </PrepTeamStrip>
+      )}
+
+      {prep.at(1) && (
       <section className="ui-frame p-4 sm:p-5">
         <h2 className="font-serif text-xl font-bold">2. Chia hai đạo quân</h2>
         <p className="mt-1 text-sm text-on-wood-soft">
@@ -581,6 +599,7 @@ function SetupView(props: {
           </span>
         </div>
       </section>
+      )}
     </>
   );
 }

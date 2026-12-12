@@ -248,6 +248,35 @@
     font-weight: 700; border: 1px solid var(--ash); color: var(--ash); cursor: default; }
   .ui-reward-status[data-state="claimed"] { border-color: var(--jade); color: var(--jade); }
   .ui-reward-status[data-state="ready"] { border-color: var(--frame-gold-hi); color: var(--frame-gold-hi); }
+  /* Thẻ chọn tướng (Shan chọn 12/12/2026): đang chọn giữ nền gỗ tối, viền vàng sáng + dấu tích, không đổi sang giấy dó. */
+  .ui-choice.ui-choice--card:is([aria-pressed="true"], [aria-selected="true"]) {
+    border-color: var(--frame-gold-hi);
+    background: var(--wood-hi);
+    color: var(--on-wood);
+    box-shadow: inset 0 0 0 1px var(--frame-gold-hi);
+  }
+  /* Lưới đội hình 9 ô (Tháp Thiên Mệnh, Shan chọn 12/12/2026): ô đầu thủ lĩnh, ô tướng bấm để bỏ, ô trống viền đứt. */
+  .ui-lineup { grid-auto-rows: minmax(6.5rem, 1fr); }
+  .ui-lineup > li { display: flex; min-height: 0; }
+  .ui-lineup__slot { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center;
+    justify-content: center; gap: 0.25rem; padding: 0.5rem 0.375rem; border-radius: 0.5rem; text-align: center;
+    border: 1px solid var(--frame-line); background: var(--wood-inset); color: var(--on-wood); }
+  .ui-lineup__slot[data-state="leader"] { border-color: var(--frame-gold-hi); background: var(--wood-hi); }
+  .ui-lineup__slot[data-state="filled"] { cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+  .ui-lineup__slot[data-state="filled"]:hover { border-color: var(--frame-gold); background: var(--wood-hi); }
+  .ui-lineup__slot[data-state="empty"] { border-style: dashed; color: var(--on-wood-soft); }
+  .ui-lineup__portrait { width: 3.5rem; height: 3.5rem; flex-shrink: 0; }
+  @media (min-width: 1280px) and (min-height: 900px) { .ui-lineup__portrait { width: 4.5rem; height: 4.5rem; } }
+  .ui-lineup__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
+  .ui-lineup__meta { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; opacity: 0.85; }
+  .ui-lineup__plus { font-size: 1.75rem; line-height: 1; opacity: 0.6; }
+  .ui-lineup__remove { position: absolute; top: 0.375rem; right: 0.375rem; width: 0.875rem; height: 0.875rem; opacity: 0.6; }
+  .ui-lineup__slot:hover .ui-lineup__remove { opacity: 1; color: var(--danger); }
+  @media (min-width: 1280px) and (max-height: 899px) {
+    .ui-lineup { grid-auto-rows: minmax(5.5rem, 1fr); }
+    .ui-lineup__slot { gap: 0.125rem; padding: 0.25rem; }
+    .ui-lineup__portrait { width: 2.5rem; height: 2.5rem; }
+  }
 
   /* Ải trùm: dấu thoi sơn mài ở góc trên phải, không đổi màu trạng thái của ô. */
   .ui-floor[data-boss] { position: relative; }
@@ -476,7 +505,7 @@
   /* Màn thấp (laptop 768px): lề trên dưới gọn lại để khung còn chỗ. Cửa sổ thấp hơn nữa (trình duyệt có thanh dấu
      trang, taskbar): khung giữ tối thiểu 668px, đúng cỡ đã dựng cho cửa sổ 768px, để nội dung không bị cắt; phần
      thiếu thì trang cuộn như thường (Shan 29/11/2026). */
-  @media (min-width: 1280px) and (max-height: 860px) {
+  @media (min-width: 1280px) and (max-height: 899px) {
     .ui-mode-screen.ui-mode-fit { padding-top: 1rem; padding-bottom: 1rem; --mode-fit-h: max(calc(100dvh - 68px - 2rem), 668px); }
   }
   /* Màn có đại card (ModeScreen card) cũng khóa cao: card cao đúng khung, phần chơi bên trong tự chia chỗ.
@@ -486,7 +515,7 @@
   }
   /* Màn nội dung tự cuộn trong khung (ModeScreen fit="scroll"): banner gọn và thẻ luôn hiện, phần dưới thẻ cuộn riêng,
      nên cửa sổ thấp (thanh dấu trang, taskbar) chỉ cần khung tối thiểu 480px thay 668px trước khi trang phải cuộn. */
-  @media (min-width: 1280px) and (max-height: 860px) {
+  @media (min-width: 1280px) and (max-height: 899px) {
     .ui-mode-screen.ui-mode-fit.ui-mode-fit-scroll { --mode-fit-h: max(calc(100dvh - 68px - 2rem), 480px); }
   }
   /* Phần nội dung dưới thẻ của màn vừa khung (ModeGuideTabs fit): chiếm phần còn lại của khung, dài thì cuộn trong đó.
@@ -507,6 +536,31 @@
       container-name: mode-fit;
     }
   }
+  /* Quân trấn tầng (Tháp Thí Luyện) từ 1280px: chân dung co theo chiều cao ô còn lại chứ không theo nấc cửa sổ, để
+     mức gọn 700–899px không trống mà cũng không cắt tên (Shan 12/12/2026). Ô thấp hoặc hẹp thì bỏ dòng hệ nghề (xem đủ ở cột Tháp và hộp chi tiết). */
+  /* Cỡ đặt ở đây chứ không bằng lớp Tailwind, vì lớp utilities đè lớp components nên @container bên dưới không đổi được. */
+  .ui-foes__portrait { width: 5rem; height: 5rem; }
+  .ui-foes__meta { display: flex; }
+  @media (min-width: 1280px) {
+    .ui-foes { container-type: size; min-height: 0; }
+    .ui-foes .ui-foes__portrait { width: clamp(2.5rem, calc(100cqh - 3.75rem), 8.5rem); height: clamp(2.5rem, calc(100cqh - 3.75rem), 8.5rem); }
+    .ui-foes__meta { white-space: nowrap; }
+    @container (max-height: 9rem) or (max-width: 27rem) {
+      .ui-foes__meta { display: none; }
+      .ui-foes .ui-foes__portrait { width: clamp(2rem, calc(100cqh - 1.75rem), 5rem); height: clamp(2rem, calc(100cqh - 1.75rem), 5rem); }
+    }
+  }
+  /* Ô tự cuộn báo còn nội dung (Shan 12/12/2026, sau lỗi "mất chữ" ở màn thấp): mép trên/dưới mờ dần khi còn phần
+     bị khuất ở phía đó. Dùng hoạt ảnh theo vị trí cuộn; ô không cuộn được thì không mờ. Trình duyệt chưa hỗ trợ thì
+     bỏ qua (vẫn cuộn bình thường). */
+  @supports (animation-timeline: scroll()) {
+    .ui-scroll-fade,
+    .ui-mode-fit [data-slot="mode-fit-body"] {
+      mask-image: linear-gradient(to bottom, transparent 0, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent 100%);
+      animation: ui-scroll-fade linear both;
+      animation-timeline: scroll(self);
+    }
+  }
   /* Máy cảm ứng (máy tính bảng, điện thoại): nút, thẻ, ô chọn bấm ngay không chờ chạm đúp phóng to, không bôi đen chữ
      khi giữ ngón tay, không nháy nền xanh của trình duyệt. Chữ đọc (đoạn văn, nhật ký) vẫn chọn được. */
   .ui-mode-screen :is(button, [role="tab"], [role="button"], [role="option"], label:has(input[type="radio"], input[type="checkbox"])) {
@@ -518,6 +572,29 @@
   .ui-mode-screen :is(button, a, select, input, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--frame-gold-hi);
     outline-offset: 2px;
+  }
+  /* Đổi thẻ không giật (Shan chốt 12/12/2026): dưới 1280px hàng thẻ của màn dính ngay dưới header khi cuộn, phần
+     nội dung dưới thẻ cao tối thiểu bằng phần cửa sổ còn lại nên trang không co khi qua thẻ ngắn (StickyTabBar).
+     Cao header theo GameHeader: 56px, 64px từ 768px; cửa sổ thấp ≤500px header không dính nên thanh dính sát đỉnh. */
+  :root { --game-header-h: 56px; }
+  @media (min-width: 768px) { :root { --game-header-h: 64px; } }
+  @media (max-height: 500px) { :root { --game-header-h: 0px; } }
+  @media (max-width: 1279.98px) {
+    .ui-tabbar-sticky {
+      position: sticky;
+      top: var(--game-header-h);
+      z-index: 20;
+      margin: -0.5rem -0.5rem;
+      padding: 0.5rem;
+      border-radius: 0 0 0.5rem 0.5rem;
+      background: var(--wood-panel);
+    }
+    .ui-tab-body { min-height: calc(100dvh - var(--game-header-h) - 4rem); }
+  }
+  /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, kể cả thẻ đang chọn (chỉ sáng lên, như app Facebook; Shan chốt 12/12/2026); thanh
+     điều hướng dưới không dùng lớp này nên giữ chữ. Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
+  @media (max-width: 767.98px) {
+    .ui-icon-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
   /* Điện thoại: thanh hành động chính dính đáy. */
   .ui-action-bar {
@@ -631,4 +708,14 @@
 @keyframes ui-result-fade {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* Biến của .ui-scroll-fade (đặt ngoài @layer vì @property phải ở cấp ngoài cùng). */
+@property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes ui-scroll-fade {
+  0% { --fade-top: 0px; --fade-bottom: 1.5rem; }
+  8% { --fade-top: 1.5rem; }
+  92% { --fade-bottom: 1.5rem; }
+  100% { --fade-top: 1.5rem; --fade-bottom: 0px; }
 }

@@ -77,7 +77,7 @@ import {
 
 import BattleStage from "../stage/BattleStage";
 
-import { MODE_CONTENT_WIDTH, OrnateFrame } from "@/components/game-ui";
+import { FixedStage, MODE_CONTENT_WIDTH, OrnateFrame, useFixedStage } from "@/components/game-ui";
 import { createCueBus, stageCues } from "../stage/director";
 import {
   PLAYER,
@@ -226,7 +226,7 @@ export default function DemoGame({
   /** Kênh động tác cho sân khấu trận. */
   const [cueBus] = useState(createCueBus);
   // Âm thanh trận: cue theo sự kiện (start/end khớp đạo diễn trận), tiếng ghép ô theo từng khung, nhạc nền theo loại trận.
-  const { play: playSound, preload: preloadSounds, playMusic, stopMusic } = useAudio();
+  const { play: playSound, preload: preloadSounds, playMusic, stopMusic, playRotation } = useAudio();
   const playCues = useCallback(
     (list: readonly CuePlay[]) => {
       for (const c of list) {
@@ -245,6 +245,9 @@ export default function DemoGame({
   const clockOffset = useRef(0);
   const [clock, setClock] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Nhúng trong iframe (ShanVerse) thì trang cha tự lo chiều cao, không dùng sân khấu.
+  const [embedded] = useState(() => typeof window !== "undefined" && window.parent !== window);
+  const stage = useFixedStage(started && !embedded);
 
   /** Campaign V2: trạng thái mục tiêu, tính từ trạng thái server bằng chính hàm chốt của server. */
   const scenarioStatus = useMemo(() => {
@@ -283,7 +286,7 @@ export default function DemoGame({
   /** Sinh tồn: vừa hạ hết một đợt, chờ người chơi vào đợt kế (hoặc dừng). */
   const atBreak =
     survival !== null && !survival.done && state.winner === PLAYER;
-  // Nhạc nền: màn chuẩn bị phát `prep`; trong trận theo loại trận (Sinh tồn, trùm chiến dịch, trận thường); rời trận thì tắt dần.
+  // Nhạc nền: màn chuẩn bị phát `prep`; trong trận theo loại trận (Sinh tồn, trùm chiến dịch, trận thường); rời trận thì về vòng xoay chung.
   const battleMusic: MusicId | null = !started
     ? "prep"
     : survival
@@ -299,7 +302,8 @@ export default function DemoGame({
     if (battleMusic) playMusic(battleMusic);
     else stopMusic(600);
   }, [battleMusic, playMusic, stopMusic]);
-  useEffect(() => () => stopMusic(600), [stopMusic]);
+  // Rời trận (kể cả khi vẫn ở sảnh của chế độ đó): về vòng xoay chung, phát tiếp đúng chỗ cũ.
+  useEffect(() => () => playRotation(600), [playRotation]);
   useEffect(() => preloadSounds(BATTLE_PRELOAD), [preloadSounds]);
   // Trận đấu chỉ có bốn loại tiếng (Shan chốt 04/12/2026): nhạc nền, thắng/thua, xóa ô, ra kỹ năng. Không thêm tiếng báo điểm
   // Nhật Lệnh, hạng Đấu trường, tầng tháp hay lên cấp sau trận.
@@ -1208,8 +1212,10 @@ export default function DemoGame({
     <div
       ref={rootRef}
       // battle-live: đang ở màn trận (cả lúc hiện kết quả); màn ngang thấp ẩn header chung và dồn bàn cờ vừa chiều cao (components.css).
-      className={`${palette} ui-mode-screen ${started ? "battle-live ui-mode-fit" : ""}`}
+      className={`${palette} ui-mode-screen ${started ? (stage ? "battle-live battle-staged" : "battle-live ui-mode-fit") : ""}`}
     >
+      {/* Sân khấu cố định 1600×832 co giãn đều khi cửa sổ đủ lớn (Shan chốt 12/12/2026); nhỏ hơn thì bố cục cũ. */}
+      <FixedStage fit={stage}>
       {/* Điện thoại: khung ngoài phẳng (.ui-frame--phone-flat) để bàn cờ lấp ngang (Shan chọn 1A, 21/11/2026). */}
       <OrnateFrame level="raised" flush className={`battle-shell ui-frame--phone-flat mx-auto flex w-full flex-col gap-2 p-0 sm:gap-3 sm:p-6 ${started ? "landscape-short:gap-1.5 landscape-short:p-0" : ""} ${MODE_CONTENT_WIDTH}`}>
         <BattleHeader
@@ -1520,6 +1526,7 @@ export default function DemoGame({
         )}
 
       </OrnateFrame>
+      </FixedStage>
     </div>
   );
 }

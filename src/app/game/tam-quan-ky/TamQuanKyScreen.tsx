@@ -40,7 +40,7 @@ import {
 } from "./parts";
 import { ServerPlay } from "./ServerPlay";
 import { useTqkEngine } from "./useEngine";
-import { useAudio } from "../audio/AudioProvider";
+import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_DELAY_MS, clockTickDue, moveSounds, playInTurn, resultCue } from "./sounds";
 import { savedServerKind, type ServerKind } from "./useServerMatch";
 
@@ -111,6 +111,8 @@ export default function TamQuanKyScreen() {
   const result = position.result;
   const started = moves.length > 0 || begun;
   const server = mode === "reward" || mode === "online";
+  // Đang đánh một ván trên máy (đã đi nước, chưa xong): nhạc riêng Tam Quân Kỳ; ván trên máy chủ do ServerPlay lo.
+  useMatchMusic("tam_quan_ky", !server && moves.length > 0 && !ended);
   const [serverMoves, setServerMoves] = useState(0);
   const machine: Color | null = mode === "ai" ? (human === RED ? BLUE : RED) : null;
   /** Phe của người ngồi máy này (đấu máy); hai người chung máy thì không có, mọi nước chiếu đều là tiếng chiếu. */

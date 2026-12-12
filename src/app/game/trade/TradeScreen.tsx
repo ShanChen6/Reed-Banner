@@ -37,7 +37,7 @@ import { EncounterPanel } from "./Encounter";
 import { TradeMap } from "./TradeMap";
 import { fetchTrade, money, postTrade, tradeErrorText, type TradeReply } from "./client";
 import { actionCue, encounterCue } from "./sounds";
-import { useAudio } from "../audio/AudioProvider";
+import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -67,6 +67,8 @@ export default function TradeScreen() {
   // Lệch giờ máy so với server, để đếm ngược đúng.
   const [skew, setSkew] = useState(0);
   const { play: playSound } = useAudio();
+  // Hành Thương Ký không chia ván: đã vào bản đồ buôn bán là đang chơi.
+  useMatchMusic("trade", view !== null);
 
   const apply = useCallback((r: TradeReply, ok?: string) => {
     if (r.ok) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
 import { Alert, Button, buttonVariants, XIcon } from "@/components/ui";
 
 // Quần Hùng: điểm và thành tích, đội phòng thủ (bản chụp đội 3vs3 đang chọn), 3 đối thủ đang bày.
@@ -114,6 +114,9 @@ export default function ArenaScreen() {
         : [],
     [owned, profile],
   );
+
+  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn đội ra trận, bước 2 chọn đối thủ (kèm thành tích, đội phòng thủ).
+  const prep = usePrepSteps(2, (pvpOpen ? mode : "ghost") !== "pvp" && profile !== null);
 
   useEffect(() => {
     void fetchArena().then(setData);
@@ -275,10 +278,10 @@ export default function ArenaScreen() {
         {shown === "pvp" ? <PvpPanel onBusyChange={setPvpBusy} /> : (
           <>
 
-      {profile && (
+      {profile && prep.at(0) && (
         <OrnateFrame className="flex flex-col gap-3">
           <SectionTitle
-            description="Đinh Bộ Lĩnh và hai tướng bạn chọn ra trận Phá Doanh. Đội phòng thủ là bản chụp riêng, đổi ở khung Đội phòng thủ."
+            description={`${prep.on ? "Bước 1/2. " : ""}Đinh Bộ Lĩnh và hai tướng bạn chọn ra trận Phá Doanh. Đội phòng thủ là bản chụp riêng, đổi ở khung Đội phòng thủ.`}
             action={<span className="text-sm text-on-wood-soft">Lực chiến <strong className="text-title-on-wood">{attackPower || "–"}</strong></span>}
           >
             Đội ra trận
@@ -321,7 +324,7 @@ export default function ArenaScreen() {
               );
             })}
           </ul>
-          <details className="group" open={lineup.length < 2 || undefined}>
+          <details className="group" open={lineup.length < 2 || prep.on || undefined}>
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-frame-gold">
               <span aria-hidden className="transition group-open:rotate-90">›</span>
               Đổi tướng ra trận ({owned.length} tướng)
@@ -346,7 +349,27 @@ export default function ArenaScreen() {
           </details>
         </OrnateFrame>
       )}
+      {profile && prep.on && prep.index === 0 && (
+        <PrepStepBar summary={<>Lực chiến <strong className="text-title-on-wood tabular-nums">{attackPower || "–"}</strong></>}>
+          <PrepNextButton disabled={lineup.length < 2} onClick={() => prep.go(1)}>Tiếp: chọn đối thủ</PrepNextButton>
+        </PrepStepBar>
+      )}
+      {profile && prep.on && prep.index === 1 && (
+        <PrepTeamStrip title="Đội ra trận" description={`Bước 2/2: chọn đối thủ. Lực chiến ${attackPower || "–"}.`} onEdit={() => prep.go(0)}>
+          {[MAIN_ID, ...lineup].map((id) => {
+            const c = id !== MAIN_ID ? companionById(id) : null;
+            const name = c?.name ?? "Đinh Bộ Lĩnh";
+            return (
+              <span key={id} title={name}>
+                <Portrait id={id} element={c?.element ?? profile.element} profession={c?.profession ?? profile.profession} className="size-11" />
+                <span className="sr-only">{name}</span>
+              </span>
+            );
+          })}
+        </PrepTeamStrip>
+      )}
 
+      {prep.at(1) && (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1">
           <OrnateFrame className="grid grid-cols-3 gap-2 text-center">
@@ -456,6 +479,7 @@ export default function ArenaScreen() {
           </div>
         </OrnateFrame>
       </div>
+      )}
           </>
         )}
       </ModeGuideTabs>

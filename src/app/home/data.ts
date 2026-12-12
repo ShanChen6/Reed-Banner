@@ -61,27 +61,27 @@ export const LANDING_CHAIN = [
 
 export const FAQ: readonly { readonly q: string; readonly a: string }[] = [
   {
-    q: "Cờ Lau chơi trên thiết bị nào?",
+    q: "Tôi có thể chơi Cờ Lau trên những thiết bị nào?",
     a: "Ngay trên trình duyệt, không cần cài đặt. Máy tính dùng chuột hoặc bàn phím; điện thoại xoay ngang và vuốt để đổi ô.",
   },
   {
-    q: "Có mất tiền không?",
+    q: "Chơi Cờ Lau có mất phí không?",
     a: "Không. Cờ Lau miễn phí. Bạn chơi ngay với thân phận lữ khách, tiến trình gắn với trình duyệt; trình danh hoặc ghi danh để giữ tiến trình trên mọi máy.",
   },
   {
-    q: "Đánh sai nước có bị phạt không?",
+    q: "Nếu đổi ô sai nước, tôi có bị phạt không?",
     a: "Không. Nước đổi không tạo bộ ghép chỉ bị trả lại. Trong trận chính thức mỗi lượt có ba mươi giây, hết giờ thì mất lượt.",
   },
   {
-    q: "Đối thủ là ai?",
+    q: "Ai là đối thủ của tôi trong các trận đấu?",
     a: "Tianwu, AI của Cờ Lau, điều khiển phe đối thủ. Tianwu chỉ biết đúng những gì bạn thấy trên bàn và chịu cùng một luật.",
   },
   {
-    q: "Nhân vật trong game có thật không?",
+    q: "Các nhân vật trong Cờ Lau có thật trong lịch sử không?",
     a: "Bối cảnh Loạn mười hai sứ quân và tên các nhân vật lịch sử là lịch sử chung. Tính cách, kỹ năng và lời thoại gán cho họ là hư cấu; các đồng đội đi cùng Đinh Bộ Lĩnh là nhân vật hư cấu.",
   },
   {
-    q: "Có những chế độ nào?",
+    q: "Cờ Lau hiện có những chế độ chơi nào?",
     a: "Chiến trận: Thao Luyện không cần mạng, Bình Loạn dẹp mười hai sứ quân kèm Tái đấu sứ quân, Giao Tranh trực tuyến, Tháp Thí Luyện, Tháp Thiên Mệnh, Trấn Ải, Nhật Lệnh, Quần Hùng và Viễn Chinh. Binh pháp và giải đố: Trận Đồ, Khai Lộ, Do Thám, Sử Lộ, Tầm Tướng Ký. Thêm nhiệm vụ, điểm danh và bảng công trạng. Vào chế độ nào cũng có màn Hướng dẫn trước.",
   },
 ];

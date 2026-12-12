@@ -59,7 +59,7 @@ export function ColumnFill({ mode, className }: { mode: ColumnFillMode; classNam
           </figcaption>
         </figure>
       ) : (
-        <div className="ui-column-fill__card ui-frame justify-center gap-4 p-4 sm:p-5">
+        <div className="ui-column-fill__card ui-frame justify-center-safe gap-4 p-4 sm:p-5">
           <ul className="space-y-2 text-sm text-on-wood-soft">
             {tips.map((tip) => (
               <li key={tip} className="flex gap-2">
