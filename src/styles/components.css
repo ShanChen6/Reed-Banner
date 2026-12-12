@@ -519,6 +519,24 @@
     outline: 2px solid var(--frame-gold-hi);
     outline-offset: 2px;
   }
+  /* Đổi thẻ không giật (Shan chốt 12/12/2026): dưới 1280px hàng thẻ của màn dính ngay dưới header khi cuộn, phần
+     nội dung dưới thẻ cao tối thiểu bằng phần cửa sổ còn lại nên trang không co khi qua thẻ ngắn (StickyTabBar).
+     Cao header theo GameHeader: 56px, 64px từ 768px; cửa sổ thấp ≤500px header không dính nên thanh dính sát đỉnh. */
+  :root { --game-header-h: 56px; }
+  @media (min-width: 768px) { :root { --game-header-h: 64px; } }
+  @media (max-height: 500px) { :root { --game-header-h: 0px; } }
+  @media (max-width: 1279.98px) {
+    .ui-tabbar-sticky {
+      position: sticky;
+      top: var(--game-header-h);
+      z-index: 20;
+      margin: -0.5rem -0.5rem;
+      padding: 0.5rem;
+      border-radius: 0 0 0.5rem 0.5rem;
+      background: var(--wood-panel);
+    }
+    .ui-tab-body { min-height: calc(100dvh - var(--game-header-h) - 4rem); }
+  }
   /* Điện thoại: thanh hành động chính dính đáy. */
   .ui-action-bar {
     position: sticky;

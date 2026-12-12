@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { BottomSheet, FitPages, FrameInset, OrnateFrame, type FitUnit } from "@/components/game-ui";
+import { BottomSheet, FitPages, FrameInset, OrnateFrame, StickyTabBar, type FitUnit } from "@/components/game-ui";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Button, choiceVariants, Tabs } from "@/components/ui";
 import { CircleHelpIcon } from "@/components/ui/icons";
@@ -356,7 +356,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
   };
   return (
     <>
-      <div className="flex items-center gap-2">
+      <StickyTabBar active={shown === "play" ? `play:${playTabs?.value ?? ""}` : shown} className="flex items-center gap-2">
         <Tabs<string>
           label="Màn chế độ"
           fullWidth={fitOn}
@@ -370,17 +370,19 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
           ]}
         />
         {phone && <GuideSheetButton scene={scene} />}
-      </div>
+      </StickyTabBar>
       {fit ? (
         // Vừa khung: thẻ đứng yên, phần dưới thẻ chiếm chỗ còn lại của khung và tự cuộn khi dài (components.css).
-        <div data-slot="mode-fit-body" className="flex min-w-0 flex-col gap-4 sm:gap-5">
+        <div data-slot="mode-fit-body" className="ui-tab-body flex min-w-0 flex-col gap-4 sm:gap-5">
           {shown === "guide" ? (
             fitOn ? <ModeGuidePanel scene={scene} paged /> : <ModeGuidePanel scene={scene} onPlay={() => setView("play")} />
           ) : extra ? extra.content : children}
         </div>
-      ) : shown === "guide" ? (
-        <ModeGuidePanel scene={scene} onPlay={() => setView("play")} />
-      ) : extra ? extra.content : children}
+      ) : (
+        <div className="ui-tab-body flex min-w-0 flex-col gap-4 sm:gap-5">
+          {shown === "guide" ? <ModeGuidePanel scene={scene} onPlay={() => setView("play")} /> : extra ? extra.content : children}
+        </div>
+      )}
     </>
   );
 }
