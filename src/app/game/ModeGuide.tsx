@@ -279,7 +279,8 @@ export function GuideSheetButton({ scene, className }: { scene: GuideScene; clas
     <>
       <button type="button" aria-label="Hướng dẫn" aria-haspopup="dialog" onClick={() => setOpen(true)}
         className={className ?? choiceVariants({ className: "min-h-11 w-11 shrink-0 px-0 font-bold" })}>
-        ?
+        {/* Cùng icon với thẻ Hướng dẫn trên máy tính (Shan 12/12/2026). */}
+        <CircleHelpIcon className="size-5" />
       </button>
       <BottomSheet open={open} onClose={close} title="Hướng dẫn">
         <ModeGuidePanel scene={scene} bare onPlay={close} />
