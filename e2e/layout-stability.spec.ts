@@ -16,13 +16,13 @@ const SKIPPED: readonly Scene[] = ["PLAYING", "LOGIN", "REGISTER", "FORGOT_PASSW
 const SCREENS = SCENES.filter((scene) => !SKIPPED.includes(scene));
 
 /** Màn còn cuộn trang từ 1280px (chưa vào khung vừa một màn hình). Làm xong màn nào thì bỏ khỏi danh sách. */
-const NOT_FIT_YET: readonly Scene[] = ["MENU", "ACCOUNT", "QUESTS", "TIERS", "COMBOS", "SHOP", "LEADERBOARD", "PROFILE"];
+const NOT_FIT_YET: readonly Scene[] = ["MENU", "ACCOUNT", "QUESTS", "TIERS", "COMBOS", "LEADERBOARD", "PROFILE"];
 
 /**
  * Màn có hàng thẻ riêng chưa dùng StickyTabBar (đổi thẻ còn giật dưới 1280px): Bình Loạn (thẻ Sử ký nằm trong header
- * riêng), Cửa Hàng, Doanh Trại. Làm xong màn nào thì bỏ khỏi danh sách.
+ * riêng), Doanh Trại. Làm xong màn nào thì bỏ khỏi danh sách.
  */
-const TABS_NOT_STICKY_YET: readonly Scene[] = ["CAMPAIGN", "SHOP", "PROFILE"];
+const TABS_NOT_STICKY_YET: readonly Scene[] = ["CAMPAIGN", "PROFILE"];
 
 const MAX_CLS = 0.05;
 const MAX_TAB_MOVE = 2;

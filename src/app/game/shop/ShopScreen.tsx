@@ -8,7 +8,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { BAG_LIMIT, CAMPAIGN_FOOD_MAX, GEAR_SETS } from "@/core";
-import { ModeBanner, ModeLoading, ModeScreen } from "@/components/game-ui";
+import { ModeBanner, ModeLoading, ModeScreen, StickyTabBar } from "@/components/game-ui";
 import { Alert } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { GearIcon } from "../art/gear";
@@ -56,8 +56,11 @@ export default function ShopScreen() {
   };
 
   return (
-    <ModeScreen label="Cửa Hàng" card>
+    // Vừa một màn hình (Shan chốt 12/12/2026, Cửa Hàng làm mẫu cho màn phụ): từ 1280px khung cao bằng cửa sổ, banner
+    // thành dòng gọn, cột quầy đứng yên và nội dung quầy tự cuộn trong khung; dưới 1280px thanh quầy dính đỉnh.
+    <ModeScreen label="Cửa Hàng" card fit="scroll">
       <ModeBanner
+        fit
         title="Cửa Hàng"
         kicker="Bến buôn quân doanh"
         description="Tuyển tướng, sắm trang bị, tích lương trước khi xuất quân. Món mua về vào kho đồ, mặc và ghép ở Doanh Trại."
@@ -71,8 +74,9 @@ export default function ShopScreen() {
         ]}
       />
       {message && <Alert className="p-3 text-sm">{message}</Alert>}
-      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <div role="tablist" aria-label="Quầy hàng" aria-orientation="vertical" onKeyDown={onKey} className="grid grid-cols-3 gap-2 lg:flex lg:flex-col lg:self-start">
+      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]">
+        <StickyTabBar active={tab} className="lg:self-start">
+        <div role="tablist" aria-label="Quầy hàng" aria-orientation="vertical" onKeyDown={onKey} className="grid grid-cols-3 gap-2 lg:flex lg:flex-col">
           {stalls.map((s) => {
             const on = s.value === tab;
             return (
@@ -99,7 +103,8 @@ export default function ShopScreen() {
             );
           })}
         </div>
-        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="min-w-0">
+        </StickyTabBar>
+        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:pr-1 xl:pb-6">
           {tab === "heroes" && <ShopPanel sellOnly profile={profile} locked={busy} onAction={act} />}
           {tab === "gear" && <GearStore profile={profile} disabled={busy} onBuy={(a) => void act(a)} />}
           {tab === "items" && <ItemsStore profile={profile} busy={busy} onAction={(a) => void act(a)} />}
