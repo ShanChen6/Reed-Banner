@@ -17,6 +17,35 @@ test("trang chủ mở được", async ({ page }) => {
   expectClean(problems);
 });
 
+test("trang chủ: Hỏi đáp một cột, mở một câu không xô câu phía trên hay bên cạnh", async ({ page }) => {
+  await page.goto("/");
+  const items = page.locator("#faq details");
+  const count = await items.count();
+  expect(count, "có câu hỏi").toBeGreaterThan(1);
+  // Tọa độ theo trang (cộng scrollY) vì bấm vào câu có thể làm trang cuộn.
+  const boxes = () =>
+    page.locator("#faq summary").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y + window.scrollY, width: r.width };
+      }),
+    );
+  const closed = await boxes();
+  // Một cột: mọi câu cùng mép trái và bề rộng, nên không còn ô bên cạnh để lệch.
+  for (const b of closed) {
+    expect(Math.abs((b?.x ?? 0) - (closed[0]?.x ?? 0)), "cùng mép trái").toBeLessThanOrEqual(1);
+    expect(Math.abs((b?.width ?? 0) - (closed[0]?.width ?? 0)), "cùng bề rộng").toBeLessThanOrEqual(1);
+  }
+  for (let i = 0; i < count; i++) {
+    await items.nth(i).locator("summary").click();
+    const open = await boxes();
+    for (let j = 0; j <= i; j++) {
+      expect(Math.abs((open[j]?.y ?? 0) - (closed[j]?.y ?? 0)), `mở câu ${i + 1}: câu ${j + 1} đứng yên`).toBeLessThanOrEqual(1);
+    }
+    await items.nth(i).locator("summary").click();
+  }
+});
+
 test("khách chơi được trận Thao Luyện", async ({ page }) => {
   const problems = watchProblems(page);
   // Thao Luyện vào thẳng một trận offline, không qua sảnh chọn đội.
