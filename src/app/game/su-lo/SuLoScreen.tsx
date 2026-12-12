@@ -52,7 +52,9 @@ import { cuesForAction, musicFor, SULO_PRELOAD } from "./sounds";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
 import { PlayCard } from "../PlayCard";
-import { BookOpenIcon } from "@/components/ui/icons";
+import { BookOpenIcon, CheckIcon } from "@/components/ui/icons";
+import { Portrait } from "../art/portraits";
+import { companionById } from "@/core";
 
 const SAVE_KEY = "reed-banner:su-lo:save:v1";
 const SETUP_KEY = "reed-banner:su-lo:setup:v1";
@@ -628,12 +630,30 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
           <h2 id="sl-pick-advisors" className="ui-title-on-wood text-lg font-bold">
             Hai tướng đi cùng <span className="text-sm font-normal text-on-wood-soft">– đã chọn {setup.advisors.length}/2<span className="fit-short:hidden">, dùng cho trợ giúp Hỏi tướng</span></span>
           </h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Tướng đi cùng">
-            {SL_ADVISORS.map((a) => (
-              <ChoiceChip key={a.id} size="md" selected={setup.advisors.includes(a.id)} onClick={() => toggleAdvisor(a.id)} className="xl:min-h-9 xl:px-3 xl:py-1 xl:text-sm">
-                {a.name}
-              </ChoiceChip>
-            ))}
+          {/* Shan 13/12/2026: chọn tướng bằng chân dung tròn cho gọn; tên đọc ở nhãn, khi rê chuột và ở dòng tóm tắt. */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2" role="group" aria-label="Tướng đi cùng">
+            {SL_ADVISORS.map((a) => {
+              const on = setup.advisors.includes(a.id);
+              const hero = companionById(a.id);
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={a.name}
+                  title={a.name}
+                  onClick={() => toggleAdvisor(a.id)}
+                  className={`relative grid place-items-center rounded-full p-0.5 transition ${on ? "ring-2 ring-frame-gold-hi" : "opacity-75 hover:opacity-100"}`}
+                >
+                  <Portrait id={a.id} element={hero?.element ?? "hoa"} profession={hero?.profession ?? "tuongSi"} className="size-12" />
+                  {on && (
+                    <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-frame-gold-hi text-ink">
+                      <CheckIcon className="size-3.5" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </OrnateFrame>
       </div>
