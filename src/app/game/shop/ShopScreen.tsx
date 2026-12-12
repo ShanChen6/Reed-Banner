@@ -8,7 +8,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { BAG_LIMIT, CAMPAIGN_FOOD_MAX, GEAR_SETS } from "@/core";
-import { ModeBanner, ModeLoading, ModeScreen, StickyTabBar } from "@/components/game-ui";
+import { ModeBanner, ModeLoading, ModeScreen, OrnateFrame, StickyTabBar } from "@/components/game-ui";
 import { Alert } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { GearIcon } from "../art/gear";
@@ -75,7 +75,9 @@ export default function ShopScreen() {
       />
       {message && <Alert className="p-3 text-sm">{message}</Alert>}
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]">
-        <StickyTabBar active={tab} className="lg:self-start">
+        {/* Hai cột có card bọc (Shan 12/12/2026): cột quầy và cột hàng, mỗi cột một khung góc hoa văn. */}
+        <StickyTabBar active={tab} className="lg:self-stretch xl:min-h-0">
+        <OrnateFrame as="div" className="p-2 sm:p-3 lg:h-full">
         <div role="tablist" aria-label="Quầy hàng" aria-orientation="vertical" onKeyDown={onKey} className="grid grid-cols-3 gap-2 lg:flex lg:flex-col">
           {stalls.map((s) => {
             const on = s.value === tab;
@@ -103,12 +105,15 @@ export default function ShopScreen() {
             );
           })}
         </div>
+        </OrnateFrame>
         </StickyTabBar>
-        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body min-w-0 xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto xl:overscroll-contain xl:pr-1 xl:pb-6">
+        <OrnateFrame as="div" className="flex min-w-0 flex-col xl:min-h-0">
+        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body min-w-0 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:overflow-y-auto xl:overscroll-contain xl:pr-1">
           {tab === "heroes" && <ShopPanel sellOnly profile={profile} locked={busy} onAction={act} />}
           {tab === "gear" && <GearStore profile={profile} disabled={busy} onBuy={(a) => void act(a)} />}
           {tab === "items" && <ItemsStore profile={profile} busy={busy} onAction={(a) => void act(a)} />}
         </div>
+        </OrnateFrame>
       </div>
     </ModeScreen>
   );
