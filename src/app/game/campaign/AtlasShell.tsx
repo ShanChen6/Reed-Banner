@@ -6,7 +6,7 @@
 
 import { BookOpenIcon, buttonVariants, CircleHelpIcon, MapIcon, ScrollTextIcon, SwordsIcon, XIcon } from "@/components/ui";
 import type { ComponentType, ReactNode } from "react";
-import { FitPages, type FitUnit } from "@/components/game-ui";
+import { FitPages, StickyTabBar, type FitUnit } from "@/components/game-ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { GuideSheetButton } from "../ModeGuide";
 import Image from "next/image";
@@ -759,7 +759,8 @@ export function AtlasHeader({
       active ? "atlas-tab-active" : ""
     }`;
   return (
-    <header className="atlas-header flex flex-col gap-2 px-1 pt-1 pb-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-4">
+    <>
+    <header className="atlas-header flex flex-col gap-2 px-1 pt-1 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-4">
       <div className="atlas-header-title px-3 md:order-1">
         <h1
           id="chapter-one-title"
@@ -769,24 +770,6 @@ export function AtlasHeader({
         </h1>
         <p className="text-caption text-on-wood-soft">Loạn 12 sứ quân, thế kỷ X</p>
       </div>
-      <nav
-        aria-label="Màn Sử ký"
-        className="grid grid-cols-[repeat(4,minmax(0,1fr))_auto] gap-1.5 sm:grid-cols-5 md:order-3 md:basis-full"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.v}
-            type="button"
-            aria-current={view === t.v ? "page" : undefined}
-            onClick={() => onView(t.v)}
-            className={tabClass(view === t.v)}
-          >
-            <TabIcon kind={t.v} />
-            {t.label}
-          </button>
-        ))}
-        {phone && <GuideSheetButton scene="CAMPAIGN" />}
-      </nav>
       <div className="flex flex-wrap items-center justify-end gap-1.5 px-1 md:order-2">
         <dl className="flex flex-wrap items-center justify-end gap-1.5 text-sm">
           {[
@@ -806,5 +789,27 @@ export function AtlasHeader({
         </dl>
       </div>
     </header>
+    {/* Hàng thẻ tách khỏi header để dính đỉnh khi cuộn dưới 1280px, đổi thẻ không giật (Shan chốt 12/12/2026). */}
+    <StickyTabBar active={view} className="atlas-tabs pb-3">
+        <nav
+          aria-label="Màn Sử ký"
+          className="grid grid-cols-[repeat(4,minmax(0,1fr))_auto] gap-1.5 sm:grid-cols-5"
+        >
+          {tabs.map((t) => (
+            <button
+              key={t.v}
+              type="button"
+              aria-current={view === t.v ? "page" : undefined}
+              onClick={() => onView(t.v)}
+              className={tabClass(view === t.v)}
+            >
+              <TabIcon kind={t.v} />
+              {t.label}
+            </button>
+          ))}
+          {phone && <GuideSheetButton scene="CAMPAIGN" />}
+        </nav>
+    </StickyTabBar>
+    </>
   );
 }
