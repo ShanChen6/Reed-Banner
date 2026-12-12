@@ -2088,3 +2088,11 @@ html {
     --sk-cell: max(24px, min(calc((100cqh - 18rem) / var(--sk-rows)), calc((100cqw - 2rem) / var(--sk-cols)), 72px));
   }
 }
+
+/* Tầm Tướng Ký vừa một màn từ 1280px (Shan 13/12/2026): như lúc phóng to, ba cột cao bằng phần còn lại của khung, lưới
+   Vạn Vật Lục, Tướng Lục đo hộp `.ttk-fit` để chia trang theo chỗ có. */
+@media (min-width: 1280px) {
+  .ttk-play:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .ttk-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .ttk-play:not(:fullscreen):not(.play-card--overlay) .ttk-board { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+}

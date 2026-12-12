@@ -116,6 +116,19 @@ test.describe("chống nhảy giao diện", () => {
     expect(await extra(), "ván không cuộn").toBeLessThanOrEqual(1);
   });
 
+  // Shan 13/12/2026: Tầm Tướng Ký hai chế độ (Hợp nguyên, Tranh tuần) vừa khung, đề cử tuần chia trang.
+  test("1366×768: Tầm Tướng Ký hai chế độ vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/tam-tuong-ky");
+    const body = page.locator('[data-slot="mode-fit-body"]');
+    for (const tab of ["Hợp nguyên", "Tranh tuần"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(page.getByRole("heading", { name: "Đài Hợp Nguyên" })).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), `${tab}: không cuộn`).toBeLessThanOrEqual(1);
+    }
+  });
+
   // Shan 13/12/2026: bàn Khai Lộ bị cuộn trong khung vì hai cột bên cao hơn bàn; ba cột phải nằm gọn trong khung.
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 900 }]) {
     test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Mở lối không cuộn trong khung`, async ({ page }) => {
