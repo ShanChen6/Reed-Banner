@@ -199,7 +199,18 @@ test.describe("tài khoản đã đăng nhập", () => {
     await page.goto("/game/destiny");
     await playMode(page);
     // Mặc định đã chọn các tướng cấp cao nhất, tối đa 8 (tài khoản mới có 5 tướng nên chọn hết).
-    await page.getByRole("button", { name: "Khóa đội hình và bắt đầu leo" }).click();
+    if (isPhone()) {
+      // Điện thoại chia bước (12/12/2026): bước 1 chọn đội, bước 2 xem tháp rồi khóa; Sửa đội quay lại bước 1.
+      await expect(page.getByRole("heading", { name: "Hành trình 20 tầng" })).toBeHidden();
+      await page.getByRole("button", { name: "Tiếp: xem tháp" }).click();
+      await expect(page.getByRole("heading", { name: "Hành trình 20 tầng" })).toBeVisible();
+      await page.getByRole("button", { name: "Sửa đội" }).click();
+      await expect(page.getByRole("heading", { name: "Chọn tướng" })).toBeVisible();
+      await page.getByRole("button", { name: "Tiếp: xem tháp" }).click();
+      await page.getByRole("button", { name: "Khóa đội và leo" }).click();
+    } else {
+      await page.getByRole("button", { name: "Khóa đội hình và bắt đầu leo" }).click();
+    }
     await expect(page.getByRole("heading", { name: /Chuẩn bị tầng 1\// })).toBeVisible();
     // Dừng phải xác nhận; bấm Leo tiếp thì giữ nguyên lượt leo.
     await page.getByRole("button", { name: "Dừng lượt leo" }).click();
