@@ -269,6 +269,15 @@
   .ui-lineup__plus { font-size: 1.75rem; line-height: 1; opacity: 0.6; }
   .ui-lineup__remove { position: absolute; top: 0.375rem; right: 0.375rem; width: 0.875rem; height: 0.875rem; opacity: 0.6; }
   .ui-lineup__slot:hover .ui-lineup__remove { opacity: 1; color: var(--danger); }
+  /* Ô có tướng là thẻ tranh (13/12/2026): tranh phủ kín ô, tên và cấp trên dải tối ở đáy. */
+  .ui-lineup__slot[data-art] { justify-content: flex-end; padding: 0; overflow: hidden; }
+  .ui-lineup__art { position: absolute; inset: 0; }
+  .ui-lineup__slot[data-art] > .ui-pick-card__build { z-index: 1; }
+  .ui-lineup__slot[data-art] .ui-lineup__remove { z-index: 1; width: 1.25rem; height: 1.25rem; padding: 0.1875rem; border-radius: 9999px;
+    background: color-mix(in srgb, var(--black) 70%, transparent); opacity: 0.9; top: 0.25rem; right: 0.25rem; }
+  .ui-lineup__caption { position: relative; display: flex; width: 100%; flex-direction: column; align-items: center; padding: 1.25rem 0.25rem 0.25rem;
+    background: linear-gradient(to top, color-mix(in srgb, var(--black) 88%, transparent) 55%, transparent); }
+  .ui-lineup__slot[data-art] .ui-lineup__name { color: var(--title-on-wood); }
   @media (min-width: 1280px) and (max-height: 899px) {
     .ui-lineup { grid-auto-rows: minmax(5.5rem, 1fr); }
     .ui-lineup__slot { gap: 0.125rem; padding: 0.25rem; }

@@ -73,11 +73,11 @@ describe("Destiny bộ lọc khóa đội hình", () => {
     assert.equal(rosterFilterActive({ ...NO_ROSTER_FILTER, query: "  " }), false, "chỉ có khoảng trắng là chưa lọc");
   });
 
-  it("tìm tên không dấu, lọc hệ, nghề và chỉ đã chọn, ghép được với nhau", () => {
+  it("tìm tên không dấu, lọc hệ, nghề, bỏ tướng đã chọn, ghép được với nhau", () => {
     assert.deepEqual(filterRosterIds(ids, [], { ...NO_ROSTER_FILTER, query: "doan" }, info, fold), ["a"]);
     assert.deepEqual(filterRosterIds(ids, [], { ...NO_ROSTER_FILTER, element: "kim" }, info, fold), ["a", "c"]);
     assert.deepEqual(filterRosterIds(ids, [], { ...NO_ROSTER_FILTER, element: "kim", profession: "ySu" }, info, fold), ["c"]);
-    assert.deepEqual(filterRosterIds(ids, ["b", "c"], { ...NO_ROSTER_FILTER, pickedOnly: true }, info, fold), ["b", "c"]);
+    assert.deepEqual(filterRosterIds(ids, ["b", "c"], NO_ROSTER_FILTER, info, fold), ids.filter((id) => id !== "b" && id !== "c"));
     assert.deepEqual(filterRosterIds(["a", "x"], [], NO_ROSTER_FILTER, info, fold), ["a"], "bỏ id không có dữ liệu");
   });
 });

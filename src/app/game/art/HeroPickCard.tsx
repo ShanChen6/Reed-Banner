@@ -55,8 +55,6 @@ export function HeroPickCard({
   className?: string;
   dataKey?: string;
 }) {
-  const bust = bustUrl(id);
-  const photo = bust ?? portraitUrl(id);
   const build = element && profession ? `, ${ELEMENT_NAME[element]}, ${PROFESSION_NAME[profession]}` : "";
   return (
     <button
@@ -72,18 +70,8 @@ export function HeroPickCard({
       className={cn("ui-pick-card group", dimmed && "is-dimmed", className)}
     >
       <span className="ui-pick-card__art">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- tranh bán thân 384px (hoặc chân dung 192px) tĩnh.
-          <img src={photo} alt="" loading="lazy" draggable={false} className={cn("size-full object-cover", !bust && "object-top")} />
-        ) : (
-          <Portrait id={id} element={element ?? "moc"} profession={profession ?? "tuongSi"} className="size-full p-2" />
-        )}
-        {element && profession && (
-          <span aria-hidden className="ui-pick-card__build">
-            <span><ElementIcon element={element} className="size-4" /></span>
-            <span><ProfessionIcon profession={profession} className="size-4" /></span>
-          </span>
-        )}
+        <HeroArt id={id} element={element} profession={profession} />
+        {element && profession && <HeroBuildBadges element={element} profession={profession} />}
         {badge ? (
           <span className="ui-pick-card__badge">{badge}</span>
         ) : (
@@ -100,6 +88,28 @@ export function HeroPickCard({
         {note && <span className="ui-pick-card__note">{note}</span>}
       </span>
     </button>
+  );
+}
+
+/** Tranh bán thân của tướng phủ kín khung cha; chưa có tranh thì ảnh chân dung, rồi tới chân dung vẽ. */
+export function HeroArt({ id, element, profession }: { id: string; element?: Element; profession?: Profession }) {
+  const bust = bustUrl(id);
+  const photo = bust ?? portraitUrl(id);
+  return photo ? (
+    // eslint-disable-next-line @next/next/no-img-element -- tranh bán thân 384px (hoặc chân dung 192px) tĩnh.
+    <img src={photo} alt="" loading="lazy" draggable={false} className={cn("size-full object-cover", !bust && "object-top")} />
+  ) : (
+    <Portrait id={id} element={element ?? "moc"} profession={profession ?? "tuongSi"} className="size-full p-2" />
+  );
+}
+
+/** Icon hệ và icon nghề xếp dọc ở góc trái trên của thẻ tranh. */
+export function HeroBuildBadges({ element, profession }: { element: Element; profession: Profession }) {
+  return (
+    <span aria-hidden className="ui-pick-card__build">
+      <span><ElementIcon element={element} className="size-4" /></span>
+      <span><ProfessionIcon profession={profession} className="size-4" /></span>
+    </span>
   );
 }
 
