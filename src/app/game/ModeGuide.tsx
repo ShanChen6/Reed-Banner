@@ -342,11 +342,13 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
   };
   const shown = phone && view === "guide" ? "play" : view;
   const extra = extraTabs.find((tab) => tab.value === shown);
+  // Điện thoại chỉ một thẻ chơi (cạnh nút Hướng dẫn): thẻ giãn hết hàng và giữ chữ cho khỏi trống (Shan 12/12/2026).
+  const single = phone && !playTabs && extraTabs.length === 0;
   const withIcon = (Icon: ComponentType<{ className?: string }> | undefined, text: string): ReactNode =>
     Icon ? (
       <span className="flex items-center gap-2" title={text}>
         <Icon className="size-4" />
-        <span className="ui-icon-label">{text}</span>
+        <span className={single ? undefined : "ui-icon-label"}>{text}</span>
       </span>
     ) : text;
   const plays = playTabs?.items ?? [{ value: "play", label: withIcon(playIcon, playLabel) }];
@@ -361,7 +363,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
       <StickyTabBar active={shown === "play" ? `play:${playTabs?.value ?? ""}` : shown} className="flex items-center gap-2">
         <Tabs<string>
           label="Màn chế độ"
-          fullWidth={fitOn}
+          fullWidth={fitOn || single}
           className="flex-1 max-sm:min-w-0"
           value={shown === "play" ? (playTabs?.value ?? "play") : shown}
           onChange={pick}
