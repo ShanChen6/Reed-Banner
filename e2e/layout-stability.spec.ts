@@ -87,6 +87,18 @@ test.describe("chống nhảy giao diện", () => {
       }
     });
   }
+
+  // Shan 13/12/2026: bàn Khai Lộ bị cuộn trong khung vì hai cột bên cao hơn bàn; ba cột phải nằm gọn trong khung.
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 900 }]) {
+    test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Dọn bàn không cuộn trong khung`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/game/clear-path");
+      await page.getByRole("tab", { name: "Dọn bàn" }).click();
+      await expect(page.getByRole("grid", { name: /Bàn Khai Lộ/ })).toBeVisible();
+      const extra = await page.locator('[data-slot="mode-fit-body"]').evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(extra, "phần dưới thẻ không cuộn").toBeLessThanOrEqual(1);
+    });
+  }
 });
 
 /** Cuộn xuống đáy rồi bấm lần lượt từng thẻ: hàng thẻ không được nhích (dính đỉnh hoặc đứng yên trong khung). */
