@@ -7,6 +7,7 @@ import { requestJson, postJson } from "../api";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ModeBanner, ModeScreen, ModeSkeleton, PrepNextButton, PrepStepBar, PrepTeamStrip, SurrenderButton, usePrepSteps } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, choiceVariants, XIcon } from "@/components/ui";
+import { MapIcon } from "@/components/ui/icons";
 import {
   EXPEDITION_PINCER_HP,
   EXPEDITION_REINFORCE_PER_DAY,
@@ -315,7 +316,7 @@ export default function ExpeditionScreen() {
           art="/art/home/campaign.webp"
           description="Chia sáu tướng làm hai đạo. Mỗi ngày một đạo tiến một ô, đạo kia nghỉ hồi sức. Giặc tăng viện theo ngày; đứng kề ô bị đánh thì hai đạo giáp công. Chiếm thành đích trước khi hết ngày."
         />
-        <ModeGuideTabs fit scene="EXPEDITION">
+        <ModeGuideTabs fit scene="EXPEDITION" playLabel="Hành quân" playIcon={MapIcon}>
 
         {message && <Alert>{message}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}

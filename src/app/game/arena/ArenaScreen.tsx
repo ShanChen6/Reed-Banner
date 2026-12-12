@@ -149,8 +149,6 @@ export default function ArenaScreen() {
   }
 
   const left = data.attacksLeft ?? 0;
-  // Lực chiến đội ra trận (đã kẹp trang bị) để so với đối thủ; chưa tải hồ sơ thì tạm lấy đội phòng thủ.
-  const myPower = attackPower || (data.defense?.power ?? 0);
   const offers = data.offers ?? [];
 
   const claimTier = async (tier: string) => {
@@ -421,11 +419,8 @@ export default function ArenaScreen() {
           <ul aria-label="Đối thủ" className="grid gap-3 md:grid-cols-3 xl:min-h-0 xl:flex-1">
             {offers.map((o, i) => (
               <li key={`${o.name}-${i}`} className="ui-frame-inset flex min-w-0 flex-col gap-2 p-3">
-                {/* Gọn (Shan 13/12/2026): chỉ tên, nhãn so sức và đội hình; điểm, lực chiến đọc ở title. */}
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1" title={`${o.rating} điểm, lực chiến ${o.power}`}>
-                  <p className="min-w-0 text-base font-bold text-on-wood">{o.name}</p>
-                  {myPower > 0 && <PowerTag mine={myPower} theirs={o.power} />}
-                </div>
+                {/* Gọn (Shan 13/12/2026): chỉ tên và đội hình; điểm, lực chiến đọc ở title. Bỏ nhãn so sức (làm lệch thẻ). */}
+                <p className="truncate text-base font-bold text-on-wood" title={`${o.name}: ${o.rating} điểm, lực chiến ${o.power}`}>{o.name}</p>
                 <Members list={o.members} />
                 <Button
                   type="button"
@@ -461,18 +456,6 @@ export default function ArenaScreen() {
       </ModeGuideTabs>
     </ModeScreen>
   );
-}
-
-/** So lực chiến đối thủ với đội mình: chênh dưới 10% là ngang sức. */
-function PowerTag({ mine, theirs }: { mine: number; theirs: number }) {
-  const ratio = theirs / mine;
-  const [text, tone] =
-    ratio > 1.25 ? ["Mạnh hơn nhiều", "bg-danger/25 text-danger"]
-    : ratio > 1.1 ? ["Mạnh hơn", "bg-danger/15 text-danger"]
-    : ratio < 0.8 ? ["Yếu hơn nhiều", "bg-jade/15 text-jade"]
-    : ratio < 0.9 ? ["Yếu hơn", "bg-jade/15 text-jade"]
-    : ["Ngang sức", "bg-frame-gold/15 text-frame-gold"];
-  return <span className={`self-start shrink-0 rounded-lg px-2 py-0.5 text-caption font-bold ${tone}`}>{text}</span>;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
