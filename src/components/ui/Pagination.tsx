@@ -135,11 +135,15 @@ export function useFitPageSize(enabled: boolean, fallback: number): { areaRef: R
       const gap = parseFloat(style.rowGap) || 0;
       const rowH = item.offsetHeight;
       if (rowH <= 0) return;
-      const rows = Math.max(1, Math.floor((area.clientHeight + gap) / (rowH + gap)));
+      // Trừ phần lưới lùi xuống trong vùng (lề trên của lưới).
+      const offset = grid.getBoundingClientRect().top - area.getBoundingClientRect().top;
+      const rows = Math.max(1, Math.floor((area.clientHeight - offset + gap) / (rowH + gap)));
       setSize(rows * cols);
     };
+    // Theo dõi cả vùng và lưới: chữ, ảnh tải xong làm thẻ cao lên hay chỗ phía trên đổi thì tính lại.
     const observer = new ResizeObserver(measure);
     observer.observe(area);
+    if (area.firstElementChild) observer.observe(area.firstElementChild);
     measure();
     return () => observer.disconnect();
   }, []);

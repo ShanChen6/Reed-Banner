@@ -104,7 +104,7 @@ export default function ShopScreen() {
           })}
         </div>
         </StickyTabBar>
-        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:pr-1 xl:pb-6">
+        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body min-w-0 xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto xl:overscroll-contain xl:pr-1 xl:pb-6">
           {tab === "heroes" && <ShopPanel sellOnly profile={profile} locked={busy} onAction={act} />}
           {tab === "gear" && <GearStore profile={profile} disabled={busy} onBuy={(a) => void act(a)} />}
           {tab === "items" && <ItemsStore profile={profile} busy={busy} onAction={(a) => void act(a)} />}
