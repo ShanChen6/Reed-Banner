@@ -52,7 +52,20 @@ export function BoardNote({ children }: { children: ReactNode }) {
   return <p className="text-caption text-on-wood-soft">{children}</p>;
 }
 export function BoardEmpty({ children }: { children: ReactNode }) {
-  return <p className="py-6 text-center text-sm text-on-wood-soft">{children}</p>;
+  // my-auto: khung bảng giãn chạm đáy (BoardColumns) thì dòng trống nằm giữa khung.
+  return <p className="my-auto py-6 text-center text-sm text-on-wood-soft">{children}</p>;
+}
+/**
+ * Thẻ Công trạng hai cột (Shan chọn 12/12/2026): từ 1280px hai cột cao bằng khung, khung cuối mỗi cột giãn chạm đáy
+ * (`.ui-board-cols`), cột quá dài thì tự cuộn; dưới 1280px xếp chồng theo nội dung.
+ */
+export function BoardColumns({ left, right }: { left: ReactNode; right: ReactNode }) {
+  return (
+    <div className="ui-board-cols grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+      <div className="ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto xl:gap-3.5">{left}</div>
+      <div className="ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto xl:gap-3.5">{right}</div>
+    </div>
+  );
 }
 /** Bảng đang tải: vài dòng xương thay cho chữ "Đang tải…". */
 export function BoardLoading({ rows = 3, className }: { rows?: number; className?: string }) {
