@@ -35,15 +35,16 @@ import {
   useMediaQuery,
 } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
+import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
 
 // Giao diện thuần của Tháp Thí Luyện: nhận dữ liệu và callback qua props (không tự gọi mạng, không dùng context
 // phân cảnh) nên dựng được ở mọi nơi. Server là nguồn sự thật: số đá, "đã nhận" và kỷ lục chỉ hiện đúng như
 // server trả; client không tự cộng.
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { MAIN_ID, type Element, type Profession, type Profile } from "@/core";
-import { CounterStar, type CounterFoe } from "../art/CounterStar";
+import { MAIN_ID, progressOf, type Element, type Profession, type Profile } from "@/core";
+import { CounterStar, counteredFoes, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { ItemIcon, type ItemArtId } from "../art/items";
 import { Portrait } from "../art/portraits";
@@ -525,7 +526,7 @@ function FloorDetail(
     prep: ReturnType<typeof usePrepSteps>;
   },
 ) {
-  const { entry, profile, companions, busy, message, fit, short, prep } = props;
+  const { entry, profile, companions, busy, message, fit, prep } = props;
   // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn tầng và xem tầng, bước 2 chọn đội rồi Khiêu chiến.
   const compact = fit || prep.on;
   const f = entry.floor;
@@ -547,7 +548,8 @@ function FloorDetail(
     filter.element,
     filter.profession,
   );
-  const pagedOptions = usePagedItems(shown, fit ? (short ? 2 : 6) : 12);
+  const { areaRef: optionsArea, pageSize: optionsPageSize } = useFitPageSize(fit, 12);
+  const pagedOptions = usePagedItems(shown, optionsPageSize);
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => {
     updateFilter(patch);
     pagedOptions.setPage(0);
@@ -949,35 +951,34 @@ function FloorDetail(
                   Không có tướng khớp bộ lọc.
                 </p>
               )}
+              {/* Thẻ chọn tướng chữ nhật dùng chung (Shan 13/12/2026); ★ khắc địch ở góc phải, lý do khóa dưới tên. */}
+              <div ref={optionsArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
               <ul
                 aria-label="Tướng kèm có thể chọn"
                 {...pagedOptions.listProps}
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-2"
+                style={fit ? undefined : pagedOptions.listProps.style}
+                className={HERO_PICK_GRID}
               >
                 {pagedOptions.pageItems.map((o) => (
-                  <li key={o.id}>
-                    <button
-                      type="button"
-                      aria-pressed={false}
-                      aria-disabled={o.disabled}
-                      aria-label={
-                        o.reason
-                          ? `${o.name}, ${o.reason.toLowerCase()}`
-                          : undefined
-                      }
-                      title={o.reason ?? undefined}
+                  <li key={o.id} className="flex">
+                    <HeroPickCard
+                      id={o.id}
+                      name={o.name}
+                      element={o.element}
+                      profession={o.profession}
+                      level={progressOf(profile, o.id).level}
+                      selected={false}
                       disabled={o.disabled || busy}
+                      status={o.reason?.toLowerCase()}
+                      title={o.reason ?? undefined}
+                      note={o.reason}
+                      badge={counteredFoes(o.element, foes).length > 0 ? <CounterStar element={o.element} foes={foes} /> : undefined}
                       onClick={() => props.onToggleCompanion(o.id)}
-                      className={choiceVariants({
-                        className:
-                          "min-h-14 w-full justify-start p-2 text-left font-normal",
-                      })}
-                    >
-                      <CompanionCardBody option={o} foes={foes} />
-                    </button>
+                    />
                   </li>
                 ))}
               </ul>
+              </div>
               <PageControls
                 paged={pagedOptions}
                 label="Phân trang tướng kèm"

@@ -566,7 +566,8 @@ function SetupView(props: {
             badge={(id) => {
               const where = main.includes(id) ? 0 : second.includes(id) ? 1 : null;
               return where === null ? null : (
-                <span className="ml-auto shrink-0 self-start text-caption font-semibold" style={{ color: ARMY_COLOR[where] }}>{ARMY_NAME[where]}</span>
+                // Thẻ chữ nhật hẹp: góc phải chỉ ghi chữ đầu của đạo quân (Chính, Biệt), tên đủ đọc qua title.
+                <span title={ARMY_NAME[where]} style={{ color: ARMY_COLOR[where] }}>{ARMY_NAME[where].split(" ")[1]}</span>
               );
             }}
             extraFilter={{

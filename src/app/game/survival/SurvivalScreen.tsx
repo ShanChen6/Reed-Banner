@@ -4,7 +4,7 @@ import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, Prep
 import { Alert, Button, ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { CheckIcon, ShieldIcon, TrophyIcon } from "@/components/ui/icons";
+import { ShieldIcon, TrophyIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 // Trấn Ải: chọn đội phòng thủ và doanh trại trước khi bắt đầu lượt chơi mới; có lượt chơi đang dở (hồ sơ trỏ tới
@@ -41,6 +41,7 @@ import {
 } from "../battle/online";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
+import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
 import { SceneLink, useScene } from "../SceneContext";
 import {
   EMPTY_SURVIVAL_SLOTS,
@@ -434,32 +435,25 @@ export default function SurvivalScreen() {
           <p className="py-4 text-center text-sm text-on-wood-soft">Chưa có tướng hệ này.</p>
         ) : (
           <div ref={fit ? areaRef : undefined} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
-          <div {...paged.listProps} style={fit ? undefined : paged.listProps.style} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div {...paged.listProps} style={fit ? undefined : paged.listProps.style} className={HERO_PICK_GRID}>
             {paged.pageItems.map(({ fighter, level }) => {
               const at = slots.indexOf(fighter.id);
               return (
-                <ChoiceChip
+                <HeroPickCard
                   key={fighter.id}
-                  size="md"
+                  id={fighter.id}
+                  name={fighter.name}
+                  element={fighter.element}
+                  profession={fighter.profession}
+                  level={level}
                   selected={at >= 0}
                   disabled={busy || (at < 0 && target === null)}
+                  note={at >= 0 ? SURVIVAL_SLOT_LABEL[at] : undefined}
                   onClick={() => {
                     const r = toggleSurvivalSlot(slots, fighter.id, focus);
                     changeSlots(r.slots, r.focus);
                   }}
-                  className="ui-choice--card relative items-center justify-start gap-2.5 p-2 text-left"
-                >
-                  {at >= 0 && <CheckIcon aria-hidden className="absolute right-1.5 top-1.5 size-4 text-frame-gold-hi" />}
-                  <Portrait id={fighter.id} element={fighter.element} profession={fighter.profession} className="size-11 shrink-0" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <strong className="truncate">{fighter.name}</strong>
-                    <span className="flex items-center gap-1 text-caption font-normal opacity-80">
-                      <ElementIcon element={fighter.element} className="size-3.5" />
-                      <ProfessionIcon profession={fighter.profession} className="size-3.5" />
-                      <span className="truncate">cấp {level}{at >= 0 ? `, ${SURVIVAL_SLOT_LABEL[at]}` : ""}</span>
-                    </span>
-                  </span>
-                </ChoiceChip>
+                />
               );
             })}
           </div>

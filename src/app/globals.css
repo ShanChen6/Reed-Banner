@@ -1264,21 +1264,6 @@
   border-color: var(--tone-a77c38);
   color: var(--frame-gold-pale);
 }
-.barracks .hero-card {
-  background: var(--wood-lo);
-  border: 1px solid var(--frame-line-soft);
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.barracks .hero-card:hover {
-  border-color: var(--frame-line);
-}
-.barracks .hero-card.is-selected {
-  border-color: var(--frame-gold-hi);
-  box-shadow: 0 0 0 1px var(--frame-gold-hi), 0 0 14px -2px color-mix(in srgb, var(--tone-d4a24c) 50%, transparent);
-}
-.barracks .hero-card.is-selected > span:last-child {
-  background: var(--ink);
-}
 .barracks .gear-slot {
   background: radial-gradient(circle at 50% 40%, var(--wood), var(--wood-inset));
   border: 1.5px solid var(--frame-line);

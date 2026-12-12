@@ -5,7 +5,8 @@ import { FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, ModeSkeleto
 import { CheckIcon, SlidersIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, SHORT_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Alert, Button, ChoiceChip, choiceVariants } from "@/components/ui";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
+import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DESTINY_BOON_CATALOG,
@@ -352,7 +353,8 @@ export default function DestinyScreen() {
     () => filterRosterIds(rosterIds, roster, rosterFilter, companionById, fold),
     [rosterIds, roster, rosterFilter],
   );
-  const pagedRoster = usePagedItems(shownRosterIds, fit ? (short ? 6 : 10) : 12);
+  const { areaRef: rosterArea, pageSize: rosterPageSize } = useFitPageSize(fit, 12);
+  const pagedRoster = usePagedItems(shownRosterIds, rosterPageSize);
   const ownedProfessions = useMemo(
     () => PROFESSIONS.filter((p) => rosterIds.some((id) => companionById(id)?.profession === p)),
     [rosterIds],
@@ -723,27 +725,23 @@ export default function DestinyScreen() {
           ? shownRosterIds.length === 0 ? "Không có tướng nào khớp bộ lọc." : `${shownRosterIds.length}/${rosterIds.length} tướng khớp bộ lọc`
           : `${rosterIds.length} tướng`}
       </p>
-      <div {...pagedRoster.listProps} className="grid grid-cols-2 gap-2 lg:grid-cols-3 xl:grid-cols-2">
+      {/* Thẻ chọn tướng chữ nhật dùng chung (Shan 13/12/2026); từ 1280px số tướng mỗi trang tính theo chỗ trống. */}
+      <div ref={rosterArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
+      <div {...pagedRoster.listProps} style={fit ? undefined : pagedRoster.listProps.style} className={HERO_PICK_GRID}>
         {pagedRoster.pageItems.map((id) => {
           const companion = companionById(id);
           if (!companion) return null;
           const selected = roster.includes(id);
           return (
-            <ChoiceChip key={id} size="md" selected={selected} disabled={!selected && rosterFull}
+            <HeroPickCard key={id} id={id} name={companion.name} element={companion.element} profession={companion.profession}
+              level={progressOf(profile, id).level} selected={selected} disabled={!selected && rosterFull}
               title={!selected && rosterFull ? `Đã đủ ${DESTINY_ROSTER_MAX - 1} tướng, bỏ chọn một người để đổi` : undefined}
-              onClick={() => setRoster(selected ? roster.filter((x) => x !== id) : [...roster, id])}
-              className="ui-choice--card relative items-center justify-start gap-2.5 p-2 text-left">
-              {selected && <CheckIcon aria-hidden className="absolute right-1.5 top-1.5 size-4 text-frame-gold-hi" />}
-              <Portrait id={id} element={companion.element} profession={companion.profession} className="size-11 shrink-0" />
-              <span className="flex min-w-0 flex-col">
-                <strong className="truncate">{companion.name}</strong>
-                <FighterMeta element={companion.element} profession={companion.profession} level={progressOf(profile, id).level} />
-              </span>
-            </ChoiceChip>
+              onClick={() => setRoster(selected ? roster.filter((x) => x !== id) : [...roster, id])} />
           );
         })}
       </div>
-      <PageControls paged={pagedRoster} label="Phân trang tướng" className={cn(fit && "mt-auto")} />
+      </div>
+      <PageControls paged={pagedRoster} always={fit} label="Phân trang tướng" className={cn(fit && "mt-auto")} />
     </OrnateFrame>
   );
 

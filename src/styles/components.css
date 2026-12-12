@@ -248,13 +248,6 @@
     font-weight: 700; border: 1px solid var(--ash); color: var(--ash); cursor: default; }
   .ui-reward-status[data-state="claimed"] { border-color: var(--jade); color: var(--jade); }
   .ui-reward-status[data-state="ready"] { border-color: var(--frame-gold-hi); color: var(--frame-gold-hi); }
-  /* Thẻ chọn tướng (Shan chọn 12/12/2026): đang chọn giữ nền gỗ tối, viền vàng sáng + dấu tích, không đổi sang giấy dó. */
-  .ui-choice.ui-choice--card:is([aria-pressed="true"], [aria-selected="true"]) {
-    border-color: var(--frame-gold-hi);
-    background: var(--wood-hi);
-    color: var(--on-wood);
-    box-shadow: inset 0 0 0 1px var(--frame-gold-hi);
-  }
   /* Thẻ Công trạng hai cột (Shan chọn 12/12/2026): khung cuối mỗi cột giãn chạm đáy khung màn. */
   @media (min-width: 1280px) {
     .ui-board-cols > div > :last-child { flex: 1 0 auto; }
@@ -321,6 +314,41 @@
   }
   .ui-raid-tier[data-state="cleared"] { border-color: color-mix(in srgb, var(--jade) 70%, transparent); }
   .ui-raid-tier[data-state="open"] { border-color: var(--frame-gold-hi); background: var(--wood-hi); }
+
+  /* Thẻ chọn tướng dùng chung (HeroPickCard, Shan 13/12/2026, mẫu Doanh Trại): tranh vuông + dải tên, viền đồng; đang chọn
+     viền vàng sáng có quầng; icon hệ, nghề góc trái trên; nhãn hoặc dấu tích góc phải trên. */
+  .ui-pick-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); }
+  .ui-pick-card { display: flex; width: 100%; min-width: 0; flex-direction: column; overflow: hidden; border-radius: 0.5rem;
+    border: 1px solid var(--frame-line-soft); background: var(--wood-lo); text-align: left; cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s; }
+  .ui-pick-card:hover:not(:disabled) { border-color: var(--frame-line); }
+  .ui-pick-card:focus-visible { outline: 2px solid var(--frame-gold-hi); outline-offset: 2px; }
+  .ui-pick-card[aria-pressed="true"] { border-color: var(--frame-gold-hi);
+    box-shadow: 0 0 0 1px var(--frame-gold-hi), 0 0 14px -2px color-mix(in srgb, var(--frame-gold) 50%, transparent); }
+  .ui-pick-card[aria-pressed="true"] .ui-pick-card__name { background: var(--ink); }
+  .ui-pick-card:disabled { cursor: not-allowed; opacity: 0.5; }
+  .ui-pick-card.is-dimmed { opacity: 0.6; }
+  .ui-pick-card__art { position: relative; display: block; aspect-ratio: 1; width: 100%; overflow: hidden; background: var(--wood-inset); }
+  .ui-pick-card__art > img { transition: transform 0.2s; }
+  .ui-pick-card:hover:not(:disabled) .ui-pick-card__art > img { transform: scale(1.03); }
+  .ui-pick-card__build { position: absolute; top: 0.25rem; left: 0.25rem; display: flex; flex-direction: column; gap: 0.125rem; }
+  .ui-pick-card__build > span { display: flex; border-radius: 9999px; padding: 0.125rem; background: color-mix(in srgb, var(--black) 70%, transparent); }
+  .ui-pick-card__badge { position: absolute; top: 0.25rem; right: 0.25rem; display: flex; min-width: 1.5rem; height: 1.5rem;
+    align-items: center; justify-content: center; border-radius: 9999px; padding: 0 0.25rem;
+    background: color-mix(in srgb, var(--black) 70%, transparent); color: var(--frame-gold-hi); font-size: 0.8125rem; font-weight: 700; }
+  .ui-pick-card__check { background: var(--frame-gold-hi); color: var(--ink); }
+  .ui-pick-card__level { position: absolute; inset-inline: 0; bottom: 0; padding: 1rem 0 0.125rem; text-align: center;
+    font-size: 0.8125rem; font-weight: 600; color: var(--title-on-wood); font-variant-numeric: tabular-nums;
+    background: linear-gradient(to top, color-mix(in srgb, var(--black) 85%, transparent), transparent); }
+  .ui-pick-card__name { display: flex; min-height: 2.6rem; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0.25rem; text-align: center; font-size: 0.875rem; line-height: 1.25; font-weight: 600; color: var(--on-wood); }
+  .ui-pick-card__note { font-size: 0.8125rem; font-weight: 400; color: var(--frame-gold); }
+  /* Màn thấp (700–899px): tranh thấp lại (5:4, giữ phần đầu) để khung chọn tướng chứa đủ hai hàng thẻ. */
+  @media (min-width: 1280px) and (max-height: 899px) {
+    .ui-pick-card__art { aspect-ratio: 5 / 4; }
+    .ui-pick-card__art > img { object-position: top; }
+    .ui-pick-card__name { min-height: 2.25rem; }
+  }
 
   /* Thẻ tướng (cửa hàng, đội hình): ô lõm viền đồng; đang ra trận viền vàng sáng; chưa sở hữu mờ hơn. */
   .ui-hero-card {
