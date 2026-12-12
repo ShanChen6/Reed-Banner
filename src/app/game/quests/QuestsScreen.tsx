@@ -165,7 +165,7 @@ export default function QuestsScreen({
             role="tabpanel"
             aria-label={current.label}
             data-slot="mode-fit-body"
-            className="ui-tab-body flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-1"
+            className="ui-tab-body ui-scroll-fade flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-1"
           >
             {tab === "weekly" && (
               <>

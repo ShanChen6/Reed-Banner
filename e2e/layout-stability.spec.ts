@@ -10,6 +10,8 @@ const VIEWPORTS = [
   { width: 844, height: 390 },
   { width: 1024, height: 768 },
   { width: 1366, height: 768 },
+  // Mức đầy đủ thấp nhất của sảnh (ba mức mật độ theo chiều cao, Shan chốt 12/12/2026).
+  { width: 1920, height: 900 },
 ] as const;
 
 const SKIPPED: readonly Scene[] = ["PLAYING", "LOGIN", "REGISTER", "FORGOT_PASSWORD", "RESET_PASSWORD"];
@@ -71,6 +73,7 @@ test.describe("chống nhảy giao diện", () => {
             const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
             // Khung giữ tối thiểu 668px (480px với fit="scroll") nên cửa sổ 768px vẫn vừa.
             expect(extra, `${name}: vừa một màn hình, không cuộn trang`).toBeLessThanOrEqual(1);
+            await expectNoClippedText(page, name);
           }
           if (!TABS_NOT_STICKY_YET.includes(scene)) {
             // Màn mới có hàng thẻ mà quên StickyTabBar thì bị bắt ở đây.
@@ -103,4 +106,33 @@ async function expectTabsStayPut(page: Page, name: string): Promise<void> {
     const after = await bar.evaluate((el) => el.getBoundingClientRect().top);
     expect(Math.abs(after - before), `${name}: đổi sang thẻ ${i + 1} hàng thẻ không nhích`).toBeLessThanOrEqual(MAX_TAB_MOVE);
   }
+}
+
+/**
+ * Khung vừa màn hình không được cắt chữ ngầm (Shan 12/12/2026: màn thấp "mất thông tin"): chữ nằm vắt qua mép dưới
+ * của một khung `overflow: hidden/clip` là bị che mà người chơi không biết. Ô tự cuộn (auto) thì được, vì cuộn thấy và
+ * mép có viền mờ báo còn nội dung (.ui-scroll-fade).
+ */
+async function expectNoClippedText(page: Page, name: string): Promise<void> {
+  const cut = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("main :is(p, span, h2, h3, li, button)")) {
+      if (el.childElementCount > 0 && !["LI", "BUTTON"].includes(el.tagName)) continue;
+      const text = el.textContent?.trim();
+      const box = el.getBoundingClientRect();
+      if (!text || box.height < 2 || getComputedStyle(el).visibility === "hidden") continue;
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const overflow = getComputedStyle(a).overflowY;
+        if (overflow === "visible") continue;
+        const frame = a.getBoundingClientRect();
+        if (box.top >= frame.bottom - 1) break; // khuất hẳn trong ô cuộn: cuộn là thấy
+        if ((overflow === "hidden" || overflow === "clip") && box.bottom > frame.bottom + 1 && box.top < frame.bottom - 1) {
+          out.push(`"${text.slice(0, 30)}" bị cắt bởi ${a.tagName.toLowerCase()}.${String(a.className).slice(0, 50)}`);
+        }
+        break;
+      }
+    }
+    return out;
+  });
+  expect(cut, `${name}: chữ bị khung cắt mất`).toEqual([]);
 }

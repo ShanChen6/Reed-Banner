@@ -234,7 +234,7 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
   const rows = Array.from({ length: floorCount }, (_, i) => floorCount - i);
   return (
     <OrnateFrame aria-labelledby="destiny-tower-title"
-      className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-2">
+      className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 fit-short:gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="destiny-tower-title" className="ui-title-on-wood text-title">Hành trình {floorCount} tầng</h2>
         <p className="text-caption text-on-wood-soft">
@@ -297,7 +297,7 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
                       </span>
                     </span>
                   ) : (
-                    <span className="flex h-10 items-center justify-between gap-2 px-3.5 [@media(max-height:860px)]:xl:h-8">
+                    <span className="flex h-10 items-center justify-between gap-2 px-3.5 fit-short:h-8">
                       <span className="flex min-w-0 items-baseline gap-2">
                         <span className="font-bold">Tầng {floor}</span>
                         <span className="truncate text-caption opacity-80">{info.difficulty}</span>
@@ -317,7 +317,7 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
         </ul>
       </div>
       {milestones.length > 0 && (
-        <p className="text-caption text-on-wood-soft [@media(max-height:860px)]:xl:sr-only">
+        <p className="text-caption text-on-wood-soft fit-short:sr-only">
           <span className="text-frame-gold">◆</span> mốc Đá Cường Hóa, <CheckIcon className="inline size-3.5 text-frame-gold" /> đã vượt ở lượt leo trước
         </p>
       )}
@@ -591,7 +591,7 @@ export default function DestinyScreen() {
     </>
   );
   // Vừa một màn hình (từ 1280px, Shan chọn 29/11/2026): ba cột cao bằng khung, mỗi cột cuộn riêng khi quá dài.
-  const frameClass = "flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto [@media(max-height:860px)]:xl:gap-3";
+  const frameClass = "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3";
 
   const lockPanel = noActiveRun && (
     <OrnateFrame aria-labelledby="destiny-lock-title" className={frameClass}>
@@ -699,7 +699,7 @@ export default function DestinyScreen() {
         description={`${run.roster.length} tướng, lương ${run.food}/${DESTINY_FOOD_MAX}; Nộ mỗi tướng giữ qua các tầng`}>
         Đội hình
       </SectionTitle>
-      <ul {...pagedSquad.listProps} className="space-y-2 [@media(max-height:860px)]:xl:space-y-1.5">
+      <ul {...pagedSquad.listProps} className="space-y-2 fit-short:space-y-1.5">
         {pagedSquad.pageItems.map((id) => {
           const f = run.fighters?.[id];
           if (!f) return null;
@@ -750,7 +750,7 @@ export default function DestinyScreen() {
     </OrnateFrame>
   );
 
-  // Màn thấp (≤860px): danh sách dự bị vào hộp để nút Đánh tầng không bị đẩy khỏi khung.
+  // Màn thấp (dưới 900px): danh sách dự bị vào hộp để nút Đánh tầng không bị đẩy khỏi khung.
   const benchInDialog = fit && short;
   const benchList = (
     <>

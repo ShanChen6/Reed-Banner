@@ -476,7 +476,7 @@
   /* Màn thấp (laptop 768px): lề trên dưới gọn lại để khung còn chỗ. Cửa sổ thấp hơn nữa (trình duyệt có thanh dấu
      trang, taskbar): khung giữ tối thiểu 668px, đúng cỡ đã dựng cho cửa sổ 768px, để nội dung không bị cắt; phần
      thiếu thì trang cuộn như thường (Shan 29/11/2026). */
-  @media (min-width: 1280px) and (max-height: 860px) {
+  @media (min-width: 1280px) and (max-height: 899px) {
     .ui-mode-screen.ui-mode-fit { padding-top: 1rem; padding-bottom: 1rem; --mode-fit-h: max(calc(100dvh - 68px - 2rem), 668px); }
   }
   /* Màn có đại card (ModeScreen card) cũng khóa cao: card cao đúng khung, phần chơi bên trong tự chia chỗ.
@@ -486,7 +486,7 @@
   }
   /* Màn nội dung tự cuộn trong khung (ModeScreen fit="scroll"): banner gọn và thẻ luôn hiện, phần dưới thẻ cuộn riêng,
      nên cửa sổ thấp (thanh dấu trang, taskbar) chỉ cần khung tối thiểu 480px thay 668px trước khi trang phải cuộn. */
-  @media (min-width: 1280px) and (max-height: 860px) {
+  @media (min-width: 1280px) and (max-height: 899px) {
     .ui-mode-screen.ui-mode-fit.ui-mode-fit-scroll { --mode-fit-h: max(calc(100dvh - 68px - 2rem), 480px); }
   }
   /* Phần nội dung dưới thẻ của màn vừa khung (ModeGuideTabs fit): chiếm phần còn lại của khung, dài thì cuộn trong đó.
@@ -505,6 +505,31 @@
       /* Bàn cờ bên trong co theo chiều cao phần này (100cqh), không theo cả cửa sổ: DuelLayout, bàn giải đố. */
       container-type: size;
       container-name: mode-fit;
+    }
+  }
+  /* Quân trấn tầng (Tháp Thí Luyện) từ 1280px: chân dung co theo chiều cao ô còn lại chứ không theo nấc cửa sổ, để
+     mức gọn 700–899px không trống mà cũng không cắt tên (Shan 12/12/2026). Ô thấp hoặc hẹp thì bỏ dòng hệ nghề (xem đủ ở cột Tháp và hộp chi tiết). */
+  /* Cỡ đặt ở đây chứ không bằng lớp Tailwind, vì lớp utilities đè lớp components nên @container bên dưới không đổi được. */
+  .ui-foes__portrait { width: 5rem; height: 5rem; }
+  .ui-foes__meta { display: flex; }
+  @media (min-width: 1280px) {
+    .ui-foes { container-type: size; min-height: 0; }
+    .ui-foes .ui-foes__portrait { width: clamp(2.5rem, calc(100cqh - 3.75rem), 8.5rem); height: clamp(2.5rem, calc(100cqh - 3.75rem), 8.5rem); }
+    .ui-foes__meta { white-space: nowrap; }
+    @container (max-height: 9rem) or (max-width: 27rem) {
+      .ui-foes__meta { display: none; }
+      .ui-foes .ui-foes__portrait { width: clamp(2rem, calc(100cqh - 1.75rem), 5rem); height: clamp(2rem, calc(100cqh - 1.75rem), 5rem); }
+    }
+  }
+  /* Ô tự cuộn báo còn nội dung (Shan 12/12/2026, sau lỗi "mất chữ" ở màn thấp): mép trên/dưới mờ dần khi còn phần
+     bị khuất ở phía đó. Dùng hoạt ảnh theo vị trí cuộn; ô không cuộn được thì không mờ. Trình duyệt chưa hỗ trợ thì
+     bỏ qua (vẫn cuộn bình thường). */
+  @supports (animation-timeline: scroll()) {
+    .ui-scroll-fade,
+    .ui-mode-fit [data-slot="mode-fit-body"] {
+      mask-image: linear-gradient(to bottom, transparent 0, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent 100%);
+      animation: ui-scroll-fade linear both;
+      animation-timeline: scroll(self);
     }
   }
   /* Máy cảm ứng (máy tính bảng, điện thoại): nút, thẻ, ô chọn bấm ngay không chờ chạm đúp phóng to, không bôi đen chữ
@@ -654,4 +679,14 @@
 @keyframes ui-result-fade {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* Biến của .ui-scroll-fade (đặt ngoài @layer vì @property phải ở cấp ngoài cùng). */
+@property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes ui-scroll-fade {
+  0% { --fade-top: 0px; --fade-bottom: 1.5rem; }
+  8% { --fade-top: 1.5rem; }
+  92% { --fade-bottom: 1.5rem; }
+  100% { --fade-top: 1.5rem; --fade-bottom: 0px; }
 }

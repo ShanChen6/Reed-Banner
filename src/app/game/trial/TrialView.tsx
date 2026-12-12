@@ -188,7 +188,7 @@ function FloorNavigator({
       <ul
         ref={listRef}
         aria-label={`Tầng ${rows.at(-1)!.floor.floor} đến ${rows[0]!.floor.floor}`}
-        className="ui-tower__list relative flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain p-3 xl:max-h-none xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-1.5"
+        className="ui-tower__list ui-scroll-fade relative flex max-h-[28rem] flex-col gap-2 overflow-y-auto overscroll-contain p-3 xl:max-h-none xl:min-h-0 xl:flex-1 fit-short:gap-1.5"
       >
         {rows.map((f, i) => {
           const isSel = f.floor.floor === selected;
@@ -220,7 +220,7 @@ function FloorNavigator({
                 {isSel ? (
                   <FloorPlate entry={f} active={isActive} />
                 ) : (
-                  <span className="flex h-11 items-center justify-between gap-2 px-3.5 [@media(max-height:860px)]:xl:h-9">
+                  <span className="flex h-11 items-center justify-between gap-2 px-3.5 fit-short:h-9">
                     <span className="font-bold">Tầng {f.floor.floor}</span>
                     <span className="flex items-center gap-2">
                       {isBossFloor(f) && (
@@ -254,7 +254,7 @@ function FloorPlate({
   const f = entry.floor;
   const foes = f.foeIds.map(foeInfo);
   return (
-    <span className="ui-tower__plate flex flex-col gap-2 px-3.5 py-3 [@media(max-height:860px)]:xl:gap-1.5 [@media(max-height:860px)]:xl:py-2">
+    <span className="ui-tower__plate flex flex-col gap-2 px-3.5 py-3 fit-short:gap-1.5 fit-short:py-2">
       <span className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate">
           <span className="text-xl font-bold text-title-on-wood">
@@ -277,7 +277,7 @@ function FloorPlate({
                 id={foe.id}
                 element={foe.element}
                 profession={foe.profession}
-                className="size-14 [@media(max-height:860px)]:xl:size-11"
+                className="size-14 fit-short:size-11"
               />
             )}
             <span className="w-full truncate text-caption font-semibold text-on-wood">
@@ -461,7 +461,7 @@ function RewardTile({
     >
       <ItemIcon
         id={art}
-        className="size-14 [@media(max-height:860px)]:xl:size-11"
+        className="size-14 fit-short:size-11"
       />
       <span className="ui-reward-tile__count">{amount}</span>
       {claimed && (
@@ -488,13 +488,13 @@ function FloorSection({
   return (
     <FrameInset
       className={cn(
-        "flex flex-col gap-2 p-3.5 [@media(max-height:860px)]:xl:gap-1.5 [@media(max-height:860px)]:xl:p-3",
+        "flex flex-col gap-2 p-3.5 fit-short:gap-1.5 fit-short:p-3",
         className,
       )}
     >
       <h3
         className={cn(
-          "flex items-center gap-2 whitespace-nowrap text-base font-bold text-frame-gold [@media(max-height:860px)]:xl:text-sm",
+          "flex items-center gap-2 whitespace-nowrap text-base font-bold text-frame-gold fit-short:text-sm",
           headingClassName,
         )}
       >
@@ -661,7 +661,7 @@ function FloorDetail(
   );
 
   const frameClass =
-    "flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto [@media(max-height:860px)]:xl:gap-3";
+    "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3";
 
   return (
     <>
@@ -690,31 +690,31 @@ function FloorDetail(
         <FloorSection
           icon={<SwordsIcon className="size-5" />}
           title="Quân trấn tầng"
-          headingClassName="[@media(max-height:860px)]:xl:sr-only"
-          className="overflow-hidden xl:min-h-36 [@media(max-height:860px)]:xl:py-2 xl:flex-1 [@media(max-height:860px)]:xl:min-h-0"
+          headingClassName="fit-short:sr-only"
+          className="overflow-hidden xl:min-h-36 fit-short:py-2 xl:flex-1 fit-short:min-h-0"
         >
           <ul
             aria-label="Đối thủ"
-            className="grid flex-1 grid-cols-3 content-center gap-3 [@media(max-height:860px)]:xl:gap-1"
+            className="ui-foes grid flex-1 grid-cols-3 content-center gap-3 fit-short:gap-1"
           >
             {foes.map((foe) => (
               <li
                 key={foe.id}
-                className="flex min-w-0 flex-col items-center gap-1 text-center [@media(max-height:860px)]:xl:gap-0.5"
+                className="flex min-w-0 flex-col items-center gap-1 text-center"
               >
                 {foe.element && foe.profession && (
                   <Portrait
                     id={foe.id}
                     element={foe.element}
                     profession={foe.profession}
-                    className="size-20 [@media(max-height:860px)]:xl:size-10 [@media(min-height:1000px)]:xl:size-28"
+                    className="ui-foes__portrait"
                   />
                 )}
-                <span className="w-full truncate font-semibold text-on-wood [@media(max-height:860px)]:xl:text-caption">
+                <span className="w-full truncate font-semibold text-on-wood">
                   {foe.name}
                 </span>
                 {foe.element && foe.profession && (
-                  <span className="flex items-center gap-1 text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+                  <span className="ui-foes__meta items-center gap-1 text-caption text-on-wood-soft">
                     <ElementIcon element={foe.element} className="size-4" />
                     {ELEMENT_NAME[foe.element]}
                     <ProfessionIcon
@@ -729,7 +729,7 @@ function FloorDetail(
           </ul>
         </FloorSection>
 
-        <div className="grid gap-3 sm:grid-cols-2 [@media(max-height:860px)]:xl:gap-2">
+        <div className="grid gap-3 sm:grid-cols-2 fit-short:gap-2">
           <FloorSection
             icon={<ScrollTextIcon className="size-5" />}
             title="Luật tầng"
@@ -838,7 +838,7 @@ function FloorDetail(
                   (đã chọn {companions.length}/2)
                 </span>
               </h3>
-              <p className="mb-2 text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+              <p className="mb-2 text-caption text-on-wood-soft fit-short:hidden">
                 <span className="font-bold text-jade">★</span> tướng có hệ khắc
                 ít nhất một đối thủ tầng này.
               </p>
@@ -1171,7 +1171,7 @@ function SweepPanel({
     <OrnateFrame
       aria-labelledby="trial-sweep-title"
       className={cn(
-        "flex min-w-0 flex-col gap-3 [@media(max-height:860px)]:xl:gap-2",
+        "flex min-w-0 flex-col gap-3 fit-short:gap-2",
         className,
       )}
     >
@@ -1180,18 +1180,18 @@ function SweepPanel({
           Quét tháp hằng ngày
         </h2>
         {sweep.eligible ? (
-          <p className="mt-0.5 text-sm text-on-wood [@media(max-height:860px)]:xl:hidden">
+          <p className="mt-0.5 text-sm text-on-wood fit-short:hidden">
             Bậc {sweep.tier}: mỗi ngày nhận{" "}
             <strong>{sweep.amount} Đá Cường Hóa</strong> mà không cần đánh lại.
           </p>
         ) : (
-          <p className="mt-0.5 text-sm text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+          <p className="mt-0.5 text-sm text-on-wood-soft fit-short:hidden">
             Vượt tầng 1 để mở quyền quét: mỗi ngày nhận đá một lần mà không cần
             đánh lại.
           </p>
         )}
         {sweep.eligible && hint && (
-          <p className="mt-1 text-caption text-on-wood-soft [@media(max-height:860px)]:xl:hidden">
+          <p className="mt-1 text-caption text-on-wood-soft fit-short:hidden">
             {hint}.
           </p>
         )}
@@ -1293,7 +1293,7 @@ export default function TrialView(props: TrialViewProps) {
             <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3">
               <OrnateFrame
                 aria-labelledby="trial-floors-title"
-                className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 [@media(max-height:860px)]:xl:gap-2"
+                className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 fit-short:gap-2"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2
