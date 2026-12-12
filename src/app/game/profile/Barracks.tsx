@@ -140,7 +140,7 @@ export default function Barracks({
                   aria-controls="barracks-panel"
                   onClick={() => setTab(t.id)}
                   title={t.name}
-                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 font-serif max-md:[&.is-on]:flex-[2.5] text-base font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
+                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 font-serif text-base font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
                 >
                   <t.icon className="size-5" />
                   <span className="ui-icon-label">{t.name}</span>

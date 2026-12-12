@@ -139,7 +139,7 @@ export default function QuestsScreen({
                     title={t.label}
                     onClick={() => setTab(t.value)}
                     className={cn(
-                      "relative flex min-h-14 min-w-0 flex-1 items-center max-md:aria-selected:flex-[2.5] lg:flex-none gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-md:flex-col max-md:justify-center max-md:text-center sm:gap-3 sm:px-3",
+                      "relative flex min-h-14 min-w-0 flex-1 items-center lg:flex-none gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-md:flex-col max-md:justify-center max-md:text-center sm:gap-3 sm:px-3",
                       on ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
                     )}
                   >
