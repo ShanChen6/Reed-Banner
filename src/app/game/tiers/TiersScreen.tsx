@@ -79,8 +79,9 @@ export default function TiersScreen() {
 
   const ready = ladders.reduce((n, l) => n + readyCount(l), 0);
   return (
-    <ModeScreen card label="Ban Thưởng">
+    <ModeScreen card fit="scroll" label="Ban Thưởng">
       <ModeBanner
+        fit
         title="Ban Thưởng"
         kicker="Thưởng bậc các chế độ xếp hạng"
         description="Mỗi chế độ xếp hạng có sáu bậc. Lần đầu đạt mốc nhận vàng và một món trang bị hệ của Đinh Bộ Lĩnh; mỗi bậc nhận một lần, nhận rồi nút khóa."
@@ -90,6 +91,7 @@ export default function TiersScreen() {
         ]}
       />
 
+      <div data-slot="mode-fit-body" className="flex *:shrink-0 min-w-0 flex-col gap-4 sm:gap-5">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {ladders.map((l) => {
           const scene = asScene(l.scene);
@@ -128,6 +130,7 @@ export default function TiersScreen() {
             </OrnateFrame>
           );
         })}
+      </div>
       </div>
     </ModeScreen>
   );

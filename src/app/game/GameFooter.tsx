@@ -12,8 +12,8 @@ import ContactBlock from "./ContactBlock";
 import { buildLabel, footerLinks, socialLinks, type FooterLink } from "./footerLinks";
 import type { Scene } from "./scene";
 
-/** Các phân cảnh có footer. Màn đã vừa một màn hình (Cửa Hàng từ 12/12/2026) thì bỏ footer để khung cao bằng cửa sổ. */
-export const FOOTER_SCENES: ReadonlySet<Scene> = new Set<Scene>(["MENU", "QUESTS", "TIERS", "COMBOS", "LEADERBOARD", "ACCOUNT"]);
+/** Các phân cảnh có footer. Màn đã vừa một màn hình (màn phụ từ 12/12/2026) thì bỏ footer để khung cao bằng cửa sổ. */
+export const FOOTER_SCENES: ReadonlySet<Scene> = new Set<Scene>(["MENU", "ACCOUNT"]);
 
 const LINK =
   "inline-flex min-h-11 items-center rounded-lg px-1 hover:text-title-on-wood focus-visible:outline-2 focus-visible:outline-frame-gold-hi";

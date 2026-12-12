@@ -78,8 +78,9 @@ export default function HonorsScreen({
   const standings = useStandings(destinyEnabled, tamTuongKyRanked, formationRanked, tradeEnabled);
   const honors = useJson<{ signedIn?: boolean; items?: HonorItem[]; error?: string }>("/api/honors");
   return (
-    <ModeScreen card label="Công Trạng">
+    <ModeScreen card fit="scroll" label="Công Trạng">
       <ModeBanner
+        fit
         title="Công Trạng"
         kicker="Bảng vàng chiến công"
         description="Hạng của bạn ở mọi chế độ xếp hạng mùa này và các kỳ đã nhận thưởng hạng."
@@ -89,7 +90,7 @@ export default function HonorsScreen({
           { label: "Vàng thưởng", value: honors?.items ? honors.items.reduce((n, h) => n + h.gold, 0).toLocaleString("vi-VN") : honors?.error ? "–" : <SkeletonText className="w-10" /> },
         ]}
       />
-      <div className="flex w-full flex-col gap-4">
+      <div data-slot="mode-fit-body" className="flex w-full min-w-0 flex-col gap-4 *:shrink-0">
         <OrnateFrame className="flex flex-col gap-3">
           <SectionTitle description="Hạng hiện tại của bạn ở từng chế độ có xếp hạng. Bảng đầy đủ xem ngay trong màn của chế độ đó.">Mùa này</SectionTitle>
           <ul className="grid gap-2 sm:grid-cols-2">
