@@ -230,7 +230,7 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(page.getByRole("heading", { name: "Công trạng mùa này" })).toBeVisible();
     // Bậc Trấn Ải: tài khoản mới chưa vượt đợt nào nên bậc Đồng còn khóa.
     await expect(page.getByRole("region", { name: "Bậc Trấn Ải" }).getByRole("button", { name: "Bậc Đồng: chưa đạt mốc" })).toHaveText("Còn 1 đợt");
-    await page.getByRole("tab", { name: "Chơi" }).click();
+    await page.getByRole("tab", { name: "Trấn thủ" }).click();
     await page.getByRole("button", { name: "Tự chọn đội mạnh" }).click();
     if (isPhone()) await page.getByRole("button", { name: "Tiếp", exact: true }).click();
     await page.getByRole("button", { name: "Bắt đầu Trấn Ải" }).click();

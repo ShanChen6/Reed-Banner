@@ -37,7 +37,7 @@ import { CounterStar, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { fold } from "../profile/roster";
 import { Portrait } from "../art/portraits";
-import { DestinyBoardPanel } from "../leaderboard/boards";
+import { BoardColumns, DestinyBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
 import { describeRules, RULE_TAG } from "../trial/trial-ui";
 import {
@@ -1037,15 +1037,9 @@ export default function DestinyScreen() {
         label: "Công trạng tuần",
         icon: TrophyIcon,
         content: (
-          <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
-            <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto">
-              <ModeTierPanel mode="destiny" />
-              <RankRewardsPanel mode="destiny" />
-            </div>
-            <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto">
-              <DestinyBoardPanel />
-            </div>
-          </div>
+          <BoardColumns
+            left={<><ModeTierPanel mode="destiny" /><RankRewardsPanel mode="destiny" /></>}
+            right={<DestinyBoardPanel />} />
         ),
       }]}>
         {message && <Alert className="p-3 text-sm" role="alert">{message}</Alert>}
