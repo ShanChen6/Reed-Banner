@@ -1,6 +1,6 @@
 "use client";
 
-import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
 import { Alert, Button, buttonVariants, ScrollTextIcon, SwordsIcon, TrophyIcon } from "@/components/ui";
 
 // Thử thách hằng ngày: đề chung hôm nay (đội cho sẵn, đối thủ, sân nhà), lượt của mình, bảng xếp hạng, điểm danh và nhiệm vụ ngày.
@@ -14,8 +14,8 @@ import {
   type DailyScore,
   type FighterConfig,
 } from "@/core";
-import { CounterStar, type CounterFoe } from "../art/CounterStar";
-import { ElementIcon } from "../art/icons";
+import { CounterStar, counteredFoes, counterText, type CounterFoe } from "../art/CounterStar";
+import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { Portrait } from "../art/portraits";
 import { DIFFICULTY_NAME, ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import {
@@ -41,37 +41,63 @@ function scoreText(s: DailyScore): string {
     : `Thua, gây ${Math.round(s.permille / 10)}% sát thương`;
 }
 
-/** Đội ba tướng: dưới 1280px là danh sách dòng; từ 1280px (cột hẹp của bố cục ba cột) là ba thẻ đứng cạnh nhau. */
+/**
+ * Đội ba tướng (Shan 13/12/2026): thẻ chỉ có chân dung, tên một dòng, icon hệ và icon nghề; máu và chi tiết ở hộp mở khi
+ * bấm thẻ. Dưới 1280px là danh sách dòng; từ 1280px (cột hẹp của bố cục ba cột) là ba thẻ đứng cạnh nhau.
+ */
 function Fighters({ list, foes = [] }: { list: readonly FighterConfig[]; foes?: readonly CounterFoe[] }) {
+  const [open, setOpen] = useState<FighterConfig | null>(null);
+  const countered = open ? counteredFoes(open.element, foes) : [];
   return (
-    <ul className="flex flex-col gap-2 xl:grid xl:grid-cols-3">
-      {list.map((f) => (
-        <li
-          key={f.id}
-          className="ui-frame-inset flex items-center gap-2 p-2 xl:flex-col xl:gap-1 xl:px-1.5 xl:text-center"
-        >
-          <Portrait
-            id={f.id}
-            element={f.element}
-            profession={f.profession}
-            className="size-10 shrink-0 xl:size-14 fit-short:size-11"
-          />
-          <div className="min-w-0 text-caption xl:w-full">
-            <p className="flex min-w-0 items-center gap-1 text-sm font-semibold text-on-wood xl:justify-center">
-              <span className="truncate xl:whitespace-normal">{f.name}</span>
-              <CounterStar element={f.element} foes={foes} />
-            </p>
-            {/* Thẻ đứng (từ 1280px) hẹp: hệ chỉ còn icon (có tên đọc cho trình đọc màn hình), nghề và máu mỗi thứ một dòng. */}
-            <p className="flex items-center gap-1 text-on-wood-soft xl:justify-center">
-              <ElementIcon element={f.element} className="size-3.5 shrink-0" />
-              <span className="xl:sr-only">{ELEMENT_NAME[f.element]}, </span>
-              {PROFESSION_NAME[f.profession]}<span className="xl:hidden">, {f.maxHp} máu</span>
-            </p>
-            <p className="hidden text-on-wood-soft xl:block">{f.maxHp} máu</p>
+    <>
+      <ul className="flex flex-col gap-2 xl:grid xl:grid-cols-3">
+        {list.map((f) => (
+          <li key={f.id} className="flex min-w-0">
+            <button
+              type="button"
+              onClick={() => setOpen(f)}
+              aria-haspopup="dialog"
+              aria-label={`Xem ${f.name}: ${ELEMENT_NAME[f.element]}, ${PROFESSION_NAME[f.profession]}`}
+              className="ui-frame-inset relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-2 text-left transition-colors hover:border-frame-gold focus-visible:outline-2 focus-visible:outline-frame-gold xl:flex-col xl:gap-1 xl:px-1 xl:text-center"
+            >
+              <Portrait id={f.id} element={f.element} profession={f.profession} className="size-10 shrink-0 xl:size-14 fit-short:size-11" />
+              <span className="flex min-w-0 flex-col gap-0.5 xl:w-full xl:items-center">
+                <span className="whitespace-nowrap text-sm font-semibold text-on-wood">{f.name}</span>
+                <span aria-hidden className="flex items-center gap-1.5">
+                  <ElementIcon element={f.element} className="size-4" />
+                  <ProfessionIcon profession={f.profession} className="size-4" />
+                </span>
+              </span>
+              <CounterStar element={f.element} foes={foes} className="absolute right-1.5 top-1 text-sm" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open && (
+        <FrameDialog open narrow title={open.name} onClose={() => setOpen(null)}>
+          <div className="flex items-center gap-4">
+            <Portrait id={open.id} element={open.element} profession={open.profession} className="size-20 shrink-0" />
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-on-wood">
+              <dt className="text-on-wood-soft">Hệ</dt>
+              <dd className="flex items-center gap-1.5 font-semibold">
+                <ElementIcon element={open.element} className="size-4" />
+                {ELEMENT_NAME[open.element]}
+              </dd>
+              <dt className="text-on-wood-soft">Nghề</dt>
+              <dd className="flex items-center gap-1.5 font-semibold">
+                <ProfessionIcon profession={open.profession} className="size-4" />
+                {PROFESSION_NAME[open.profession]}
+              </dd>
+              <dt className="text-on-wood-soft">Máu</dt>
+              <dd className="font-semibold tabular-nums">{open.maxHp}</dd>
+              <dt className="text-on-wood-soft">Cấp</dt>
+              <dd className="font-semibold">{DAILY_LEVEL}</dd>
+            </dl>
           </div>
-        </li>
-      ))}
-    </ul>
+          {countered.length > 0 && <p className="mt-3 text-sm text-jade">★ {counterText(countered)}</p>}
+        </FrameDialog>
+      )}
+    </>
   );
 }
 
