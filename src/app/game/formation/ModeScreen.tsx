@@ -128,8 +128,9 @@ function PracticeCard({ rules, best, onStart }: { rules: Ruleset; best: number; 
       <button type="button" aria-label={`${rules.name}: chơi thường. ${rules.blurb}`} onClick={() => onStart(rules)} className="home-mode ui-frame flex h-full w-full flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frame-gold">
         <LevelCard level={rules.id} name={rules.name} caption="Bản đồ đổi mỗi ván" fill />
         <span className="flex shrink-0 flex-col gap-1 p-4">
-          <span className="text-[15px] leading-snug text-on-wood/90">{rules.blurb}</span>
-          <span className="text-sm text-on-wood-soft">
+          {/* Mô tả và thông số giữ cao cố định từ 1280px để tên bậc trên ảnh thẳng hàng giữa bốn thẻ (Shan 13/12/2026). */}
+          <span className="text-[15px] leading-snug text-on-wood/90 xl:line-clamp-3 xl:min-h-[3lh]">{rules.blurb}</span>
+          <span className="text-sm text-on-wood-soft xl:line-clamp-2 xl:min-h-[2lh]">
             {rules.randomSize ? `cỡ ngẫu nhiên ${rules.randomSize.min}–${rules.randomSize.max}` : `${rules.width}×${rules.height}`}, {rules.professions.length} nghề × {rules.elements.length} hệ{rules.obstaclePercent > 0 ? ", có chướng ngại" : ""}
             {best ? `, điểm cao nhất ${best}` : ""}
           </span>
