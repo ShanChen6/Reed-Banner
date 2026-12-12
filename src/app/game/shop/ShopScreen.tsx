@@ -33,7 +33,7 @@ export default function ShopScreen() {
   // Icon quầy Shan vẽ (12/12/2026), nền trong, 128px ở public/art/ui/shop/.
   const stallIcon = (name: Tab) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/art/ui/shop/${name}.webp`} alt="" className="size-full object-contain p-0.5" loading="lazy" decoding="async" />
+    <img src={`/art/ui/shop/${name}.webp`} alt="" className="size-full object-contain drop-shadow-[0_2px_3px_rgb(0_0_0/0.5)]" loading="lazy" decoding="async" />
   );
   const stalls: readonly { value: Tab; label: string; note: string; icon: React.ReactNode }[] = [
     { value: "heroes", label: "Tướng", note: "Tuyển tướng quân về trại", icon: stallIcon("heroes") },
@@ -74,7 +74,7 @@ export default function ShopScreen() {
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]">
         {/* Hai cột có card bọc (Shan 12/12/2026): cột quầy và cột hàng, mỗi cột một khung góc hoa văn. */}
         <StickyTabBar active={tab} className="lg:self-start xl:min-h-0 xl:self-stretch">
-        <OrnateFrame as="div" className="p-2 sm:p-3 xl:h-full">
+        <OrnateFrame as="div" className="p-3.5 xl:h-full">
         <div role="tablist" aria-label="Quầy hàng" aria-orientation="vertical" onKeyDown={onKey} className="grid grid-cols-3 gap-2 lg:flex lg:flex-col">
           {stalls.map((s) => {
             const on = s.value === tab;
@@ -93,7 +93,7 @@ export default function ShopScreen() {
                   on ? "border-frame-gold bg-frame-gold/15 shadow-[inset_3px_0_0_var(--frame-gold)]" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
                 )}
               >
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-black/40 sm:size-12">{s.icon}</span>
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center sm:size-12">{s.icon}</span>
                 <span className="ui-icon-label min-w-0">
                   <span className={cn("block font-serif font-bold whitespace-nowrap", on ? "text-title-on-wood" : "text-on-wood")}>{s.label}</span>
                   <span className="block truncate text-caption text-on-wood-soft max-lg:hidden">{s.note}</span>
