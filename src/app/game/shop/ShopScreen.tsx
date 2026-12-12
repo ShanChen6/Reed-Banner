@@ -76,8 +76,8 @@ export default function ShopScreen() {
       {message && <Alert className="p-3 text-sm">{message}</Alert>}
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]">
         {/* Hai cột có card bọc (Shan 12/12/2026): cột quầy và cột hàng, mỗi cột một khung góc hoa văn. */}
-        <StickyTabBar active={tab} className="lg:self-stretch xl:min-h-0">
-        <OrnateFrame as="div" className="p-2 sm:p-3 lg:h-full">
+        <StickyTabBar active={tab} className="lg:self-start xl:min-h-0 xl:self-stretch">
+        <OrnateFrame as="div" className="p-2 sm:p-3 xl:h-full">
         <div role="tablist" aria-label="Quầy hàng" aria-orientation="vertical" onKeyDown={onKey} className="grid grid-cols-3 gap-2 lg:flex lg:flex-col">
           {stalls.map((s) => {
             const on = s.value === tab;
