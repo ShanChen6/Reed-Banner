@@ -349,7 +349,7 @@ export default function Home() {
         <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 px-4 py-6 md:py-8">
           <OrnateFrame level="raised" className={SITE_FRAME}>
           <SectionTitle id="faq-title" kicker="Hỏi đáp" title="Câu hỏi thường gặp" />
-          <div className={`mx-auto grid items-start gap-3 lg:grid-cols-2 ${SITE_WIDTH}`}>
+          <div className="mx-auto flex max-w-3xl flex-col gap-3">
             {FAQ.map((f) => (
               <details key={f.q} className="group rounded-xl fx-panel px-5 py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">

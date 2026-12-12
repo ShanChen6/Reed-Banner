@@ -1,0 +1,105 @@
+// Chống nhảy giao diện (Shan chốt 12/12/2026, docs/05-ui-ux/design-system/theme.md dòng "Đổi thẻ không giật"):
+// kiểm hành vi ở bốn cỡ màn, không so ảnh. Mỗi màn: tải xong không xô (CLS ≤ 0,05), không tràn ngang; đổi từng thẻ
+// lúc đã cuộn xuống đáy thì hàng thẻ đứng yên; từ 1280px màn vừa khung không cuộn trang.
+import { expect, test, type Page } from "@playwright/test";
+import { SCENES, SCENE_SLUG, SCENE_TITLE, type Scene } from "../src/app/game/scene";
+import { expectClean, expectNoHorizontalOverflow, registerAccount, watchProblems } from "./helpers";
+
+const VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1024, height: 768 },
+  { width: 1366, height: 768 },
+] as const;
+
+const SKIPPED: readonly Scene[] = ["PLAYING", "LOGIN", "REGISTER", "FORGOT_PASSWORD", "RESET_PASSWORD"];
+const SCREENS = SCENES.filter((scene) => !SKIPPED.includes(scene));
+
+/** Màn còn cuộn trang từ 1280px (chưa vào khung vừa một màn hình). Làm xong màn nào thì bỏ khỏi danh sách. */
+const NOT_FIT_YET: readonly Scene[] = ["MENU", "ACCOUNT", "QUESTS", "TIERS", "COMBOS", "SHOP", "LEADERBOARD", "PROFILE"];
+
+/**
+ * Màn có hàng thẻ riêng chưa dùng StickyTabBar (đổi thẻ còn giật dưới 1280px): Bình Loạn (thẻ Sử ký nằm trong header
+ * riêng), Cửa Hàng, Doanh Trại. Làm xong màn nào thì bỏ khỏi danh sách.
+ */
+const TABS_NOT_STICKY_YET: readonly Scene[] = ["CAMPAIGN", "SHOP", "PROFILE"];
+
+const MAX_CLS = 0.05;
+const MAX_TAB_MOVE = 2;
+
+test.describe("chống nhảy giao diện", () => {
+  test.beforeEach(async ({ page }) => {
+    // Cỡ màn đặt trong test nên chỉ chạy một lần ở project máy tính.
+    test.skip(test.info().project.name !== "desktop", "Chỉ chạy ở project desktop");
+    await page.addInitScript((scenes) => {
+      // Bảng Hướng dẫn tự mở lần đầu trên điện thoại che màn: coi như đã xem.
+      localStorage.setItem("co-lau:guide-sheet-seen", JSON.stringify(scenes));
+      const w = window as unknown as { __cls: number; __shifts: string[] };
+      w.__cls = 0;
+      w.__shifts = [];
+      type Shift = PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: { node?: Node | null }[] };
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as Shift[]) {
+          if (entry.hadRecentInput) continue;
+          w.__cls += entry.value;
+          // Ghi phần tử bị xô để biết sửa ở đâu khi test đỏ.
+          const nodes = (entry.sources ?? []).map(({ node }) => (node instanceof Element ? `${node.tagName.toLowerCase()}.${String(node.className).slice(0, 60)}` : "?"));
+          w.__shifts.push(`${entry.value.toFixed(3)} ${nodes.join(" | ")}`);
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    }, [...SCENES]);
+    await registerAccount(page);
+  });
+
+  for (const viewport of VIEWPORTS) {
+    test(`${viewport.width}×${viewport.height}: tải không xô, đổi thẻ không giật`, async ({ page }) => {
+      test.setTimeout(300_000);
+      await page.setViewportSize(viewport);
+      const problems = watchProblems(page);
+      for (const scene of SCREENS) {
+        const name = SCENE_TITLE[scene];
+        await test.step(name, async () => {
+          await page.goto(`/game/${SCENE_SLUG[scene]}`);
+          await page.waitForLoadState("networkidle");
+          const { cls, shifts } = await page.evaluate(() => {
+            const w = window as unknown as { __cls: number; __shifts: string[] };
+            return { cls: w.__cls, shifts: w.__shifts };
+          });
+          expect(cls, `${name}: CLS khi tải (${shifts.join("; ")})`).toBeLessThanOrEqual(MAX_CLS);
+          await expectNoHorizontalOverflow(page);
+          if (viewport.width >= 1280 && !NOT_FIT_YET.includes(scene)) {
+            const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+            // Khung giữ tối thiểu 668px (480px với fit="scroll") nên cửa sổ 768px vẫn vừa.
+            expect(extra, `${name}: vừa một màn hình, không cuộn trang`).toBeLessThanOrEqual(1);
+          }
+          if (!TABS_NOT_STICKY_YET.includes(scene)) {
+            // Màn mới có hàng thẻ mà quên StickyTabBar thì bị bắt ở đây.
+            if ((await page.locator('main [role="tablist"]').count()) > 0) {
+              await expect(page.locator('[data-slot="sticky-tabs"]').first(), `${name}: hàng thẻ dùng StickyTabBar`).toBeAttached();
+            }
+            await expectTabsStayPut(page, name);
+          }
+          expectClean(problems);
+        });
+      }
+    });
+  }
+});
+
+/** Cuộn xuống đáy rồi bấm lần lượt từng thẻ: hàng thẻ không được nhích (dính đỉnh hoặc đứng yên trong khung). */
+async function expectTabsStayPut(page: Page, name: string): Promise<void> {
+  const bar = page.locator('[data-slot="sticky-tabs"]').first();
+  if (!(await bar.isVisible())) return;
+  const tabs = bar.getByRole("tab");
+  const count = await tabs.count();
+  for (let i = 0; i < count; i++) {
+    const tab = tabs.nth(i);
+    if (!(await tab.isVisible())) continue;
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const before = await bar.evaluate((el) => el.getBoundingClientRect().top);
+    await tab.click();
+    await page.waitForTimeout(150);
+    const after = await bar.evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(after - before), `${name}: đổi sang thẻ ${i + 1} hàng thẻ không nhích`).toBeLessThanOrEqual(MAX_TAB_MOVE);
+  }
+}

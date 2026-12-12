@@ -83,10 +83,11 @@ export default function HonorsScreen({
         title="Công Trạng"
         kicker="Bảng vàng chiến công"
         description="Hạng của bạn ở mọi chế độ xếp hạng mùa này và các kỳ đã nhận thưởng hạng."
-        stats={honors?.items ? [
-          { label: "Kỳ đã nhận", value: honors.items.length },
-          { label: "Vàng thưởng", value: honors.items.reduce((n, h) => n + h.gold, 0).toLocaleString("vi-VN") },
-        ] : undefined}
+        // Ô số liệu có sẵn từ đầu (xương khi đang tải) để banner không cao thêm và xô bảng bên dưới khi tải xong.
+        stats={[
+          { label: "Kỳ đã nhận", value: honors?.items ? honors.items.length : honors?.error ? "–" : <SkeletonText className="w-6" /> },
+          { label: "Vàng thưởng", value: honors?.items ? honors.items.reduce((n, h) => n + h.gold, 0).toLocaleString("vi-VN") : honors?.error ? "–" : <SkeletonText className="w-10" /> },
+        ]}
       />
       <div className="flex w-full flex-col gap-4">
         <OrnateFrame className="flex flex-col gap-3">
