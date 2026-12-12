@@ -277,7 +277,7 @@ export function GuideSheetButton({ scene }: { scene: GuideScene }) {
   return (
     <>
       <button type="button" aria-label="Hướng dẫn" aria-haspopup="dialog" onClick={() => setOpen(true)}
-        className={choiceVariants({ className: "size-11 shrink-0 px-0 font-bold" })}>
+        className={choiceVariants({ className: "min-h-11 w-11 shrink-0 px-0 font-bold" })}>
         ?
       </button>
       <BottomSheet open={open} onClose={close} title="Hướng dẫn">
