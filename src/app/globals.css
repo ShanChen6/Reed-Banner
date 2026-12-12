@@ -2030,3 +2030,12 @@ html {
     --sk-cell: max(28px, min(calc((100dvh - 22rem) / var(--sk-rows)), calc((100cqw - 2rem) / var(--sk-cols)), 104px));
   }
 }
+
+/* Viễn Chinh vừa một màn từ 1280px (Shan 13/12/2026): thẻ sa bàn cao bằng phần còn lại của khung; sa bàn 5:3 co theo
+   ô chứa (container query) để vừa cả bề ngang lẫn chiều cao cột trái. */
+@media (min-width: 1280px) {
+  .exp-play:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .exp-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .exp-play:not(:fullscreen):not(.play-card--overlay) .exp-sand-box { container-type: size; }
+  .exp-play:not(:fullscreen):not(.play-card--overlay) .exp-sand { display: block; margin-inline: auto; width: min(100cqw, 100cqh * 5 / 3); }
+}
