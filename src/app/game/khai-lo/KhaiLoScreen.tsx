@@ -604,14 +604,13 @@ export default function KhaiLoScreen() {
                     disabled={state.tools[t] <= 0}
                     title={`${TOOL_NAME[t]}: ${TOOL_HINT[t]} Xóa ${charge} quân hệ ${ELEMENT_NAME[t]} để được thêm 1 (đang ${state.charge[t]}). Phím ${ELEMENTS.indexOf(t) + 1}.`}
                     onClick={() => setTool((cur) => (cur === t ? null : t))}
-                    className={choiceVariants({ size: "sm", className: "kl-tool flex-col gap-0.5 px-1 py-1 leading-tight disabled:opacity-60" })}
+                    className={choiceVariants({ size: "sm", className: "kl-tool relative flex-col gap-0.5 px-1 py-1 leading-tight disabled:opacity-60" })}
                     style={{ ["--el" as string]: ELEMENT_COLOR[t] }}
                   >
-                    <span className="flex items-center gap-1 whitespace-nowrap">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng hệ tĩnh dùng lại */}
-                      <img src={`/art/elements/${t}.webp`} alt="" className="size-5 sm:size-6" draggable={false} />
-                      <span className="tabular-nums">×{state.tools[t]}</span>
-                    </span>
+                    {/* Shan 13/12/2026: số lượng nằm ở góc dưới phải để icon đạo cụ to hơn. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng hệ tĩnh dùng lại */}
+                    <img src={`/art/elements/${t}.webp`} alt="" className="size-7 sm:size-9" draggable={false} />
+                    <span className="absolute right-0.5 bottom-1 rounded-full bg-black/70 px-1 text-caption font-bold leading-none tabular-nums text-title-on-wood">{state.tools[t]}</span>
                     <span className="hidden text-caption sm:block xl:hidden">{TOOL_NAME[t]}</span>
                     <ChargeBar value={state.charge[t]} max={charge} />
                   </button>
