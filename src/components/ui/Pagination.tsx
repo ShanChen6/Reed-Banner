@@ -116,3 +116,32 @@ export function PageControls({ paged, label, className, always = false }: { page
     </Pagination>
   );
 }
+
+/**
+ * Số mục mỗi trang vừa đúng chỗ trống (Shan chốt 12/12/2026: từ 1280px danh sách chia trang theo chiều cao khung,
+ * không cuộn). Gắn `areaRef` vào vùng co giãn (flex-1, min-h-0) bọc lưới; lưới là con đầu của vùng. Đo số cột từ
+ * `grid-template-columns`, cao một hàng từ mục đầu, rồi tính số hàng vừa vùng. `enabled` tắt thì trả `fallback`.
+ */
+export function useFitPageSize(enabled: boolean, fallback: number): { areaRef: RefCallback<HTMLElement>; pageSize: number } {
+  const [size, setSize] = useState<number | null>(null);
+  const areaRef = useCallback<RefCallback<HTMLElement>>((area) => {
+    if (!area || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const grid = area.firstElementChild as HTMLElement | null;
+      const item = grid?.firstElementChild as HTMLElement | null;
+      if (!grid || !item) return;
+      const style = getComputedStyle(grid);
+      const cols = Math.max(1, style.gridTemplateColumns.split(" ").filter(Boolean).length);
+      const gap = parseFloat(style.rowGap) || 0;
+      const rowH = item.offsetHeight;
+      if (rowH <= 0) return;
+      const rows = Math.max(1, Math.floor((area.clientHeight + gap) / (rowH + gap)));
+      setSize(rows * cols);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+  return { areaRef, pageSize: enabled && size ? size : fallback };
+}
