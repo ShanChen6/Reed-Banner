@@ -389,17 +389,19 @@ test.describe("tài khoản đã đăng nhập", () => {
     // Hai cách đấu là thẻ ngang hàng Công trạng, Hướng dẫn; không còn thẻ Chơi (Shan 21/11/2026).
     await expect(page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab")).toHaveText(modeTabs("Phá Doanh", "Thư Hùng", "Công trạng"));
     await expect(page.getByRole("heading", { name: "Đội ra trận" })).toBeVisible();
-    // Điện thoại: bước chọn đội mở sẵn danh sách tướng.
-    if (!isPhone()) await page.getByText(/Đổi tướng ra trận/).click();
+    // Ô đội ra trận là thẻ tranh, bấm để bỏ; ô trống mở hộp chọn tướng (13/12/2026).
     await page.getByRole("button", { name: "Bỏ Hà Vân khỏi đội ra trận" }).click();
+    await page.getByRole("button", { name: "Chọn tướng" }).click();
+    await expect(page.getByRole("dialog", { name: /Chọn tướng ra trận/ })).toBeVisible();
+    await page.keyboard.press("Escape");
     if (isPhone()) {
       // Điện thoại chia bước (12/12/2026): đội thiếu thì chưa sang được bước chọn đối thủ.
       await expect(page.getByRole("button", { name: "Tiếp: chọn đối thủ" })).toBeDisabled();
-      await page.getByRole("button", { name: "Lấy theo Doanh Trại" }).click();
+      await page.getByRole("button", { name: "Theo Doanh Trại", exact: true }).click();
       await page.getByRole("button", { name: "Tiếp: chọn đối thủ" }).click();
     } else {
       await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeDisabled();
-      await page.getByRole("button", { name: "Lấy theo Doanh Trại" }).click();
+      await page.getByRole("button", { name: "Theo Doanh Trại", exact: true }).click();
     }
     await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeEnabled();
     await expect(page.getByText("Ngang sức").first()).toBeVisible();

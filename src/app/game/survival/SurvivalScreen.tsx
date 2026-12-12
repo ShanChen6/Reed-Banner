@@ -646,8 +646,10 @@ function FighterSummary({
   level: number;
 }) {
   // Gọn hai dòng (12/12/2026, cột Đội phòng thủ vừa khung): hệ nghề bằng icon, tên hệ nghề đọc ở title và trình đọc màn hình.
+  // Shan 13/12/2026: bỏ dòng máu, công, thủ (còn ở title); cấp xuống dòng icon để tên không bị cắt.
   return (
-    <div className="mb-1 flex min-w-0 items-center gap-2">
+    <div className="mb-1 flex min-w-0 items-center gap-2"
+      title={`${ELEMENT_NAME[fighter.element]}, ${PROFESSION_NAME[fighter.profession]}, ${fighter.maxHp} máu, ${fighter.atk} công, ${fighter.def} thủ`}>
       <Portrait
         id={fighter.id}
         element={fighter.element}
@@ -657,17 +659,13 @@ function FighterSummary({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-on-wood">
           {fighter.id === MAIN_ID ? "Đinh Bộ Lĩnh" : fighter.name}
-          <span className="ml-1 text-caption font-normal text-on-wood-soft">
-            cấp {level}
-          </span>
         </p>
-        <p className="flex min-w-0 items-center gap-1 text-caption text-on-wood-soft"
-          title={`${ELEMENT_NAME[fighter.element]}, ${PROFESSION_NAME[fighter.profession]}, ${fighter.maxHp} máu, ${fighter.atk} công, ${fighter.def} thủ`}>
+        <p className="flex min-w-0 items-center gap-1 text-caption text-on-wood-soft">
           <ElementIcon element={fighter.element} className="size-3.5 shrink-0" />
           <ProfessionIcon profession={fighter.profession} className="size-3.5 shrink-0" />
-          <span className="sr-only">{ELEMENT_NAME[fighter.element]}, {PROFESSION_NAME[fighter.profession]}</span>
+          <span className="sr-only">{ELEMENT_NAME[fighter.element]}, {PROFESSION_NAME[fighter.profession]},</span>
+          cấp {level}
         </p>
-        <p className="text-caption text-on-wood-soft">{fighter.maxHp} máu, {fighter.atk} công, {fighter.def} thủ</p>
       </div>
     </div>
   );
