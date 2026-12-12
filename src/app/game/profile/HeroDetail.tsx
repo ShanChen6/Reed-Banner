@@ -137,10 +137,12 @@ export default function HeroDetail({
         <h2 className="barracks-title mr-1 min-w-0 font-serif text-2xl font-bold break-words sm:text-[1.7rem]">{name}</h2>
         <span className="barracks-pill">Cấp {progress.level}</span>
         <span className="barracks-pill">
-          <ElementIcon element={fighter.element} className="size-4" /> {ELEMENT_NAME[fighter.element]}
+          <ElementIcon element={fighter.element} className="size-4" />{" "}
+          <span className="max-sm:sr-only">{ELEMENT_NAME[fighter.element]}</span>
         </span>
         <span className="barracks-pill">
-          <ProfessionIcon profession={fighter.profession} className="size-4" /> {PROFESSION_NAME[fighter.profession]}
+          <ProfessionIcon profession={fighter.profession} className="size-4" />{" "}
+          <span className="max-sm:sr-only">{PROFESSION_NAME[fighter.profession]}</span>
         </span>
         <div className="ml-auto">
           <TeamControl profile={profile} id={id} busy={busy} onAction={onAction} />
@@ -155,7 +157,7 @@ export default function HeroDetail({
             profession={profile.profession}
             disabled={busy}
             onChange={(b) => void onAction({ type: "chooseLeader", ...b })}
-            hint="Lưu cho mọi chế độ chơi; mỗi nghề dùng vũ khí riêng nên trang bị bên dưới đổi theo nghề."
+            iconOnly
           />
         </div>
       )}
