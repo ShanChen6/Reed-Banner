@@ -108,7 +108,8 @@ export default function CombosScreen() {
       selected={picks[slot] ?? null}
       onSelect={pick}
       pageSize={15}
-      gridClassName="sm:grid-cols-3 lg:grid-cols-5"
+      gridClassName="sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-3"
+      fit
     />
   );
   const pickerHint = "Tướng có nhiều liên kết với đội đang chọn xếp lên trước. Đinh Bộ Lĩnh hiện ở mọi bộ lọc; bấm ông khi đang lọc hệ, nghề thì ông mang đúng hệ, nghề đó.";
@@ -151,11 +152,11 @@ export default function CombosScreen() {
             const m = id ? team.find((t) => t.id === id) : undefined;
             const active = slot === i;
             return (
-              <div key={i} className={cn("ui-frame-inset flex flex-col gap-2 rounded-lg p-3", active && "ring-2 ring-frame-gold")}>
-                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); if (phone) setSheet(true); }} className="flex min-h-14 items-center gap-3 text-left">
+              <div key={i} className={cn("ui-frame-inset flex flex-col gap-2 rounded-lg p-3 xl:p-2", active && "ring-2 ring-frame-gold")}>
+                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); if (phone) setSheet(true); }} className="flex min-h-14 items-center gap-3 text-left xl:min-h-12">
                   {m ? (
                     <>
-                      <Portrait id={m.id} element={m.fighter.element} profession={m.fighter.profession} className="size-14 shrink-0" />
+                      <Portrait id={m.id} element={m.fighter.element} profession={m.fighter.profession} className="size-14 shrink-0 xl:size-12" />
                       <span className="min-w-0">
                         <span className="block truncate font-serif font-bold text-title-on-wood">{m.name}</span>
                         <span className="flex items-center gap-1 text-caption text-on-wood-soft">
@@ -175,20 +176,24 @@ export default function CombosScreen() {
       </section>
 
       {/* Một cột (21/11/2026): chọn tướng ở trên, liên kết ở dưới; hai cột cũ lệch chiều cao khi danh sách liên kết dài. */}
-      <div className="flex flex-col gap-4">
+      {/* Từ 1280px hai cột cao bằng phần còn lại của khung: chọn tướng (trang tự vừa khung) | liên kết (cuộn riêng). */}
+      <div className="flex flex-col gap-4 xl:grid xl:min-h-[28rem] xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)]">
         {phone ? (
           <BottomSheet open={sheet} onClose={() => setSheet(false)} title={`Chọn tướng ${slot + 1}`}>
             <p className="mb-3 text-caption text-on-wood-soft">{pickerHint}</p>
             {picker}
           </BottomSheet>
         ) : (
-          <OrnateFrame className="flex flex-col gap-3">
-            <SectionTitle description={pickerHint}>Chọn tướng {slot + 1}</SectionTitle>
+          <OrnateFrame className="flex flex-col gap-3 xl:min-h-0">
+            {/* Từ 1280px bỏ dòng giải thích (vẫn ở title) để lưới còn chỗ cho ít nhất hai hàng tướng. */}
+            <SectionTitle description={<span className="xl:hidden">{pickerHint}</span>}>
+              <span title={pickerHint}>Chọn tướng {slot + 1}</span>
+            </SectionTitle>
             {picker}
           </OrnateFrame>
         )}
 
-        <OrnateFrame className="flex flex-col gap-3">
+        <OrnateFrame className="flex flex-col gap-3 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain">
           <SectionTitle description="Chiêu phát tín hiệu khi có tác dụng thực (phá giáp, khống chế, hồi máu…); bị động của đồng đội bắt tín hiệu để truy kích.">
             Liên kết trong đội
           </SectionTitle>
@@ -196,7 +201,7 @@ export default function CombosScreen() {
             <p className="text-sm text-on-wood-soft">Chọn ít nhất một đồng đội để xem liên kết.</p>
           ) : (
             <>
-              <div className="grid items-start gap-4 lg:grid-cols-2">
+              <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-1">
                 <div className="ui-frame-inset min-w-0 p-2">
                   <PairMatrix team={team} links={links} />
                 </div>
@@ -220,7 +225,8 @@ export default function CombosScreen() {
           </p>
         </OrnateFrame>
       </div>
-      <p className="text-center">
+      {/* Từ 1280px khung đã có lối về Doanh Trại ở chú thích cột liên kết và thanh đầu trang. */}
+      <p className="text-center xl:hidden">
         <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary" })}>Về Doanh Trại</SceneLink>
       </p>
       </div>

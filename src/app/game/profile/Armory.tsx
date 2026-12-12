@@ -26,7 +26,8 @@ import {
   type ProfileAction,
 } from "@/core";
 import { Select, XIcon } from "@/components/ui";
-import { Pagination } from "@/components/ui/Pagination";
+import { Pagination, useFitPageSize } from "@/components/ui/Pagination";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ItemIcon, type ItemArtId } from "../art/items";
 import { ITEMS } from "../items/catalog";
 import { GearIcon, GearActionIcon } from "../art/gear";
@@ -45,7 +46,7 @@ const SHELVES: readonly { id: Shelf; name: string; slots: readonly GearSlot[] }[
 ];
 
 /** Số ô kho một trang: chia hết cho 8 và 12 cột nên hàng nào cũng đầy (Shan 18/11/2026: hiện cả ô trống). */
-const BAG_PAGE = 96;
+const BAG_PAGE_DEFAULT = 96;
 
 const SLOT_ORDER = Object.fromEntries(GEAR_SLOTS.map((s, i) => [s, i])) as Record<GearSlot, number>;
 
@@ -76,6 +77,9 @@ export default function Armory({
   const [target, setTarget] = useState<string>(focusCharacter);
   const [page, setPage] = useState(0);
   const [goodPage, setGoodPage] = useState(0);
+  // Từ 1280px số ô mỗi trang vừa đúng chiều cao khung (Shan chốt 12/12/2026), nút trang luôn ở đáy.
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  const { areaRef, pageSize: bagPage } = useFitPageSize(fit, BAG_PAGE_DEFAULT);
 
   const slots = SHELVES.find((s) => s.id === shelf)!.slots;
   const items = profile.bag
@@ -86,17 +90,17 @@ export default function Armory({
   const first = trayItems[0];
   // Không lọc thì lưới đủ sức chứa của kho (ô trống vẫn hiện); có lọc thì đủ trang cuối của kết quả.
   const filtered = shelf !== "all" || slotFilter !== "all";
-  const cells = filtered ? Math.max(BAG_PAGE, Math.ceil(items.length / BAG_PAGE) * BAG_PAGE) : Math.max(BAG_LIMIT, items.length);
-  const pages = Math.max(1, Math.ceil(cells / BAG_PAGE));
+  const cells = filtered ? Math.max(bagPage, Math.ceil(items.length / bagPage) * bagPage) : Math.max(BAG_LIMIT, items.length);
+  const pages = Math.max(1, Math.ceil(cells / bagPage));
   const current = Math.min(page, pages - 1);
-  const from = current * BAG_PAGE;
-  const pageItems = items.slice(from, from + BAG_PAGE);
-  const empties = Math.max(0, Math.min(BAG_PAGE, cells - from) - pageItems.length);
+  const from = current * bagPage;
+  const pageItems = items.slice(from, from + bagPage);
+  const empties = Math.max(0, Math.min(bagPage, cells - from) - pageItems.length);
   // Kệ Vật phẩm cùng khuôn với trang bị: lưới ô vuông đủ một trang, ô trống, phân trang khi nhiều hơn một trang.
   const goods = ITEMS.map((g) => ({ g, n: g.have(profile) })).filter((x) => x.n > 0);
-  const goodPages = Math.max(1, Math.ceil(goods.length / BAG_PAGE));
+  const goodPages = Math.max(1, Math.ceil(goods.length / bagPage));
   const goodCurrent = Math.min(goodPage, goodPages - 1);
-  const goodSlice = goods.slice(goodCurrent * BAG_PAGE, (goodCurrent + 1) * BAG_PAGE);
+  const goodSlice = goods.slice(goodCurrent * bagPage, (goodCurrent + 1) * bagPage);
 
   const run = (a: ProfileAction, after?: () => void) =>
     void onAction(a).then((error) => {
@@ -109,8 +113,8 @@ export default function Armory({
   };
 
   return (
-    <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)]">
-      <section aria-label="Kho đồ" className="barracks-panel flex flex-col rounded-lg p-3 lg:min-h-[calc(100dvh-14rem)]">
+    <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)] xl:min-h-[22rem] xl:flex-1 xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+      <section aria-label="Kho đồ" className="barracks-panel flex flex-col rounded-lg p-3 lg:min-h-[calc(100dvh-14rem)] xl:min-h-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="barracks-title font-serif text-xl font-bold">
             Kho đồ <span className="text-lg text-[var(--frame-gold-hi)] tabular-nums">{profile.bag.length}/{BAG_LIMIT}</span>
@@ -186,7 +190,7 @@ export default function Armory({
         )}
 
         {itemShelf ? (
-          <div className="mt-2 flex flex-1 flex-col gap-2">
+          <div className="mt-2 flex flex-1 flex-col gap-2 xl:min-h-0">
             {goods.length === 0 && (
               <div className="flex flex-wrap items-center justify-center gap-3 py-2 text-center text-[15px] text-[var(--on-wood-soft)]">
                 <p>Chưa có vật phẩm nào.</p>
@@ -195,6 +199,7 @@ export default function Armory({
                 </SceneLink>
               </div>
             )}
+            <div ref={fit ? areaRef : undefined} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
             <ul className="grid grid-cols-8 gap-1 sm:gap-2 xl:grid-cols-12" aria-label="Vật phẩm trong kho">
               {goodSlice.map(({ g, n }) => (
                 <li key={g.id} className="relative">
@@ -213,11 +218,12 @@ export default function Armory({
                   </span>
                 </li>
               ))}
-              {Array.from({ length: BAG_PAGE - goodSlice.length }, (_, i) => (
+              {Array.from({ length: bagPage - goodSlice.length }, (_, i) => (
                 <li key={`empty-${i}`} aria-hidden className="aspect-square rounded-lg border border-dashed border-[var(--frame-line-soft)] bg-wood-inset" />
               ))}
             </ul>
-            {goodPages > 1 && (
+            </div>
+            {(goodPages > 1 || fit) && (
               <Pagination
                 label="Trang vật phẩm"
                 className="mt-auto pt-2"
@@ -231,7 +237,7 @@ export default function Armory({
             )}
           </div>
         ) : (
-        <div className="mt-2 flex flex-1 flex-col gap-2">
+        <div className="mt-2 flex flex-1 flex-col gap-2 xl:min-h-0">
           {items.length === 0 && (
             <div className="flex flex-wrap items-center justify-center gap-3 py-2 text-center text-[15px] text-[var(--on-wood-soft)]">
               <p>{profile.bag.length === 0 ? "Kho đồ trống. Thắng trận chắc chắn rơi 1 món." : "Không có món nào thuộc loại này."}</p>
@@ -240,6 +246,7 @@ export default function Armory({
               </SceneLink>
             </div>
           )}
+          <div ref={fit ? areaRef : undefined} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
           <ul className="grid grid-cols-8 gap-1 sm:gap-2 xl:grid-cols-12" aria-label="Trang bị trong kho">
               {pageItems.map((it) => {
                 const by = wearerOf(profile, it.id);
@@ -275,7 +282,8 @@ export default function Armory({
                 <li key={`empty-${i}`} aria-hidden className="aspect-square rounded-lg border border-dashed border-[var(--frame-line-soft)] bg-wood-inset" />
               ))}
             </ul>
-          {pages > 1 && (
+          </div>
+          {(pages > 1 || fit) && (
             <Pagination
               label="Trang kho đồ"
               className="mt-auto pt-2"
@@ -291,7 +299,7 @@ export default function Armory({
         )}
       </section>
 
-      <aside aria-label={itemShelf ? "Chi tiết vật phẩm" : merging ? "Ghép đồ" : "Chi tiết trang bị"} className="barracks-panel rounded-lg p-3 lg:sticky lg:top-3">
+      <aside aria-label={itemShelf ? "Chi tiết vật phẩm" : merging ? "Ghép đồ" : "Chi tiết trang bị"} className="barracks-panel rounded-lg p-3 lg:sticky lg:top-3 xl:static xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain">
         {itemShelf ? (
           <GoodPanel
             profile={profile}

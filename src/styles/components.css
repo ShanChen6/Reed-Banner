@@ -537,6 +537,11 @@
     }
     .ui-tab-body { min-height: calc(100dvh - var(--game-header-h) - 4rem); }
   }
+  /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, kể cả thẻ đang chọn (chỉ sáng lên, như app Facebook; Shan chốt 12/12/2026); thanh
+     điều hướng dưới không dùng lớp này nên giữ chữ. Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
+  @media (max-width: 767.98px) {
+    .ui-icon-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
   /* Điện thoại: thanh hành động chính dính đáy. */
   .ui-action-bar {
     position: sticky;

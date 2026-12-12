@@ -31,10 +31,14 @@ export const claimable = (r: Row) => r.done && !r.claimed;
 
 export function QuestItem({ r, busy, onClaim }: { r: Row; busy: boolean; onClaim: (r: Row) => void }) {
   return (
-    <FrameInset className="flex items-center gap-2 p-2.5">
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">{r.title}</p>
-        <div className="mt-1 flex items-center gap-2 text-caption text-on-wood-soft">
+    // Mọi thẻ cao bằng nhau và gọn (Shan 12/12/2026): tên một dòng (dài thì cắt, giữ đủ ở title), thanh tiến độ ngay dưới. Thẻ nhận được viền
+    // ngọc, thẻ đã nhận mờ đi.
+    <FrameInset
+      className={`flex h-16 items-center gap-2 px-2.5 py-2 ${claimable(r) ? "border-jade/70" : ""} ${r.claimed ? "opacity-60" : ""}`}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <p className="truncate leading-tight font-semibold" title={r.title}>{r.title}</p>
+        <div className="flex items-center gap-2 text-caption leading-none text-on-wood-soft">
           <div
             className="h-2 flex-1 overflow-hidden rounded-full bg-black/40"
             role="meter"

@@ -6,7 +6,8 @@
 // hay mở chi tiết trên điện thoại rồi quay lại vẫn giữ nguyên.
 
 import { MODE_CONTENT_WIDTH, OrnateFrame, StickyTabBar } from "@/components/game-ui";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { BackpackIcon, FlagIcon, UsersIcon } from "@/components/ui";
 import {
   MAIN_ID,
   type GearSlot,
@@ -30,10 +31,10 @@ import {
 import TeamTab from "./TeamTab";
 
 type Tab = "heroes" | "team" | "armory";
-const TABS: readonly { id: Tab; name: string }[] = [
-  { id: "heroes", name: "Tướng quân" },
-  { id: "team", name: "Đội hình" },
-  { id: "armory", name: "Kho đồ" },
+const TABS: readonly { id: Tab; name: string; icon: ComponentType<{ className?: string }> }[] = [
+  { id: "heroes", name: "Tướng quân", icon: UsersIcon },
+  { id: "team", name: "Đội hình", icon: FlagIcon },
+  { id: "armory", name: "Kho đồ", icon: BackpackIcon },
 ];
 
 const MOBILE = "(max-width: 1023.98px)";
@@ -125,7 +126,7 @@ export default function Barracks({
         <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
           <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
             <div
-              className="grid min-w-0 flex-[1_1_22rem] grid-cols-3 gap-1.5 sm:max-w-[34rem]"
+              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 sm:max-w-[34rem] md:grid md:grid-cols-3"
               role="tablist"
               aria-label="Mục Doanh Trại"
             >
@@ -138,9 +139,11 @@ export default function Barracks({
                   aria-selected={tab === t.id}
                   aria-controls="barracks-panel"
                   onClick={() => setTab(t.id)}
-                  className={`barracks-tab min-h-11 rounded-lg px-2 font-serif text-base font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
+                  title={t.name}
+                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 font-serif text-base font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
                 >
-                  {t.name}
+                  <t.icon className="size-5" />
+                  <span className="ui-icon-label">{t.name}</span>
                 </button>
               ))}
             </div>

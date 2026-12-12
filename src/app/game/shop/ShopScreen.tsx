@@ -8,12 +8,9 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { BAG_LIMIT, CAMPAIGN_FOOD_MAX, GEAR_SETS } from "@/core";
-import { ModeBanner, ModeLoading, ModeScreen, StickyTabBar } from "@/components/game-ui";
+import { ModeBanner, ModeLoading, ModeScreen, OrnateFrame, StickyTabBar } from "@/components/game-ui";
 import { Alert } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { GearIcon } from "../art/gear";
-import { ProfessionIcon } from "../art/icons";
-import { ItemIcon } from "../art/items";
 import ShopPanel from "../battle/ShopPanel";
 import GearStore from "./GearStore";
 import ItemsStore from "./ItemsStore";
@@ -33,15 +30,15 @@ export default function ShopScreen() {
       </ModeScreen>
     );
 
+  // Icon quầy Shan vẽ (12/12/2026), nền trong, 128px ở public/art/ui/shop/.
+  const stallIcon = (name: Tab) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`/art/ui/shop/${name}.webp`} alt="" className="size-full object-contain drop-shadow-[0_2px_3px_rgb(0_0_0/0.5)]" loading="lazy" decoding="async" />
+  );
   const stalls: readonly { value: Tab; label: string; note: string; icon: React.ReactNode }[] = [
-    { value: "heroes", label: "Tướng", note: "Tuyển tướng quân về trại", icon: <ProfessionIcon profession={profile.profession} className="size-7" /> },
-    {
-      value: "gear",
-      label: "Trang bị",
-      note: `${GEAR_SETS.length} bộ, chín ô trang bị`,
-      icon: <GearIcon slot="vuKhi" element={profile.element} tier={2} set={GEAR_SETS[0]!.id} profession={profile.profession} className="size-8" />,
-    },
-    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách", icon: <ItemIcon id="stone" className="size-8" /> },
+    { value: "heroes", label: "Tướng", note: "Tuyển tướng quân về trại", icon: stallIcon("heroes") },
+    { value: "gear", label: "Trang bị", note: `${GEAR_SETS.length} bộ, chín ô trang bị`, icon: stallIcon("gear") },
+    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách", icon: stallIcon("items") },
   ];
 
   // Mũi tên đổi quầy như một nhóm thẻ (lên/xuống trên máy tính, trái/phải trên điện thoại).
@@ -75,7 +72,9 @@ export default function ShopScreen() {
       />
       {message && <Alert className="p-3 text-sm">{message}</Alert>}
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]">
-        <StickyTabBar active={tab} className="lg:self-start">
+        {/* Hai cột có card bọc (Shan 12/12/2026): cột quầy và cột hàng, mỗi cột một khung góc hoa văn. */}
+        <StickyTabBar active={tab} className="lg:self-start xl:min-h-0 xl:self-stretch">
+        <OrnateFrame as="div" className="p-3.5 xl:h-full">
         <div role="tablist" aria-label="Quầy hàng" aria-orientation="vertical" onKeyDown={onKey} className="grid grid-cols-3 gap-2 lg:flex lg:flex-col">
           {stalls.map((s) => {
             const on = s.value === tab;
@@ -91,11 +90,11 @@ export default function ShopScreen() {
                 onClick={() => setTab(s.value)}
                 className={cn(
                   "flex min-h-14 min-w-0 items-center gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-sm:flex-col max-sm:justify-center max-sm:text-center sm:gap-3 sm:px-3",
-                  on ? "border-frame-gold bg-frame-gold/15 shadow-[inset_3px_0_0_var(--frame-gold)]" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
+                  on ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
                 )}
               >
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-black/40 sm:size-10">{s.icon}</span>
-                <span className="min-w-0">
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center sm:size-12">{s.icon}</span>
+                <span className="ui-icon-label min-w-0">
                   <span className={cn("block font-serif font-bold whitespace-nowrap", on ? "text-title-on-wood" : "text-on-wood")}>{s.label}</span>
                   <span className="block truncate text-caption text-on-wood-soft max-lg:hidden">{s.note}</span>
                 </span>
@@ -103,12 +102,15 @@ export default function ShopScreen() {
             );
           })}
         </div>
+        </OrnateFrame>
         </StickyTabBar>
-        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:pr-1 xl:pb-6">
+        <OrnateFrame as="div" className="flex min-w-0 flex-col xl:min-h-0">
+        <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body min-w-0 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:overflow-y-auto xl:overscroll-contain xl:pr-1">
           {tab === "heroes" && <ShopPanel sellOnly profile={profile} locked={busy} onAction={act} />}
           {tab === "gear" && <GearStore profile={profile} disabled={busy} onBuy={(a) => void act(a)} />}
           {tab === "items" && <ItemsStore profile={profile} busy={busy} onAction={(a) => void act(a)} />}
         </div>
+        </OrnateFrame>
       </div>
     </ModeScreen>
   );

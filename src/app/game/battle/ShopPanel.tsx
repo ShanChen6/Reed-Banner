@@ -1,7 +1,8 @@
 "use client";
 
 import { Select, Button, ChoiceChip, buttonVariants } from "@/components/ui";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 
 // Cửa hàng nhân vật kèm và chọn đội 3vs3 của Chơi thử và Chơi online. Luật nằm trong @/core (applyProfileAction);
@@ -114,12 +115,17 @@ type ShopGroup = "regular" | "warlord" | "hero";
 const GROUP_NAME: Record<ShopGroup, string> = { regular: "Tướng thường", warlord: "Sứ quân", hero: "Tướng lịch sử" };
 
 /** Lưới thẻ có phân trang. */
-function PagedGrid({ items, label, className }: { items: readonly React.ReactNode[]; label: string; className?: string }) {
-  const paged = usePagedItems(items, SHOP_PAGE_SIZE);
+function PagedGrid({ items, label, className, fit = false }: { items: readonly React.ReactNode[]; label: string; className?: string; fit?: boolean }) {
+  // Cửa Hàng từ 1280px: số thẻ mỗi trang theo chiều cao khung, nút trang luôn ở đáy (Shan chốt 12/12/2026).
+  const fitting = useMediaQuery(DESKTOP_FIT_QUERY) && fit;
+  const { areaRef, pageSize } = useFitPageSize(fitting, SHOP_PAGE_SIZE);
+  const paged = usePagedItems(items, pageSize);
   return (
     <>
-      <ul {...paged.listProps} className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3", className)}>{paged.pageItems}</ul>
-      <PageControls paged={paged} label={`Phân trang ${label}`} className="mt-2" />
+      <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
+        <ul {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3", className)}>{paged.pageItems}</ul>
+      </div>
+      <PageControls paged={paged} always={fitting} label={`Phân trang ${label}`} className="mt-2" />
     </>
   );
 }
@@ -193,7 +199,7 @@ export default function ShopPanel({
   );
 
   return (
-    <section aria-label={sellOnly ? "Tuyển tướng" : "Đội hình và cửa hàng"} className="text-caption text-on-wood">
+    <section aria-label={sellOnly ? "Tuyển tướng" : "Đội hình và cửa hàng"} className={cn("text-caption text-on-wood", sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>
       {sellOnly ? (
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <p className="text-caption text-on-wood-soft">
@@ -269,11 +275,11 @@ export default function ShopPanel({
         </Select>
       </div>
       {(sellOnly ? groups.filter((g) => g.id === shownGroup) : groups.filter((g) => g.items.length > 0)).map((g) => (
-        <div key={g.id}>
+        <div key={g.id} className={cn(sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>
           {!sellOnly && <h3 className="ui-title-on-wood mt-4 mb-1 text-base">{g.title}</h3>}
           {g.note && <p className={cn("mb-2 text-caption text-on-wood-soft", sellOnly && "mt-3")}>{g.note}</p>}
           {g.items.length > 0 ? (
-            <PagedGrid key={`${g.id}-${profFilter}-${elemFilter}`} label={g.label} items={g.items.map(card)} className={sellOnly && !g.note ? "mt-3" : undefined} />
+            <PagedGrid key={`${g.id}-${profFilter}-${elemFilter}`} label={g.label} items={g.items.map(card)} className={sellOnly && !g.note ? "mt-3" : undefined} fit={sellOnly} />
           ) : (
             <p className="mt-4 text-caption text-on-wood-soft">Không còn tướng nào để tuyển theo bộ lọc này.</p>
           )}

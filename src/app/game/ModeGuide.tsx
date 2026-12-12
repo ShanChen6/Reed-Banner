@@ -262,7 +262,8 @@ function markSheetSeen(scene: GuideScene): void {
 }
 
 /** Nút "?" mở Hướng dẫn dạng bảng trượt đáy trên điện thoại (Shan chọn 5B, 21/11/2026). */
-export function GuideSheetButton({ scene }: { scene: GuideScene }) {
+/** `className`: thay kiểu nút mặc định để nút khớp hàng thẻ chứa nó (ví dụ thẻ Sử ký Bình Loạn). */
+export function GuideSheetButton({ scene, className }: { scene: GuideScene; className?: string }) {
   const [open, setOpen] = useState(false);
   // Lần đầu vào chế độ trên trình duyệt này thì tự mở; chỉ ghi nhớ khi người chơi đóng bảng, để màn dựng lại (đang
   // tải xong) vẫn mở tiếp chứ không chớp rồi mất.
@@ -277,8 +278,9 @@ export function GuideSheetButton({ scene }: { scene: GuideScene }) {
   return (
     <>
       <button type="button" aria-label="Hướng dẫn" aria-haspopup="dialog" onClick={() => setOpen(true)}
-        className={choiceVariants({ className: "size-11 shrink-0 px-0 font-bold" })}>
-        ?
+        className={className ?? choiceVariants({ className: "min-h-11 w-11 shrink-0 px-0 font-bold" })}>
+        {/* Cùng icon với thẻ Hướng dẫn trên máy tính (Shan 12/12/2026). */}
+        <CircleHelpIcon className="size-5" />
       </button>
       <BottomSheet open={open} onClose={close} title="Hướng dẫn">
         <ModeGuidePanel scene={scene} bare onPlay={close} />
@@ -340,11 +342,13 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
   };
   const shown = phone && view === "guide" ? "play" : view;
   const extra = extraTabs.find((tab) => tab.value === shown);
+  // Điện thoại chỉ một thẻ chơi (cạnh nút Hướng dẫn): thẻ giãn hết hàng và giữ chữ cho khỏi trống (Shan 12/12/2026).
+  const single = phone && !playTabs && extraTabs.length === 0;
   const withIcon = (Icon: ComponentType<{ className?: string }> | undefined, text: string): ReactNode =>
     Icon ? (
       <span className="flex items-center gap-2" title={text}>
         <Icon className="size-4" />
-        <span className="max-md:sr-only">{text}</span>
+        <span className={single ? undefined : "ui-icon-label"}>{text}</span>
       </span>
     ) : text;
   const plays = playTabs?.items ?? [{ value: "play", label: withIcon(playIcon, playLabel) }];
@@ -359,7 +363,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
       <StickyTabBar active={shown === "play" ? `play:${playTabs?.value ?? ""}` : shown} className="flex items-center gap-2">
         <Tabs<string>
           label="Màn chế độ"
-          fullWidth={fitOn}
+          fullWidth={fitOn || single}
           className="flex-1 max-sm:min-w-0"
           value={shown === "play" ? (playTabs?.value ?? "play") : shown}
           onChange={pick}
