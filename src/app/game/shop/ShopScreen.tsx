@@ -67,7 +67,6 @@ export default function ShopScreen() {
           { label: "Vàng", value: profile.gold.toLocaleString("vi-VN") },
           { label: "Kho đồ", value: `${profile.bag.length}/${BAG_LIMIT}` },
           { label: "Lương", value: `${profile.campaign.supply}/${CAMPAIGN_FOOD_MAX}` },
-          { label: "Đá Cường Hóa", value: profile.stones },
         ]}
       />
       {message && <Alert className="p-3 text-sm">{message}</Alert>}

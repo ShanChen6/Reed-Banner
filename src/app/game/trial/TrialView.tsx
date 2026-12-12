@@ -1235,10 +1235,6 @@ export default function TrialView(props: TrialViewProps) {
   };
   const stats = [
     { label: "Đã qua", value: `${overview.cleared}/${total}` },
-    {
-      label: "Đá Cường Hóa",
-      value: <span data-testid="stones">{overview.stones}</span>,
-    },
   ];
   return (
     <>

@@ -210,7 +210,6 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
   short?: boolean;
 }) {
   const spans = destinyTierSpans(floorCount, version);
-  const nextMilestone = milestones.find((m) => !claimed.includes(m.id)) ?? null;
   const here = current ?? (cleared > 0 ? Math.min(cleared, floorCount) : 1);
   const [picked, setPicked] = useState<number | null>(null);
   const shown = Math.max(1, Math.min(floorCount, picked ?? here));
@@ -226,10 +225,21 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
   // Đổi tầng thì cuộn trong cột để tầng đó nằm gần đáy, còn thấy một hai tầng bên dưới (như Tháp Thí Luyện).
   useLayoutEffect(() => {
     const ul = listRef.current;
-    const li = ul?.querySelector<HTMLElement>(`[data-floor="${shown}"]`);
-    if (!ul || !li) return;
-    const below = short ? 1.5 : 2.5;
-    ul.scrollTop = Math.max(0, li.offsetTop + li.offsetHeight + 48 * below - ul.clientHeight);
+    if (!ul) return;
+    const align = () => {
+      const li = ul.querySelector<HTMLElement>(`[data-floor="${shown}"]`);
+      if (!li) return;
+      const below = short ? 1.5 : 2.5;
+      const target = Math.max(0, li.offsetTop + li.offsetHeight + 48 * below - ul.clientHeight);
+      // Mép trên khớp đầu một tầng để không có tầng bị cắt nửa ở đỉnh cột.
+      const first = [...ul.children].find((el): el is HTMLElement => el instanceof HTMLElement && el.offsetTop >= target);
+      ul.scrollTop = first ? first.offsetTop : target;
+    };
+    align();
+    // Khung "vừa một màn hình" đo chiều cao sau lần vẽ đầu: cột đổi cỡ thì canh lại.
+    const ro = new ResizeObserver(align);
+    ro.observe(ul);
+    return () => ro.disconnect();
   }, [shown, short]);
   const rows = Array.from({ length: floorCount }, (_, i) => floorCount - i);
   return (
@@ -244,26 +254,11 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
             : "Chưa có lượt leo"}
         </p>
       </div>
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        {[
-          { label: "Lượt này", value: `${cleared}/${floorCount}` },
-          { label: "Kỷ lục", value: `${best}/${floorCount}` },
-          {
-            label: "Mốc đá kế",
-            value: nextMilestone ? `Tầng ${nextMilestone.floor}` : milestones.length > 0 ? "Đủ" : "—",
-          },
-        ].map((item) => (
-          <div key={item.label} className="ui-frame-inset min-w-0 px-2 py-1">
-            <dt className="truncate text-caption text-on-wood-soft">{item.label}</dt>
-            <dd className="truncate text-sm font-bold text-title-on-wood tabular-nums">{item.value}</dd>
-          </div>
-        ))}
-      </dl>
       <div className="ui-tower relative isolate flex min-h-0 flex-col overflow-hidden rounded-xl border border-frame-gold/45 xl:flex-1">
         {/* eslint-disable-next-line @next/next/no-img-element -- tranh nền thân tháp co giãn theo cột */}
         <img src="/art/home/destiny.webp" alt="" className="ui-tower__art absolute inset-0 size-full object-cover object-[50%_40%]" />
         <ul ref={listRef} aria-label={`Tầng 1 đến ${floorCount}`}
-          className="ui-tower__list relative flex max-h-[28rem] flex-col gap-1.5 overflow-y-auto overscroll-contain p-3 xl:max-h-none xl:min-h-0 xl:flex-1">
+          className="ui-tower__list ui-scroll-fade relative flex max-h-[28rem] flex-col gap-1.5 overflow-y-auto overscroll-contain p-3 xl:max-h-none xl:min-h-0 xl:flex-1">
           {rows.map((floor) => {
             const info = floorInfo(floor);
             const isShown = floor === shown;
@@ -317,8 +312,9 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
         </ul>
       </div>
       {milestones.length > 0 && (
-        <p className="text-caption text-on-wood-soft fit-short:sr-only">
-          <span className="text-frame-gold">◆</span> mốc Đá Cường Hóa, <CheckIcon className="inline size-3.5 text-frame-gold" /> đã vượt ở lượt leo trước
+        <p className="flex flex-wrap gap-x-3 text-caption text-on-wood-soft fit-short:sr-only">
+          <span><span className="text-frame-gold">◆</span> mốc Đá Cường Hóa</span>
+          <span><CheckIcon className="inline size-3.5 text-frame-gold" /> vượt ở lượt trước</span>
         </p>
       )}
     </OrnateFrame>
@@ -553,7 +549,8 @@ export default function DestinyScreen() {
     </>
   );
   const rosterSearch = (
-    <div className="flex flex-wrap items-center gap-1.5">
+    // Ô tìm, chip và nút lọc cùng hàng thì cao bằng nhau (items-stretch, Shan yêu cầu 12/12/2026).
+    <div className="flex flex-wrap items-stretch gap-1.5">
       <input type="search" value={rosterFilter.query} onChange={(e) => changeFilter({ query: e.target.value })}
         placeholder="Tìm tên…" aria-label="Tìm tướng theo tên"
         className="min-h-9 w-40 rounded-control border border-frame-line bg-wood-inset px-2 text-sm text-on-wood placeholder:text-on-wood-soft pointer-coarse:min-h-11 xl:min-h-11 xl:flex-1" />
@@ -603,15 +600,9 @@ export default function DestinyScreen() {
       )}
       <SectionTitle id="destiny-lock-title" description={!run?.completed && run?.phase === "done"
         ? `Lượt leo trước dừng ở tầng ${run.floor}. Khóa đội hình mới để leo lại từ tầng 1.`
-        : "Mỗi lượt leo bắt đầu từ tầng 1."}>
+        : undefined}>
         Khóa đội hình
       </SectionTitle>
-      <ul className="list-disc space-y-1 pl-5 text-sm text-on-wood">
-        <li>Đinh Bộ Lĩnh luôn ra trận; chọn thêm ít nhất {DESTINY_ROSTER_MIN - 1} và nhiều nhất {DESTINY_ROSTER_MAX - 1} tướng.</li>
-        <li>Đội hình khóa tới hết lượt leo: không thêm, bớt hay đổi tướng giữa chừng.</li>
-        <li>Mỗi tầng ba người ra trận, số còn lại dự bị. Mang nhiều tướng thì có người thay khi đồng đội bị thương và dễ đáp ứng luật từng tầng.</li>
-        <li>Đối thủ mạnh dần theo tầng, không phụ thuộc đội hình: tầng 1 cấp 1, tăng đều tới tầng {floorCount} cấp {destinyFloorFoeLevel(floorCount, floorCount)}.</li>
-      </ul>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="ui-title-on-wood text-base">
           Đã chọn {Math.max(0, roster.length - 1)}/{companionMax} tướng{" "}
@@ -624,33 +615,51 @@ export default function DestinyScreen() {
           <ChoiceChip selected={false} disabled={roster.length <= 1} onClick={() => setRoster([MAIN_ID])}>Bỏ chọn hết</ChoiceChip>
         </div>
       </div>
-      {roster.length > 1 && (
-        <ul aria-label="Đội hình đang chọn" className="flex flex-wrap gap-1.5">
-          {roster.filter((id) => id !== MAIN_ID).map((id) => {
-            const c = companionById(id);
-            if (!c) return null;
+      {/* Lưới 9 ô (Shan chọn 12/12/2026): Đinh Bộ Lĩnh cố định ô đầu, 8 ô tướng kèm; ô trống viền chờ. */}
+      <ul aria-label="Đội hình đang chọn" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1">
+        <li>
+          <div className="ui-lineup__slot" data-state="leader">
+            {profile && <Portrait id={MAIN_ID} element={profile.element} profession={profile.profession} className="ui-lineup__portrait" />}
+            <strong className="ui-lineup__name">Đinh Bộ Lĩnh</strong>
+            <span className="ui-lineup__meta text-frame-gold">Thủ lĩnh</span>
+          </div>
+        </li>
+        {Array.from({ length: DESTINY_ROSTER_MAX - 1 }, (_, i) => {
+          const id = roster.filter((x) => x !== MAIN_ID)[i];
+          const c = id ? companionById(id) : null;
+          if (!id || !c) {
             return (
-              <li key={id}>
-                <button type="button" onClick={() => setRoster(roster.filter((x) => x !== id))}
-                  aria-label={`Bỏ ${c.name} khỏi đội hình`} title={`Bỏ ${c.name} khỏi đội hình`}
-                  className={choiceVariants({ size: "sm", className: "gap-1.5 py-1 pl-1 pr-2 font-normal" })}>
-                  <Portrait id={id} element={c.element} profession={c.profession} className="size-7 shrink-0" />
-                  <span className="max-w-24 truncate text-caption">{c.name}</span>
-                  <XIcon className="size-3.5 opacity-60" />
-                </button>
+              <li key={`empty-${i}`}>
+                <div className="ui-lineup__slot" data-state="empty">
+                  <span aria-hidden className="ui-lineup__plus">+</span>
+                  <span className="ui-lineup__meta">Ô trống</span>
+                </div>
               </li>
             );
-          })}
-        </ul>
-      )}
-      {rosterFull && rosterIds.length > companionMax && (
-        <p className="text-sm text-on-wood-soft">Đã đủ {companionMax} tướng. Muốn đổi thì bỏ chọn một người trước.</p>
-      )}
+          }
+          return (
+            <li key={id}>
+              <button type="button" onClick={() => setRoster(roster.filter((x) => x !== id))}
+                aria-label={`Bỏ ${c.name} khỏi đội hình`} title={`Bỏ ${c.name} khỏi đội hình`}
+                className="ui-lineup__slot" data-state="filled">
+                <XIcon aria-hidden className="ui-lineup__remove" />
+                <Portrait id={id} element={c.element} profession={c.profession} className="ui-lineup__portrait" />
+                <strong className="ui-lineup__name">{c.name}</strong>
+                <span className="ui-lineup__meta">
+                  <ElementIcon element={c.element} className="size-3.5 shrink-0" />
+                  <ProfessionIcon profession={c.profession} className="size-3.5 shrink-0" />
+                  <span>cấp {progressOf(profile, id).level}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       {roster.length < DESTINY_ROSTER_MIN && (
         <p className="text-sm text-danger">Cần chọn thêm {DESTINY_ROSTER_MIN - roster.length} tướng nữa.</p>
       )}
       <Button disabled={busy || roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
-        onClick={() => void startRun()} className={cn("min-h-11 self-start", fit && "mt-auto")}>
+        onClick={() => void startRun()} className="min-h-11 w-full">
         {busy ? "Đang khóa đội hình…" : `Khóa đội hình và bắt đầu leo`}
       </Button>
     </OrnateFrame>
@@ -679,7 +688,8 @@ export default function DestinyScreen() {
             <ChoiceChip key={id} size="md" selected={selected} disabled={!selected && rosterFull}
               title={!selected && rosterFull ? `Đã đủ ${DESTINY_ROSTER_MAX - 1} tướng, bỏ chọn một người để đổi` : undefined}
               onClick={() => setRoster(selected ? roster.filter((x) => x !== id) : [...roster, id])}
-              className="items-center justify-start gap-2.5 p-2 text-left">
+              className="ui-choice--card relative items-center justify-start gap-2.5 p-2 text-left">
+              {selected && <CheckIcon aria-hidden className="absolute right-1.5 top-1.5 size-4 text-frame-gold-hi" />}
               <Portrait id={id} element={companion.element} profession={companion.profession} className="size-11 shrink-0" />
               <span className="flex min-w-0 flex-col">
                 <strong className="truncate">{companion.name}</strong>
@@ -967,7 +977,6 @@ export default function DestinyScreen() {
 
   const stats = [
     { label: "Kỷ lục chu kỳ", value: `Tầng ${best}/${floorCount}` },
-    { label: "Đá Cường Hóa", value: overview.stones },
   ];
   const description = `Leo ${floorCount} tầng bằng một đội hình khóa sẵn. Máu, năng lượng và lương giữ nguyên từ tầng này sang tầng sau.`;
 
