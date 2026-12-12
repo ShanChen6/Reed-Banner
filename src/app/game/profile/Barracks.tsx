@@ -5,7 +5,7 @@
 // `onAction`; luật nằm ở @/core, server kiểm tra lại. Trạng thái tìm/lọc/sắp xếp/cuộn sống ở đây nên đổi tab
 // hay mở chi tiết trên điện thoại rồi quay lại vẫn giữ nguyên.
 
-import { MODE_CONTENT_WIDTH, OrnateFrame } from "@/components/game-ui";
+import { MODE_CONTENT_WIDTH, OrnateFrame, StickyTabBar } from "@/components/game-ui";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   MAIN_ID,
@@ -116,13 +116,14 @@ export default function Barracks({
   };
 
   return (
-    <main className="barracks ui-mode-screen">
+    <main className="barracks ui-mode-screen ui-mode-fit ui-mode-fit-scroll">
       <div
         className={`mx-auto flex w-full flex-col gap-3 ${MODE_CONTENT_WIDTH}`}
       >
         {/* Một khung chung cho cả thanh tab và nội dung (như Cửa hàng, Nhiệm vụ); các khung con là ô lõm. */}
-        <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Vừa một màn hình (12/12/2026, theo mẫu Cửa Hàng): từ 1280px khung cao bằng cửa sổ, nội dung thẻ tự chia chỗ; dưới 1280px thanh thẻ dính đỉnh. */}
+        <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
+          <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
             <div
               className="grid min-w-0 flex-[1_1_22rem] grid-cols-3 gap-1.5 sm:max-w-[34rem]"
               role="tablist"
@@ -182,7 +183,7 @@ export default function Barracks({
                 </span>
               </div>
             </div>
-          </div>
+          </StickyTabBar>
 
           {message && (
             <p
@@ -196,10 +197,12 @@ export default function Barracks({
           <div
             id="barracks-panel"
             role="tabpanel"
+            data-slot="mode-fit-body"
+            className="ui-tab-body"
             aria-labelledby={`barracks-tab-${tab}`}
           >
             {tab === "heroes" && (
-              <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
+              <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] xl:h-auto xl:min-h-[24rem] xl:flex-1 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
                 <section
                   aria-label="Danh sách tướng quân"
                   className={`barracks-panel min-h-0 flex-col rounded-lg p-3 lg:flex ${mobileDetail ? "hidden" : "flex"}`}
