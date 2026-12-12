@@ -344,7 +344,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
     Icon ? (
       <span className="flex items-center gap-2" title={text}>
         <Icon className="size-4" />
-        <span className="max-md:sr-only">{text}</span>
+        <span className="ui-icon-label">{text}</span>
       </span>
     ) : text;
   const plays = playTabs?.items ?? [{ value: "play", label: withIcon(playIcon, playLabel) }];

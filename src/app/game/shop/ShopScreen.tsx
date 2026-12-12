@@ -97,7 +97,7 @@ export default function ShopScreen() {
                 )}
               >
                 <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-black/40 sm:size-10">{s.icon}</span>
-                <span className="min-w-0">
+                <span className="ui-icon-label min-w-0">
                   <span className={cn("block font-serif font-bold whitespace-nowrap", on ? "text-title-on-wood" : "text-on-wood")}>{s.label}</span>
                   <span className="block truncate text-caption text-on-wood-soft max-lg:hidden">{s.note}</span>
                 </span>

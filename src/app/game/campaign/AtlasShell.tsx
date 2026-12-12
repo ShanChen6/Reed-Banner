@@ -804,7 +804,7 @@ export function AtlasHeader({
               className={tabClass(view === t.v)}
             >
               <TabIcon kind={t.v} />
-              {t.label}
+              <span className="ui-icon-label">{t.label}</span>
             </button>
           ))}
           {phone && <GuideSheetButton scene="CAMPAIGN" />}
