@@ -19,10 +19,10 @@ const SCREENS = SCENES.filter((scene) => !SKIPPED.includes(scene));
 const NOT_FIT_YET: readonly Scene[] = ["MENU", "ACCOUNT"];
 
 /**
- * Màn có hàng thẻ riêng chưa dùng StickyTabBar (đổi thẻ còn giật dưới 1280px): Bình Loạn (thẻ Sử ký nằm trong header
- * riêng). Làm xong màn nào thì bỏ khỏi danh sách.
+ * Màn có hàng thẻ riêng chưa dùng StickyTabBar (đổi thẻ còn giật dưới 1280px). Hiện đã hết; màn mới có thẻ mà chưa
+ * dùng StickyTabBar thì thêm vào đây kèm lý do.
  */
-const TABS_NOT_STICKY_YET: readonly Scene[] = ["CAMPAIGN"];
+const TABS_NOT_STICKY_YET: readonly Scene[] = [];
 
 const MAX_CLS = 0.05;
 const MAX_TAB_MOVE = 2;
@@ -90,7 +90,8 @@ test.describe("chống nhảy giao diện", () => {
 async function expectTabsStayPut(page: Page, name: string): Promise<void> {
   const bar = page.locator('[data-slot="sticky-tabs"]').first();
   if (!(await bar.isVisible())) return;
-  const tabs = bar.getByRole("tab");
+  // Thẻ chuẩn (role=tab) hoặc nút điều hướng trong nav như thẻ Sử ký của Bình Loạn; bỏ nút mở hộp ("?" Hướng dẫn).
+  const tabs = bar.locator('[role="tab"], nav button:not([aria-haspopup])');
   const count = await tabs.count();
   for (let i = 0; i < count; i++) {
     const tab = tabs.nth(i);
