@@ -256,11 +256,10 @@ test.describe("tài khoản đã đăng nhập", () => {
     await playMode(page);
     await expect(page.getByRole("heading", { name: "Nhiệm vụ ngày" })).toBeVisible();
     await page.getByRole("button", { name: "Điểm danh", exact: true }).click();
-    // Đã điểm danh thì khung thu thành một dòng; bấm mới mở chuỗi 7 ngày.
-    await expect(page.getByText("Đã điểm danh hôm nay")).toBeVisible();
-    await expect(page.getByText("Ngày 7")).toBeHidden();
-    await page.getByText("Xem chuỗi").click();
-    await expect(page.getByText("Ngày 7")).toBeVisible();
+    // Lịch tháng: điểm danh xong thì ô hôm nay được tích và nút đổi thành dòng "Đã điểm danh".
+    const calendar = page.getByRole("list", { name: /Lịch điểm danh tháng/ });
+    await expect(calendar.locator('[aria-current="date"]')).toHaveAttribute("data-state", "got");
+    await expect(page.getByText("Đã điểm danh", { exact: true })).toBeVisible();
     await expect(page.getByRole("meter", { name: "Nhận Nhật Lệnh", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Công trạng" }).click();
     await expect(page.getByRole("heading", { name: "Bảng hôm nay" })).toBeVisible();

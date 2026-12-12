@@ -40,7 +40,7 @@ Cộng trong `applyProfileAction` khi nhận thưởng, cho người đã vào T
 |---|---|
 | Nhận nốt nhiệm vụ ngày cuối cùng trong ngày | +1 |
 | Nhiệm vụ tuần “Thắng 15 trận” | +2 |
-| Điểm danh ngày thứ 7 của chuỗi | +1 |
+| Mỗi mốc điểm danh tháng (7, 14, 21, 28 ngày; thay ngày thứ 7 của chuỗi từ 13/12/2026) | +1 |
 | Thưởng hạng chế độ theo tuần (P-10b): hạng 1 / 2–3 / 4–10 / nửa trên / có tên | +3 / +2 / +2 / +1 / +1 |
 | Thưởng hạng chế độ theo ngày (Nhật Lệnh, Trận Đồ Thường/Khó): Top 10 | +1 |
 

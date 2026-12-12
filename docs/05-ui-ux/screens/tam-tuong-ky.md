@@ -55,7 +55,7 @@ Ba khung cùng một hàng lưới trên máy tính, mép trên thẳng hàng v�
 ## 4. Phiếu, lượt và lưu (LT-04)
 
 - Góc phải tiêu đề: **Phiếu x/10**.
-- Chưa có lượt: nút chính là **Mở lượt mới · 1 phiếu**; hết phiếu thì nút mờ và ô thông báo chỉ cách nhận phiếu (nhiệm vụ ngày, nhiệm vụ tuần “Thắng 15 trận”, điểm danh ngày thứ 7).
+- Chưa có lượt: nút chính là **Mở lượt mới · 1 phiếu**; hết phiếu thì nút mờ và ô thông báo chỉ cách nhận phiếu (nhiệm vụ ngày, nhiệm vụ tuần “Thắng 15 trận”, mốc điểm danh tháng 7/14/21/28 ngày).
 - Có lượt: nút **Hợp Nguyên** và dòng “Lượt này còn x/15 lần ghép”.
 - Sổ mới (chưa ghép công thức nào): ô thông báo hiện mẹo “chọn Mộc vào ô trước và Mộc vào ô sau”.
 - Mọi nút khóa trong lúc chờ server (chống bấm đúp); lỗi mạng thì bấm lại gửi cùng `requestId`.
@@ -74,7 +74,7 @@ Ba khung cùng một hàng lưới trên máy tính, mép trên thẳng hàng v�
 ### Ngoài màn chế độ (cờ bật)
 
 - **Trang Xếp hạng**: tab “Tầm Tướng Ký” (khi cờ Hạng bật) với bảng tuần, “x điểm · tiêu y” mỗi dòng.
-- **Trang Nhiệm vụ** (người đã vào chế độ): đầu trang ghi số phiếu; ô điểm danh ngày 7 ghi “+1 phiếu”; ghi chú nhiệm vụ ngày nhắc “Nhận đủ nhiệm vụ ngày: +1 phiếu”; nút “Thắng 15 trận” ghi “400 vàng +2 phiếu”. Thành tựu bộ `ttk.*` chỉ hiện khi cờ bật.
+- **Trang Nhiệm vụ** (người đã vào chế độ): đầu trang ghi số phiếu; ô mốc điểm danh tháng ghi “+1 phiếu”; ghi chú nhiệm vụ ngày nhắc “Nhận đủ nhiệm vụ ngày: +1 phiếu”; nút “Thắng 15 trận” ghi “400 vàng +2 phiếu”. Thành tựu bộ `ttk.*` chỉ hiện khi cờ bật.
 
 ## 6. Đã kiểm
 
