@@ -8,10 +8,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BLUE, RED, endGame, inCheck, legalMovesFrom, play, type Color, type Level, type Move, type Position } from "@/core/tam-quan-ky";
 import { Button } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, ResultModal, SurrenderButton } from "@/components/game-ui";
-import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { DuelLayout } from "../DuelLayout";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
+import { FlagIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
 import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
 import { lineAfterMove, type LineKind } from "./lines";
@@ -26,7 +27,10 @@ import {
   Options,
   RIVALS,
   BOARD_ASPECT,
+  MapThumbs,
   RivalPicker,
+  RivalPortraits,
+  TqkLobby,
   SelectedPanel,
   Speech,
   TqkSide,
@@ -51,6 +55,12 @@ const CLOCKS = [0, 10, 15, 30] as const;
 type Clock = (typeof CLOCKS)[number];
 /** Ở trình duyệt: "ai" (luyện với máy), "two" (hai người cùng máy). Server làm trọng tài: "reward", "online" (ServerPlay). */
 type Mode = "ai" | "two" | ServerKind;
+const MODE_TABS = [
+  { value: "ai", label: "Luyện cờ", icon: TargetIcon },
+  { value: "reward", label: "Khiêu chiến", icon: SwordsIcon },
+  { value: "two", label: "Cùng máy", icon: UsersIcon },
+  { value: "online", label: "Tỷ thí", icon: FlagIcon },
+] as const;
 /** Máy chờ ít nhất chừng này trước khi đi, để kịp nhìn nước đi. */
 const MIN_THINK_MS = 500;
 
@@ -100,6 +110,7 @@ export default function TamQuanKyScreen() {
   const [dismissed, setDismissed] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const phone = useMediaQuery(PHONE_QUERY);
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const loaded = useRef(false);
   const gameToken = useRef(0);
   const callEngine = useTqkEngine();
@@ -328,23 +339,30 @@ export default function TamQuanKyScreen() {
     return { tone: won ? ("win" as const) : ("lose" as const), title: won ? "Thắng trận!" : `${rival.name} thắng`, text: reason };
   })();
 
-  const modePicker = (
-    <Options label="Cách chơi" value={mode} onChange={(v) => { setMode(v); setFlipped(v === "ai" && human === BLUE); }}
-      options={[
-        { value: "ai", label: "Luyện với sứ quân" },
-        { value: "reward", label: "Đấu sứ quân có thưởng" },
-        { value: "two", label: "Hai người cùng máy" },
-        { value: "online", label: "Đấu người 1vs1" },
-      ]} />
-  );
+  // Shan 13/12/2026: bốn cách chơi thành thẻ cùng hàng Hướng dẫn, thay thẻ Chơi. Đổi giữa hai cách chơi trên máy khi ván
+  // đang dở thì bày ván mới, để ván luyện không thành ván hai người.
+  const playTabs = {
+    items: MODE_TABS,
+    value: mode,
+    onChange: (v: string) => {
+      const next = v as Mode;
+      if (next === mode) return;
+      if (!server && started && (next === "ai" || next === "two")) restart();
+      setMode(next);
+      setFlipped(next === "ai" && human === BLUE);
+    },
+  };
+  const chooseMap = (id: string) => {
+    setMapId(id);
+    writeStorage(MAP_KEY, id);
+  };
   const mapPicker = (
-    <Options label="Bản đồ" value={mapId} onChange={(id) => { setMapId(id); writeStorage(MAP_KEY, id); }}
+    <Options label="Bản đồ" value={mapId} onChange={chooseMap}
       options={MAPS.map((m) => ({ value: m.id, label: m.name }))} />
   );
 
   const setup = (
     <div className="flex flex-col gap-4">
-      {modePicker}
       <RivalPicker value={rivalId} onChange={setRivalId} />
       {mode === "ai" && (
         <>
@@ -377,13 +395,13 @@ export default function TamQuanKyScreen() {
           { label: "Lượt", value: Math.ceil((server ? serverMoves : moves.length) / 2) || "–" },
         ]}
       />
-      <ModeGuideTabs fit scene="TAM_QUAN_KY">
+      <ModeGuideTabs fit scene="TAM_QUAN_KY" playTabs={playTabs}>
         {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (như Do Thám). */}
         {server ? (
           <ServerPlay
             kind={mode}
-            modePicker={modePicker}
             mapPicker={mapPicker}
+            onMap={chooseMap}
             map={mapById(mapId)}
             rivalId={rivalId}
             onRival={setRivalId}
@@ -391,6 +409,46 @@ export default function TamQuanKyScreen() {
             onMoves={setServerMoves}
           />
         ) : (
+          fit && !started ? (
+            <TqkLobby
+              left={
+                <>
+                  <RivalPortraits value={rivalId} onChange={setRivalId} />
+                  <MapThumbs value={mapId} onChange={chooseMap} />
+                </>
+              }
+              right={
+                <>
+                  {mode === "ai" && (
+                    <>
+                      <Options label="Bạn cầm quân" value={human} onChange={(v) => { setHuman(v); setFlipped(v === BLUE); }}
+                        options={[{ value: RED, label: `Đỏ, ${BO_LINH} (đi trước)` }, { value: BLUE, label: `Xanh, ${rival.name}` }]} />
+                      <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }))} />
+                    </>
+                  )}
+                  <Options label="Đồng hồ mỗi bên" value={clock} onChange={pickClock}
+                    options={CLOCKS.map((m) => ({ value: m, label: m ? `${m} phút` : "Không giới hạn" }))} />
+                  {mode === "two" && <p className="text-caption text-on-wood-soft">Hai người thay phiên trên cùng máy: Đỏ cầm quân {BO_LINH} đi trước, Xanh cầm quân {rival.name}.</p>}
+                </>
+              }
+              action={
+                <>
+                  <p className="text-[15px]">
+                    {mode === "ai" ? (
+                      <>
+                        <span className="font-bold text-title-on-wood">Đấu {rival.name}</span>, {LEVEL_NAME[level]}, bạn cầm {human === RED ? "Đỏ" : "Xanh"}, {mapById(mapId).name}
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-bold text-title-on-wood">Hai người cùng máy</span>, {BO_LINH} đấu {rival.name}, {mapById(mapId).name}
+                      </>
+                    )}
+                  </p>
+                  <Button size="lg" onClick={() => setBegun(true)}>Vào trận</Button>
+                </>
+              }
+            />
+          ) : (
           <>
         {!started && (
           <section className="ui-frame p-4 max-sm:hidden" aria-label="Chuẩn bị ván">
@@ -476,6 +534,7 @@ export default function TamQuanKyScreen() {
           )}
         </PlayCard>
           </>
+          )
         )}
       </ModeGuideTabs>
     </ModeScreen>

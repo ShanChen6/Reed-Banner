@@ -6,12 +6,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BLUE, RED, inCheck, legalMovesFrom, play, type Color, type Level, type Move, type Position } from "@/core/tam-quan-ky";
 import { Button } from "@/components/ui";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { BottomSheet, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { DuelLayout } from "../DuelLayout";
 import { PlayCard } from "../PlayCard";
 import { lineAfterMove, type LineKind } from "./lines";
 import { KIND_NAME } from "./pieces";
-import { BOARD_ASPECT, BO_LINH, Board, LEVEL_NAME, LEVELS, MoveList, Options, RivalPicker, SelectedPanel, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
+import { BOARD_ASPECT, BO_LINH, Board, LEVEL_NAME, LEVELS, MapThumbs, MoveList, Options, RivalPicker, RivalPortraits, TqkLobby, SelectedPanel, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
 import { SERVER_ERROR, useServerMatch, type ServerKind } from "./useServerMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_DELAY_MS, clockTickDue, moveSounds, playInTurn, resultCue } from "./sounds";
@@ -23,9 +24,9 @@ const ONLINE_CLOCKS = [10, 15, 30] as const;
 
 interface Props {
   readonly kind: ServerKind;
-  /** Ô "Cách chơi" của màn (đổi về ván ở trình duyệt). */
-  readonly modePicker: ReactNode;
   readonly mapPicker: ReactNode;
+  /** Đổi bản đồ (sảnh chờ vừa khung dùng tranh nhỏ thay chip). */
+  readonly onMap: (id: string) => void;
   readonly map: BoardMap;
   readonly rivalId: string;
   readonly onRival: (id: string) => void;
@@ -34,8 +35,9 @@ interface Props {
   readonly onMoves: (n: number) => void;
 }
 
-export function ServerPlay({ kind, modePicker, mapPicker, map, rivalId, onRival, phone, onMoves }: Props) {
+export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phone, onMoves }: Props) {
   const s = useServerMatch();
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const { play: playSound } = useAudio();
   const view = s.view;
   const [human, setHuman] = useState<Color>(RED);
@@ -185,7 +187,6 @@ export function ServerPlay({ kind, modePicker, mapPicker, map, rivalId, onRival,
 
   const setup = (
     <div className="flex flex-col gap-4">
-      {modePicker}
       <RivalPicker value={rivalId} onChange={onRival} />
       {kind === "reward" ? (
         <>
@@ -224,6 +225,71 @@ export function ServerPlay({ kind, modePicker, mapPicker, map, rivalId, onRival,
       {s.error && <p role="alert" className="font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
     </div>
   );
+
+  if (!view && fit) {
+    const codeInput = (
+      <label className="flex items-center gap-2 text-caption text-on-wood-soft">
+        Mã phòng
+        <input
+          aria-label="Mã phòng của bạn bè"
+          className="min-h-11 w-32 rounded-control border border-frame-line bg-wood-inset px-3 uppercase tracking-widest text-on-wood"
+          value={code}
+          maxLength={6}
+          autoComplete="off"
+          onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+        />
+      </label>
+    );
+    return (
+      <TqkLobby
+        left={
+          <>
+            <RivalPortraits value={rivalId} onChange={onRival} />
+            <MapThumbs value={map.id} onChange={onMap} />
+          </>
+        }
+        right={
+          kind === "reward" ? (
+            <>
+              <Options label="Bạn cầm quân" value={human} onChange={setHuman}
+                options={[{ value: RED, label: `Đỏ, ${BO_LINH} (đi trước)` }, { value: BLUE, label: `Xanh, ${rivalById(rivalId).name}` }]} />
+              <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
+              <p className="text-caption text-on-wood-soft">
+                Ván chạy trên máy chủ, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
+              </p>
+            </>
+          ) : (
+            <>
+              <Options label="Đồng hồ mỗi bên" value={clock} onChange={setClock} options={ONLINE_CLOCKS.map((m) => ({ value: m, label: `${m} phút` }))} />
+              <p className="text-caption text-on-wood-soft">
+                Người mở phòng cầm Đỏ (quân {BO_LINH}), người vào bằng mã cầm Xanh. Đấu giao hữu, không có vàng.
+              </p>
+              {s.error && <p role="alert" className="font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
+            </>
+          )
+        }
+        action={
+          kind === "reward" ? (
+            <>
+              <p className="text-[15px]">
+                <span className="font-bold text-title-on-wood">Khiêu chiến {rivalById(rivalId).name}</span>, {LEVEL_NAME[level]}, {GOLD[level]} vàng nếu thắng, {map.name}
+              </p>
+              {s.error && <p role="alert" className="font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
+              <Button size="lg" disabled={s.busy} onClick={() => void s.startAi(level, rivalId, human)}>Vào trận đấu {rivalById(rivalId).name}</Button>
+            </>
+          ) : (
+            <>
+              <Button size="lg" disabled={s.busy} onClick={() => void s.host(clock, rivalId)}>Mở phòng</Button>
+              <div className="flex items-center gap-2">
+                {codeInput}
+                <Button variant="secondary" disabled={s.busy || code.length < 6} onClick={() => void s.join(code)}>Vào phòng</Button>
+              </div>
+            </>
+          )
+        }
+      />
+    );
+  }
 
   if (!view) {
     return (
