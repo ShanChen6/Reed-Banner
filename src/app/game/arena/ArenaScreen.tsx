@@ -2,6 +2,7 @@
 
 import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
 import { Alert, Button, XIcon } from "@/components/ui";
+import { FlagIcon, SwordsIcon, TrophyIcon } from "@/components/ui/icons";
 
 // Quần Hùng: điểm và thành tích, đội phòng thủ (bản chụp đội 3vs3 đang chọn), 3 đối thủ đang bày.
 // Đánh dùng đội 3vs3 đang chọn ở hồ sơ; đối thủ do AI điều khiển.
@@ -213,8 +214,8 @@ export default function ArenaScreen() {
   const shown = pvpOpen ? mode : "ghost";
   const playTabs: ModePlayTabs = {
     items: [
-      { value: "ghost", label: ARENA_MODE_NAME.ghost },
-      ...(pvpOpen ? [{ value: "pvp", label: ARENA_MODE_NAME.pvp }] : []),
+      { value: "ghost", label: ARENA_MODE_NAME.ghost, icon: FlagIcon },
+      ...(pvpOpen ? [{ value: "pvp", label: ARENA_MODE_NAME.pvp, icon: SwordsIcon }] : []),
     ],
     value: shown,
     onChange: (next) => {
@@ -248,6 +249,7 @@ export default function ArenaScreen() {
           {
             value: "board",
             label: "Công trạng",
+            icon: TrophyIcon,
             content: (
               <>
                 <section aria-labelledby="arena-board-ghost" className="flex flex-col gap-4">
@@ -419,18 +421,10 @@ export default function ArenaScreen() {
           <ul aria-label="Đối thủ" className="grid gap-3 md:grid-cols-3 xl:min-h-0 xl:flex-1">
             {offers.map((o, i) => (
               <li key={`${o.name}-${i}`} className="ui-frame-inset flex min-w-0 flex-col gap-2 p-3">
-                <div className="flex flex-col gap-1">
-                  <p className="truncate text-base font-bold text-on-wood" title={o.name}>{o.name}</p>
-                  <p className="text-caption text-on-wood-soft">
-                    {o.rating} điểm, lực chiến {o.power}
-                    {o.bot && (o.leader ? ", máy" : ", bóng ma luyện tập")}
-                  </p>
+                {/* Gọn (Shan 13/12/2026): chỉ tên, nhãn so sức và đội hình; điểm, lực chiến đọc ở title. */}
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1" title={`${o.rating} điểm, lực chiến ${o.power}`}>
+                  <p className="min-w-0 text-base font-bold text-on-wood">{o.name}</p>
                   {myPower > 0 && <PowerTag mine={myPower} theirs={o.power} />}
-                  {o.leader && (
-                    <p className="line-clamp-2 text-caption text-on-wood-soft" title={`${o.leader.personality}: ${o.leader.quirk}`}>
-                      {o.leader.personality}: {o.leader.quirk}
-                    </p>
-                  )}
                 </div>
                 <Members list={o.members} />
                 <Button
@@ -478,7 +472,7 @@ function PowerTag({ mine, theirs }: { mine: number; theirs: number }) {
     : ratio < 0.8 ? ["Yếu hơn nhiều", "bg-jade/15 text-jade"]
     : ratio < 0.9 ? ["Yếu hơn", "bg-jade/15 text-jade"]
     : ["Ngang sức", "bg-frame-gold/15 text-frame-gold"];
-  return <span className={`self-start rounded-lg px-2 py-0.5 text-caption font-bold ${tone}`}>{text}</span>;
+  return <span className={`self-start shrink-0 rounded-lg px-2 py-0.5 text-caption font-bold ${tone}`}>{text}</span>;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

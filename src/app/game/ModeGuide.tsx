@@ -303,7 +303,8 @@ export interface ModeExtraTab {
  * về nội dung chơi và báo `onChange`; màn tự đổi nội dung theo `value`.
  */
 export interface ModePlayTabs {
-  readonly items: readonly { readonly value: string; readonly label: string }[];
+  /** `icon`: có thì mọi thẻ của màn đều có icon, màn hẹp chỉ còn icon (Quần Hùng, Shan 13/12/2026). */
+  readonly items: readonly { readonly value: string; readonly label: string; readonly icon?: ComponentType<{ className?: string }> }[];
   readonly value: string;
   readonly onChange: (value: string) => void;
 }
@@ -351,7 +352,10 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
         <span className={single ? undefined : "ui-icon-label"}>{text}</span>
       </span>
     ) : text;
-  const plays = playTabs?.items ?? [{ value: "play", label: withIcon(playIcon, playLabel) }];
+  const tabIcon = playIcon ?? playTabs?.items.find((tab) => tab.icon)?.icon;
+  const plays = playTabs
+    ? playTabs.items.map(({ value, label, icon }) => ({ value, label: withIcon(icon, label) }))
+    : [{ value: "play", label: withIcon(playIcon, playLabel) }];
   const pick = (next: string) => {
     if (playTabs?.items.some((tab) => tab.value === next)) {
       setView("play");
@@ -369,8 +373,8 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
           onChange={pick}
           items={[
             ...plays,
-            ...extraTabs.map(({ value, label, icon }) => ({ value, label: withIcon(playIcon && icon, label) })),
-            ...(phone ? [] : [{ value: "guide", label: withIcon(playIcon && CircleHelpIcon, "Hướng dẫn") }]),
+            ...extraTabs.map(({ value, label, icon }) => ({ value, label: withIcon(tabIcon && icon, label) })),
+            ...(phone ? [] : [{ value: "guide", label: withIcon(tabIcon && CircleHelpIcon, "Hướng dẫn") }]),
           ]}
         />
         {phone && <GuideSheetButton scene={scene} />}
