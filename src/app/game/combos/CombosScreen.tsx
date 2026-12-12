@@ -124,8 +124,9 @@ export default function CombosScreen() {
   };
 
   return (
-    <ModeScreen label="Hợp Kích" card>
+    <ModeScreen label="Hợp Kích" card fit="scroll">
       <ModeBanner
+        fit
         title="Hợp Kích"
         kicker="Kết hợp tướng quân"
         description="Ghép ba tướng để xem chiêu của người này mở bị động nào của người kia. Tướng hợp đội nhất xếp đầu lưới chọn."
@@ -136,6 +137,7 @@ export default function CombosScreen() {
         ]}
       />
 
+      <div data-slot="mode-fit-body" className="flex *:shrink-0 min-w-0 flex-col gap-4 sm:gap-5">
       <section aria-label="Đội phối hợp" className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-on-wood-soft">Bấm một ô rồi chọn tướng {where}. Đội 3vs3 không bắt buộc có Đinh Bộ Lĩnh.</p>
@@ -221,6 +223,7 @@ export default function CombosScreen() {
       <p className="text-center">
         <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary" })}>Về Doanh Trại</SceneLink>
       </p>
+      </div>
     </ModeScreen>
   );
 }

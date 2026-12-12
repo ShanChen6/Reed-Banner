@@ -89,6 +89,7 @@ export default function QuestsScreen({
   return (
     <Shell>
       <ModeBanner
+        fit
         title="Nhiệm vụ"
         kicker="Quân lệnh trong doanh"
         description="Nhiệm vụ tuần, thành tựu và nhiệm vụ phụ mở tướng quân đặc biệt. Tiến độ tự cộng khi trận kết thúc, bấm Nhận để lấy thưởng."
@@ -99,6 +100,8 @@ export default function QuestsScreen({
       />
       {message && <Alert>{message}</Alert>}
 
+      {/* Vừa một màn hình (12/12/2026, theo mẫu Cửa Hàng): từ 1280px phần dưới banner tự cuộn trong khung. */}
+      <div data-slot="mode-fit-body" className="flex *:shrink-0 min-w-0 flex-col gap-4 sm:gap-5">
       <SpecialQuestsPanel profile={profile} />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -148,6 +151,7 @@ export default function QuestsScreen({
       </div>
 
       <PlacesPanel collected={profile.formation?.collection ?? []} />
+      </div>
     </Shell>
   );
 }
@@ -196,5 +200,5 @@ function QuestGroup({ title, rows, busy, onClaim }: { title: string; rows: Row[]
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <ModeScreen card label="Nhiệm vụ">{children}</ModeScreen>;
+  return <ModeScreen card fit="scroll" label="Nhiệm vụ">{children}</ModeScreen>;
 }
