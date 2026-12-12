@@ -11,9 +11,6 @@ import { BAG_LIMIT, CAMPAIGN_FOOD_MAX, GEAR_SETS } from "@/core";
 import { ModeBanner, ModeLoading, ModeScreen, OrnateFrame, StickyTabBar } from "@/components/game-ui";
 import { Alert } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { GearIcon } from "../art/gear";
-import { ProfessionIcon } from "../art/icons";
-import { ItemIcon } from "../art/items";
 import ShopPanel from "../battle/ShopPanel";
 import GearStore from "./GearStore";
 import ItemsStore from "./ItemsStore";
@@ -33,15 +30,15 @@ export default function ShopScreen() {
       </ModeScreen>
     );
 
+  // Icon quầy Shan vẽ (12/12/2026), nền trong, 128px ở public/art/ui/shop/.
+  const stallIcon = (name: Tab) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`/art/ui/shop/${name}.webp`} alt="" className="size-full object-contain p-0.5" loading="lazy" decoding="async" />
+  );
   const stalls: readonly { value: Tab; label: string; note: string; icon: React.ReactNode }[] = [
-    { value: "heroes", label: "Tướng", note: "Tuyển tướng quân về trại", icon: <ProfessionIcon profession={profile.profession} className="size-7" /> },
-    {
-      value: "gear",
-      label: "Trang bị",
-      note: `${GEAR_SETS.length} bộ, chín ô trang bị`,
-      icon: <GearIcon slot="vuKhi" element={profile.element} tier={2} set={GEAR_SETS[0]!.id} profession={profile.profession} className="size-8" />,
-    },
-    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách", icon: <ItemIcon id="stone" className="size-8" /> },
+    { value: "heroes", label: "Tướng", note: "Tuyển tướng quân về trại", icon: stallIcon("heroes") },
+    { value: "gear", label: "Trang bị", note: `${GEAR_SETS.length} bộ, chín ô trang bị`, icon: stallIcon("gear") },
+    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách", icon: stallIcon("items") },
   ];
 
   // Mũi tên đổi quầy như một nhóm thẻ (lên/xuống trên máy tính, trái/phải trên điện thoại).
@@ -96,7 +93,7 @@ export default function ShopScreen() {
                   on ? "border-frame-gold bg-frame-gold/15 shadow-[inset_3px_0_0_var(--frame-gold)]" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
                 )}
               >
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-black/40 sm:size-10">{s.icon}</span>
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-black/40 sm:size-12">{s.icon}</span>
                 <span className="ui-icon-label min-w-0">
                   <span className={cn("block font-serif font-bold whitespace-nowrap", on ? "text-title-on-wood" : "text-on-wood")}>{s.label}</span>
                   <span className="block truncate text-caption text-on-wood-soft max-lg:hidden">{s.note}</span>
