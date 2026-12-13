@@ -2168,7 +2168,7 @@ html {
 .dtk-iso [data-side="w"] .dtk-flat, .dtk-iso [data-side="e"] .dtk-flat { writing-mode: vertical-rl; transform: rotate(180deg); }
 .dtk-iso .dtk-pricebar > .dtk-price { opacity: 0.6; }
 /* Bàn nhỏ (chưa phóng to ở màn thấp): chữ nằm nghiêng dưới chừng 10px không đọc được, nên chỉ để giá; tên xem khi rê chuột hoặc
-   bấm ô (Claude đề xuất 13/12/2026, chờ Shan chọn). */
+   bấm ô (Shan chọn 13/12/2026). */
 @container (max-width: 900px) {
   .dtk-iso .dtk-label > .dtk-flat { visibility: hidden; }
 }
