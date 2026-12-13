@@ -69,6 +69,24 @@ function RuinMark({ left }: { left: number }) {
 
 /** Tên tệp tranh của bốn danh thắng (Shan vẽ 13/12/2026), mỗi nơi hai bậc. */
 const SCENIC_ART: Record<string, string> = { "Đền Hùng": "den-hung", "Núi Tản Viên": "tan-vien", "Chùa Dâu": "chua-dau", "Tràng An": "trang-an" };
+/**
+ * Màu mặt đất của từng tranh (lấy mẫu sát mép trước đế, 13/12/2026). Tranh đã cắt bỏ thành đế dày và làm mờ mép trước, nền ô
+ * dưới tranh tô đúng màu này để tranh liền với mặt bàn. Nhà dùng màu cỏ chung của `.dtk-plot`.
+ */
+const PIECE_GROUND: Record<string, string> = {
+  "den-hung": "rgb(163 139 82)",
+  "tan-vien": "rgb(157 137 88)",
+  "chua-dau": "rgb(155 146 107)",
+  "trang-an": "rgb(142 142 113)",
+  start: "rgb(138 127 89)",
+  jail: "rgb(172 141 101)",
+  festival: "rgb(187 152 106)",
+  boat: "rgb(131 146 138)",
+  omen: "rgb(168 138 99)",
+  poll: "rgb(177 143 103)",
+  tribute: "rgb(184 149 105)",
+  market: "rgb(193 161 115)",
+};
 /** Màu cờ danh thắng chưa có chủ. */
 const SCENIC_NEUTRAL = "#9a8f7a";
 
@@ -156,25 +174,25 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
               gridColumn: col + 1,
               // Bàn nghiêng: ô xa (hàng + cột nhỏ) nằm sau, nhà ô gần che nhà ô xa.
               zIndex: iso ? row + col + 1 : undefined,
-              backgroundColor: corner ? BOARD.corner : BOARD.tile,
+              backgroundColor: iso && corner ? PIECE_GROUND[t.kind] : corner ? BOARD.corner : BOARD.tile,
               ...(tint ? { backgroundImage: `linear-gradient(${tint}40, ${tint}26)`, boxShadow: `inset 0 0 0 2px ${tint}` } : {}),
             }}
           >
-            {iso && (t.kind === "land" || t.kind === "scenic") ? (
+            {iso && !corner ? (
               <>
                 {/* Ô đất bàn nghiêng (Shan 13/12/2026): dải màu vùng ở mép hướng vào lòng bàn. Làn 1 và 4 (gần mắt): nhà phía trong,
                     rồi tên, giá ở mép ngoài; làn 2 và 3 (phía sau): nhà ở mép ngoài, tên và giá phía trong. Giá luôn ở phía gần mắt,
                     chữ nằm trên mặt ô song song với làn, cổng nhà quay về phía giá. Có chủ thì dải giá thành bảng tô màu chủ. */}
-                <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : SCENIC_COLOR }} />
-                <span className="dtk-plot">
-                  {t.kind === "scenic" ? <Piece src={`/art/dien-trang-ky/scenic/${SCENIC_ART[t.name]}-${plot && plot.owner !== null && scenicCount(state, plot.owner) >= 2 ? 2 : 1}`} color={tint ?? SCENIC_NEUTRAL} /> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
+                <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : t.kind === "scenic" ? SCENIC_COLOR : BOARD.rim }} />
+                <span className="dtk-plot" style={t.kind === "land" ? undefined : { background: PIECE_GROUND[t.kind === "scenic" ? SCENIC_ART[t.name]! : t.kind] }}>
+                  {t.kind !== "land" && t.kind !== "scenic" ? <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} /> : t.kind === "scenic" ? <Piece src={`/art/dien-trang-ky/scenic/${SCENIC_ART[t.name]}-${plot && plot.owner !== null && scenicCount(state, plot.owner) >= 2 ? 2 : 1}`} color={tint ?? SCENIC_NEUTRAL} /> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
                 </span>
                 <span className="dtk-label"><span className="dtk-flat">{t.name}</span></span>
                 <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
-                  {owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
+                  {t.kind !== "land" && t.kind !== "scenic" ? <span className="dtk-flat dtk-price">{SPECIAL_MARK[t.kind]}</span> : owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
                 </span>
               </>
-            ) : iso && t.kind !== "land" && t.kind !== "scenic" ? (
+            ) : iso ? (
               <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} />
             ) : t.kind === "land" ? (
               <>

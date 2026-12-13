@@ -395,8 +395,6 @@
   border-radius: 0.5rem;
   pointer-events: none;
 }
-/* Danh thắng nằm trong nền đất như nhà, nhỏ hơn để chừa tên và giá. */
-.dtk-iso .dtk-plot > .dtk-piece { width: calc(100cqw / 11 * 0.8); }
 .campaign-atlas .atlas-corner {
   color: var(--frame-bronze);
 }
@@ -2153,7 +2151,8 @@ html {
 /* Ô đất bàn nghiêng (Shan 13/12/2026, sắp lại tối 13/12): dải vùng ở mép trong; làn gần mắt (s, e) xếp dải vùng, nền nhà, tên,
    giá từ trong ra ngoài; làn sau (n, w) xếp nền nhà ở mép ngoài rồi tên, giá, dải vùng vào trong. Giá luôn gần mắt nhất. */
 .dtk-iso .dtk-board { container-type: inline-size; }
-.dtk-iso .dtk-board > button:has(> .dtk-plot) { display: grid; }
+/* Nút ô mang lớp flex căn giữa của bàn phẳng; ở lưới phải kéo giãn để nền đất, dải vùng, dải giá phủ kín phần của mình. */
+.dtk-iso .dtk-board > button:has(> .dtk-plot) { display: grid; place-items: stretch; place-content: stretch; }
 .dtk-iso .dtk-board > button[data-side="s"]:has(> .dtk-plot) { grid-template: "strip" 9% "plot" 1fr "label" 25% "price" 19% / 1fr; }
 .dtk-iso .dtk-board > button[data-side="n"]:has(> .dtk-plot) { grid-template: "plot" 1fr "label" 25% "price" 19% "strip" 9% / 1fr; }
 .dtk-iso .dtk-board > button[data-side="e"]:has(> .dtk-plot) { grid-template: "strip plot label price" 1fr / 9% 1fr 25% 19%; }
@@ -2175,31 +2174,34 @@ html {
   .dtk-iso .dtk-label > .dtk-flat { visibility: hidden; }
 }
 .dtk-rent { color: rgb(255 255 255); text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
-/* Nhà đặt đế hình thoi của tranh (tâm ở 50% 74% ảnh) vào tâm nền nhà, rộng chừng một ô nên không đè ô bên cạnh. Tranh nhìn
-   cổng về phía dưới phải; làn s và n lật ngang để cổng quay về phía giá. */
+/* Tranh nhà, danh thắng, ô đặc biệt đã cắt thành đế và chuẩn hóa (13/12/2026): mặt đế hình thoi rộng 80% ảnh, tâm ở 50% 68%.
+   Đặt tâm đế vào tâm nền, mặt đế vuông chừng 0,45 ô (bằng bề hẹp của nền), phần nền còn lại cùng màu đất tranh nên liền mặt bàn.
+   Tranh nhìn cổng về phía dưới phải; làn s và n lật ngang nhà để cổng quay về phía giá. */
 .dtk-iso .dtk-house {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: calc(100cqw / 11 * (0.86 + var(--lvl, 1) * 0.03));
+  width: calc(100cqw / 11 * 0.8);
   height: auto;
-  transform-origin: 50% 74%;
-  transform: translate(-50%, -74%) rotate(-45deg) scaleY(1.743) scaleX(var(--flip, 1));
+  transform-origin: 50% 68%;
+  transform: translate(-50%, -68%) rotate(-45deg) scaleY(1.743) scaleX(var(--flip, 1));
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
 }
 .dtk-iso [data-side="s"] .dtk-house, .dtk-iso [data-side="n"] .dtk-house { --flip: -1; }
-/* Danh thắng và ô đặc biệt (Shan vẽ 13/12/2026): tranh có đế đất riêng, đặt tâm đế (--py theo ảnh) vào tâm ô, dựng đứng như nhà. */
+/* Ô đặc biệt ở góc (Shan vẽ 13/12/2026): cả ô là nền đất của tranh, mặt đế chừng 0,8 ô. */
 .dtk-iso .dtk-piece {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: calc(100cqw / 11 * 0.98);
+  width: calc(100cqw / 11 * 1.4);
   aspect-ratio: 1;
-  transform-origin: 50% var(--py, 60%);
-  transform: translate(-50%, calc(var(--py, 60%) * -1)) rotate(-45deg) scaleY(1.743);
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+  transform-origin: 50% 68%;
+  transform: translate(-50%, -68%) rotate(-45deg) scaleY(1.743);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
   pointer-events: none;
 }
+/* Danh thắng và ô đặc biệt ngoài góc nằm trong nền đất như nhà. */
+.dtk-iso .dtk-plot > .dtk-piece { width: calc(100cqw / 11 * 0.8); }
 /* Quân đứng (Shan 13/12/2026): tượng tướng tạc gỗ, chân đế đặt trên ô; nhiều quân cùng ô xếp chồng lệch. */
 .dtk-iso .dtk-pawns { align-items: flex-end; }
 .dtk-pawn { position: relative; display: block; flex: none; aspect-ratio: 1; width: 105%; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.5)); }
