@@ -40,6 +40,7 @@ import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
 import { Board, REGION_COLOR, Token, regionName } from "./Board";
 import { House } from "./House";
+import { OmenCard } from "./OmenCard";
 import { usePlayback } from "./usePlayback";
 import { DTK_RIVAL_INFO } from "./rivals";
 import { eventText, money, tileName } from "./text";
@@ -256,6 +257,8 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
     }
   })();
 
+  const omenCard = pb.omen && <OmenCard key={pb.omen.n} id={pb.omen.id} who={pb.view.players[pb.omen.seat]?.name} className="absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2" />;
+
   const center = (
     <>
       <p className="font-serif text-[clamp(10px,2.4vw,20px)] font-bold tracking-wide text-frame-gold">Điền Trang Ký</p>
@@ -284,6 +287,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         <div className="dtk-iso">
           <Board state={pb.view} pickable={pickable} selected={selected} onTile={tap} iso />
         </div>
+        {omenCard}
         <ul aria-label="Các nhà">
           {seats.map((i) => (
             <SeatCard key={i} state={pb.view} seat={i} me={me} className={corner(i)} />
@@ -327,8 +331,9 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
 
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
+      <div className="relative mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
         <Board state={pb.view} pickable={pickable} selected={selected} onTile={tap} center={center} />
+        {omenCard}
       </div>
       <div className="flex w-full flex-col gap-3 lg:w-80 lg:shrink-0">
         <section className="ui-frame-inset flex flex-col gap-2 p-3" aria-label="Lượt hiện tại">
