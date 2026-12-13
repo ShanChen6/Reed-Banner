@@ -1,9 +1,10 @@
 // Thẻ bậc Trận Đồ: ảnh thumbnail cố định của bậc (bản Xếp hạng thêm hậu tố `-ranked`), tên bậc đè lên một phần ba dưới.
 // Tiến độ và địa danh của ván xem trong ván và ở Bộ sưu tập, không lộ trên thẻ (V2-02).
 
-export default function LevelCard({ level, ranked = false, name, caption }: { level: string; ranked?: boolean; name?: string; caption?: string }) {
+/** `fill`: từ 1280px ảnh giãn theo chiều cao thẻ (bốn bậc một hàng vừa khung, Shan 13/12/2026). */
+export default function LevelCard({ level, ranked = false, name, caption, fill = false }: { level: string; ranked?: boolean; name?: string; caption?: string; fill?: boolean }) {
   return (
-    <div className="relative aspect-[2/1] overflow-hidden rounded-t-[0.65rem] bg-wood-lo">
+    <div className={`relative aspect-[2/1] overflow-hidden${fill ? " xl:aspect-auto xl:min-h-0 xl:flex-1" : ""} rounded-t-[0.65rem] bg-wood-lo`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh theo khung thẻ */}
       <img src={`/art/formation/levels/${level}${ranked ? "-ranked" : ""}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-wood-lo/90 via-transparent to-transparent" />

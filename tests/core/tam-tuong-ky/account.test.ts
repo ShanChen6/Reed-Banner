@@ -248,9 +248,15 @@ describe("phiếu từ nhiệm vụ và điểm danh", () => {
     assert.equal(r.profile.tamTuongKy?.tickets, TTK_START_TICKETS + 2);
   });
 
-  it("điểm danh ngày thứ 7: +1 phiếu; ngày khác không cộng", () => {
-    const yesterday = vnDay(T0 - DAY);
-    const p = (streak: number): Profile => ({ ...withQuests([]), quests: { ...withQuests([]).quests, checkIn: { last: yesterday, streak } } });
+  it("điểm danh đạt mốc 7 ngày trong tháng: +1 phiếu; ngày khác không cộng", () => {
+    const today = vnDay(T0);
+    const p = (count: number): Profile => ({
+      ...withQuests([]),
+      quests: {
+        ...withQuests([]).quests,
+        checkIn: { last: null, streak: 0, month: today.slice(0, 7), days: Array.from({ length: 28 }, (_, i) => i + 1).filter((d) => d !== Number(today.slice(8))).slice(0, count) },
+      },
+    });
     const seven = applyProfileAction(p(6), { type: "checkIn" }, T0);
     const two = applyProfileAction(p(1), { type: "checkIn" }, T0);
     assert.ok(seven.ok && two.ok);

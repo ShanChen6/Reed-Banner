@@ -16,7 +16,7 @@ async function clickSquare(page: Page, s: number, flipped: boolean) {
 async function openOnline(page: Page) {
   await page.goto("/game/three-armies");
   await playMode(page);
-  await page.getByRole("group", { name: "Cách chơi" }).getByRole("button", { name: "Đấu người 1vs1" }).click();
+  await page.getByRole("tab", { name: "Luận kỳ" }).click();
 }
 
 test("Tam Quân Kỳ: hai tài khoản đấu online bằng mã phòng", async ({ browser }) => {

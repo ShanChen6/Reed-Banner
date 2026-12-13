@@ -1,7 +1,7 @@
 "use client";
 
-import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
-import { Alert, Button, buttonVariants } from "@/components/ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { Alert, Button, buttonVariants, ScrollTextIcon, SwordsIcon, TrophyIcon } from "@/components/ui";
 
 // Thử thách hằng ngày: đề chung hôm nay (đội cho sẵn, đối thủ, sân nhà), lượt của mình, bảng xếp hạng, điểm danh và nhiệm vụ ngày.
 // Mỗi người một lượt mỗi ngày; server giữ chỗ lượt trước khi tạo trận.
@@ -14,8 +14,8 @@ import {
   type DailyScore,
   type FighterConfig,
 } from "@/core";
-import { CounterStar, type CounterFoe } from "../art/CounterStar";
-import { ElementIcon } from "../art/icons";
+import { CounterStar, counteredFoes, counterText, type CounterFoe } from "../art/CounterStar";
+import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { Portrait } from "../art/portraits";
 import { DIFFICULTY_NAME, ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import {
@@ -31,9 +31,9 @@ import { ModeGuideTabs } from "../ModeGuide";
 import CheckInPanel from "../quests/CheckInPanel";
 import DailyQuestsPanel from "../quests/DailyQuestsPanel";
 import { RankBoard } from "../leaderboard/RankBoard";
+import { BoardColumns, BoardEmpty } from "../leaderboard/boards";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
 import { useProfile } from "../profile/useProfile";
-import { ColumnFill } from "../ColumnFill";
 
 function scoreText(s: DailyScore): string {
   return s.won
@@ -41,34 +41,63 @@ function scoreText(s: DailyScore): string {
     : `Thua, gây ${Math.round(s.permille / 10)}% sát thương`;
 }
 
+/**
+ * Đội ba tướng (Shan 13/12/2026): thẻ chỉ có chân dung, tên một dòng, icon hệ và icon nghề; máu và chi tiết ở hộp mở khi
+ * bấm thẻ. Dưới 1280px là danh sách dòng; từ 1280px (cột hẹp của bố cục ba cột) là ba thẻ đứng cạnh nhau.
+ */
 function Fighters({ list, foes = [] }: { list: readonly FighterConfig[]; foes?: readonly CounterFoe[] }) {
+  const [open, setOpen] = useState<FighterConfig | null>(null);
+  const countered = open ? counteredFoes(open.element, foes) : [];
   return (
-    <ul className="flex flex-col gap-2">
-      {list.map((f) => (
-        <li
-          key={f.id}
-          className="ui-frame-inset flex items-center gap-2 p-2"
-        >
-          <Portrait
-            id={f.id}
-            element={f.element}
-            profession={f.profession}
-            className="size-10 shrink-0"
-          />
-          <div className="min-w-0 text-caption">
-            <p className="flex min-w-0 items-center gap-1 text-sm font-semibold text-on-wood">
-              <span className="truncate">{f.name}</span>
-              <CounterStar element={f.element} foes={foes} />
-            </p>
-            <p className="flex items-center gap-1 text-on-wood-soft">
-              <ElementIcon element={f.element} className="size-3.5" />
-              {ELEMENT_NAME[f.element]}, {PROFESSION_NAME[f.profession]},{" "}
-              {f.maxHp} máu
-            </p>
+    <>
+      <ul className="flex flex-col gap-2 xl:grid xl:grid-cols-3">
+        {list.map((f) => (
+          <li key={f.id} className="flex min-w-0">
+            <button
+              type="button"
+              onClick={() => setOpen(f)}
+              aria-haspopup="dialog"
+              aria-label={`Xem ${f.name}: ${ELEMENT_NAME[f.element]}, ${PROFESSION_NAME[f.profession]}`}
+              className="ui-frame-inset relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-2 text-left transition-colors hover:border-frame-gold focus-visible:outline-2 focus-visible:outline-frame-gold xl:flex-col xl:gap-1 xl:px-1 xl:text-center"
+            >
+              <Portrait id={f.id} element={f.element} profession={f.profession} className="size-10 shrink-0 xl:size-14 fit-short:size-11" />
+              <span className="flex min-w-0 flex-col gap-0.5 xl:w-full xl:items-center">
+                <span className="whitespace-nowrap text-sm font-semibold text-on-wood">{f.name}</span>
+                <span aria-hidden className="flex items-center gap-1.5">
+                  <ElementIcon element={f.element} className="size-4" />
+                  <ProfessionIcon profession={f.profession} className="size-4" />
+                </span>
+              </span>
+              <CounterStar element={f.element} foes={foes} className="absolute right-1.5 top-1 text-sm" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open && (
+        <FrameDialog open narrow title={open.name} onClose={() => setOpen(null)}>
+          <div className="flex items-center gap-4">
+            <Portrait id={open.id} element={open.element} profession={open.profession} className="size-20 shrink-0" />
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-on-wood">
+              <dt className="text-on-wood-soft">Hệ</dt>
+              <dd className="flex items-center gap-1.5 font-semibold">
+                <ElementIcon element={open.element} className="size-4" />
+                {ELEMENT_NAME[open.element]}
+              </dd>
+              <dt className="text-on-wood-soft">Nghề</dt>
+              <dd className="flex items-center gap-1.5 font-semibold">
+                <ProfessionIcon profession={open.profession} className="size-4" />
+                {PROFESSION_NAME[open.profession]}
+              </dd>
+              <dt className="text-on-wood-soft">Máu</dt>
+              <dd className="font-semibold tabular-nums">{open.maxHp}</dd>
+              <dt className="text-on-wood-soft">Cấp</dt>
+              <dd className="font-semibold">{DAILY_LEVEL}</dd>
+            </dl>
           </div>
-        </li>
-      ))}
-    </ul>
+          {countered.length > 0 && <p className="mt-3 text-sm text-jade">★ {counterText(countered)}</p>}
+        </FrameDialog>
+      )}
+    </>
   );
 }
 
@@ -151,18 +180,27 @@ export default function DailyScreen() {
       />
       <ModeGuideTabs fit
         scene="DAILY"
+        playLabel="Lĩnh lệnh"
+        playIcon={ScrollTextIcon}
         extraTabs={[
           {
             value: "board",
             label: "Công trạng",
+            icon: TrophyIcon,
             content: (
-              <>
-                <ModeTierPanel mode="daily" />
-                <RankRewardsPanel mode="daily" />
+              // Hai cột chạm đáy khung như các thẻ Công trạng khác: trái bậc và thưởng hạng, phải bảng hôm nay.
+              <BoardColumns
+                left={
+                  <>
+                    <ModeTierPanel mode="daily" />
+                    <RankRewardsPanel mode="daily" />
+                  </>
+                }
+                right={
                 <OrnateFrame className="flex min-w-0 flex-col gap-2">
                   <SectionTitle>Bảng hôm nay</SectionTitle>
                   {top.length === 0 ? (
-                    <p className="text-sm text-on-wood-soft">Hôm nay chưa ai đánh xong. Chúa công hãy là người đầu tiên lưu tên.</p>
+                    <BoardEmpty>Hôm nay chưa ai đánh xong. Chúa công hãy là người đầu tiên lưu tên.</BoardEmpty>
                   ) : (
                     <RankBoard
                       entries={top.map((r) => ({
@@ -176,7 +214,8 @@ export default function DailyScreen() {
                     />
                   )}
                 </OrnateFrame>
-              </>
+                }
+              />
             ),
           },
         ]}
@@ -184,63 +223,43 @@ export default function DailyScreen() {
 
 
       {quests.message && <Alert className="p-3 text-sm">{quests.message}</Alert>}
-      {quests.profile && <CheckInPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <OrnateFrame className="flex min-w-0 flex-col gap-3">
-          <SectionTitle>Đề hôm nay</SectionTitle>
-          <p className="text-sm text-on-wood">
-            Đội cho sẵn, cấp {DAILY_LEVEL}, không trang bị. Đối thủ đánh ở mức{" "}
-            {DIFFICULTY_NAME[setup.difficulty]}
-            {warlord
-              ? `, trên sân nhà ${warlord.place} của ${warlord.foes[0]!.name}`
-              : ""}
-            . Bạn đi trước. Ai đi
-            cùng nước sẽ gặp cùng ô rơi.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+      {/* Ba cột vừa khung (13/12/2026): đề hôm nay | lịch điểm danh tháng | nhiệm vụ ngày. Luật đề và cách xếp hạng chỉ ở
+          thẻ Hướng dẫn. Dưới 1280px xếp chồng (lg hai cột: đề hôm nay chiếm trọn hàng đầu). */}
+      <div className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,0.95fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+        <OrnateFrame className="flex min-w-0 flex-col gap-3 lg:col-span-2 xl:col-span-1 xl:min-h-0">
+          <SectionTitle
+            description={`Cấp ${DAILY_LEVEL}, không trang bị, đối thủ mức ${DIFFICULTY_NAME[setup.difficulty]}${
+              warlord ? `, sân nhà ${warlord.place}` : ""
+            }. Bạn đi trước.`}
+          >
+            Đề hôm nay
+          </SectionTitle>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:items-stretch xl:justify-center xl:gap-2">
             <div>
-              <h3 className="mb-1 text-sm font-semibold text-frame-gold">
-                Đội của bạn
-              </h3>
+              <h3 className="mb-1 text-sm font-semibold text-frame-gold">Đội của bạn</h3>
               <Fighters list={setup.team} foes={setup.foes} />
             </div>
+            <SwordsIcon aria-hidden className="hidden size-6 shrink-0 text-frame-gold sm:block xl:size-5 xl:self-center" />
             <div>
-              <h3 className="mb-1 text-sm font-semibold text-frame-gold">
-                Đối thủ
-              </h3>
+              <h3 className="mb-1 text-sm font-semibold text-frame-gold">Đối thủ</h3>
               <Fighters list={setup.foes} />
             </div>
           </div>
-          <p className="text-caption text-on-wood-soft">
-            Xếp hạng: thắng đứng trên thua; cùng thắng thì ít lượt hơn đứng
-            trên, rồi còn nhiều máu hơn. Thưởng {DAILY_GOLD.win} vàng khi thắng,{" "}
-            {DAILY_GOLD.loss} vàng khi thua.
-          </p>
           {message && (
             <Alert tone="error" className="p-3 text-sm">
               {message}
             </Alert>
           )}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 xl:mt-auto">
             {mine?.result ? (
               <Alert tone="success" className="p-3 text-sm font-semibold">
                 Chúa công đã đánh hôm nay: {scoreText(mine.result)}
                 {mine.rank !== null && `, hạng ${mine.rank}`}
               </Alert>
             ) : (
-              <Button
-                size="lg"
-                type="button"
-                disabled={busy}
-                onClick={() => void play()}
-                className="min-h-11"
-              >
-                {busy
-                  ? "Đang vào trận…"
-                  : mine
-                    ? "Tiếp tục trận"
-                    : "Đánh (1 lần)"}
+              <Button size="lg" type="button" disabled={busy} onClick={() => void play()} className="min-h-11">
+                {busy ? "Đang vào trận…" : mine ? "Tiếp tục trận" : "Đánh (1 lần)"}
               </Button>
             )}
             <SceneLink scene="SURVIVAL" className={buttonVariants({ variant: "secondary", className: "min-h-11" })}>
@@ -249,10 +268,8 @@ export default function DailyScreen() {
           </div>
         </OrnateFrame>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          {quests.profile && <DailyQuestsPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
-          <ColumnFill mode="daily" />
-        </div>
+        {quests.profile && <CheckInPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
+        {quests.profile && <DailyQuestsPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
       </div>
       </ModeGuideTabs>
     </ModeScreen>

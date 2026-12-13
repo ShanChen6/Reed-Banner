@@ -578,7 +578,7 @@ function RankedResult({ open, onDismiss, state, rank, score, period, map, gaveUp
           Bạn đạt <b>{score ?? state.score} điểm</b>{rank ? `, hạng tạm thời ${rank}` : ""}. Hạng chốt và thưởng nhận được sau khi kỳ {period} khép lại.
         </p>
       ) : (
-        <p>Ván thua không vào bảng công trạng và không có thưởng. Mỗi kỳ chỉ có một ván tính hạng; hãy thử lại ở kỳ sau, hoặc luyện ở mục Chơi thường.</p>
+        <p>Ván thua không vào bảng công trạng và không có thưởng. Mỗi kỳ chỉ có một ván tính hạng; hãy thử lại ở kỳ sau, hoặc luyện ở thẻ Bày trận.</p>
       )}
       {won && <CompletedMap map={map} />}
     </ResultModal>

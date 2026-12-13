@@ -38,6 +38,7 @@ import {
 } from "./dualTowerState";
 import {
   checkIn,
+  checkInMilestone,
   claimQuest,
   DAILY_QUESTS,
   NEW_QUESTS,
@@ -557,15 +558,16 @@ function buyCompanion(profile: Profile, id: string): ProfileActionResult {
 
 /**
  * Phiếu Tầm Tướng Ký kèm thưởng nhiệm vụ (Design Freeze P-10): nhận nốt nhiệm vụ ngày cuối cùng +1, nhiệm vụ tuần
- * “Thắng 15 trận” +2, điểm danh ngày thứ 7 +1. Chỉ cộng cho người đã vào Tầm Tướng Ký (có `tamTuongKy`); mỗi lần nhận
+ * “Thắng 15 trận” +2, mỗi mốc điểm danh tháng (7, 14, 21, 28 ngày) +1. Chỉ cộng cho người đã vào Tầm Tướng Ký (có `tamTuongKy`); mỗi lần nhận
  * nhiệm vụ chỉ xảy ra một lần mỗi kỳ nên phiếu cũng vậy.
  */
 export const TTK_TICKETS_DAILY_ALL = 1;
 export const TTK_TICKETS_WEEKLY_WIN15 = 2;
-export const TTK_TICKETS_CHECKIN7 = 1;
+/** Phiếu kèm mỗi mốc điểm danh trong tháng (7, 14, 21, 28 ngày), thay cho phiếu ngày 7 của chuỗi cũ. */
+export const TTK_TICKETS_CHECKIN_MILESTONE = 1;
 
 function ttkTicketsFor(action: { readonly type: "checkIn" } | { readonly type: "claimQuest"; readonly id: string }, quests: QuestState): number {
-  if (action.type === "checkIn") return quests.checkIn.streak === 7 ? TTK_TICKETS_CHECKIN7 : 0;
+  if (action.type === "checkIn") return checkInMilestone(quests.checkIn.days.length) ? TTK_TICKETS_CHECKIN_MILESTONE : 0;
   if (action.id === "w.win15") return TTK_TICKETS_WEEKLY_WIN15;
   // Nhiệm vụ đánh cờ (d.board, 23/11/2026) không nằm trong điều kiện "nhận đủ": giữ nguyên mức phiếu cũ cho người không chơi cờ.
   const daily = DAILY_QUESTS.filter((q) => q.stat !== "board").map((q) => q.id);

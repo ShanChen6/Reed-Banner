@@ -17,7 +17,7 @@ Mã: lõi thuần `src/core/dien-trang-ky/` (`board.ts` bàn và số liệu, `g
 | Cùng máy: 2–4 ghế, mỗi ghế là người ngồi chung máy hoặc sứ quân máy | Trình duyệt, lưu ván dở ở máy | Không |
 | Phòng mã: chủ phòng mở phòng, người khác vào bằng mã 6 ký tự, chủ phòng thêm sứ quân máy vào ghế trống rồi khai cuộc | Server trọng tài, hỏi lại mỗi 1,5 giây | Vàng theo hạng |
 
-Phòng mã: mỗi quyết định 30 giây; quá giờ thì máy đi thay một bước, quá giờ hai lần liền thì máy đi thay luôn tới khi người đó ra lệnh lại. Phòng chờ hết hạn sau 30 phút.
+Ván có từ hai người thật (phòng mã, cùng máy nhiều người): mỗi quyết định 45 giây (Shan 13/12/2026). Quá giờ thì tự đổ xúc xắc và chỉ đi tới ô: không mua, không xây, không mua lại, không chọn ô; tô bắt buộc vẫn nộp, thiếu tiền thì bán đất như máy (`timeoutAction`). Phòng mã quá giờ hai lần liền thì cứ thế đi thay tới khi người đó ra lệnh lại. Phòng chờ hết hạn sau 30 phút.
 
 ## 3. Bàn 40 ô (mục 2)
 
@@ -57,10 +57,11 @@ Giá đất khác nhau theo khu (60 tới 350 quan). Giá xây và tô đều t�
 Nguyên tắc: một lần thu tô (chưa tính hùng cứ, lễ hội) không vượt giá trị ô. Bảng cũ (tô 4,5 lần giá đất ở Trang ấp) làm Dinh thự gỡ vốn sau một lần dừng.
 
 - **Dãy và hùng cứ** (Shan chọn 27/11: 3 dãy đôi, 6 dãy ba): chỉ khi giữ đủ dãy mới nhân tô (Shan 27/11): dãy đôi nhân 1,5, dãy ba nhân 2. Giữ đủ dãy mới xây được Trang ấp.
-- **Lễ hội nhỏ**: đầu ván chọn ngẫu nhiên theo seed 3 ô đất có lễ hội suốt ván (đèn lồng trên ô). Giá không đổi, tô nhân 1,5; cộng dồn với hùng cứ và Hội Cờ Lau.
+- **Lễ hội nhỏ**: đầu ván chọn ngẫu nhiên theo seed 3 ô đất có lễ hội suốt ván (trên bàn nghiêng: dây đèn lồng lớn nhấp nháy và nhãn ×1,5 ở dải giá; ô chợ phiên của Hội Cờ Lau cũng có dây đèn và nhãn nhân tô, Shan 14/12/2026). Giá không đổi, tô nhân 1,5; cộng dồn với hùng cứ và Hội Cờ Lau.
 - **Thiên tai** (Shan 27/11): người rút quẻ chọn một ngôi nhà của nhà khác (bậc 1 tới 4). Động đất: nhà đó sập một bậc. Bão lũ: nhà đó giữ nguyên bậc nhưng phải sửa 1 tới 3 lượt của chủ (ngẫu nhiên), trong lúc sửa không thu tô, người dừng chỉ được chọn mua lại hoặc đi tiếp. Hai hiệu ứng không xảy ra cùng lúc. Đất chưa xây và Trang ấp (nhà cao cấp) không bị ảnh hưởng. Không có nhà nào hợp lệ thì quẻ qua.
 - **Nguyên tố** chỉ quyết định kiểu nhà (vật trên nóc, chi tiết), không đổi tô hay luật.
-- **Màu nhà** (Shan 28/11): mỗi ghế một màu trong 8 màu (`DTK_COLORS`: đỏ son, lam, lục, vàng nghệ, tím, cam, hồng, chàm), tô mái nhà, viền ô đất, quân và khung tên, nên hai nhà cùng hệ vẫn phân biệt được. Người thật tự chọn; màu đã có người chọn bị khóa (cùng máy: khóa giữa các người ngồi chung; phòng mã: chọn lúc mở hoặc vào phòng, đổi được trong phòng chờ, server từ chối màu trùng). Máy lấy màu còn trống.
+- **Màu nhà** (Shan 28/11): mỗi ghế một màu trong 8 màu (`DTK_COLORS`: đỏ son, lam, lục, vàng nghệ, tím, cam, hồng, chàm), tô mái nhà, viền ô đất, quân và khung tên, nên hai nhà cùng hệ vẫn phân biệt được. Người thật tự chọn; màu đã có người chọn bị khóa. Cùng máy: mỗi ghế người thật chọn hệ và màu riêng ở sảnh. Phòng mã (Shan 14/12/2026): server chia màu ngẫu nhiên trong các màu còn trống lúc mở hoặc vào phòng, trong phòng chờ đổi được sang màu chưa ai giữ, server từ chối màu trùng. Máy lấy màu còn trống.
+- **Thứ tự đi** (Shan 14/12/2026): lúc khai cuộc bốc ngẫu nhiên thứ tự ghế (`seatOrder`) ở cả ba cách chơi; máy bốc được lượt đầu thì đi ngay.
 - **Hoạt ảnh** (Shan 28/11): luật chạy xong ngay trong lõi, màn diễn lại nhật ký mới (`usePlayback.ts`): xúc xắc lăn khoảng nửa giây, quân nhảy từng ô (đi xa thì nhanh hơn, tối đa 1,5 giây), dừng một nhịp ở việc đáng đọc. Trong lúc diễn bàn giữ hình trước nước đi, nút khóa, máy chờ diễn xong mới đi. Máy bật giảm chuyển động thì diễn rút gọn.
 
 ## 6. Quẻ bói
@@ -72,7 +73,7 @@ Nguyên tắc: một lần thu tô (chưa tính hùng cứ, lễ hội) không v
 - Thiếu tiền thì chọn ô đất để bán lại cho triều đình được nửa giá trị. Bán hết vẫn thiếu là **phá sản**: tiền còn lại về chủ nợ, đất về trống, rời ván. Không đổi hay bán đất giữa người chơi.
 - Rời ván giữa chừng tính như phá sản.
 - **Thắng ngay** (Shan 27/11): giữ hết đất trên một cạnh bàn (không tính danh thắng), hoặc giữ đủ bốn danh thắng. Người thắng xếp hạng nhất, những người còn lại xếp theo tài sản.
-- Không ai thắng ngay thì chơi tới khi chỉ còn một người. Ván trên server mà không còn người thật nào thì chốt ngay, xếp các máy còn lại theo tài sản. Chốt an toàn 1.600 lượt (chạy thử chưa ván nào chạm).
+- Không ai thắng ngay thì chơi tới khi chỉ còn một người. Ván trên server hay cùng máy (Thư hùng, Shan 14/12/2026) mà không còn người thật nào thì chốt ngay, xếp các máy còn lại theo tài sản. Chốt an toàn 1.600 lượt (chạy thử chưa ván nào chạm).
 - Xếp hạng: người còn lại hạng nhất, rồi ngược thứ tự phá sản.
 
 ## 8. Thưởng (mục 8)
@@ -89,7 +90,7 @@ Mỗi tài khoản tối đa 3 ván có vàng mỗi ngày (giờ Việt Nam). Kh
 
 ## 9. Máy chơi
 
-Mười hai sứ quân, mỗi người một tính cách (cùng tên bộ tính cách của bot nhân vật): Mãnh công (Phạm Bạch Hổ, Lý Khuê, Nguyễn Siêu) mua hăng, xây cao, giữ ít tiền; Thủ thành (Nguyễn Khoan, Kiều Thuận) giữ tiền chắc; Mưu phá (Ngô Xương Xí, Ngô Nhật Khánh) chuyên mua lại để phá hùng cứ; Tích lực (Kiều Công Hãn, Lữ Đường) gom đất trước, đủ tiền mới xây; Liều lĩnh (Đỗ Cảnh Thạc); Lão luyện (Trần Lãm), cũng là lối máy đi thay người quá giờ; Tùy cơ (Nguyễn Thủ Tiệp) giàu thì giữ, nghèo thì liều. Máy chỉ nhìn bàn như người chơi, không biết trước xúc xắc hay quẻ.
+Mười hai sứ quân, mỗi người một tính cách (cùng tên bộ tính cách của bot nhân vật): Mãnh công (Phạm Bạch Hổ, Lý Khuê, Nguyễn Siêu) mua hăng, xây cao, giữ ít tiền; Thủ thành (Nguyễn Khoan, Kiều Thuận) giữ tiền chắc; Mưu phá (Ngô Xương Xí, Ngô Nhật Khánh) chuyên mua lại để phá hùng cứ; Tích lực (Kiều Công Hãn, Lữ Đường) gom đất trước, đủ tiền mới xây; Liều lĩnh (Đỗ Cảnh Thạc); Lão luyện (Trần Lãm); Tùy cơ (Nguyễn Thủ Tiệp) giàu thì giữ, nghèo thì liều. Máy chỉ nhìn bàn như người chơi, không biết trước xúc xắc hay quẻ. Máy nghĩ nhanh chậm theo tính cách (Shan 13/12/2026): Mãnh công, Liều lĩnh đổ và quyết gần như ngay; Thủ thành, Lão luyện chờ 1 tới 1,5 giây; mỗi quyết định không quá 2 giây. Lượt của máy hay nhà khác không hiện bảng lệnh, thẻ nhà tới lượt sáng nhịp theo màu nhà.
 
 Chạy thử 300 ván mỗi cỡ (máy với máy, có thắng ngay, máy gặp danh thắng là mua khi chưa tới hai nhà giữ danh thắng, sau đó cân theo tiền; mua lại để chặn): trung vị 75 / 112 / 150 lượt cho 2 / 3 / 4 người (khoảng 38 / 37 / 38 vòng), không ván nào chạm chốt an toàn. Cách kết thúc: đủ bốn danh thắng khoảng 47–50%, giữ hết một cạnh khoảng 22–25%, phá sản tới người cuối khoảng 27–31%.
 
@@ -97,4 +98,4 @@ Chạy thử 300 ván mỗi cỡ (máy với máy, có thắng ngay, máy gặp 
 
 Nhà năm bậc × bảy hệ đã có tranh (28/11): `public/art/dien-trang-ky/house/<bậc>-<hệ>.webp` cộng lớp mặt nạ `-mask.webp` tách từ vùng #ff00ff, game tô mặt nạ bằng màu ghế. Prompt nhà ở `/mnt/project-files/art/prompts/dien-trang-ky-nha.md`.
 
-Bàn, ô và xúc xắc vẫn vẽ bằng code. Chờ Shan vẽ: tranh thẻ `public/art/home/dien-trang-ky.webp`, banner, biểu tượng ô riêng. Prompt ở `/mnt/project-files/art/prompts/dien-trang-ky.md`.
+Quân là tượng tướng theo hệ (`public/art/dien-trang-ky/pawn/`). Trên bàn nghiêng, tám ô đặc biệt là vật đứng `public/art/dien-trang-ky/tiles/<loại ô>.webp`; bốn danh thắng có hai bậc `public/art/dien-trang-ky/scenic/<nơi>-<1|2>.webp` kèm mặt nạ cờ tô màu chủ (chưa có chủ thì màu trung tính), bậc 2 có đèn lồng hiện khi chủ giữ từ hai danh thắng (lúc tô tăng). Ô đặc biệt ngoài góc xếp như ô đất (nền tranh, tên, dải ghi việc của ô). Mọi tranh trên bàn (nhà, danh thắng, ô đặc biệt) đã cắt bỏ thành đế dày, chuẩn hóa mặt đế rộng 80% ảnh, tâm 50% 68%; nền ô dưới tranh cùng màu đất của tranh (nhà dùng màu cỏ chung) để tranh liền mặt bàn. Bàn phẳng ở màn thấp vẫn dùng icon vẽ bằng code. Thẻ quẻ (Shan gửi 14/12/2026): `public/art/dien-trang-ky/omens/<mã quẻ>.webp` và `mat-sau.webp` (512×768, đã cắt viền giấy và dấu góc); rút quẻ thì thẻ lật giữa bàn từ mặt sau sang tranh, game vẽ khung (quẻ lành viền vàng đồng, quẻ dữ viền son), tên và lời quẻ, giữ tới lần đổ xúc xắc kế tiếp (`OmenCard.tsx`). Chờ Shan vẽ: tranh thẻ `public/art/home/dien-trang-ky.webp`, banner. Prompt ở `/mnt/project-files/art/prompts/dien-trang-ky.md`.

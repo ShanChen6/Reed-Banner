@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import {
   applyProfileAction,
   CHAPTER1_STAGES,
-  CHECKIN_GOLD,
+  CHECKIN_DAY_GOLD,
+  CHECKIN_MILESTONES,
   DAILY_QUESTS,
   newProfile,
   parseProfile,
@@ -12,6 +13,7 @@ import {
   recordMatch,
   STORY_NODES,
   vnDay,
+  vnDayStart,
   vnWeek,
   WEEKLY_QUESTS,
   type MatchSummary,
@@ -83,24 +85,32 @@ describe("nhiệm vụ, thành tựu, điểm danh", () => {
     });
   });
 
-  it("điểm danh: mỗi ngày một lần, liền ngày thì tăng, đứt thì về ngày 1, đủ 7 thì lại từ đầu", () => {
+  it("điểm danh tháng: mỗi ngày một lần, vàng đều, mốc 7 ngày thêm quà, bỏ ngày không mất, sang tháng đếm lại", () => {
+    // T là một ngày giữa tháng (giờ Việt Nam); lấy mốc đầu tháng để 8 ngày liền nằm trọn trong một tháng.
+    const start = vnDayStart(`${vnDay(T).slice(0, 7)}-01`) + 60_000;
     let p = newProfile();
     const golds: number[] = [];
     for (let d = 0; d < 8; d++) {
-      const r = applyProfileAction(p, { type: "checkIn" }, T + d * DAY);
+      const r = applyProfileAction(p, { type: "checkIn" }, start + d * DAY);
       assert.ok(r.ok);
       golds.push(r.profile.gold - p.gold);
       p = r.profile;
     }
-    assert.deepEqual(golds, [...CHECKIN_GOLD, CHECKIN_GOLD[0]]);
-    assert.equal(p.quests.totals.bestStreak, 7);
+    const day = CHECKIN_DAY_GOLD;
+    assert.deepEqual(golds, [day, day, day, day, day, day, day + CHECKIN_MILESTONES[0]!.gold, day]);
+    assert.deepEqual(p.quests.checkIn.days, [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(p.quests.totals.bestStreak, 8);
     assert.deepEqual(
-      applyProfileAction(p, { type: "checkIn" }, T + 7 * DAY + 1000),
+      applyProfileAction(p, { type: "checkIn" }, start + 7 * DAY + 1000),
       { ok: false, error: "alreadyCheckedIn" },
     );
-    const gap = applyProfileAction(p, { type: "checkIn" }, T + 10 * DAY);
+    const gap = applyProfileAction(p, { type: "checkIn" }, start + 10 * DAY);
     assert.ok(gap.ok);
     assert.equal(gap.profile.quests.checkIn.streak, 1);
+    assert.deepEqual(gap.profile.quests.checkIn.days, [1, 2, 3, 4, 5, 6, 7, 8, 11]);
+    const next = applyProfileAction(gap.profile, { type: "checkIn" }, start + 40 * DAY);
+    assert.ok(next.ok);
+    assert.equal(next.profile.quests.checkIn.days.length, 1);
   });
 
   it("thành tựu đọc từ hồ sơ, nhận một lần; hồ sơ cũ đọc ra nhiệm vụ trống", () => {
@@ -125,10 +135,11 @@ describe("nhiệm vụ, thành tựu, điểm danh", () => {
     assert.equal(parseProfile(old)!.quests.checkIn.streak, 0);
     const bad = {
       ...old,
-      quests: { totals: { win: -3, play: 2 }, checkIn: { streak: 99 } },
+      quests: { totals: { win: -3, play: 2 }, checkIn: { streak: -1, days: [0, 3, 3, 40, "x"] } },
     };
     assert.deepEqual(parseProfile(bad)!.quests.totals, { play: 2 });
     assert.equal(parseProfile(bad)!.quests.checkIn.streak, 0);
+    assert.deepEqual(parseProfile(bad)!.quests.checkIn.days, [3]);
   });
 });
 

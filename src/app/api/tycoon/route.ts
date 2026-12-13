@@ -54,10 +54,10 @@ export async function POST(request: NextRequest) {
     case "ai":
       return reply(await dtkStartAi(who, { element: body.element, rivals: body.rivals, color: body.color }, d));
     case "host":
-      return reply(await dtkHost(who, { element: body.element, color: body.color }, d));
+      return reply(await dtkHost(who, { element: body.element }, d));
     case "join": {
       const code = normalizeRoomCode(body.code);
-      return code ? reply(await dtkJoin(who, code, { element: body.element, color: body.color }, d)) : reply({ ok: false, error: "notFound" });
+      return code ? reply(await dtkJoin(who, code, { element: body.element }, d)) : reply({ ok: false, error: "notFound" });
     }
     case "color":
       return reply(await dtkSetColor(who, body.id, body.color, d));

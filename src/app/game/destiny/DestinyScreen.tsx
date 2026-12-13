@@ -5,7 +5,8 @@ import { FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, ModeSkeleto
 import { CheckIcon, SlidersIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, SHORT_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Alert, Button, ChoiceChip, choiceVariants } from "@/components/ui";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
+import { HERO_PICK_GRID, HeroArt, HeroBuildBadges, HeroPickCard } from "../art/HeroPickCard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DESTINY_BOON_CATALOG,
@@ -352,7 +353,8 @@ export default function DestinyScreen() {
     () => filterRosterIds(rosterIds, roster, rosterFilter, companionById, fold),
     [rosterIds, roster, rosterFilter],
   );
-  const pagedRoster = usePagedItems(shownRosterIds, fit ? (short ? 6 : 10) : 12);
+  const { areaRef: rosterArea, pageSize: rosterPageSize } = useFitPageSize(fit, 12);
+  const pagedRoster = usePagedItems(shownRosterIds, rosterPageSize);
   const ownedProfessions = useMemo(
     () => PROFESSIONS.filter((p) => rosterIds.some((id) => companionById(id)?.profession === p)),
     [rosterIds],
@@ -561,9 +563,6 @@ export default function DestinyScreen() {
       <input type="search" value={rosterFilter.query} onChange={(e) => changeFilter({ query: e.target.value })}
         placeholder="Tìm tên…" aria-label="Tìm tướng theo tên"
         className="min-h-9 min-w-32 flex-1 rounded-control border border-frame-line bg-wood-inset px-2 text-sm text-on-wood placeholder:text-on-wood-soft pointer-coarse:min-h-11 xl:min-h-11" />
-      <ChoiceChip selected={rosterFilter.pickedOnly} onClick={() => changeFilter({ pickedOnly: !rosterFilter.pickedOnly })}>
-        Chỉ đã chọn
-      </ChoiceChip>
       {(fit || phone) && (
         <Button variant="secondary" type="button" className="relative min-h-11 min-w-11 px-0" aria-haspopup="dialog"
           aria-label={`Lọc hệ, nghề${rosterFilterCount > 0 ? `, đang lọc ${rosterFilterCount}` : ""}`} title="Lọc hệ, nghề"
@@ -631,10 +630,14 @@ export default function DestinyScreen() {
       {/* Lưới 9 ô (Shan chọn 12/12/2026): Đinh Bộ Lĩnh cố định ô đầu, 8 ô tướng kèm; ô trống viền chờ. */}
       <ul aria-label="Đội hình đang chọn" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1">
         <li>
-          <div className="ui-lineup__slot" data-state="leader">
-            {profile && <Portrait id={MAIN_ID} element={profile.element} profession={profile.profession} className="ui-lineup__portrait" />}
-            <strong className="ui-lineup__name">Đinh Bộ Lĩnh</strong>
-            <span className="ui-lineup__meta text-frame-gold">Thủ lĩnh</span>
+          {/* Ô có tướng là thẻ tranh bán thân như thẻ chọn tướng (Shan 13/12/2026): icon hệ, nghề góc trái, tên dưới. */}
+          <div className="ui-lineup__slot" data-state="leader" data-art="">
+            <span className="ui-lineup__art"><HeroArt id={MAIN_ID} element={profile?.element} profession={profile?.profession} /></span>
+            {profile && <HeroBuildBadges element={profile.element} profession={profile.profession} />}
+            <span className="ui-lineup__caption">
+              <strong className="ui-lineup__name">Đinh Bộ Lĩnh</strong>
+              <span className="ui-lineup__meta text-frame-gold">Thủ lĩnh</span>
+            </span>
           </div>
         </li>
         {Array.from({ length: DESTINY_ROSTER_MAX - 1 }, (_, i) => {
@@ -654,14 +657,13 @@ export default function DestinyScreen() {
             <li key={id}>
               <button type="button" onClick={() => setRoster(roster.filter((x) => x !== id))}
                 aria-label={`Bỏ ${c.name} khỏi đội hình`} title={`Bỏ ${c.name} khỏi đội hình`}
-                className="ui-lineup__slot" data-state="filled">
+                className="ui-lineup__slot" data-state="filled" data-art="">
+                <span className="ui-lineup__art"><HeroArt id={id} element={c.element} profession={c.profession} /></span>
+                <HeroBuildBadges element={c.element} profession={c.profession} />
                 <XIcon aria-hidden className="ui-lineup__remove" />
-                <Portrait id={id} element={c.element} profession={c.profession} className="ui-lineup__portrait" />
-                <strong className="ui-lineup__name">{c.name}</strong>
-                <span className="ui-lineup__meta">
-                  <ElementIcon element={c.element} className="size-3.5 shrink-0" />
-                  <ProfessionIcon profession={c.profession} className="size-3.5 shrink-0" />
-                  <span>cấp {progressOf(profile, id).level}</span>
+                <span className="ui-lineup__caption">
+                  <strong className="ui-lineup__name">{c.name}</strong>
+                  <span className="ui-lineup__meta">Cấp {progressOf(profile, id).level}</span>
                 </span>
               </button>
             </li>
@@ -718,32 +720,27 @@ export default function DestinyScreen() {
           {rosterFilterRows}
         </FilterBar>
       )}
+      {/* Tướng đã vào đội chỉ hiện ở lưới đội hình (Shan 13/12/2026: mỗi tướng một chỗ); ở đây còn tướng chưa chọn. */}
       <p className="text-caption text-on-wood-soft" role="status">
         {rosterFilterActive(rosterFilter)
-          ? shownRosterIds.length === 0 ? "Không có tướng nào khớp bộ lọc." : `${shownRosterIds.length}/${rosterIds.length} tướng khớp bộ lọc`
-          : `${rosterIds.length} tướng`}
+          ? shownRosterIds.length === 0 ? "Không có tướng chưa chọn nào khớp bộ lọc." : `${shownRosterIds.length} tướng chưa chọn khớp bộ lọc`
+          : shownRosterIds.length === 0 ? "Đã chọn hết tướng đang có." : `Còn ${shownRosterIds.length} tướng chưa chọn`}
       </p>
-      <div {...pagedRoster.listProps} className="grid grid-cols-2 gap-2 lg:grid-cols-3 xl:grid-cols-2">
+      <div ref={rosterArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
+      <div {...pagedRoster.listProps} style={fit ? undefined : pagedRoster.listProps.style} className={HERO_PICK_GRID}>
         {pagedRoster.pageItems.map((id) => {
           const companion = companionById(id);
           if (!companion) return null;
-          const selected = roster.includes(id);
           return (
-            <ChoiceChip key={id} size="md" selected={selected} disabled={!selected && rosterFull}
-              title={!selected && rosterFull ? `Đã đủ ${DESTINY_ROSTER_MAX - 1} tướng, bỏ chọn một người để đổi` : undefined}
-              onClick={() => setRoster(selected ? roster.filter((x) => x !== id) : [...roster, id])}
-              className="ui-choice--card relative items-center justify-start gap-2.5 p-2 text-left">
-              {selected && <CheckIcon aria-hidden className="absolute right-1.5 top-1.5 size-4 text-frame-gold-hi" />}
-              <Portrait id={id} element={companion.element} profession={companion.profession} className="size-11 shrink-0" />
-              <span className="flex min-w-0 flex-col">
-                <strong className="truncate">{companion.name}</strong>
-                <FighterMeta element={companion.element} profession={companion.profession} level={progressOf(profile, id).level} />
-              </span>
-            </ChoiceChip>
+            <HeroPickCard key={id} id={id} name={companion.name} element={companion.element} profession={companion.profession}
+              level={progressOf(profile, id).level} selected={false} disabled={rosterFull}
+              title={rosterFull ? `Đã đủ ${DESTINY_ROSTER_MAX - 1} tướng, bỏ một người ở đội hình để đổi` : undefined}
+              onClick={() => setRoster([...roster, id])} />
           );
         })}
       </div>
-      <PageControls paged={pagedRoster} label="Phân trang tướng" className={cn(fit && "mt-auto")} />
+      </div>
+      <PageControls paged={pagedRoster} always={fit} label="Phân trang tướng" className={cn(fit && "mt-auto")} />
     </OrnateFrame>
   );
 

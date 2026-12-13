@@ -194,7 +194,7 @@ Trang `/daily`, code ở `src/core/daily/` (đề và điểm), `src/server/dail
   - Bảng hiện 20 người đầu, kèm hạng của mình. Khách hiện "Khách" kèm 4 ký tự cuối của id.
 - **Thưởng:** 150 vàng khi thắng, 50 vàng khi thua. Không có kinh nghiệm hay món rơi, vì đội là đội của đề.
 - Mô phỏng 60 đề: AI Thường thắng AI Khó 65%, trung bình 39 lượt (hai phe).
-- **Nhiệm vụ ngày ngay trong Nhật Lệnh (17/11/2026):** thẻ Chơi có khung Nhiệm vụ ngày ở cột phải (Bảng hôm nay và thưởng hạng ngày nằm ở thẻ Công trạng cạnh Chơi và Hướng dẫn, 18/11/2026) (tiến độ, nút nhận vàng, số chờ nhận) và lối sang màn Nhiệm vụ cho nhiệm vụ tuần, thành tựu. Điểm danh 7 ngày cũng chuyển sang đây, nằm đầu thẻ Chơi (Shan 17/11/2026); đã điểm danh trong ngày thì khung thu thành một dòng (ngày mấy của chuỗi, mai nhận bao nhiêu), bấm Xem chuỗi mới mở 7 ô. Màn Nhiệm vụ chỉ còn thẻ dẫn sang Nhật Lệnh (đã điểm danh chưa, số nhiệm vụ chờ nhận, nút Sang Nhật Lệnh). Khách chưa đăng nhập vẫn được cộng tiến độ nhưng phải ghi danh mới mở được Nhật Lệnh để nhận. Danh sách và luật ở mục 5.2; code `src/app/game/quests/DailyQuestsPanel.tsx`, `quests/CheckInPanel.tsx`, dòng nhiệm vụ dùng chung `quests/QuestItem.tsx`.
+- **Nhiệm vụ ngày ngay trong Nhật Lệnh (17/11/2026):** thẻ Chơi có khung Nhiệm vụ ngày ở cột phải (Bảng hôm nay và thưởng hạng ngày nằm ở thẻ Công trạng cạnh Chơi và Hướng dẫn, 18/11/2026) (tiến độ, nút nhận vàng, số chờ nhận) và lối sang màn Nhiệm vụ cho nhiệm vụ tuần, thành tựu. Điểm danh cũng chuyển sang đây (Shan 17/11/2026). Từ 13/12/2026 thẻ Chơi ba cột vừa khung: Đề hôm nay (ba tướng ta, ba tướng địch, nút Đánh) | lịch điểm danh cả tháng (ô đã điểm danh có dấu tích, dải mốc 7/14/21/28 ngày) | Nhiệm vụ ngày; luật đề và cách xếp hạng chỉ ở Hướng dẫn. Công trạng hai cột chạm đáy: bậc và thưởng hạng | Bảng hôm nay. Màn Nhiệm vụ chỉ còn thẻ dẫn sang Nhật Lệnh (đã điểm danh chưa, số nhiệm vụ chờ nhận, nút Sang Nhật Lệnh). Khách chưa đăng nhập vẫn được cộng tiến độ nhưng phải ghi danh mới mở được Nhật Lệnh để nhận. Danh sách và luật ở mục 5.2; code `src/app/game/quests/DailyQuestsPanel.tsx`, `quests/CheckInPanel.tsx`, dòng nhiệm vụ dùng chung `quests/QuestItem.tsx`.
 
 ### 5.2 Nhiệm vụ, thành tựu, điểm danh (Claude đặt 20/10/2026, chờ Shan duyệt)
 
@@ -232,9 +232,10 @@ Trang `/quests`, code ở `src/core/progress/quests.ts` và `achievements.ts`, l
   - Điểm danh 7 ngày liền: 300.
   - Đinh Bộ Lĩnh cấp 10 / 30: 200 / 1000.
 - **Điểm danh:**
-  - Mỗi ngày một lần.
-  - Chuỗi 7 ngày nhận lần lượt 50, 60, 80, 100, 120, 150, 300 vàng.
-  - Bỏ một ngày thì chuỗi về ngày 1. Đủ 7 ngày thì bắt đầu chuỗi mới.
+  - Lịch theo tháng (Shan chốt 13/12/2026, thay chuỗi 7 ngày): mỗi ngày một lần, ô ngày đó trên lịch được tích.
+  - Mỗi ngày 80 vàng. Đủ 7 / 14 / 21 / 28 ngày trong tháng thêm 200 / 300 / 400 / 600 vàng (và 1 phiếu Tầm Tướng Ký mỗi mốc).
+  - Bỏ ngày không mất gì; sang tháng mới đếm lại từ 0. Số ngày liền vẫn đếm cho thành tựu "Điểm danh đủ 7 ngày liền".
+  - Code `CHECKIN_DAY_GOLD`, `CHECKIN_MILESTONES` trong `src/core/progress/quests.ts`.
 
 <a id="53-đấu-trường-bóng-ma-claude-đặt-20102026-chờ-shan-duyệt"></a>
 

@@ -18,7 +18,7 @@ test("Vây Thành Kỳ: đặt quân, sứ quân đáp lại, đất đổi nề
   await playMode(page);
   await page.getByRole("group", { name: "Nguyên tố của bạn" }).getByRole("button", { name: "Lôi" }).click();
   await page.getByRole("group", { name: "Độ khó" }).getByRole("button", { name: "Dễ" }).click();
-  await page.getByRole("button", { name: /^Vào trận đấu/ }).click();
+  await page.getByRole("button", { name: /^Vào trận/ }).click();
   await clickPoint(page, 9, 4, 4);
   await expect(stones(page)).toHaveCount(2, { timeout: 15_000 });
   await expect(page.getByTestId("vtk-board").locator('[data-stone="loi"]')).toHaveCount(1);
@@ -29,7 +29,7 @@ test("Vây Thành Kỳ: đặt quân, sứ quân đáp lại, đất đổi nề
 async function openOnline(page: Page) {
   await page.goto("/game/go");
   await playMode(page);
-  await page.getByRole("group", { name: "Cách chơi" }).getByRole("button", { name: "Đấu người bằng mã phòng" }).click();
+  await page.getByRole("tab", { name: "Luận kỳ" }).click();
 }
 
 test("Vây Thành Kỳ: hai tài khoản đấu người bằng mã phòng", async ({ browser }) => {
@@ -73,7 +73,7 @@ test("Vây Thành Kỳ: đấu sứ quân có thưởng, máy chủ đáp nướ
   await registerAccount(page);
   await page.goto("/game/go");
   await playMode(page);
-  await page.getByRole("group", { name: "Cách chơi" }).getByRole("button", { name: "Đấu sứ quân có thưởng" }).click();
+  await page.getByRole("tab", { name: "Đoạt bảo" }).click();
   await page.getByRole("group", { name: "Độ khó" }).getByRole("button", { name: /^Dễ/ }).click();
   await page.getByRole("button", { name: /^Vào trận đấu/ }).click();
   await expect(page.getByText(/Có thưởng, độ khó Dễ/)).toBeVisible({ timeout: 10_000 });

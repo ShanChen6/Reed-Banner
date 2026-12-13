@@ -7,6 +7,9 @@ import { requestJson, postJson } from "../api";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ModeBanner, ModeScreen, ModeSkeleton, PrepNextButton, PrepStepBar, PrepTeamStrip, SurrenderButton, usePrepSteps } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, choiceVariants, XIcon } from "@/components/ui";
+import { LockIcon, MapIcon } from "@/components/ui/icons";
+import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import {
   EXPEDITION_PINCER_HP,
   EXPEDITION_REINFORCE_PER_DAY,
@@ -315,13 +318,13 @@ export default function ExpeditionScreen() {
           art="/art/home/campaign.webp"
           description="Chia sáu tướng làm hai đạo. Mỗi ngày một đạo tiến một ô, đạo kia nghỉ hồi sức. Giặc tăng viện theo ngày; đứng kề ô bị đánh thì hai đạo giáp công. Chiếm thành đích trước khi hết ngày."
         />
-        <ModeGuideTabs fit scene="EXPEDITION">
+        <ModeGuideTabs fit scene="EXPEDITION" playLabel="Hành quân" playIcon={MapIcon}>
 
         {message && <Alert>{message}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
 
         {active && run ? (
-          <PlayCard label="Sa bàn Viễn Chinh">
+          <PlayCard label="Sa bàn Viễn Chinh" className="exp-play">
           <RunView
             run={run}
             map={mapOf(run.map)}
@@ -433,6 +436,170 @@ function SetupView(props: {
     else if (main.length < 2) setMain([...main, id]);
     else if (second.length < 3) setSecond([...second, id]);
   };
+
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  const runsNote = props.runsLeft > 0
+    ? `Hôm nay còn ${props.runsLeft}/${props.runsPerDay} lượt xuất quân.`
+    : "Hôm nay đã hết lượt xuất quân, mở lại lúc 0 giờ.";
+  const whereOf = (id: string): ArmyIndex | null => (main.includes(id) ? 0 : second.includes(id) ? 1 : null);
+  const heroGrid = (
+    <HeroGrid
+      fit={fit}
+      label="Tướng đi viễn chinh"
+      items={heroes}
+      selected={null}
+      isSelected={(id) => main.includes(id) || second.includes(id)}
+      onSelect={cycle}
+      cardStyle={(id) => {
+        const where = whereOf(id);
+        return where === null ? undefined : { borderColor: ARMY_COLOR[where] };
+      }}
+      badge={(id) => {
+        const where = whereOf(id);
+        return where === null ? null : (
+          // Thẻ chữ nhật hẹp: góc phải chỉ ghi chữ đầu của đạo quân (Chính, Biệt), tên đủ đọc qua title.
+          <span title={ARMY_NAME[where]} style={{ color: ARMY_COLOR[where] }}>{ARMY_NAME[where].split(" ")[1]}</span>
+        );
+      }}
+      extraFilter={{
+        node: (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo đạo quân">
+            {ARMY_FILTERS.map((f) => (
+              <ChoiceChip key={f.value} selected={armyFilter === f.value} onClick={() => setArmyFilter(f.value)}>
+                {f.label}
+              </ChoiceChip>
+            ))}
+          </div>
+        ),
+        matches: (id) =>
+          armyFilter === "all" ? true
+          : armyFilter === "free" ? !main.includes(id) && !second.includes(id)
+          : armyFilter === "main" ? main.includes(id)
+          : second.includes(id),
+      }}
+    />
+  );
+
+  // Ba cột vừa một màn từ 1280px (Shan chọn 13/12/2026): sa bàn và bậc | hai đạo quân thẻ tranh, Xuất quân | chọn tướng.
+  if (fit) {
+    const slot = (a: ArmyIndex, id: string | undefined, key: string) => {
+      if (!id) {
+        return (
+          <li key={key}>
+            <div className="ui-lineup__slot" data-state="empty">
+              <span aria-hidden className="ui-lineup__plus">+</span>
+              <span className="ui-lineup__meta">Ô trống</span>
+            </div>
+          </li>
+        );
+      }
+      if (id === MAIN_ID) {
+        return (
+          <li key={key}>
+            <div className="ui-lineup__slot" data-state="leader" data-art="">
+              <span className="ui-lineup__art"><HeroArt id={MAIN_ID} element={profile.element} profession={profile.profession} /></span>
+              <HeroBuildBadges element={profile.element} profession={profile.profession} />
+              <span className="ui-lineup__caption">
+                <strong className="ui-lineup__name">Đinh Bộ Lĩnh</strong>
+                <span className="ui-lineup__meta text-frame-gold">Thủ lĩnh</span>
+              </span>
+            </div>
+          </li>
+        );
+      }
+      const c = companionById(id)!;
+      return (
+        <li key={key}>
+          <button type="button" onClick={() => (a === 0 ? setMain(main.filter((x) => x !== id)) : setSecond(second.filter((x) => x !== id)))}
+            aria-label={`Bỏ ${c.name} khỏi ${ARMY_NAME[a]}`} title={`Bỏ ${c.name} khỏi ${ARMY_NAME[a]}`}
+            className="ui-lineup__slot" data-state="filled" data-art="">
+            <span className="ui-lineup__art"><HeroArt id={id} element={c.element} profession={c.profession} /></span>
+            <HeroBuildBadges element={c.element} profession={c.profession} />
+            <XIcon aria-hidden className="ui-lineup__remove" />
+            <span className="ui-lineup__caption">
+              <strong className="ui-lineup__name">{c.name}</strong>
+              <span className="ui-lineup__meta">Cấp {profile.companions[id]?.level ?? 1}</span>
+            </span>
+          </button>
+        </li>
+      );
+    };
+    return (
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-4">
+        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4" aria-labelledby="exp-maps-title">
+          <h2 id="exp-maps-title" className="font-serif text-xl font-bold">Sa bàn</h2>
+          <ul className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+            {maps.map((m) => {
+              const best = Math.max(0, ...m.tiers.filter((t) => t.stars > 0).map((t) => t.tier));
+              return (
+                <li key={m.id}>
+                  <button type="button" aria-pressed={m.id === map.id} onClick={() => props.setMapId(m.id)} title={m.blurb}
+                    className={choiceVariants({ className: "w-full items-stretch justify-start gap-3 overflow-hidden p-0 text-left font-normal" })}>
+                    <span aria-hidden className="block w-24 shrink-0 bg-no-repeat opacity-90" style={mapArtStyle(m)} />
+                    <span className="flex min-w-0 flex-col justify-center py-2 pr-2">
+                      <strong className="truncate font-serif text-base">{m.name}</strong>
+                      <span className="flex items-center gap-1 text-caption opacity-80">
+                        <ElementIcon element={m.element} className="size-3.5" />
+                        <span className="sr-only">Chiến địa hệ {ELEMENT_NAME[m.element]},</span>
+                        {m.days} ngày{best > 0 ? `, thắng bậc ${best}` : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <h3 className="font-semibold text-frame-gold">Bậc</h3>
+          <div className="flex flex-wrap gap-2">
+            {map.tiers.map((t) => (
+              <button key={t.tier} type="button" disabled={!t.unlocked} aria-pressed={t.tier === tier} onClick={() => props.setTier(t.tier)}
+                title={t.unlocked ? `Cấp gợi ý ${t.level}, lần đầu ${t.firstGold} vàng + món ${TIER_COLOR_NAME[(t.tier + 2) as 3 | 4 | 5]}${t.bestDays !== null ? `, nhanh nhất ${t.bestDays} ngày` : ""}` : "Thắng bậc trước để mở"}
+                className={choiceVariants({ className: "gap-1 text-sm" })}>
+                <strong>{t.name}</strong>
+                {t.stars > 0 && <Stars n={t.stars} />}
+                {!t.unlocked && <LockIcon className="size-3.5" />}
+              </button>
+            ))}
+          </div>
+          <p className="text-caption text-on-wood-soft">
+            {info.unlocked ? `Cấp gợi ý ${info.level}, lần đầu ${info.firstGold} vàng + món ${TIER_COLOR_NAME[(info.tier + 2) as 3 | 4 | 5]}.` : "Thắng bậc trước để mở."}
+          </p>
+        </section>
+
+        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4" aria-labelledby="exp-armies-title">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="exp-armies-title" className="font-serif text-xl font-bold">Hai đạo quân</h2>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" disabled={heroes.length < 5} onClick={autoSplit}>Tự chia theo cấp</Button>
+              <Button variant="secondary" size="sm" disabled={main.length + second.length === 0} onClick={() => { setMain([]); setSecond([]); }}>Bỏ chia hết</Button>
+            </div>
+          </div>
+          {([0, 1] as const).map((a) => {
+            const ids = a === 0 ? [MAIN_ID, ...main] : [...second];
+            return (
+              <div key={a} className="flex min-h-0 flex-1 flex-col gap-1.5">
+                <h3 className="text-sm font-semibold" style={{ color: ARMY_COLOR[a] }}>{ARMY_NAME[a]}, {ids.length}/3</h3>
+                <ul aria-label={ARMY_NAME[a]} className="ui-lineup grid min-h-0 flex-1 grid-cols-3 gap-2">
+                  {[0, 1, 2].map((i) => slot(a, ids[i], `${a}-${ids[i] ?? `empty-${i}`}`))}
+                </ul>
+              </div>
+            );
+          })}
+          {owned.length < 5 && <p className="text-sm text-danger">Cần ít nhất 5 tướng ngoài Đinh Bộ Lĩnh.</p>}
+          <Button variant="primary" size="lg" disabled={props.busy || !ready} onClick={props.onStart}>
+            {props.busy ? "Đang xuất quân…" : `Xuất quân: ${map.name}, ${info.name}`}
+          </Button>
+          <p className={`text-center text-sm ${props.runsLeft > 0 ? "text-on-wood-soft" : "text-danger"}`}>{runsNote}</p>
+        </section>
+
+        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4" aria-labelledby="exp-heroes-title">
+          <h2 id="exp-heroes-title" className="font-serif text-xl font-bold">Chọn tướng</h2>
+          <p className="text-caption text-on-wood-soft">Bấm tướng: vào Đạo Chính, bấm lần nữa sang Biệt Đạo, lần ba bỏ ra.</p>
+          {heroGrid}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -552,51 +719,13 @@ function SetupView(props: {
             );
           })}
         </div>
-        <div className="mt-3">
-          <HeroGrid
-            label="Tướng đi viễn chinh"
-            items={heroes}
-            selected={null}
-            isSelected={(id) => main.includes(id) || second.includes(id)}
-            onSelect={cycle}
-            cardStyle={(id) => {
-              const where = main.includes(id) ? 0 : second.includes(id) ? 1 : null;
-              return where === null ? undefined : { borderColor: ARMY_COLOR[where] };
-            }}
-            badge={(id) => {
-              const where = main.includes(id) ? 0 : second.includes(id) ? 1 : null;
-              return where === null ? null : (
-                <span className="ml-auto shrink-0 self-start text-caption font-semibold" style={{ color: ARMY_COLOR[where] }}>{ARMY_NAME[where]}</span>
-              );
-            }}
-            extraFilter={{
-              node: (
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo đạo quân">
-                  {ARMY_FILTERS.map((f) => (
-                    <ChoiceChip key={f.value} selected={armyFilter === f.value} onClick={() => setArmyFilter(f.value)}>
-                      {f.label}
-                    </ChoiceChip>
-                  ))}
-                </div>
-              ),
-              matches: (id) =>
-                armyFilter === "all" ? true
-                : armyFilter === "free" ? !main.includes(id) && !second.includes(id)
-                : armyFilter === "main" ? main.includes(id)
-                : second.includes(id),
-            }}
-          />
-        </div>
+        <div className="mt-3">{heroGrid}</div>
         {owned.length < 5 && <p className="mt-2 text-sm text-danger">Cần ít nhất 5 tướng ngoài Đinh Bộ Lĩnh.</p>}
         <div className="ui-action-bar mt-4 flex flex-wrap items-center gap-3 max-sm:!-mx-4 max-sm:!px-4">
           <Button variant="primary" disabled={props.busy || !ready} onClick={props.onStart}>
             {props.busy ? "Đang xuất quân…" : `Xuất quân: ${map.name}, ${info.name}`}
           </Button>
-          <span className={`text-sm ${props.runsLeft > 0 ? "text-on-wood-soft" : "text-danger"}`}>
-            {props.runsLeft > 0
-              ? `Hôm nay còn ${props.runsLeft}/${props.runsPerDay} lượt xuất quân.`
-              : "Hôm nay đã hết lượt xuất quân, mở lại lúc 0 giờ."}
-          </span>
+          <span className={`text-sm ${props.runsLeft > 0 ? "text-on-wood-soft" : "text-danger"}`}>{runsNote}</span>
         </div>
       </section>
       )}
@@ -706,7 +835,7 @@ function SandTable(props: {
   const citadel = byId(map.citadel);
   const fogId = `exp-fog-${map.id}`;
   return (
-    <svg viewBox="0 0 100 60" className="exp-sand mt-3 w-full overflow-hidden rounded-lg border border-frame-line bg-wood-lo" role="group" aria-label={`Sa bàn ${map.name}`}>
+    <svg viewBox="0 0 100 60" className="exp-sand w-full overflow-hidden rounded-lg border border-frame-line bg-wood-lo" role="group" aria-label={`Sa bàn ${map.name}`}>
       <defs>
         <radialGradient id={`${fogId}-hole`}>
           <stop offset="45%" stopColor="#000" />
@@ -845,32 +974,11 @@ function RunView(props: {
   const canFight = (a: ArmyIndex) => run.armies[a].ids.some((id) => (run.armies[a].fighters[id]?.hp ?? 0) > 0);
   const reinforce = Math.round(EXPEDITION_REINFORCE_PER_DAY * (run.day - 1) * 100);
   const tierInfo = map.tiers.find((t) => t.tier === run.tier)!;
-
-  return (
-    <section className="exp-run grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-      <div className="exp-main space-y-4">
-        <div className="ui-frame p-4 sm:p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-serif text-xl font-bold">{map.name}, {tierInfo.name}</h2>
-            <p className="text-sm">
-              Ngày <strong className="text-frame-gold">{run.day}</strong>/{map.days}, chuẩn {map.parDays} ngày
-              {reinforce > 0 && <>, giặc tăng viện <strong className="text-danger">+{reinforce}%</strong></>}
-            </p>
-          </div>
-          <SandTable
-            run={run}
-            map={map}
-            seen={seen}
-            army={army}
-            target={target}
-            reachable={reachable}
-            setArmy={props.setArmy}
-            setTarget={props.setTarget}
-          />
-          {/* Cách chọn đạo, ký hiệu đường và trinh sát nằm ở thẻ Hướng dẫn (Shan 20/11/2026: gợi ý đưa vào Hướng dẫn). */}
-        </div>
-        {/* Hai đạo quân nằm dưới sa bàn để lấp chỗ trống và cột phải đỡ dài (Shan 21/11/2026). */}
-        <div className="grid gap-4 sm:grid-cols-2">
+  // Vừa một màn từ 1280px (Shan 13/12/2026): sa bàn chiếm cả cột trái theo chiều cao, hai đạo quân gọn lên đầu cột phải.
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  // Hai đạo quân: dưới sa bàn ở màn hẹp (Shan 21/11/2026), đầu cột phải khi vừa khung; máu đọc ở title.
+  const armies = (
+        <div className={fit ? "grid grid-cols-2 gap-2" : "grid gap-4 sm:grid-cols-2"}>
           {run.armies.map((a, i) => {
             const at = map.nodes.find((n) => n.id === a.at);
             // Đối thủ đạo này sẽ gặp ở ô đang chọn (đạo đang chọn có thể gặp truy binh), để gắn ★ khắc hệ.
@@ -881,36 +989,65 @@ function RunView(props: {
                 type="button"
                 aria-pressed={army === i}
                 onClick={() => props.setArmy(i as ArmyIndex)}
-                className="ui-frame p-4 sm:p-5 block w-full text-left"
+                className={fit ? "ui-frame block w-full p-3 text-left" : "ui-frame p-4 sm:p-5 block w-full text-left"}
                 style={{ borderColor: army === i ? ARMY_COLOR[i] : undefined }}
               >
                 <div className="flex items-baseline justify-between">
                   <strong style={{ color: ARMY_COLOR[i] }}>{ARMY_NAME[i]}</strong>
-                  <span className="flex items-center gap-1 text-caption text-on-wood-soft"><FoodIcon className="size-3.5" />{a.food}, tại {at?.name}</span>
+                  <span className="flex items-center gap-1 text-caption text-on-wood-soft" title={`${a.food} lương, tại ${at?.name}`}><FoodIcon className="size-3.5" />{a.food}{!fit && `, tại ${at?.name}`}</span>
                 </div>
                 <div className="mt-2 space-y-1.5">
                   {a.ids.map((id) => {
                     const f = a.fighters[id]!;
                     return (
-                      <div key={id} className="flex items-center gap-2">
+                      <div key={id} className="flex items-center gap-2" title={`${f.config.name}: ${f.hp <= 0 ? "gục" : `${f.hp}/${f.config.maxHp} máu`}`}>
                         <Portrait id={id} element={f.config.element} profession={f.config.profession} className="size-7" />
-                        <div className="flex-1">
-                          <div className="flex justify-between text-caption"><span className="flex items-center gap-1">{f.config.name}<CounterStar element={f.config.element} foes={armyFoes} /></span><span className={f.hp <= 0 ? "text-danger" : "text-on-wood-soft"}>{f.hp <= 0 ? "Gục" : `${f.hp}/${f.config.maxHp}`}</span></div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex justify-between gap-1 text-caption"><span className="flex min-w-0 items-center gap-1"><span className="truncate">{f.config.name}</span><CounterStar element={f.config.element} foes={armyFoes} /></span>{(!fit || f.hp <= 0) && <span className={f.hp <= 0 ? "text-danger" : "text-on-wood-soft"}>{f.hp <= 0 ? "Gục" : `${f.hp}/${f.config.maxHp}`}</span>}</div>
                           <HpBar ratio={f.hp / f.config.maxHp} />
                         </div>
                       </div>
                     );
                   })}
                 </div>
-                {!canFight(i as ArmyIndex) && <p className="mt-2 text-caption text-danger">Cả đạo đang gục, cần nghỉ để hồi sức.</p>}
+                {!canFight(i as ArmyIndex) && <p className="mt-2 text-caption text-danger">{fit ? "Cả đạo đang gục." : "Cả đạo đang gục, cần nghỉ để hồi sức."}</p>}
               </button>
             );
           })}
         </div>
+  );
+
+  return (
+    <section className="exp-run grid gap-5 lg:grid-cols-[1.6fr_1fr] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] xl:grid-rows-[minmax(0,1fr)]">
+      <div className="exp-main space-y-4 xl:flex xl:min-h-0 xl:flex-col xl:space-y-0">
+        <div className="ui-frame p-4 sm:p-5 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-serif text-xl font-bold">{map.name}, {tierInfo.name}</h2>
+            <p className="text-sm">
+              Ngày <strong className="text-frame-gold">{run.day}</strong>/{map.days}, chuẩn {map.parDays} ngày
+              {reinforce > 0 && <>, giặc tăng viện <strong className="text-danger">+{reinforce}%</strong></>}
+            </p>
+          </div>
+          <div className="exp-sand-box mt-3 xl:min-h-0 xl:flex-1">
+          <SandTable
+            run={run}
+            map={map}
+            seen={seen}
+            army={army}
+            target={target}
+            reachable={reachable}
+            setArmy={props.setArmy}
+            setTarget={props.setTarget}
+          />
+          </div>
+          {/* Cách chọn đạo, ký hiệu đường và trinh sát nằm ở thẻ Hướng dẫn (Shan 20/11/2026: gợi ý đưa vào Hướng dẫn). */}
+        </div>
+        {!fit && armies}
       </div>
 
       {/* Cột phải: thông tin ô đang chọn và lệnh; toàn màn hình mà quá dài thì chỉ cột này cuộn (Shan 21/11/2026). */}
-      <div className="exp-side space-y-4">
+      <div className="exp-side space-y-4 xl:flex xl:min-h-0 xl:flex-col xl:gap-3 xl:space-y-0 xl:overflow-y-auto">
+        {fit && armies}
         {counter && run.phase === "march" && (
           <div className="ui-frame p-4 sm:p-5 border-danger/60">
             <h3 className="font-serif text-lg font-bold text-danger">Giặc phản công {nameOf(scenario?.market ?? "")}</h3>
@@ -1012,12 +1149,15 @@ function RunView(props: {
         )}
 
         {run.phase === "march" && (
-          <div className="ui-frame p-4 sm:p-5 flex flex-wrap gap-2">
-            <Button variant="secondary" disabled={props.busy || !!counter} onClick={props.onScout}>
-              {ARMY_NAME[army]} trinh sát
+          <div className={fit ? "ui-frame sticky bottom-0 z-10 mt-auto flex shrink-0 flex-wrap gap-2 p-3" : "ui-frame p-4 sm:p-5 flex flex-wrap gap-2"}>
+            {/* Vừa khung: lệnh gọn một hàng, tên đủ đọc ở title (Shan 13/12/2026). */}
+            <Button variant="secondary" size={fit ? "sm" : undefined} title={`${ARMY_NAME[army]} trinh sát`} disabled={props.busy || !!counter} onClick={props.onScout}>
+              {fit ? "Trinh sát" : `${ARMY_NAME[army]} trinh sát`}
             </Button>
-            <Button variant="secondary" disabled={props.busy || !!counter} onClick={props.onCamp}>Đóng quân (cả hai đạo nghỉ 1 ngày)</Button>
-            <SurrenderButton size="md" label="Rút khỏi viễn chinh" disabled={props.busy} consequence={ABANDON_TEXT} onConfirm={props.onAbandon} />
+            <Button variant="secondary" size={fit ? "sm" : undefined} title="Đóng quân: cả hai đạo nghỉ 1 ngày" disabled={props.busy || !!counter} onClick={props.onCamp}>
+              {fit ? "Đóng quân" : "Đóng quân (cả hai đạo nghỉ 1 ngày)"}
+            </Button>
+            <SurrenderButton size={fit ? "sm" : "md"} label={fit ? "Rút quân" : "Rút khỏi viễn chinh"} disabled={props.busy} consequence={ABANDON_TEXT} onConfirm={props.onAbandon} />
           </div>
         )}
       </div>

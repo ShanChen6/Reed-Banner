@@ -25,14 +25,15 @@ const WIDE_QUERY = "(min-width: 64rem)";
 export const sideOrder = (c: Color) => (c === BLACK ? "đi trước" : "đi sau");
 
 /** Bảy quả cầu nguyên tố để chọn hệ. `taken` là hệ bên kia đã chọn (không chọn trùng). */
-export function ElementPicker({ label, value, taken, onChange }: { label: string; value: Element; taken?: Element; onChange: (e: Element) => void }) {
+export function ElementPicker({ label, value, taken, onChange, row = false }: { label: string; value: Element; taken?: Element; onChange: (e: Element) => void; row?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       <h2 className="ui-title-on-wood font-bold">{label}</h2>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+      {/* `row`: sảnh chờ vừa khung, bảy hệ một hàng (Shan 13/12/2026). */}
+      <div className={row ? "grid grid-cols-7 gap-1.5" : "flex flex-wrap gap-2"} role="group" aria-label={label}>
         {ELEMENTS.map((e) => (
-          <ChoiceChip key={e} selected={e === value} disabled={e === taken} size="md" onClick={() => onChange(e)} title={e === taken ? "Bên kia đã chọn hệ này" : undefined}>
-            <OrbIcon element={e} className="size-7" />
+          <ChoiceChip key={e} selected={e === value} disabled={e === taken} size={row ? "sm" : "md"} className={row ? "justify-center gap-1.5 px-1" : undefined} onClick={() => onChange(e)} title={e === taken ? "Bên kia đã chọn hệ này" : undefined}>
+            <OrbIcon element={e} className={row ? "size-6" : "size-7"} />
             {ELEMENT_NAME[e]}
           </ChoiceChip>
         ))}
@@ -130,7 +131,7 @@ export function Arena({ left, right, board, below }: {
   const expanded = usePlayCardExpanded();
   // Trong khung vừa màn hình máy tính bàn còn co theo phần dưới thẻ (100cqh, chừa dòng dưới bàn); ngoài khung đó cqh
   // tính theo cửa sổ nên giới hạn theo 100dvh quyết định.
-  const boardWidth = !wide ? "100%" : expanded ? "min(100%, calc(100dvh - 14rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10rem))";
+  const boardWidth = !wide ? "100%" : expanded ? "min(100%, calc(100dvh - 14rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10.5rem))";
   return (
     <div className={`grid min-w-0 gap-3 ${wide ? "grid-cols-[minmax(11rem,16rem)_minmax(0,1fr)_minmax(11rem,16rem)] items-stretch gap-4" : ""}`}>
       {wide ? left(true) : (

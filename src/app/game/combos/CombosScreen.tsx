@@ -108,7 +108,6 @@ export default function CombosScreen() {
       selected={picks[slot] ?? null}
       onSelect={pick}
       pageSize={15}
-      gridClassName="sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-3"
       fit
     />
   );

@@ -45,17 +45,16 @@ export interface RosterFilter {
   readonly query: string;
   readonly element: Element | null;
   readonly profession: Profession | null;
-  /** Chỉ hiện tướng đã chọn vào đội hình. */
-  readonly pickedOnly: boolean;
 }
 
-export const NO_ROSTER_FILTER: RosterFilter = { query: "", element: null, profession: null, pickedOnly: false };
+export const NO_ROSTER_FILTER: RosterFilter = { query: "", element: null, profession: null };
 
 export const rosterFilterActive = (filter: RosterFilter): boolean =>
-  filter.query.trim() !== "" || filter.element !== null || filter.profession !== null || filter.pickedOnly;
+  filter.query.trim() !== "" || filter.element !== null || filter.profession !== null;
 
 /**
- * Lọc danh sách tướng (giữ nguyên thứ tự đầu vào). `foldName` bỏ dấu cả tên lẫn chữ tìm (ví dụ `fold`);
+ * Lọc danh sách tướng (giữ nguyên thứ tự đầu vào). Tướng đã chọn vào đội (`picked`) bị bỏ khỏi danh sách vì đã hiện ở
+ * lưới đội hình (Shan 13/12/2026: mỗi tướng chỉ hiện một chỗ). `foldName` bỏ dấu cả tên lẫn chữ tìm (ví dụ `fold`);
  * tướng không còn trong dữ liệu nhân vật thì bị bỏ.
  */
 export function filterRosterIds(
@@ -72,7 +71,7 @@ export function filterRosterIds(
     return (query === "" || foldName(c.name).includes(query)) &&
       (filter.element === null || c.element === filter.element) &&
       (filter.profession === null || c.profession === filter.profession) &&
-      (!filter.pickedOnly || picked.includes(id));
+      !picked.includes(id);
   });
 }
 

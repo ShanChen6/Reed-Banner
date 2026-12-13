@@ -17,6 +17,8 @@ const HOP_MS = 150;
 /** Đi xa (đò, quẻ về Hoa Lư) thì nhảy nhanh hơn để cả quãng không quá chừng này. */
 const MOVE_MAX_MS = 1500;
 const PAUSE_MS = 520;
+/** Thẻ quẻ lật ra giữa bàn (Shan 14/12/2026 gửi tranh 18 quẻ): đủ lâu để xem tranh và đọc lời quẻ. */
+const OMEN_MS = 2200;
 /** Lùi xa (bị giải vào ngục) thì đặt thẳng, không đi lùi cả vòng. */
 const BACK_JUMP = 6;
 
@@ -32,6 +34,15 @@ export interface Playback {
   readonly rolling: boolean;
   /** Sự kiện cuối đã diễn tới (nhật ký chỉ hiện tới đây). */
   readonly shownN: number;
+  /** Quẻ vừa rút, hiện thẻ giữa bàn tới lần đổ xúc xắc kế tiếp hoặc lúc diễn xong. */
+  readonly omen: DrawnOmen | null;
+}
+
+export interface DrawnOmen {
+  readonly id: string;
+  readonly seat: number;
+  /** Số sự kiện, để thẻ lật lại khi hai lần liền rút cùng quẻ. */
+  readonly n: number;
 }
 
 /** `cue`: tiếng phát đúng lúc bước này hiện lên (xúc xắc bắt đầu lăn, quân chạm ô, việc mua bán...). */
@@ -41,6 +52,7 @@ interface Frame {
   dice: [number, number] | null;
   rolling: boolean;
   shownN: number;
+  omen: DrawnOmen | null;
 }
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -52,8 +64,8 @@ function stepsFor(e: DtkEvent, face: () => number, fast: boolean, isMine: (seat:
   switch (e.k) {
     case "roll": {
       const out: Step[] = [];
-      if (!fast) for (let i = 0; i < ROLL_FRAMES; i++) out.push({ wait: ROLL_FRAME_MS, apply: (f) => ({ ...f, dice: [face(), face()], rolling: true }), cue: i === 0 ? cue : undefined });
-      out.push({ wait: fast ? 120 : AFTER_ROLL_MS, apply: (f) => mark({ ...f, dice: [e.dice[0], e.dice[1]], rolling: false }), cue: fast ? cue : undefined });
+      if (!fast) for (let i = 0; i < ROLL_FRAMES; i++) out.push({ wait: ROLL_FRAME_MS, apply: (f) => ({ ...f, dice: [face(), face()], rolling: true, omen: null }), cue: i === 0 ? cue : undefined });
+      out.push({ wait: fast ? 120 : AFTER_ROLL_MS, apply: (f) => mark({ ...f, dice: [e.dice[0], e.dice[1]], rolling: false, omen: null }), cue: fast ? cue : undefined });
       return out;
     }
     case "move": {
@@ -68,6 +80,8 @@ function stepsFor(e: DtkEvent, face: () => number, fast: boolean, isMine: (seat:
         return { wait: hop, apply: (f: Frame) => (k === dist - 1 ? mark : (x: Frame) => x)({ ...f, pos: f.pos.map((p, i) => (i === seat ? at : p)) }), cue };
       });
     }
+    case "omen":
+      return [{ wait: fast ? 900 : OMEN_MS, apply: (f) => mark({ ...f, omen: { id: e.omen, seat: e.seat, n: e.n } }), cue }];
     default:
       return [{ wait: PAUSE_ON.has(e.k) && !fast ? PAUSE_MS : 0, apply: mark, cue }];
   }
@@ -117,7 +131,7 @@ export function usePlayback(state: DtkState, isMine: (seat: number) => boolean =
     };
     for (const e of events) queue.current.push(...stepsFor(e, face, fast, (seat) => mineRef.current(seat)));
     if (!cur.current) {
-      cur.current = { pos: prev.players.map((p) => p.pos), dice: prev.dice, rolling: false, shownN: prev.evSeq };
+      cur.current = { pos: prev.players.map((p) => p.pos), dice: prev.dice, rolling: false, shownN: prev.evSeq, omen: null };
       setBase(prev);
       setFrame(cur.current);
     }
@@ -145,11 +159,12 @@ export function usePlayback(state: DtkState, isMine: (seat: number) => boolean =
     [],
   );
 
-  if (!frame) return { view: base, playing: false, rolling: false, shownN: base.evSeq };
+  if (!frame) return { view: base, playing: false, rolling: false, shownN: base.evSeq, omen: null };
   return {
     view: { ...base, players: base.players.map((p, i) => ({ ...p, pos: frame.pos[i] ?? p.pos })), dice: frame.dice },
     playing: true,
     rolling: frame.rolling,
     shownN: frame.shownN,
+    omen: frame.omen,
   };
 }
