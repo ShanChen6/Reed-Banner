@@ -3,12 +3,11 @@ import { describe, it } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { DTK_GOLD, DTK_REWARDS_PER_DAY, chooseAction } from "../../src/core/dien-trang-ky";
+import { DTK_GOLD, DTK_REWARDS_PER_DAY, DTK_TURN_MS, chooseAction } from "../../src/core/dien-trang-ky";
 import { MemoryProfileStore, loadProfile } from "../../src/server/profiles";
 import { DrizzleDtkStore } from "../../src/server/db/dienTrangKy";
 import type { Db } from "../../src/server/db/store";
 import {
-  DTK_TURN_MS,
   MemoryDtkStore,
   dtkAct,
   dtkAddBot,

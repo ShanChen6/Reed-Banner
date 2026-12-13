@@ -2,8 +2,8 @@
 // xúc xắc xác định theo seed lưu trong ván. Hai cách chơi:
 // - Đấu sứ quân: một người với 1–3 sứ quân máy; máy đi ngay trong request của người chơi.
 // - Phòng mã: chủ phòng mở phòng 2–4 ghế, người khác vào bằng mã, chủ phòng thêm sứ quân máy vào ghế trống rồi khai cuộc.
-//   Mỗi quyết định có ROOM_TURN_MS; quá giờ thì máy đi thay một bước, quá giờ AWAY_AFTER lần liền thì máy đi thay luôn
-//   tới khi người đó ra lệnh lại.
+//   Mỗi quyết định có DTK_TURN_MS; quá giờ thì máy đi thay một bước theo timeoutAction (chỉ đổ và đi, không mua bán),
+//   quá giờ AWAY_AFTER lần liền thì cứ thế đi thay tới khi người đó ra lệnh lại.
 // Thưởng (Shan chốt): vàng theo thứ hạng trong ván, không có xếp hạng mùa. Mỗi tài khoản tối đa DTK_REWARDS_PER_DAY ván có
 // vàng mỗi ngày (giờ Việt Nam). Ván cùng máy chạy ở trình duyệt, không có thưởng.
 // Mọi lần ghi kèm điều kiện seq: hai request cùng lúc thì một bên báo `conflict`.
@@ -18,7 +18,9 @@ import {
   MIN_PLAYERS,
   act,
   aliveSeats,
+  DTK_TURN_MS,
   chooseAction,
+  timeoutAction,
   concludeByAssets,
   newDtk,
   resign,
@@ -116,8 +118,6 @@ export class MemoryDtkStore implements DtkStore {
 }
 
 export const DTK_ROOM_TTL_MS = 30 * 60_000;
-/** Thời gian mỗi quyết định ở phòng mã. */
-export const DTK_TURN_MS = 30_000;
 /** Quá giờ chừng này lần liền thì máy đi thay luôn. */
 const AWAY_AFTER = 2;
 /** Chốt an toàn số bước máy đi trong một request. */
@@ -203,7 +203,7 @@ function runMachines(r: DtkRecord, state: DtkState, idle: readonly number[]): Dt
     const seat = s.turn;
     const info = r.seats[seat]!;
     if (info.account !== null && (idle[seat] ?? 0) < AWAY_AFTER) return s;
-    const next = act(s, seat, chooseAction(s));
+    const next = act(s, seat, info.account === null ? chooseAction(s) : timeoutAction(s));
     if (!next.ok) return s;
     s = next.state;
   }
@@ -398,7 +398,7 @@ export async function dtkGet(owner: string, id: unknown, deps: DtkDeps): Promise
   const turnSeat = s.turn;
   if (record.seats[turnSeat]!.account === null || deps.now - record.turnStartedAt < DTK_TURN_MS) return { ok: true, view: view(record, seat, deps.now) };
   const idle = record.idle.map((n, i) => (i === turnSeat ? n + 1 : n));
-  const step = act(s, turnSeat, chooseAction(s));
+  const step = act(s, turnSeat, timeoutAction(s));
   const state = runMachines(record, step.ok ? step.state : s, idle);
   const r = await saved(owner, record, { ...record, state, idle, turnStartedAt: deps.now }, deps);
   if (r.ok || r.error !== "conflict") return r;

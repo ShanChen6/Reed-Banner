@@ -17,7 +17,7 @@ Mã: lõi thuần `src/core/dien-trang-ky/` (`board.ts` bàn và số liệu, `g
 | Cùng máy: 2–4 ghế, mỗi ghế là người ngồi chung máy hoặc sứ quân máy | Trình duyệt, lưu ván dở ở máy | Không |
 | Phòng mã: chủ phòng mở phòng, người khác vào bằng mã 6 ký tự, chủ phòng thêm sứ quân máy vào ghế trống rồi khai cuộc | Server trọng tài, hỏi lại mỗi 1,5 giây | Vàng theo hạng |
 
-Phòng mã: mỗi quyết định 30 giây; quá giờ thì máy đi thay một bước, quá giờ hai lần liền thì máy đi thay luôn tới khi người đó ra lệnh lại. Phòng chờ hết hạn sau 30 phút.
+Ván có từ hai người thật (phòng mã, cùng máy nhiều người): mỗi quyết định 45 giây (Shan 13/12/2026). Quá giờ thì tự đổ xúc xắc và chỉ đi tới ô: không mua, không xây, không mua lại, không chọn ô; tô bắt buộc vẫn nộp, thiếu tiền thì bán đất như máy (`timeoutAction`). Phòng mã quá giờ hai lần liền thì cứ thế đi thay tới khi người đó ra lệnh lại. Phòng chờ hết hạn sau 30 phút.
 
 ## 3. Bàn 40 ô (mục 2)
 
@@ -89,7 +89,7 @@ Mỗi tài khoản tối đa 3 ván có vàng mỗi ngày (giờ Việt Nam). Kh
 
 ## 9. Máy chơi
 
-Mười hai sứ quân, mỗi người một tính cách (cùng tên bộ tính cách của bot nhân vật): Mãnh công (Phạm Bạch Hổ, Lý Khuê, Nguyễn Siêu) mua hăng, xây cao, giữ ít tiền; Thủ thành (Nguyễn Khoan, Kiều Thuận) giữ tiền chắc; Mưu phá (Ngô Xương Xí, Ngô Nhật Khánh) chuyên mua lại để phá hùng cứ; Tích lực (Kiều Công Hãn, Lữ Đường) gom đất trước, đủ tiền mới xây; Liều lĩnh (Đỗ Cảnh Thạc); Lão luyện (Trần Lãm), cũng là lối máy đi thay người quá giờ; Tùy cơ (Nguyễn Thủ Tiệp) giàu thì giữ, nghèo thì liều. Máy chỉ nhìn bàn như người chơi, không biết trước xúc xắc hay quẻ.
+Mười hai sứ quân, mỗi người một tính cách (cùng tên bộ tính cách của bot nhân vật): Mãnh công (Phạm Bạch Hổ, Lý Khuê, Nguyễn Siêu) mua hăng, xây cao, giữ ít tiền; Thủ thành (Nguyễn Khoan, Kiều Thuận) giữ tiền chắc; Mưu phá (Ngô Xương Xí, Ngô Nhật Khánh) chuyên mua lại để phá hùng cứ; Tích lực (Kiều Công Hãn, Lữ Đường) gom đất trước, đủ tiền mới xây; Liều lĩnh (Đỗ Cảnh Thạc); Lão luyện (Trần Lãm); Tùy cơ (Nguyễn Thủ Tiệp) giàu thì giữ, nghèo thì liều. Máy chỉ nhìn bàn như người chơi, không biết trước xúc xắc hay quẻ. Máy nghĩ nhanh chậm theo tính cách (Shan 13/12/2026): Mãnh công, Liều lĩnh đổ và quyết gần như ngay; Thủ thành, Lão luyện chờ 1 tới 1,5 giây; mỗi quyết định không quá 2 giây. Lượt của máy hay nhà khác không hiện bảng lệnh, thẻ nhà tới lượt sáng nhịp theo màu nhà.
 
 Chạy thử 300 ván mỗi cỡ (máy với máy, có thắng ngay, máy gặp danh thắng là mua khi chưa tới hai nhà giữ danh thắng, sau đó cân theo tiền; mua lại để chặn): trung vị 75 / 112 / 150 lượt cho 2 / 3 / 4 người (khoảng 38 / 37 / 38 vòng), không ván nào chạm chốt an toàn. Cách kết thúc: đủ bốn danh thắng khoảng 47–50%, giữ hết một cạnh khoảng 22–25%, phá sản tới người cuối khoảng 27–31%.
 

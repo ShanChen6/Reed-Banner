@@ -192,3 +192,23 @@ export function chooseAction(s: DtkState, style: BotStyle = styleOf(s.players[s.
     }
   }
 }
+
+/** Thời gian mỗi quyết định khi có từ hai người thật trong ván (Shan 13/12/2026: 45 giây tới 1 phút, chọn 45 giây). */
+export const DTK_TURN_MS = 45_000;
+
+/**
+ * Lệnh thay người vắng khi quá giờ (Shan 13/12/2026): tự đổ xúc xắc và chỉ đi tới ô, không mua, không xây, không mua lại,
+ * không chọn ô; tô bắt buộc thì vẫn nộp. Thiếu tiền thì bán đất như máy (bắt buộc để ván đi tiếp).
+ */
+export function timeoutAction(s: DtkState): DtkAction {
+  switch (s.phase.k) {
+    case "roll":
+      return { t: "roll" };
+    case "rent":
+      return { t: "pay" };
+    case "raise":
+      return chooseAction(s);
+    default:
+      return { t: "skip" };
+  }
+}

@@ -8,7 +8,7 @@
 import { useMatchMusic } from "../audio/AudioProvider";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ELEMENTS, type Element } from "@/core";
-import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, freeColor, newDtk, resign, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
+import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, freeColor, newDtk, resign, styleOf, timeoutAction, DTK_TURN_MS, type BotStyle, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
 import { Button, ChoiceChip, Input } from "@/components/ui";
 import { ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { Portrait } from "../art/portraits";
@@ -33,7 +33,23 @@ const MODE_TABS = [
 ] as const;
 
 const LOCAL_KEY = "reed-banner:dien-trang-ky:local:v1";
-const BOT_DELAY_MS = 650;
+/**
+ * Máy nghĩ nhanh hay chậm theo tính cách (Shan 13/12/2026): người nóng tính đổ và quyết ngay, người cẩn trọng chờ 1 tới 2
+ * giây; mỗi quyết định không quá 2 giây. [đổ xúc xắc, quyết định] tính bằng mili giây, cộng thêm một chút ngẫu nhiên.
+ */
+const BOT_THINK_MS: Readonly<Record<BotStyle, readonly [number, number]>> = {
+  manhCong: [250, 450],
+  lieuLinh: [200, 350],
+  tuyCo: [500, 900],
+  muuPha: [700, 1300],
+  tichLuc: [800, 1200],
+  laoLuyen: [1000, 1500],
+  thuThanh: [1200, 1600],
+};
+const botDelay = (s: DtkState): number => {
+  const [roll, decide] = BOT_THINK_MS[styleOf(s.players[s.turn]!.bot)];
+  return Math.min(2000, (s.phase.k === "roll" ? roll : decide) + Math.random() * 400);
+};
 
 function readLocal(): DtkState | null {
   try {
@@ -178,9 +194,35 @@ function LocalPlay({ fit }: { fit: boolean }) {
         const r = act(cur, cur.turn, chooseAction(cur));
         return r.ok ? r.state : cur;
       });
-    }, BOT_DELAY_MS);
+    }, botDelay(state));
     return () => window.clearTimeout(timer);
   }, [state, bot, playing]);
+
+  // Từ hai người thật trở lên: mỗi quyết định DTK_TURN_MS, quá giờ thì tự đổ và chỉ đi tới ô (Shan 13/12/2026).
+  const timed = !!state && state.phase.k !== "ended" && !bot && state.players.filter((p) => !p.bot && !p.out).length >= 2;
+  const turnKey = state ? `${state.evSeq}:${state.turn}:${state.phase.k}` : "";
+  const [turnLeft, setTurnLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!timed || playing) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng hồ lượt chạy theo bộ hẹn giờ, tắt khi hết lượt người
+      setTurnLeft(null);
+      return;
+    }
+    const until = Date.now() + DTK_TURN_MS;
+    setTurnLeft(DTK_TURN_MS);
+    const tick = window.setInterval(() => setTurnLeft(Math.max(0, until - Date.now())), 1000);
+    const timer = window.setTimeout(() => {
+      setState((cur) => {
+        if (!cur || cur.phase.k === "ended" || cur.players[cur.turn]!.bot) return cur;
+        const r = act(cur, cur.turn, timeoutAction(cur));
+        return r.ok ? r.state : cur;
+      });
+    }, DTK_TURN_MS);
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(timer);
+    };
+  }, [timed, playing, turnKey]);
 
   const onAction = useCallback((a: DtkAction) => {
     setState((cur) => {
@@ -275,6 +317,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
           controls={(seat) => !state.players[seat]!.bot}
           onAction={onAction}
           onPlaying={setPlaying}
+          status={turnLeft !== null ? `Còn ${Math.ceil(turnLeft / 1000)} giây, quá giờ thì tự đổ và chỉ đi tới ô.` : undefined}
           toolbar={
             <>
               {!ended && !bot && (
@@ -373,7 +416,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
         }
         right={
           <>
-            <p className="text-caption text-on-wood-soft">Phòng 2–4 ghế. Chủ phòng gửi mã cho bạn bè, thêm sứ quân máy vào ghế trống rồi khai cuộc. Mỗi quyết định có 30 giây, quá giờ máy đi thay.</p>
+            <p className="text-caption text-on-wood-soft">Phòng 2–4 ghế. Chủ phòng gửi mã cho bạn bè, thêm sứ quân máy vào ghế trống rồi khai cuộc. Mỗi quyết định có 45 giây, quá giờ thì tự đổ và chỉ đi tới ô.</p>
             {errorLine}
           </>
         }
@@ -411,7 +454,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
               {codeInput}
               <Button variant="secondary" disabled={m.busy || code.trim().length < 4} onClick={join}>Vào phòng</Button>
             </div>
-            <p className="text-caption text-on-wood-soft">Phòng 2–4 ghế. Chủ phòng gửi mã cho bạn bè, thêm sứ quân máy vào ghế trống rồi khai cuộc. Mỗi quyết định có 30 giây, quá giờ máy đi thay.</p>
+            <p className="text-caption text-on-wood-soft">Phòng 2–4 ghế. Chủ phòng gửi mã cho bạn bè, thêm sứ quân máy vào ghế trống rồi khai cuộc. Mỗi quyết định có 45 giây, quá giờ thì tự đổ và chỉ đi tới ô.</p>
           </>
         )}
         {errorLine}

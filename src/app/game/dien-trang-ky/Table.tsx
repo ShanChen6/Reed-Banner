@@ -3,7 +3,7 @@
 // Một ván Điền Trang Ký đang chơi: bàn, khung người chơi, nút theo bước hiện tại, nhật ký. Dùng chung cho ván cùng máy
 // (trình duyệt tự chạy luật) và ván trên máy chủ (gửi lệnh lên /api/tycoon).
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BOAT_FARE,
   DTK_COLORS,
@@ -278,6 +278,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
       const top = (left ? i : i - half) === 0;
       return cn("absolute z-20 w-[min(15rem,22cqw)]", left ? "left-0" : "right-0", top ? "top-0" : "bottom-0");
     };
+    const idle = !buttons && selected === null;
     return (
       <div className="dtk-wide dtk-iso-stage relative grid min-h-0 place-items-center">
         <div className="dtk-iso">
@@ -289,7 +290,8 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
           ))}
         </ul>
         {/* Bảng lệnh nổi phẳng giữa lòng bàn, không nghiêng theo bàn (Shan 13/12/2026). */}
-        <div className="dtk-iso-panel ui-frame ui-frame--plain absolute z-30">
+        {/* Shan 13/12/2026: chỉ hiện bảng khi người xem cần ra lệnh; lượt của máy hay nhà khác chỉ còn xúc xắc và thanh thao tác, thẻ nhà tới lượt sáng lên. */}
+        <div className={cn("dtk-iso-panel absolute z-30", idle ? "dtk-iso-panel--idle" : "ui-frame ui-frame--plain")}>
                 <div className="flex size-full min-h-0 flex-col items-center gap-2 overflow-y-auto px-1 py-1 text-center text-on-wood">
                                     {pb.view.dice && (
                     <div className="flex gap-2">
@@ -297,14 +299,10 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
                       <Dice n={pb.view.dice[1]} tilt={pb.rolling ? (pb.view.dice[1] * 53) % 50 - 25 : 0} />
                     </div>
                   )}
-                  <p role="status" aria-live="polite" className="max-w-[34rem] font-semibold">{prompt}</p>
+                  <p role="status" aria-live="polite" className={cn("max-w-[34rem] font-semibold", idle && "sr-only")}>{prompt}</p>
                   {status && <div className="text-caption text-on-wood-soft">{status}</div>}
                   {buttons && <div className="flex flex-wrap justify-center gap-2">{buttons}</div>}
-                  {selected !== null ? (
-                    <div className="max-w-[34rem]"><TileInfo state={state} tile={selected} /></div>
-                  ) : (
-                    !buttons && recent[0] && <p className="line-clamp-2 max-w-[34rem] text-caption text-on-wood-soft" aria-hidden>{recent[0].text}</p>
-                  )}
+                  {selected !== null && <div className="max-w-[34rem]"><TileInfo state={state} tile={selected} /></div>}
                   <div className="mt-auto flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                     <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
                       <ScrollTextIcon className="size-4" aria-hidden />
@@ -363,8 +361,8 @@ function SeatCard({ state, seat, me, className }: { state: DtkState; seat: numbe
   const scenic = scenicCount(state, seat);
   return (
     <li
-      className={cn("ui-frame-inset grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 p-2.5 transition-[box-shadow]", pl.out && "opacity-50", active && "ring-2 ring-frame-gold", className)}
-      style={{ borderTop: `4px solid ${hex}`, boxShadow: active ? `0 0 18px -4px ${hex}` : undefined }}
+      className={cn("ui-frame-inset grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 p-2.5 transition-[box-shadow]", pl.out && "opacity-50", active && "dtk-seat--active ring-2 ring-frame-gold", className)}
+      style={{ borderTop: `4px solid ${hex}`, "--seat": hex } as CSSProperties}
       data-active={active || undefined}
     >
       <span className="row-span-2 rounded-full p-0.5" style={{ background: hex }}>
@@ -373,7 +371,7 @@ function SeatCard({ state, seat, me, className }: { state: DtkState; seat: numbe
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold text-on-wood">
           <span className="truncate">{pl.name}{me === seat ? " (bạn)" : ""}</span>
-          {active && <span className="shrink-0 rounded-full bg-black/70 px-2 py-0.5 text-caption text-frame-gold">tới lượt</span>}
+          {active && <span className="sr-only">, tới lượt</span>}
         </p>
         <p className="text-caption text-on-wood-soft">Hệ {ELEMENT_NAME[pl.element]}, {DTK_COLORS.find((c) => c.id === colorOf(state, seat))!.name.toLowerCase()}</p>
       </div>

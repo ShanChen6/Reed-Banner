@@ -2135,6 +2135,17 @@ html {
   transform-origin: 50% 100%;
   filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.45));
 }
+/* Lượt của máy hay nhà khác (Shan 13/12/2026): bảng lệnh bỏ khung, chỉ còn xúc xắc và thanh thao tác; thẻ nhà tới lượt sáng
+   nhịp theo màu nhà. */
+.dtk-iso-panel.dtk-iso-panel--idle { background: none; }
+.dtk-seat--active { animation: dtk-seat-glow 1.6s ease-in-out infinite; }
+@keyframes dtk-seat-glow {
+  0%, 100% { box-shadow: 0 0 14px -4px var(--seat); }
+  50% { box-shadow: 0 0 30px 2px var(--seat); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dtk-seat--active { animation: none; box-shadow: 0 0 22px -2px var(--seat); }
+}
 /* Bảng tô (Shan 13/12/2026): ô có chủ hiện mức tô hiện tại trên bảng màu nhà ở mép trước ô, nằm trên nhà nên không bị che. */
 .dtk-rent { position: absolute; inset-inline: 0; bottom: 4%; z-index: 5; margin-inline: auto; width: fit-content; padding: 0 0.3em; border-radius: 0.25rem; border: 1px solid rgb(0 0 0 / 0.35); font-size: clamp(9px, 0.75vw, 13px); font-weight: 700; line-height: 1.35; color: rgb(255 255 255); text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
 /* Quân đứng (Shan 13/12/2026): đầu chân dung viền màu nhà, thân cột thon, đế bầu dục; nhiều quân cùng ô xếp chồng lệch. */
