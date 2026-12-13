@@ -2194,6 +2194,10 @@ html {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
 }
 .dtk-iso [data-side="s"] .dtk-house, .dtk-iso [data-side="n"] .dtk-house { --flip: -1; }
+/* Nhà và tranh trong nền đất bám một mép, thẳng hàng cả làn (Shan 14/12/2026): làn 1, 4 (s, e) sát mép trong, làn 2, 3 (n, w) sát
+   mép ngoài. Cả hai trường hợp đều là mép đầu của nền theo chiều sâu ô; mặt đế vuông 0,65 ô nên tâm đặt cách mép 0,35 ô. */
+.dtk-iso [data-side="s"] .dtk-plot > *, .dtk-iso [data-side="n"] .dtk-plot > * { top: calc(var(--cell) * 0.35); }
+.dtk-iso [data-side="e"] .dtk-plot > *, .dtk-iso [data-side="w"] .dtk-plot > * { left: calc(var(--cell) * 0.35); }
 /* Ô đặc biệt ở góc (Shan vẽ 13/12/2026): cả ô là nền đất của tranh, mặt đế chừng 0,8 ô. */
 .dtk-iso .dtk-piece {
   position: absolute;
