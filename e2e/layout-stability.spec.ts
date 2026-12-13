@@ -134,7 +134,7 @@ test.describe("chống nhảy giao diện", () => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("/game/three-armies");
     const body = page.locator('[data-slot="mode-fit-body"]');
-    for (const tab of ["Khiêu chiến", "Cùng máy", "Tỷ thí", "Luyện cờ"]) {
+    for (const tab of ["Đoạt bảo", "Thư hùng", "Luận kỳ", "Luyện kỳ"]) {
       await page.getByRole("tab", { name: tab }).click();
       await expect(page.getByRole("group", { name: "Chọn sứ quân" })).toBeVisible();
       expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), `${tab}: không cuộn`).toBeLessThanOrEqual(1);

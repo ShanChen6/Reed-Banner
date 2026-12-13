@@ -12,7 +12,7 @@ import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQue
 import { DuelLayout } from "../DuelLayout";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
-import { FlagIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
+import { GemIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
 import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
 import { lineAfterMove, type LineKind } from "./lines";
@@ -56,10 +56,10 @@ type Clock = (typeof CLOCKS)[number];
 /** Ở trình duyệt: "ai" (luyện với máy), "two" (hai người cùng máy). Server làm trọng tài: "reward", "online" (ServerPlay). */
 type Mode = "ai" | "two" | ServerKind;
 const MODE_TABS = [
-  { value: "ai", label: "Luyện cờ", icon: TargetIcon },
-  { value: "reward", label: "Khiêu chiến", icon: SwordsIcon },
-  { value: "two", label: "Cùng máy", icon: UsersIcon },
-  { value: "online", label: "Tỷ thí", icon: FlagIcon },
+  { value: "ai", label: "Luyện kỳ", icon: TargetIcon },
+  { value: "reward", label: "Đoạt bảo", icon: GemIcon },
+  { value: "two", label: "Thư hùng", icon: UsersIcon },
+  { value: "online", label: "Luận kỳ", icon: SwordsIcon },
 ] as const;
 /** Máy chờ ít nhất chừng này trước khi đi, để kịp nhìn nước đi. */
 const MIN_THINK_MS = 500;
