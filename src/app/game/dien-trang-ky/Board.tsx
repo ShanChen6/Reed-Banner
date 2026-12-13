@@ -4,7 +4,7 @@
 // vùng, viền và nền theo hệ chủ đất, nhà năm bậc theo tranh (House.tsx). Giữa bàn là xúc xắc và dòng nhật ký mới nhất.
 // Hình vẽ bằng code, chờ tranh Shan vẽ (prompt ở /mnt/project-files/art/prompts/dien-trang-ky.md).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { REGIONS, TILES, colorHex, colorOf, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
 import { cn } from "@/lib/cn";
 import { House } from "./House";
@@ -143,7 +143,7 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: REGION_COLOR[t.region] }} />
                 <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
-                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up h-[46%] w-auto" /> : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
+                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto" style={{ "--lvl": plot.level } as CSSProperties} /> : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
               </>
             ) : t.kind === "scenic" ? (
               <>

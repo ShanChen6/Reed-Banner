@@ -2127,6 +2127,16 @@ html {
 .dtk-iso .dtk-price { font-size: clamp(9px, 0.8vw, 14px); font-weight: 700; opacity: 0.9; }
 .dtk-iso .dtk-heart { background: radial-gradient(circle at 50% 50%, rgb(93 122 58) 0%, rgb(63 90 40) 55%, rgb(47 69 32) 100%) !important; }
 .dtk-iso .dtk-up { transform: rotate(-45deg) scaleY(1.743); transform-origin: 50% 85%; }
+/* Nhà cao vượt ô (Shan 13/12/2026): chân nhà ở tâm ô, bậc càng cao nhà càng to, nhô lên che một phần ô phía sau. */
+.dtk-iso .dtk-house {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 42%;
+  margin-inline: auto;
+  height: calc(80% + var(--lvl, 1) * 14%);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.45));
+}
 .dtk-iso-panel {
   width: min(23rem, 40cqw);
   max-height: 74cqh;

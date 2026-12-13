@@ -2,15 +2,16 @@
 // quyết định kiểu nhà. Mái và cờ vẽ màu #ff00ff được tách thành lớp mặt nạ `-mask.webp`, game tô lại bằng màu ghế để hai nhà cùng
 // hệ vẫn khác màu; ảnh chính giữ bóng đổ của mái. Hệ và màu không đổi tô.
 
+import type { CSSProperties } from "react";
 import type { Element } from "@/core";
 import { cn } from "@/lib/cn";
 
-export function House({ level, element, color, className = "size-6" }: { level: number; element: Element; color: string; className?: string }) {
+export function House({ level, element, color, className = "size-6", style }: { level: number; element: Element; color: string; className?: string; style?: CSSProperties }) {
   if (level <= 0) return null;
   const src = `/art/dien-trang-ky/house/${Math.min(5, level)}-${element}`;
   const mask = `url(${src}-mask.webp)`;
   return (
-    <span aria-hidden className={cn("relative inline-block aspect-square shrink-0", className)}>
+    <span aria-hidden className={cn("relative inline-block aspect-square shrink-0", className)} style={style}>
       <span
         className="absolute inset-0"
         style={{
