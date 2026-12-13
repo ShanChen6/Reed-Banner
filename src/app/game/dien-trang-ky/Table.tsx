@@ -32,10 +32,13 @@ import {
   type DtkState,
 } from "@/core/dien-trang-ky";
 import { Button } from "@/components/ui";
+import { FrameDialog } from "@/components/game-ui";
+import { ScrollTextIcon } from "@/components/ui/icons";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
-import { Board, Token, regionName } from "./Board";
+import { Board, REGION_COLOR, Token, regionName } from "./Board";
 import { usePlayback } from "./usePlayback";
 import { DTK_RIVAL_INFO } from "./rivals";
 import { eventText, money, tileName } from "./text";
@@ -116,6 +119,9 @@ const SPECIAL_HELP = {
 
 export function Table({ state, controls, onAction, busy = false, status, toolbar, me, onPlaying }: TableProps) {
   const [selected, setSelected] = useState<number | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
+  // Từ 1280px (Shan 13/12/2026): bàn giữa cao bằng khung, các nhà hai bên, lệnh của lượt nằm trong lòng bàn.
+  const wide = useMediaQuery(DESKTOP_FIT_QUERY);
   const pb = usePlayback(state, me === undefined ? controls : (seat) => seat === me);
   useEffect(() => onPlaying?.(pb.playing), [pb.playing, onPlaying]);
   const ph = state.phase;
@@ -244,6 +250,67 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
     </>
   );
 
+  if (wide) {
+    const seats = pb.view.players.map((_, i) => i);
+    const half = Math.ceil(seats.length / 2);
+    const column = (list: number[]) => (
+      <ul className="flex min-h-0 flex-col gap-3" aria-label="Các nhà">
+        {list.map((i) => (
+          <SeatCard key={i} state={pb.view} seat={i} me={me} />
+        ))}
+      </ul>
+    );
+    return (
+      <div className="dtk-wide grid min-h-0 grid-cols-[minmax(13rem,16rem)_minmax(0,1fr)_minmax(13rem,16rem)] gap-4">
+        {column(seats.slice(0, half))}
+        <div className="dtk-board-box grid min-h-0 place-items-center">
+          <div className="dtk-board-fit">
+            <Board
+              state={pb.view}
+              pickable={pickable}
+              selected={selected}
+              onTile={tap}
+              center={
+                <div className="flex size-full min-h-0 flex-col items-center gap-2 overflow-y-auto px-1 py-1 text-center text-on-wood">
+                  <p className="font-serif text-lg font-bold tracking-wide text-frame-gold">Điền Trang Ký</p>
+                  {pb.view.dice && (
+                    <div className="flex gap-2">
+                      <Dice n={pb.view.dice[0]} tilt={pb.rolling ? (pb.view.dice[0] * 37) % 50 - 25 : 0} />
+                      <Dice n={pb.view.dice[1]} tilt={pb.rolling ? (pb.view.dice[1] * 53) % 50 - 25 : 0} />
+                    </div>
+                  )}
+                  <p role="status" aria-live="polite" className="max-w-[34rem] font-semibold">{prompt}</p>
+                  {status && <div className="text-caption text-on-wood-soft">{status}</div>}
+                  {buttons && <div className="flex flex-wrap justify-center gap-2">{buttons}</div>}
+                  {selected !== null ? (
+                    <div className="max-w-[34rem]"><TileInfo state={state} tile={selected} /></div>
+                  ) : (
+                    recent[0] && <p className="line-clamp-2 max-w-[34rem] text-caption text-on-wood-soft" aria-hidden>{recent[0].text}</p>
+                  )}
+                  <div className="mt-auto flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
+                    <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
+                      <ScrollTextIcon className="size-4" aria-hidden />
+                      Nhật ký
+                    </Button>
+                    {toolbar}
+                  </div>
+                </div>
+              }
+            />
+          </div>
+        </div>
+        {column(seats.slice(half))}
+        <FrameDialog open={logOpen} title="Nhật ký ván" onClose={() => setLogOpen(false)} narrow>
+          <ol className="flex flex-col gap-1.5 text-caption text-on-wood-soft">
+            {recent.map((e) => (
+              <li key={e.n}>{e.text}</li>
+            ))}
+          </ol>
+        </FrameDialog>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
       <div className="mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
@@ -268,6 +335,58 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         </section>
       </div>
     </div>
+  );
+}
+
+/** Thẻ một nhà cạnh bàn (từ 1280px): chân dung viền màu nhà, tiền, tài sản, số ô, chấm màu các dãy đất đang giữ. */
+function SeatCard({ state, seat, me }: { state: DtkState; seat: number; me?: number }) {
+  const pl = state.players[seat]!;
+  const info = pl.bot ? DTK_RIVAL_INFO[pl.bot] : null;
+  const active = state.turn === seat && state.phase.k !== "ended";
+  const hex = colorHex(colorOf(state, seat));
+  const owned = ownedTiles(state, seat);
+  const regions = [...new Set(owned.flatMap((i) => { const t = TILES[i]!; return t.kind === "land" ? [t.region] : []; }))].sort((a, b) => a - b);
+  const scenic = scenicCount(state, seat);
+  return (
+    <li
+      className={cn("ui-frame-inset flex min-h-0 flex-1 flex-col items-center gap-2 p-3 text-center transition-[box-shadow]", pl.out && "opacity-50", active && "ring-2 ring-frame-gold")}
+      style={{ borderTop: `4px solid ${hex}`, boxShadow: active ? `0 0 18px -4px ${hex}` : undefined }}
+      data-active={active || undefined}
+    >
+      <span className="rounded-full p-0.5" style={{ background: hex }}>
+        {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-16 fit-short:size-12" /> : <Token seat={seat} state={state} className="!size-16 !text-2xl fit-short:!size-12" />}
+      </span>
+      <p className="font-semibold text-on-wood">{pl.name}{me === seat ? " (bạn)" : ""}</p>
+      <p className="text-caption text-on-wood-soft">
+        Hệ {ELEMENT_NAME[pl.element]}, {DTK_COLORS.find((c) => c.id === colorOf(state, seat))!.name.toLowerCase()}
+      </p>
+      {pl.out ? (
+        <p className="text-sm text-on-wood-soft">Đã phá sản</p>
+      ) : (
+        <>
+          <p className="font-serif text-xl font-bold tabular-nums text-frame-gold">{money(pl.cash)}</p>
+          <p className="text-caption text-on-wood-soft">Tài sản {money(assetsOf(state, seat))}, {owned.length} ô{scenic ? `, ${scenic} danh thắng` : ""}</p>
+          {regions.length > 0 && (
+            <ul className="flex flex-wrap justify-center gap-1" aria-label="Dãy đất đang giữ">
+              {regions.map((r) => {
+                const tiles = REGION_TILES[r]!;
+                const have = tiles.filter((i) => state.plots[i]?.owner === seat).length;
+                return (
+                  <li key={r} title={`Dãy ${regionName(r)}: ${have}/${tiles.length} ô${have === tiles.length ? ", hùng cứ" : ""}`} className="flex items-center gap-0.5 rounded-full bg-black/40 px-1.5 py-0.5 text-caption tabular-nums">
+                    <span aria-hidden className={cn("size-2.5 rounded-full", have === tiles.length && "ring-1 ring-frame-gold")} style={{ background: REGION_COLOR[r] }} />
+                    {have}/{tiles.length}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {(pl.jail > 0 || pl.blessing) && (
+            <p className="text-caption font-semibold text-frame-gold">{pl.jail > 0 ? "Đang bị giam" : ""}{pl.jail > 0 && pl.blessing ? ", " : ""}{pl.blessing ? "có phúc" : ""}</p>
+          )}
+        </>
+      )}
+      {active && <p className="mt-auto rounded-full bg-black/70 px-2.5 py-0.5 text-caption font-semibold text-frame-gold">tới lượt</p>}
+    </li>
   );
 }
 

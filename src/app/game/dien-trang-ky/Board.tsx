@@ -119,6 +119,7 @@ export function Board({ state, pickable, selected, onTile, center }: BoardProps)
             key={i}
             type="button"
             onClick={() => onTile?.(i)}
+            title={t.name}
             aria-label={`${t.name}${t.kind === "land" || t.kind === "scenic" ? `, giá ${money(t.price)}${owner ? `, của ${owner.name}` : ", còn trống"}${state.fairs?.includes(i) ? ", có lễ hội nhỏ" : ""}` : ""}`}
             aria-pressed={selected === i}
             className={cn(
@@ -137,19 +138,19 @@ export function Board({ state, pickable, selected, onTile, center }: BoardProps)
             {t.kind === "land" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: REGION_COLOR[t.region] }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold">{t.name}</span>
-                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="h-[46%] w-auto" /> : <span className="text-[clamp(5px,0.95vw,9px)] opacity-75">{t.price}</span>}
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden">{t.name}</span>
+                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="h-[46%] w-auto" /> : <span className="text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
               </>
             ) : t.kind === "scenic" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: SCENIC_COLOR }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold">{t.name}</span>
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden">{t.name}</span>
                 <ScenicIcon />
-                <span className="text-[clamp(5px,0.95vw,9px)] opacity-75">{owner ? "Danh thắng" : t.price}</span>
+                <span className="text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>
               </>
             ) : (
               <>
-                <span className={cn("px-px pt-0.5 font-semibold", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
+                <span className={cn("px-px pt-0.5 font-semibold fit-short:hidden", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
                 <SpecialIcon kind={t.kind} />
                 <span className="pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
               </>

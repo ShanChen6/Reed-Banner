@@ -268,8 +268,8 @@ function LocalPlay({ fit }: { fit: boolean }) {
   const ended = state.phase.k === "ended";
   const winner = ended ? state.players[state.ranking![0]!]! : null;
   return (
-    <PlayCard className="sm:mt-5">
-      <OrnateFrame aria-label="Vùng chơi" flush className="p-2 sm:p-4">
+    <PlayCard className="dtk-play sm:mt-5">
+      <OrnateFrame aria-label="Vùng chơi" flush className="dtk-frame p-2 sm:p-4">
         <Table
           state={state}
           controls={(seat) => !state.players[seat]!.bot}
@@ -435,8 +435,8 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
     setDismissed(false);
   };
   return (
-    <PlayCard className="sm:mt-5">
-      <OrnateFrame aria-label="Vùng chơi" flush className="p-2 sm:p-4">
+    <PlayCard className="dtk-play sm:mt-5">
+      <OrnateFrame aria-label="Vùng chơi" flush className="dtk-frame p-2 sm:p-4">
         <Table
           state={state}
           me={v.you}
