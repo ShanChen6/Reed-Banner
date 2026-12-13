@@ -23,6 +23,7 @@ import { ElementPicker } from "../vay-thanh-ky/parts";
 import { OrbIcon } from "../vay-thanh-ky/Board";
 import { ELEMENT_NAME } from "../battle/labels";
 import { DTK_RIVALS, DTK_RIVAL_INFO } from "./rivals";
+import { House } from "./House";
 import { Table } from "./Table";
 import { SERVER_ERROR, savedServerKind, useServerMatch, type DtkView } from "./useServerMatch";
 
@@ -170,10 +171,17 @@ function Ranking({ state, you, gold }: { state: DtkState; you?: number; gold?: r
  * Một ghế người ngồi chung máy: hệ (kiểu nhà) và màu nhà trên một khối gọn, để nhiều người cùng chọn được (Shan 14/12/2026).
  * Màu ghế khác đã giữ thì khóa.
  */
+/** Một ghế người thật ở sảnh cùng máy: nhà mẫu theo hệ và màu đang chọn, dưới là hệ rồi màu (Shan 14/12/2026: gọn khi bốn người). */
 function SeatSetup({ label, element, color, taken, onElement, onColor }: { label: string; element: Element; color: DtkColor; taken: readonly DtkColor[]; onElement: (e: Element) => void; onColor: (c: DtkColor) => void }) {
+  const info = DTK_COLORS.find((c) => c.id === color)!;
   return (
-    <fieldset className="ui-frame-inset flex flex-col gap-1.5 p-2">
-      <legend className="ui-title-on-wood px-1 text-sm font-bold">{label}</legend>
+    <fieldset className="ui-frame-inset flex min-w-0 items-center gap-3 px-2.5 py-2" title={`${label}: hệ ${ELEMENT_NAME[element]}, ${info.name}`}>
+      <legend className="sr-only">{label}</legend>
+      <div className="flex w-16 shrink-0 flex-col items-center gap-0.5" aria-hidden>
+        <House level={3} element={element} color={info.hex} className="size-12" />
+        <p className="ui-title-on-wood text-sm font-bold">{label}</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={`Hệ của ${label}`}>
         {ELEMENTS.map((e) => (
           <button key={e} type="button" role="radio" aria-checked={e === element} aria-label={ELEMENT_NAME[e]} title={ELEMENT_NAME[e]} onClick={() => onElement(e)}
@@ -194,6 +202,7 @@ function SeatSetup({ label, element, color, taken, onElement, onColor }: { label
             </button>
           );
         })}
+      </div>
       </div>
     </fieldset>
   );
@@ -312,19 +321,16 @@ function LocalPlay({ fit }: { fit: boolean }) {
             {maxRivals > 0 ? (
               <RivalsPortraits value={picked} onChange={setRivals} max={maxRivals} />
             ) : (
-              <>
-                <p className="text-caption text-on-wood-soft">Bốn người ngồi chung máy đã đủ ghế, không thêm sứ quân máy.</p>
-                {/* Đủ bốn người thì cột trái trống chỗ sứ quân: hai ghế sau sang đây cho cột phải khỏi tràn. */}
-                <div className="grid gap-2">{colorPickers.slice(2)}</div>
-              </>
+              <p className="text-caption text-on-wood-soft">Bốn người ngồi chung máy đã đủ ghế, không thêm sứ quân máy.</p>
             )}
+            <p className="text-caption text-on-wood-soft">Ván cùng máy là giao hữu, không có vàng. Thứ tự đi bốc ngẫu nhiên. Hết người thật thì ván chốt theo tài sản.</p>
           </>
         }
         right={
           <>
             <h2 className="ui-title-on-wood font-bold">Hệ (kiểu nhà) và màu nhà từng người</h2>
-            <div className="grid gap-2">{maxRivals > 0 ? colorPickers : colorPickers.slice(0, 2)}</div>
-            <p className="text-caption text-on-wood-soft">Ván cùng máy là giao hữu, không có vàng. Thứ tự đi bốc ngẫu nhiên. Hết người thật thì ván chốt theo tài sản.</p>
+            {/* Ghế xếp đúng thứ tự Người 1..4, mỗi ghế một hàng: nhà mẫu bên trái, hệ và màu bên phải (Shan 14/12/2026). */}
+            <div className="grid gap-2">{colorPickers}</div>
           </>
         }
         action={
