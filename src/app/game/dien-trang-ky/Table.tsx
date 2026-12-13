@@ -39,6 +39,7 @@ import { cn } from "@/lib/cn";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
 import { Board, REGION_COLOR, Token, regionName } from "./Board";
+import { House } from "./House";
 import { usePlayback } from "./usePlayback";
 import { DTK_RIVAL_INFO } from "./rivals";
 import { eventText, money, tileName } from "./text";
@@ -195,11 +196,29 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         const opts = Array.from({ length: (isScenic(ph.tile) ? 0 : MAX_LEVEL_ON_BUY) + 1 }, (_, l) => ({ l, cost: price + buildCostBetween(ph.tile, 0, l) })).filter((o) => o.cost <= p.cash);
         return (
           <>
-            {opts.map((o) => (
-              <Button key={o.l} size="sm" variant={o.l === 0 ? "primary" : "secondary"} disabled={!can} onClick={() => onAction({ t: "buy", level: o.l })}>
-                {o.l === 0 ? `Mua đất ${money(o.cost)}` : `Mua và dựng ${LEVEL_NAME[o.l]} ${money(o.cost)}`}
-              </Button>
-            ))}
+            {/* Shan 13/12/2026: chọn bậc bằng tranh nhà kèm giá, bấm là mua luôn bậc đó. */}
+            <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Mua đất">
+              {opts.map((o) => (
+                <button
+                  key={o.l}
+                  type="button"
+                  disabled={!can}
+                  onClick={() => onAction({ t: "buy", level: o.l })}
+                  aria-label={o.l === 0 ? `Mua đất ${money(o.cost)}` : `Mua và dựng ${LEVEL_NAME[o.l]} ${money(o.cost)}`}
+                  className="ui-frame-inset flex w-[4.75rem] flex-col items-center gap-0.5 rounded-lg border border-frame-line p-1.5 text-on-wood transition hover:border-frame-gold-hi disabled:opacity-50"
+                >
+                  {o.l === 0 ? (
+                    <span aria-hidden className="grid size-10 place-items-center">
+                      <span className="size-7 rounded-sm border-2 border-black/30" style={{ background: colorHex(colorOf(state, seat)) }} />
+                    </span>
+                  ) : (
+                    <House level={o.l} element={p.element} color={colorHex(colorOf(state, seat))} className="size-10" />
+                  )}
+                  <span className="text-caption font-semibold leading-tight">{o.l === 0 ? "Chỉ đất" : LEVEL_NAME[o.l]}</span>
+                  <span className="text-caption tabular-nums text-frame-gold">{money(o.cost)}</span>
+                </button>
+              ))}
+            </div>
             <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "skip" })}>Bỏ qua</Button>
           </>
         );
