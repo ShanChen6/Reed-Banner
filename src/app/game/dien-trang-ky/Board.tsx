@@ -143,16 +143,17 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
           >
             {iso && (t.kind === "land" || t.kind === "scenic") ? (
               <>
-                {/* Ô đất bàn nghiêng (Shan 13/12/2026): dải màu vùng ở mép hướng vào lòng bàn, nền đất kèm tên ở giữa, dải giá ở
-                    mép ngoài; có chủ thì dải ngoài thành bảng tô màu chủ. */}
+                {/* Ô đất bàn nghiêng (Shan 13/12/2026): dải màu vùng ở mép hướng vào lòng bàn. Làn 1 và 4 (gần mắt): nhà phía trong,
+                    rồi tên, giá ở mép ngoài; làn 2 và 3 (phía sau): nhà ở mép ngoài, tên và giá phía trong. Giá luôn ở phía gần mắt,
+                    chữ nằm trên mặt ô song song với làn, cổng nhà quay về phía giá. Có chủ thì dải giá thành bảng tô màu chủ. */}
                 <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : SCENIC_COLOR }} />
-                <span className="dtk-land">
-                  {t.kind === "scenic" ? <ScenicIcon /> : !(plot && plot.level > 0) && <span className="dtk-up dtk-land-name">{t.name}</span>}
+                <span className="dtk-plot">
+                  {t.kind === "scenic" ? <span className="dtk-up dtk-scenic"><ScenicIcon /></span> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
                 </span>
+                <span className="dtk-label"><span className="dtk-flat">{t.name}</span></span>
                 <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
-                  {owner ? <span className="dtk-up dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-up dtk-price">{t.price}</span>}
+                  {owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
                 </span>
-                {t.kind === "land" && plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto" style={{ "--lvl": plot.level } as CSSProperties} />}
               </>
             ) : t.kind === "land" ? (
               <>

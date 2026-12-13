@@ -2136,16 +2136,7 @@ html {
 .dtk-iso .dtk-price { font-size: clamp(9px, 0.8vw, 14px); font-weight: 700; opacity: 0.9; }
 .dtk-iso .dtk-heart { background: radial-gradient(circle at 50% 50%, rgb(93 122 58) 0%, rgb(63 90 40) 55%, rgb(47 69 32) 100%) !important; }
 .dtk-iso .dtk-up { transform: rotate(-45deg) scaleY(1.743); transform-origin: 50% 85%; }
-/* Nhà cao vượt ô (Shan 13/12/2026): chân nhà ở tâm ô, bậc càng cao nhà càng to, nhô lên che một phần ô phía sau. */
-.dtk-iso .dtk-house {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 42%;
-  margin-inline: auto;
-  height: calc(80% + var(--lvl, 1) * 14%);
-  transform-origin: 50% 100%;
-  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.45));
-}
+
 /* Lượt của máy hay nhà khác (Shan 13/12/2026): bảng lệnh bỏ khung, chỉ còn xúc xắc và thanh thao tác; thẻ nhà tới lượt sáng
    nhịp theo màu nhà. */
 .dtk-iso-panel.dtk-iso-panel--idle { background: none; }
@@ -2157,22 +2148,40 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .dtk-seat--active { animation: none; box-shadow: 0 0 22px -2px var(--seat); }
 }
-/* Ô đất bàn nghiêng (Shan 13/12/2026): ba phần theo cạnh bàn, dải màu vùng hướng vào lòng bàn, đất giữa, giá ngoài. */
-.dtk-iso .dtk-board > button:has(> .dtk-land) { display: grid; }
-.dtk-iso .dtk-board > button[data-side="s"]:has(> .dtk-land) { grid-template: "strip" 13% "land" 1fr "price" 26% / 1fr; }
-.dtk-iso .dtk-board > button[data-side="n"]:has(> .dtk-land) { grid-template: "price" 26% "land" 1fr "strip" 13% / 1fr; }
-.dtk-iso .dtk-board > button[data-side="w"]:has(> .dtk-land) { grid-template: "price land strip" 1fr / 26% 1fr 13%; }
-.dtk-iso .dtk-board > button[data-side="e"]:has(> .dtk-land) { grid-template: "strip land price" 1fr / 13% 1fr 26%; }
+/* Ô đất bàn nghiêng (Shan 13/12/2026, sắp lại tối 13/12): dải vùng ở mép trong; làn gần mắt (s, e) xếp dải vùng, nền nhà, tên,
+   giá từ trong ra ngoài; làn sau (n, w) xếp nền nhà ở mép ngoài rồi tên, giá, dải vùng vào trong. Giá luôn gần mắt nhất. */
+.dtk-iso .dtk-board { container-type: inline-size; }
+.dtk-iso .dtk-board > button:has(> .dtk-plot) { display: grid; }
+.dtk-iso .dtk-board > button[data-side="s"]:has(> .dtk-plot) { grid-template: "strip" 9% "plot" 1fr "label" 25% "price" 19% / 1fr; }
+.dtk-iso .dtk-board > button[data-side="n"]:has(> .dtk-plot) { grid-template: "plot" 1fr "label" 25% "price" 19% "strip" 9% / 1fr; }
+.dtk-iso .dtk-board > button[data-side="e"]:has(> .dtk-plot) { grid-template: "strip plot label price" 1fr / 9% 1fr 25% 19%; }
+.dtk-iso .dtk-board > button[data-side="w"]:has(> .dtk-plot) { grid-template: "plot label price strip" 1fr / 1fr 25% 19% 9%; }
 .dtk-strip { grid-area: strip; }
-.dtk-land { grid-area: land; display: grid; place-items: center; min-width: 0; min-height: 0; }
-.dtk-pricebar { grid-area: price; display: grid; place-items: center; min-width: 0; min-height: 0; background: rgb(0 0 0 / 0.07); }
-/* Tên đất dựng đứng giữa nền đất, tối đa hai dòng; ô đã có nhà thì nhà đứng chỗ đó, tên xem khi rê chuột hoặc bấm ô. Dải giá
-   nằm trên nhà để hai làn phía sau (giá ở mép xa) không bị nhà che. */
-.dtk-land-name { max-width: 92%; overflow-wrap: anywhere; font-size: clamp(8px, 0.5vw, 10px); font-weight: 700; line-height: 1.1; text-align: center; }
-.dtk-iso .dtk-pricebar { position: relative; z-index: 6; }
-.dtk-iso .dtk-pricebar > .dtk-up, .dtk-iso .dtk-land > .dtk-up { transform-origin: 50% 50%; }
+/* Nền đặt nhà cùng màu cỏ của đế tranh nhà để nhà không lơ lửng. */
+.dtk-plot { grid-area: plot; position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; background: linear-gradient(135deg, rgb(160 168 74), rgb(138 146 60)); box-shadow: inset 0 0 0 1px rgb(92 96 40 / 0.5); }
+.dtk-label { grid-area: label; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+.dtk-pricebar { grid-area: price; position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; background: rgb(0 0 0 / 0.08); }
+/* Chữ in nằm trên mặt ô, song song với làn; làn dọc (w, e) xoay để đọc từ dưới lên. */
+.dtk-flat { max-width: 100%; max-height: 100%; overflow-wrap: anywhere; text-align: center; font-weight: 700; line-height: 1.05; }
+.dtk-label > .dtk-flat { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: max(10px, calc(100cqw / 11 * 0.115)); }
+.dtk-pricebar > .dtk-flat { font-size: max(11px, calc(100cqw / 11 * 0.14)); }
+.dtk-iso [data-side="w"] .dtk-flat, .dtk-iso [data-side="e"] .dtk-flat { writing-mode: vertical-rl; transform: rotate(180deg); }
 .dtk-iso .dtk-pricebar > .dtk-price { opacity: 0.6; }
-.dtk-rent { font-size: clamp(9px, 0.75vw, 13px); font-weight: 700; color: rgb(255 255 255); text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
+.dtk-rent { color: rgb(255 255 255); text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
+/* Nhà đặt đế hình thoi của tranh (tâm ở 50% 74% ảnh) vào tâm nền nhà, rộng chừng một ô nên không đè ô bên cạnh. Tranh nhìn
+   cổng về phía dưới phải; làn s và n lật ngang để cổng quay về phía giá. */
+.dtk-iso .dtk-house {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100cqw / 11 * (0.86 + var(--lvl, 1) * 0.03));
+  height: auto;
+  transform-origin: 50% 74%;
+  transform: translate(-50%, -74%) rotate(-45deg) scaleY(1.743) scaleX(var(--flip, 1));
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+}
+.dtk-iso [data-side="s"] .dtk-house, .dtk-iso [data-side="n"] .dtk-house { --flip: -1; }
+.dtk-iso .dtk-scenic { display: grid; place-items: center; width: 70%; }
 /* Quân đứng (Shan 13/12/2026): đầu chân dung viền màu nhà, thân cột thon, đế bầu dục; nhiều quân cùng ô xếp chồng lệch. */
 .dtk-iso .dtk-pawns { align-items: flex-end; }
 .dtk-pawn { display: flex; width: 54%; flex-direction: column; align-items: center; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.5)); }
