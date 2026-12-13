@@ -5,16 +5,16 @@
 //   vàng theo độ khó, tối đa REWARDS_PER_DAY ván có vàng mỗi ngày.
 // - "online": đấu người bằng mã phòng: người mở phòng đi trước, người vào bằng mã đi sau, mỗi người tự chọn nguyên tố. Giao hữu.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Element } from "@/core";
 import { BLACK, GO_ONLINE_CLOCKS, PASS, WHITE, isLegal, newGame, opponent, play, playInPlace, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
 import { Button } from "@/components/ui";
 import { BottomSheet, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { Portrait } from "../art/portraits";
 import { PlayCard } from "../PlayCard";
-import { LEVEL_NAME, LEVELS, Options, RivalPicker, rivalById } from "../tam-quan-ky/parts";
+import { LEVEL_NAME, LEVELS, Options, RivalPicker, RivalPortraits, TqkLobby, rivalById } from "../tam-quan-ky/parts";
 import { Board } from "./Board";
-import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines } from "./parts";
+import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
 import { SERVER_ERROR, useOnlineMatch, type ServerKind } from "./useOnlineMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { clockTickDue } from "../tam-quan-ky/sounds";
@@ -26,7 +26,8 @@ const REWARDS_PER_DAY = 3;
 
 interface Props {
   readonly kind: ServerKind;
-  readonly modePicker: ReactNode;
+  /** Từ 1280px: sảnh chờ hai cột vừa khung (Shan 13/12/2026). */
+  readonly fit: boolean;
   readonly phone: boolean;
   readonly onMoves: (n: number) => void;
 }
@@ -37,7 +38,7 @@ function positionOf(size: BoardSize, mode: Mode, moves: readonly number[]): Posi
   return pos;
 }
 
-export function OnlinePlay({ kind, modePicker, phone, onMoves }: Props) {
+export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
   const s = useOnlineMatch();
   const { play: playSound } = useAudio();
   const view = s.view;
@@ -137,10 +138,23 @@ export function OnlinePlay({ kind, modePicker, phone, onMoves }: Props) {
   );
   const rival = rivalById(rivalId);
 
+  const startAi = () => void s.startAi({ level, rival: rivalId, human, size, mode: rule, element, rivalElement }).then((ok) => ok && setSetupOpen(false));
+  const codeInput = (
+    <label className="flex flex-col gap-1 text-caption text-on-wood-soft">
+      Mã phòng của bạn bè
+      <input
+        className="min-h-11 w-40 rounded-control border border-frame-line bg-wood-inset px-3 uppercase tracking-widest text-on-wood"
+        value={code}
+        maxLength={6}
+        autoComplete="off"
+        onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+      />
+    </label>
+  );
+
   const setup =
     kind === "reward" ? (
       <div className="flex flex-col gap-4">
-        {modePicker}
         {ruleAndSize}
         <RivalPicker value={rivalId} onChange={(id) => { setRivalId(id); setRivalElement(rivalById(id).element); }} />
         <ElementPicker label="Nguyên tố của bạn" value={element} taken={rivalElement} onChange={setElement} />
@@ -150,14 +164,13 @@ export function OnlinePlay({ kind, modePicker, phone, onMoves }: Props) {
         <p className="text-caption text-on-wood-soft">
           Ván chạy trên máy chủ: không đi lại, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
         </p>
-        <Button disabled={s.busy} onClick={() => void s.startAi({ level, rival: rivalId, human, size, mode: rule, element, rivalElement }).then((ok) => ok && setSetupOpen(false))}>
+        <Button disabled={s.busy} onClick={startAi}>
           Vào trận đấu {rival.name}
         </Button>
         {errorLine}
       </div>
     ) : (
       <div className="flex flex-col gap-4">
-        {modePicker}
         <ElementPicker label="Nguyên tố của bạn" value={element} onChange={setElement} />
         <h2 className="ui-title-on-wood font-bold">Mở phòng mới</h2>
         {ruleAndSize}
@@ -167,21 +180,72 @@ export function OnlinePlay({ kind, modePicker, phone, onMoves }: Props) {
         </p>
         <div className="flex flex-wrap items-end gap-3">
           <Button disabled={s.busy} onClick={() => void s.host({ size, mode: rule, clock, element })}>Mở phòng</Button>
-          <label className="flex flex-col gap-1 text-caption text-on-wood-soft">
-            Mã phòng của bạn bè
-            <input
-              className="min-h-11 w-40 rounded-control border border-frame-line bg-wood-inset px-3 uppercase tracking-widest text-on-wood"
-              value={code}
-              maxLength={6}
-              autoComplete="off"
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-            />
-          </label>
+          {codeInput}
           <Button variant="secondary" disabled={s.busy || code.length < 6} onClick={() => void s.join(code, element)}>Vào phòng</Button>
         </div>
         {errorLine}
       </div>
     );
+
+  if ((!view || !shown) && fit) {
+    return kind === "reward" ? (
+      <TqkLobby
+        left={
+          <>
+            <RivalPortraits value={rivalId} onChange={(id) => { setRivalId(id); setRivalElement(rivalById(id).element); }} />
+            <ElementPicker row label="Nguyên tố của bạn" value={element} taken={rivalElement} onChange={setElement} />
+            <ElementPicker row label={`Nguyên tố của ${rival.name}`} value={rivalElement} taken={element} onChange={setRivalElement} />
+          </>
+        }
+        right={
+          <>
+            {ruleAndSize}
+            <Options label="Bạn đi" value={human} onChange={setHuman} options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
+            <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
+            <p className="text-caption text-on-wood-soft">
+              Ván chạy trên máy chủ: không đi lại, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
+            </p>
+            {errorLine}
+          </>
+        }
+        action={
+          <>
+            <p className="text-[15px]">
+              <span className="font-bold text-title-on-wood">Đấu {rival.name}</span>, {LEVEL_NAME[level]}, {GOLD[level]} vàng nếu thắng, {RULE_NAME[rule]}, bàn {size}×{size}, bạn {sideOrder(human)}
+            </p>
+            <Button size="lg" disabled={s.busy} onClick={startAi}>Vào trận đấu {rival.name}</Button>
+          </>
+        }
+      />
+    ) : (
+      <TqkLobby
+        left={
+          <>
+            <ElementPicker row label="Nguyên tố của bạn" value={element} onChange={setElement} />
+            <p className="text-caption text-on-wood-soft">
+              Người mở phòng đi trước, người vào bằng mã đi sau và được cộng điểm bù. Hai người chọn trùng hệ thì người vào sau được đổi sang hệ khác. Đấu giao hữu, không có vàng.
+            </p>
+          </>
+        }
+        right={
+          <>
+            {ruleAndSize}
+            <Options label="Đồng hồ mỗi bên" value={clock} onChange={setClock} options={GO_ONLINE_CLOCKS.map((m) => ({ value: m, label: `${m} phút` }))} />
+            {errorLine}
+          </>
+        }
+        action={
+          <>
+            <Button size="lg" disabled={s.busy} onClick={() => void s.host({ size, mode: rule, clock, element })}>Mở phòng</Button>
+            <div className="flex flex-wrap items-end gap-3">
+              {codeInput}
+              <Button variant="secondary" disabled={s.busy || code.length < 6} onClick={() => void s.join(code, element)}>Vào phòng</Button>
+            </div>
+          </>
+        }
+      />
+    );
+  }
 
   if (!view || !shown) {
     return (
@@ -246,7 +310,6 @@ export function OnlinePlay({ kind, modePicker, phone, onMoves }: Props) {
                   <p className="text-caption text-on-wood-soft">Gửi mã này cho bạn bè. Khi họ vào phòng, đồng hồ của bạn bắt đầu chạy. Mã hết hạn sau 30 phút.</p>
                 </div>
               )}
-              {result?.score && <ScoreLines score={result.score} names={nameMap} />}
               {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
               <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                 {!waiting && !result && view.mode === "full" && (
@@ -267,6 +330,7 @@ export function OnlinePlay({ kind, modePicker, phone, onMoves }: Props) {
           <ResultModal open={!dismissed} tone={outcome.tone} kicker={aiRival ? `Vây Thành Kỳ, đấu ${aiRival.name}` : "Vây Thành Kỳ, đấu người"} title={outcome.title} onDismiss={() => setDismissed(true)}
             actions={<Button size="lg" autoFocus onClick={s.leave}>Ván mới</Button>}>
             <p>{outcome.text}</p>
+            {result?.score && <ScoreLines score={result.score} names={nameMap} />}
             {view.reward !== null && <p className="font-semibold">Nhận {view.reward} vàng.</p>}
             {view.rewardCapped && <p>Hôm nay đã nhận đủ {REWARDS_PER_DAY} ván có vàng. Mai thắng tiếp sẽ có vàng.</p>}
           </ResultModal>

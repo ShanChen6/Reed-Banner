@@ -9,14 +9,15 @@ import type { Element } from "@/core";
 import { BLACK, KOMI, PASS, WHITE, groupAt, isLegal, opponent, play, replay, scoreArea, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
 import { Button } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
-import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { GemIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
 import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
-import { LEVEL_NAME, LEVELS, Options, RivalPicker, freshSeed, rivalById, RIVALS } from "../tam-quan-ky/parts";
+import { LEVEL_NAME, LEVELS, Options, RivalPicker, RivalPortraits, TqkLobby, freshSeed, rivalById, RIVALS } from "../tam-quan-ky/parts";
 import { Board } from "./Board";
 import { OnlinePlay } from "./OnlinePlay";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
@@ -29,6 +30,13 @@ const SAVE_KEY = "reed-banner:vay-thanh-ky:save:v1";
 const MIN_THINK_MS = 450;
 
 type PlayMode = "ai" | "two" | "reward" | "online";
+/** Shan 13/12/2026: bốn cách chơi thành thẻ cùng hàng Hướng dẫn, cùng tên với Tam Quân Kỳ. */
+const MODE_TABS = [
+  { value: "ai", label: "Luyện kỳ", icon: TargetIcon },
+  { value: "reward", label: "Đoạt bảo", icon: GemIcon },
+  { value: "two", label: "Thư hùng", icon: UsersIcon },
+  { value: "online", label: "Luận kỳ", icon: SwordsIcon },
+] as const;
 type Phase = "setup" | "playing" | "scoring" | "over";
 type Result = { winner: Color; reason: "score" | "capture" | "resign"; black?: number; white?: number };
 
@@ -77,6 +85,8 @@ export default function VayThanhKyScreen() {
   const [setupOpen, setSetupOpen] = useState(false);
   const [onlineMoves, setOnlineMoves] = useState(0);
   const phone = useMediaQuery(PHONE_QUERY);
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  const [scoreOpen, setScoreOpen] = useState(true);
   const loaded = useRef(false);
   const gameToken = useRef(0);
   const callEngine = useVtkEngine();
@@ -148,6 +158,7 @@ export default function VayThanhKyScreen() {
       else if (after.passes >= 2) {
         setDead([]);
         setDeadReady(false);
+        setScoreOpen(true);
         setPhase("scoring");
       }
     },
@@ -274,19 +285,20 @@ export default function VayThanhKyScreen() {
     return { tone: won ? ("win" as const) : ("lose" as const), title: won ? "Thắng trận!" : `${rival.name} thắng`, text };
   })();
 
-  const modePicker = (
-    <Options label="Cách chơi" value={mode} onChange={(v) => { if (phase === "setup") setMode(v); }}
-      options={[
-        { value: "ai", label: "Luyện với sứ quân" },
-        { value: "reward", label: "Đấu sứ quân có thưởng" },
-        { value: "two", label: "Hai người cùng máy" },
-        { value: "online", label: "Đấu người bằng mã phòng" },
-      ]} />
-  );
+  const playTabs = {
+    items: MODE_TABS,
+    value: mode,
+    onChange: (v: string) => {
+      const next = v as PlayMode;
+      if (next === mode) return;
+      // Ván trên máy đang dở thì đổi cách chơi là bày ván mới, để ván luyện không thành ván hai người.
+      if (phase !== "setup") newGame();
+      setMode(next);
+    },
+  };
 
   const setup = (
     <div className="flex flex-col gap-4">
-      {modePicker}
       <Options label="Luật" value={rule} onChange={setRule} options={(["full", "capture"] as const).map((v) => ({ value: v, label: RULE_NAME[v] }))} />
       <p className="-mt-2 text-caption text-on-wood-soft">{RULE_HINT[rule]}</p>
       <Options label="Cỡ bàn" value={size} onChange={setSize} options={SIZES.map((s) => ({ value: s, label: `${s}×${s}` }))} />
@@ -339,9 +351,57 @@ export default function VayThanhKyScreen() {
           { label: "Nước", value: (mode === "online" || mode === "reward" ? onlineMoves : moves.length) || "–" },
         ]}
       />
-      <ModeGuideTabs fit scene="VAY_THANH_KY">
+      <ModeGuideTabs fit scene="VAY_THANH_KY" playTabs={playTabs}>
         {mode === "online" || mode === "reward" ? (
-          <OnlinePlay key={mode} kind={mode} modePicker={modePicker} phone={phone} onMoves={setOnlineMoves} />
+          <OnlinePlay key={mode} kind={mode} fit={fit} phone={phone} onMoves={setOnlineMoves} />
+        ) : phase === "setup" && fit ? (
+          <TqkLobby
+            left={
+              mode === "ai" ? (
+                <>
+                  <RivalPortraits value={rivalId} onChange={pickRival} />
+                  <ElementPicker row label="Nguyên tố của bạn" value={elements[human]} taken={elements[opponent(human)]} onChange={(e) => pickElement(human, e)} />
+                  <ElementPicker row label={`Nguyên tố của ${rival.name}`} value={elements[opponent(human)]} taken={elements[human]} onChange={(e) => pickElement(opponent(human), e)} />
+                </>
+              ) : (
+                <>
+                  <ElementPicker row label="Nguyên tố bên đi trước" value={elements[BLACK]} taken={elements[WHITE]} onChange={(e) => pickElement(BLACK, e)} />
+                  <ElementPicker row label="Nguyên tố bên đi sau" value={elements[WHITE]} taken={elements[BLACK]} onChange={(e) => pickElement(WHITE, e)} />
+                  <p className="text-caption text-on-wood-soft">Hai người thay phiên đặt quân trên cùng máy. Bên đi sau được cộng {KOMI} điểm bù.</p>
+                </>
+              )
+            }
+            right={
+              <>
+                <Options label="Luật" value={rule} onChange={setRule} options={(["full", "capture"] as const).map((v) => ({ value: v, label: RULE_NAME[v] }))} />
+                <p className="-mt-2 text-caption text-on-wood-soft">{RULE_HINT[rule]}</p>
+                <Options label="Cỡ bàn" value={size} onChange={setSize} options={SIZES.map((v) => ({ value: v, label: `${v}×${v}` }))} />
+                {mode === "ai" && (
+                  <>
+                    <Options label="Bạn đi" value={human} onChange={(v) => { setElements((cur) => ({ [v]: cur[human], [opponent(v)]: cur[opponent(human)] }) as Record<Color, Element>); setHuman(v); }}
+                      options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
+                    <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }))} />
+                  </>
+                )}
+              </>
+            }
+            action={
+              <>
+                <p className="text-[15px]">
+                  {mode === "ai" ? (
+                    <>
+                      <span className="font-bold text-title-on-wood">Đấu {rival.name}</span>, {LEVEL_NAME[level]}, {RULE_NAME[rule]}, bàn {size}×{size}, bạn {sideOrder(human)}
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-bold text-title-on-wood">Hai người cùng máy</span>, hệ {ELEMENT_NAME[elements[BLACK]]} đấu hệ {ELEMENT_NAME[elements[WHITE]]}, {RULE_NAME[rule]}, bàn {size}×{size}
+                    </>
+                  )}
+                </p>
+                <Button size="lg" onClick={start}>Vào trận</Button>
+              </>
+            }
+          />
         ) : phase === "setup" ? (
           <>
             <section className="ui-frame p-4 max-sm:hidden" aria-label="Chuẩn bị ván">{setup}</section>
@@ -379,23 +439,11 @@ export default function VayThanhKyScreen() {
                 below={
                   <>
                     <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? announce}</p>
-                    {phase === "scoring" && (
-                      <div className="ui-frame-inset flex w-full flex-col gap-2 p-3">
-                        <p className="font-semibold text-on-wood">Đếm điểm</p>
-                        <p className="text-caption text-on-wood-soft">
-                          {deadReady ? "Quân gạch chéo là quân chết, tính cho bên kia. Bấm vào một nhóm quân để đổi sống hay chết." : "Đang xem quân nào đã chết…"}
-                        </p>
-                        {score && <ScoreLines score={score} names={names} />}
-                        <div className="flex flex-wrap gap-2">
-                          <Button size="sm" disabled={!deadReady} onClick={confirmScore}>Chốt điểm</Button>
-                          <Button size="sm" variant="secondary" onClick={resume}>Đánh tiếp</Button>
-                        </div>
-                      </div>
-                    )}
                     <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                       {phase === "playing" && rule === "full" && (
                         <Button variant="secondary" size="sm" disabled={!myTurn} onClick={() => playHere(PASS)} aria-keyshortcuts="P">Bỏ lượt</Button>
                       )}
+                      {phase === "scoring" && !scoreOpen && <Button size="sm" onClick={() => setScoreOpen(true)}>Xem điểm</Button>}
                       <Button variant="secondary" size="sm" onClick={undo} disabled={!moves.length || phase === "scoring"}>Đi lại</Button>
                       <Button variant="secondary" size="sm" onClick={newGame}>Ván mới</Button>
                       {phase === "playing" && (
@@ -409,6 +457,25 @@ export default function VayThanhKyScreen() {
                 }
               />
 
+              {/* Shan 13/12/2026: đếm điểm là hộp giữa màn. Đóng hộp ("Sửa quân chết") để bấm nhóm quân trên bàn, rồi "Xem điểm" mở lại. */}
+              <ResultModal
+                open={phase === "scoring" && scoreOpen}
+                kicker="Vây Thành Kỳ"
+                title="Đếm điểm"
+                onDismiss={() => setScoreOpen(false)}
+                dismissLabel="Sửa quân chết"
+                actions={
+                  <>
+                    <Button size="lg" autoFocus disabled={!deadReady} onClick={confirmScore}>Chốt điểm</Button>
+                    <Button size="lg" variant="secondary" onClick={resume}>Đánh tiếp</Button>
+                  </>
+                }
+              >
+                <p className="text-caption text-on-wood-soft">
+                  {deadReady ? "Quân gạch chéo là quân chết, tính cho bên kia. Muốn đổi sống hay chết thì bấm Sửa quân chết rồi bấm vào nhóm quân trên bàn." : "Đang xem quân nào đã chết…"}
+                </p>
+                {score && <ScoreLines score={score} names={names} />}
+              </ResultModal>
               {outcome && (
                 <ResultModal
                   open={!dismissed}
@@ -417,10 +484,7 @@ export default function VayThanhKyScreen() {
                   title={outcome.title}
                   onDismiss={() => setDismissed(true)}
                   actions={
-                    <>
-                      <Button size="lg" autoFocus onClick={newGame}>Ván mới</Button>
-                      <Button size="lg" variant="secondary" onClick={() => setDismissed(true)}>Xem lại bàn</Button>
-                    </>
+<Button size="lg" autoFocus onClick={newGame}>Ván mới</Button>
                   }
                 >
                   <p>{outcome.text}</p>

@@ -143,6 +143,30 @@ test.describe("chống nhảy giao diện", () => {
     await expect(page.locator('[aria-label^="Sa bàn Tam Quân Kỳ"]')).toBeVisible();
   });
 
+  // Shan 13/12/2026: Vây Thành Kỳ bốn thẻ cách chơi, sảnh hai cột vừa khung, bàn vừa khung, đếm điểm là hộp giữa màn,
+  // hộp kết quả chỉ một nút "Xem lại bàn".
+  test("1366×768: Vây Thành Kỳ sảnh, bàn và đếm điểm vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/go");
+    const body = page.locator('[data-slot="mode-fit-body"]');
+    const noScroll = async (what: string) => expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), `${what}: không cuộn`).toBeLessThanOrEqual(1);
+    for (const tab of ["Đoạt bảo", "Luận kỳ", "Luyện kỳ", "Thư hùng"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(page.getByRole("group", { name: "Cỡ bàn" })).toBeVisible();
+      await noScroll(tab);
+    }
+    await page.getByRole("group", { name: "Cỡ bàn" }).getByRole("button", { name: "19×19" }).click();
+    await page.getByRole("button", { name: "Vào trận" }).click();
+    await expect(page.getByTestId("vtk-board")).toBeVisible();
+    await noScroll("bàn 19×19");
+    await page.getByRole("button", { name: "Bỏ lượt" }).click();
+    await page.getByRole("button", { name: "Bỏ lượt" }).click();
+    const score = page.getByRole("dialog", { name: "Đếm điểm" });
+    await expect(score.getByRole("button", { name: "Chốt điểm" })).toBeEnabled({ timeout: 15_000 });
+    await score.getByRole("button", { name: "Chốt điểm" }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Xem lại bàn" })).toHaveCount(1);
+  });
+
   // Shan 13/12/2026: bàn Khai Lộ bị cuộn trong khung vì hai cột bên cao hơn bàn; ba cột phải nằm gọn trong khung.
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 900 }]) {
     test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Mở lối không cuộn trong khung`, async ({ page }) => {
