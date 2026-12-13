@@ -139,7 +139,7 @@ export function MapThumbs({ value, onChange }: { value: string; onChange: (id: s
   return (
     <div className="flex flex-col gap-2">
       <h2 className="ui-title-on-wood font-bold">Bản đồ</h2>
-      <div className="grid grid-cols-6 gap-2" role="group" aria-label="Bản đồ">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Bản đồ">
         {MAPS.map((m) => {
           const on = m.id === value;
           return (
@@ -148,11 +148,11 @@ export function MapThumbs({ value, onChange }: { value: string; onChange: (id: s
               type="button"
               aria-pressed={on}
               onClick={() => onChange(m.id)}
-              className={`group flex flex-col overflow-hidden rounded-lg border-2 text-left transition ${on ? "border-frame-gold-hi" : "border-frame-line hover:border-frame-gold"}`}
+              className={`group relative flex flex-col overflow-hidden rounded-lg border-2 text-left transition ${on ? "border-frame-gold-hi" : "border-frame-line hover:border-frame-gold"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- tranh sa bàn tĩnh, cùng tệp với nền bàn cờ */}
-              <img src={m.art} alt="" draggable={false} className="aspect-[4/3] w-full object-cover" />
-              <span className={`px-1.5 py-1 text-caption leading-tight ${on ? "font-bold text-title-on-wood" : "text-on-wood"}`}>{m.name}</span>
+              <img src={m.art} alt="" draggable={false} className="aspect-[3/1] w-full object-cover fit-short:aspect-[7/2]" />
+              <span className={`absolute inset-x-0 bottom-0 bg-black/70 px-1.5 py-0.5 text-caption leading-tight whitespace-nowrap ${on ? "font-bold text-title-on-wood" : "text-on-wood"}`}>{m.name}</span>
             </button>
           );
         })}
