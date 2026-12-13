@@ -2113,12 +2113,23 @@ html {
 .dtk-iso-stage { container-type: size; }
 .dtk-iso {
   --dtk-tilt: 55deg;
-  width: min((100cqw - 2rem) / 1.42, (100cqh - 1rem) / 0.82);
-  transform: translateY(-0.6rem) rotateX(var(--dtk-tilt)) rotateZ(45deg);
+  width: min((100cqw - 2rem) / 1.52, (100cqh - 1rem) / 0.9);
+  transform: translateY(-1.1rem) rotateX(var(--dtk-tilt)) rotateZ(45deg);
+}
+/* Khối nền (Shan 13/12/2026): bàn là tấm gỗ mỏng đặt trên bệ gỗ sẫm dày hơn, rộng hơn bàn; mỗi lớp bóng đặc lệch 1px theo
+   chiều nghiêng tạo thành mặt bên khối, hai lớp bóng mờ cuối đổ xuống nền. */
+.dtk-iso { position: relative; }
+.dtk-iso::before {
+  content: "";
+  position: absolute;
+  inset: -3.2%;
+  z-index: -1;
+  border-radius: 0.9rem;
+  background: linear-gradient(135deg, rgb(104 72 42), rgb(70 47 26));
+  box-shadow: inset 0 0 0 2px rgb(150 112 66), inset 0 0 0 5px rgb(58 38 20), 1px 1px 0 rgb(74 50 28), 2px 2px 0 rgb(72 49 27), 3px 3px 0 rgb(71 48 27), 4px 4px 0 rgb(69 47 26), 5px 5px 0 rgb(68 46 25), 6px 6px 0 rgb(66 44 25), 7px 7px 0 rgb(64 43 24), 8px 8px 0 rgb(63 42 24), 9px 9px 0 rgb(61 41 23), 10px 10px 0 rgb(60 40 22), 11px 11px 0 rgb(58 39 22), 12px 12px 0 rgb(56 38 21), 13px 13px 0 rgb(55 37 20), 14px 14px 0 rgb(53 35 20), 15px 15px 0 rgb(52 34 19), 16px 16px 0 rgb(50 33 18), 17px 17px 0 rgb(48 32 18), 18px 18px 0 rgb(47 31 17), 19px 19px 0 rgb(45 30 16), 20px 20px 0 rgb(44 29 16), 21px 21px 0 rgb(42 28 15), 22px 22px 0 rgb(40 26 15), 23px 23px 0 rgb(39 25 14), 24px 24px 0 rgb(37 24 13), 25px 25px 0 rgb(36 23 13), 26px 26px 0 rgb(34 22 12), 30px 30px 10px rgb(0 0 0 / 0.55), 48px 48px 60px rgb(0 0 0 / 0.6);
 }
 .dtk-iso .dtk-board {
-  box-shadow: inset 0 0 0 2px rgb(122 90 53), 1px 1px 0 rgb(90 63 36), 2px 2px 0 rgb(85 59 34), 3px 3px 0 rgb(80 56 32), 4px 4px 0 rgb(75 52 30), 5px 5px 0 rgb(70 49 28),
-    6px 6px 0 rgb(65 45 26), 7px 7px 0 rgb(60 42 24), 8px 8px 0 rgb(55 38 22), 9px 9px 0 rgb(50 35 20), 10px 10px 0 rgb(45 32 18), 18px 18px 24px rgb(0 0 0 / 0.55);
+  box-shadow: inset 0 0 0 2px rgb(122 90 53), 1px 1px 0 rgb(120 86 50), 2px 2px 0 rgb(116 83 48), 3px 3px 0 rgb(112 80 46), 4px 4px 0 rgb(108 77 44), 5px 5px 0 rgb(104 73 42), 6px 6px 0 rgb(100 70 40), 7px 7px 0 rgb(96 67 38), 8px 8px 0 rgb(92 64 36);
 }
 .dtk-iso .dtk-board > button { overflow: visible; }
 .dtk-iso .dtk-name { display: none; }
