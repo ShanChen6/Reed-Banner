@@ -162,10 +162,10 @@ export function MapThumbs({ value, onChange }: { value: string; onChange: (id: s
 }
 
 /** Khung sảnh chờ: trái sứ quân và bản đồ, phải các lựa chọn của thẻ, đáy dòng tóm tắt và nút vào trận. */
-export function TqkLobby({ left, right, action }: { left: ReactNode; right: ReactNode; action: ReactNode }) {
+export function TqkLobby({ left, right, action, leftLabel = "Sứ quân và bản đồ" }: { left: ReactNode; right: ReactNode; action: ReactNode; leftLabel?: string }) {
   return (
     <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
-      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:p-3" aria-label="Sứ quân và bản đồ">{left}</section>
+      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:p-3" aria-label={leftLabel}>{left}</section>
       <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:p-3" aria-label="Chuẩn bị ván">{right}</section>
       <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">{action}</div>
     </div>

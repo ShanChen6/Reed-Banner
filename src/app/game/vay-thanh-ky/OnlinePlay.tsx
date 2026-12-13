@@ -189,7 +189,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
 
   if ((!view || !shown) && fit) {
     return kind === "reward" ? (
-      <TqkLobby
+      <TqkLobby leftLabel="Đối thủ và nguyên tố"
         left={
           <>
             <RivalPortraits value={rivalId} onChange={(id) => { setRivalId(id); setRivalElement(rivalById(id).element); }} />
@@ -218,7 +218,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
         }
       />
     ) : (
-      <TqkLobby
+      <TqkLobby leftLabel="Đối thủ và nguyên tố"
         left={
           <>
             <ElementPicker row label="Nguyên tố của bạn" value={element} onChange={setElement} />

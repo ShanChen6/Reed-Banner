@@ -355,7 +355,7 @@ export default function VayThanhKyScreen() {
         {mode === "online" || mode === "reward" ? (
           <OnlinePlay key={mode} kind={mode} fit={fit} phone={phone} onMoves={setOnlineMoves} />
         ) : phase === "setup" && fit ? (
-          <TqkLobby
+          <TqkLobby leftLabel="Đối thủ và nguyên tố"
             left={
               mode === "ai" ? (
                 <>

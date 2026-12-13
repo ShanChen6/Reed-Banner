@@ -167,6 +167,25 @@ test.describe("chống nhảy giao diện", () => {
     await expect(page.getByRole("dialog").getByRole("button", { name: "Xem lại bàn" })).toHaveCount(1);
   });
 
+  // Shan 13/12/2026: Điền Trang Ký ba thẻ cách chơi, sảnh hai cột vừa khung (cả khi bốn người cùng máy).
+  test("1366×768: Điền Trang Ký ba sảnh vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/tycoon");
+    const sections = page.locator('section[aria-label="Ghế trong ván"], section[aria-label="Chuẩn bị ván"]');
+    const noOverflow = async (what: string) => {
+      for (const el of await sections.all()) expect(await el.evaluate((n) => n.scrollHeight - n.clientHeight), `${what}: không tràn`).toBeLessThanOrEqual(1);
+    };
+    for (const tab of ["Thương hội", "Đoạt bảo", "Thư hùng"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(page.getByRole("radiogroup", { name: /^Màu nhà của/ }).first()).toBeVisible();
+      await noOverflow(tab);
+    }
+    await page.getByRole("group", { name: "Số người ngồi chung máy" }).getByRole("button", { name: "4 người" }).click();
+    await noOverflow("bốn người cùng máy");
+    await page.getByRole("button", { name: "Vào ván 4 người" }).click();
+    await expect(page.getByRole("region", { name: "Vùng chơi" }).or(page.getByLabel("Vùng chơi")).first()).toBeVisible();
+  });
+
   // Shan 13/12/2026: bàn Khai Lộ bị cuộn trong khung vì hai cột bên cao hơn bàn; ba cột phải nằm gọn trong khung.
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 900 }]) {
     test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Mở lối không cuộn trong khung`, async ({ page }) => {
