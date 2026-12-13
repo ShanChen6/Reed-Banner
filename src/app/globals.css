@@ -2167,6 +2167,11 @@ html {
 .dtk-pricebar > .dtk-flat { font-size: max(11px, calc(100cqw / 11 * 0.14)); }
 .dtk-iso [data-side="w"] .dtk-flat, .dtk-iso [data-side="e"] .dtk-flat { writing-mode: vertical-rl; transform: rotate(180deg); }
 .dtk-iso .dtk-pricebar > .dtk-price { opacity: 0.6; }
+/* Bàn nhỏ (chưa phóng to ở màn thấp): chữ nằm nghiêng dưới chừng 10px không đọc được, nên chỉ để giá; tên xem khi rê chuột hoặc
+   bấm ô (Claude đề xuất 13/12/2026, chờ Shan chọn). */
+@container (max-width: 900px) {
+  .dtk-iso .dtk-label > .dtk-flat { visibility: hidden; }
+}
 .dtk-rent { color: rgb(255 255 255); text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
 /* Nhà đặt đế hình thoi của tranh (tâm ở 50% 74% ảnh) vào tâm nền nhà, rộng chừng một ô nên không đè ô bên cạnh. Tranh nhìn
    cổng về phía dưới phải; làn s và n lật ngang để cổng quay về phía giá. */
