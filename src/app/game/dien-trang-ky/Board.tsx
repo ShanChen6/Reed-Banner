@@ -7,7 +7,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { REGIONS, TILES, colorHex, colorOf, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
 import { cn } from "@/lib/cn";
+import { Portrait } from "../art/portraits";
 import { House } from "./House";
+import { DTK_RIVAL_INFO } from "./rivals";
 import { money } from "./text";
 
 /** Màu dải vùng, theo thứ tự vùng từ rẻ tới đắt (tông đất, lúa, sông núi). */
@@ -162,10 +164,8 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
             {state.fairs?.includes(i) && <FairMark />}
             {(plot?.ruin ?? 0) > 0 && <RuinMark left={plot!.ruin!} />}
             {here.length > 0 && (
-              <span className="dtk-up pointer-events-none absolute inset-x-0 bottom-[18%] flex justify-center gap-px">
-                {here.map((seat) => (
-                  <Token key={seat} seat={seat} state={state} />
-                ))}
+              <span className={cn("dtk-up pointer-events-none absolute inset-x-0 flex justify-center", iso ? "dtk-pawns bottom-[30%] z-10" : "bottom-[18%] gap-px")}>
+                {here.map((seat) => (iso ? <Pawn key={seat} seat={seat} state={state} /> : <Token key={seat} seat={seat} state={state} />))}
               </span>
             )}
           </button>
@@ -175,6 +175,23 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
         {iso ? null : center}
       </div>
     </div>
+  );
+}
+
+/** Quân đứng trên bàn nghiêng (Shan 13/12/2026): chân dung tròn viền màu nhà trên thân cột, máy dùng chân dung sứ quân, người dùng số ghế. */
+function Pawn({ seat, state }: { seat: number; state: DtkState }) {
+  const pl = state.players[seat]!;
+  const info = pl.bot ? DTK_RIVAL_INFO[pl.bot] : null;
+  const hex = colorHex(colorOf(state, seat));
+  const active = state.turn === seat && state.phase.k !== "ended";
+  return (
+    <span aria-hidden className={cn("dtk-pawn", active && "dtk-pawn--active")} style={{ "--pawn": hex } as CSSProperties}>
+      <span className="dtk-pawn__head">
+        {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-full" /> : <span className="grid size-full place-items-center rounded-full font-bold text-white" style={{ background: hex }}>{seat + 1}</span>}
+      </span>
+      <span className="dtk-pawn__stem" />
+      <span className="dtk-pawn__base" />
+    </span>
   );
 }
 
