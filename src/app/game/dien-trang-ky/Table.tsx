@@ -303,14 +303,16 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
                   {status && <div className="text-caption text-on-wood-soft">{status}</div>}
                   {buttons && <div className="flex flex-wrap justify-center gap-2">{buttons}</div>}
                   {selected !== null && <div className="max-w-[34rem]"><TileInfo state={state} tile={selected} /></div>}
-                  <div className="mt-auto flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
-                    <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
-                      <ScrollTextIcon className="size-4" aria-hidden />
-                      Nhật ký
-                    </Button>
-                    {toolbar}
-                  </div>
                 </div>
+        </div>
+        {/* Thao tác phụ ra khỏi bảng lệnh, nằm ở khoảng trống bên trái giữa hai thẻ nhà (Shan 14/12/2026: bảng giữa chỉ còn xúc xắc
+            và lệnh lượt). */}
+        <div className="absolute left-0 top-[27%] z-20 flex w-[min(15rem,22cqw)] flex-col items-stretch gap-2" role="toolbar" aria-label="Thao tác">
+          <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
+            <ScrollTextIcon className="size-4" aria-hidden />
+            Nhật ký
+          </Button>
+          {toolbar}
         </div>
         <FrameDialog open={logOpen} title="Nhật ký ván" onClose={() => setLogOpen(false)} narrow>
           <ol className="flex flex-col gap-1.5 text-caption text-on-wood-soft">

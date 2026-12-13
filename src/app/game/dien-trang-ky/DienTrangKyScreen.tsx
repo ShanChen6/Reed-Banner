@@ -8,7 +8,7 @@
 import { useMatchMusic } from "../audio/AudioProvider";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ELEMENTS, type Element } from "@/core";
-import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, freeColor, newDtk, resign, styleOf, timeoutAction, DTK_TURN_MS, type BotStyle, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
+import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, concludeByAssets, freeColor, newDtk, resign, seatOrder, styleOf, timeoutAction, DTK_TURN_MS, type BotStyle, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
 import { Button, ChoiceChip, Input } from "@/components/ui";
 import { ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { Portrait } from "../art/portraits";
@@ -20,6 +20,8 @@ import { Options, TqkLobby, freshSeed } from "../tam-quan-ky/parts";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { FlagIcon, GemIcon, UsersIcon } from "@/components/ui/icons";
 import { ElementPicker } from "../vay-thanh-ky/parts";
+import { OrbIcon } from "../vay-thanh-ky/Board";
+import { ELEMENT_NAME } from "../battle/labels";
 import { DTK_RIVALS, DTK_RIVAL_INFO } from "./rivals";
 import { Table } from "./Table";
 import { SERVER_ERROR, savedServerKind, useServerMatch, type DtkView } from "./useServerMatch";
@@ -164,10 +166,49 @@ function Ranking({ state, you, gold }: { state: DtkState; you?: number; gold?: r
 
 // ---------- cùng máy ----------
 
+/**
+ * Một ghế người ngồi chung máy: hệ (kiểu nhà) và màu nhà trên một khối gọn, để nhiều người cùng chọn được (Shan 14/12/2026).
+ * Màu ghế khác đã giữ thì khóa.
+ */
+function SeatSetup({ label, element, color, taken, onElement, onColor }: { label: string; element: Element; color: DtkColor; taken: readonly DtkColor[]; onElement: (e: Element) => void; onColor: (c: DtkColor) => void }) {
+  return (
+    <fieldset className="ui-frame-inset flex flex-col gap-1.5 p-2">
+      <legend className="ui-title-on-wood px-1 text-sm font-bold">{label}</legend>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={`Hệ của ${label}`}>
+        {ELEMENTS.map((e) => (
+          <button key={e} type="button" role="radio" aria-checked={e === element} aria-label={ELEMENT_NAME[e]} title={ELEMENT_NAME[e]} onClick={() => onElement(e)}
+            className="grid size-8 place-items-center rounded-full border-2 transition"
+            style={{ borderColor: e === element ? "#f5e6b8" : "transparent", background: e === element ? "rgba(245,230,184,0.15)" : undefined }}>
+            <OrbIcon element={e} className="size-6" />
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={`Màu nhà của ${label}`}>
+        {DTK_COLORS.map((c) => {
+          const locked = taken.includes(c.id) && c.id !== color;
+          return (
+            <button key={c.id} type="button" role="radio" aria-checked={c.id === color} aria-label={`${c.name}${locked ? ", đã có người chọn" : ""}`} title={c.name} disabled={locked} onClick={() => onColor(c.id)}
+              className="grid size-7 place-items-center rounded-full border-2 transition disabled:cursor-not-allowed disabled:opacity-30"
+              style={{ background: c.hex, borderColor: c.id === color ? "#f5e6b8" : "rgba(0,0,0,0.35)", boxShadow: c.id === color ? "0 0 0 2px #b8860b" : undefined }}>
+              {locked && <span aria-hidden className="text-sm font-bold text-white">×</span>}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Ván cùng máy: không còn người thật nào thì chốt ván theo tài sản, không bắt ngồi xem máy đánh nhau (Shan 14/12/2026). */
+function endIfNoHumans(s: DtkState): DtkState {
+  if (s.phase.k === "ended" || !s.players.some((p) => !p.bot)) return s;
+  return s.players.some((p) => !p.bot && !p.out) ? s : concludeByAssets(s);
+}
+
 function LocalPlay({ fit }: { fit: boolean }) {
   const [state, setState] = useState<DtkState | null>(null);
   const [humans, setHumans] = useState(1);
-  const [element, setElement] = useState<Element>("hoa");
+  const [elements, setElements] = useState<Element[]>(["hoa", "loi", "thuy", "kim"]);
   const [colors, setColors] = useState<DtkColor[]>(DTK_COLORS.slice(0, MAX_PLAYERS).map((c) => c.id));
   const [rivals, setRivals] = useState<string[]>(["tranLam", "phamBachHo"]);
   const [dismissed, setDismissed] = useState(false);
@@ -192,7 +233,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
       setState((cur) => {
         if (!cur || cur.phase.k === "ended" || !cur.players[cur.turn]!.bot) return cur;
         const r = act(cur, cur.turn, chooseAction(cur));
-        return r.ok ? r.state : cur;
+        return r.ok ? endIfNoHumans(r.state) : cur;
       });
     }, botDelay(state));
     return () => window.clearTimeout(timer);
@@ -215,7 +256,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
       setState((cur) => {
         if (!cur || cur.phase.k === "ended" || cur.players[cur.turn]!.bot) return cur;
         const r = act(cur, cur.turn, timeoutAction(cur));
-        return r.ok ? r.state : cur;
+        return r.ok ? endIfNoHumans(r.state) : cur;
       });
     }, DTK_TURN_MS);
     return () => {
@@ -228,7 +269,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
     setState((cur) => {
       if (!cur) return cur;
       const r = act(cur, cur.turn, a);
-      return r.ok ? r.state : cur;
+      return r.ok ? endIfNoHumans(r.state) : cur;
     });
   }, []);
 
@@ -237,22 +278,26 @@ function LocalPlay({ fit }: { fit: boolean }) {
   const start = () => {
     // Người chọn màu trước, máy lấy màu còn trống; hệ của máy giữ đúng hệ sứ quân, nhà cùng hệ vẫn khác màu.
     const seats: Seat[] = [];
-    for (let i = 0; i < humans; i++) seats.push({ name: humans === 1 ? "Bạn" : `Người ${i + 1}`, element: i === 0 ? element : ELEMENTS[(ELEMENTS.indexOf(element) + i * 2) % ELEMENTS.length]!, bot: null, color: colors[i] });
+    for (let i = 0; i < humans; i++) seats.push({ name: humans === 1 ? "Bạn" : `Người ${i + 1}`, element: elements[i]!, bot: null, color: colors[i] });
     for (const id of rivals.slice(0, maxRivals)) {
       const r = DTK_RIVAL_INFO[id]!;
       seats.push({ name: r.name, element: r.element, bot: id, color: freeColor(seats.map((s) => s.color)) });
     }
     setDismissed(false);
-    setState(newDtk({ seats, seed: freshSeed() }));
+    // Thứ tự đi ngẫu nhiên (Shan 14/12/2026).
+    const seed = freshSeed();
+    setState(newDtk({ seats: seatOrder(seats.length, seed).map((i) => seats[i]!), seed }));
   };
 
   const colorPickers = Array.from({ length: humans }, (_, i) => (
-    <ColorPicker
+    <SeatSetup
       key={i}
-      label={humans === 1 ? "Màu nhà của bạn" : `Màu nhà của người ${i + 1}`}
-      value={colors[i]!}
+      label={humans === 1 ? "Bạn" : `Người ${i + 1}`}
+      element={elements[i]!}
+      color={colors[i]!}
       taken={colors.slice(0, humans).filter((_, j) => j !== i)}
-      onChange={(c) => setColors((cur) => cur.map((x, j) => (j === i ? c : x)))}
+      onElement={(e) => setElements((cur) => cur.map((x, j) => (j === i ? e : x)))}
+      onColor={(c) => setColors((cur) => cur.map((x, j) => (j === i ? c : x)))}
     />
   ));
   const startLabel = total < 2 ? "Cần ít nhất hai ghế" : `Vào ván ${total} người`;
@@ -269,17 +314,17 @@ function LocalPlay({ fit }: { fit: boolean }) {
             ) : (
               <>
                 <p className="text-caption text-on-wood-soft">Bốn người ngồi chung máy đã đủ ghế, không thêm sứ quân máy.</p>
-                {/* Đủ bốn người thì cột trái trống chỗ sứ quân: bốn ô màu nhà sang đây cho cột phải khỏi tràn. */}
-                <div className="grid grid-cols-2 gap-4">{colorPickers}</div>
+                {/* Đủ bốn người thì cột trái trống chỗ sứ quân: hai ghế sau sang đây cho cột phải khỏi tràn. */}
+                <div className="grid gap-2">{colorPickers.slice(2)}</div>
               </>
             )}
           </>
         }
         right={
           <>
-            <ElementPicker label={humans === 1 ? "Hệ của bạn (kiểu nhà)" : "Hệ của người thứ nhất (kiểu nhà)"} value={element} onChange={setElement} />
-            {maxRivals > 0 && colorPickers}
-            <p className="text-caption text-on-wood-soft">Ván cùng máy là giao hữu, không có vàng. Ván dở lưu ở trình duyệt này.</p>
+            <h2 className="ui-title-on-wood font-bold">Hệ (kiểu nhà) và màu nhà từng người</h2>
+            <div className="grid gap-2">{maxRivals > 0 ? colorPickers : colorPickers.slice(0, 2)}</div>
+            <p className="text-caption text-on-wood-soft">Ván cùng máy là giao hữu, không có vàng. Thứ tự đi bốc ngẫu nhiên. Hết người thật thì ván chốt theo tài sản.</p>
           </>
         }
         action={
@@ -299,7 +344,6 @@ function LocalPlay({ fit }: { fit: boolean }) {
     return (
       <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Chuẩn bị ván">
         <Options label="Số người ngồi chung máy" value={humans} onChange={setHumans} options={[1, 2, 3, 4].map((n) => ({ value: n, label: `${n} người` }))} />
-        <ElementPicker label={humans === 1 ? "Hệ của bạn (kiểu nhà)" : "Hệ của người thứ nhất (kiểu nhà)"} value={element} onChange={setElement} />
         {colorPickers}
         {maxRivals > 0 && <RivalsPicker value={rivals.slice(0, maxRivals)} onChange={setRivals} max={maxRivals} />}
         <Button disabled={total < 2} onClick={start}>{startLabel}</Button>
@@ -375,8 +419,8 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
     </p>
   );
   const startAi = () => { setDismissed(false); void m.startAi(element, color, rivals); };
-  const host = () => { setDismissed(false); void m.host(element, color); };
-  const join = () => { setDismissed(false); void m.join(code.trim(), element, color); };
+  const host = () => { setDismissed(false); void m.host(element); };
+  const join = () => { setDismissed(false); void m.join(code.trim(), element); };
   const codeInput = <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Mã phòng" maxLength={6} className="w-32" aria-label="Mã phòng" />;
 
   if ((!v || v.you < 0) && fit) {
@@ -411,7 +455,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
         left={
           <>
             <ElementPicker row label="Hệ của bạn (kiểu nhà)" value={element} onChange={setElement} />
-            <ColorPicker label="Màu nhà của bạn (vào phòng thì màu đã có người chọn sẽ bị khóa)" value={color} onChange={setColor} />
+            <p className="text-caption text-on-wood-soft">Màu nhà chia ngẫu nhiên lúc vào phòng, trong phòng chờ đổi được sang màu chưa ai giữ.</p>
           </>
         }
         right={
@@ -437,7 +481,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
     return (
       <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Chuẩn bị ván">
         <ElementPicker label="Hệ của bạn (kiểu nhà)" value={element} onChange={setElement} />
-        <ColorPicker label={kind === "room" ? "Màu nhà của bạn (vào phòng thì màu đã có người chọn sẽ bị khóa)" : "Màu nhà của bạn"} value={color} onChange={setColor} />
+        {kind === "room" ? <p className="text-caption text-on-wood-soft">Màu nhà chia ngẫu nhiên lúc vào phòng, trong phòng chờ đổi được sang màu chưa ai giữ.</p> : <ColorPicker label="Màu nhà của bạn" value={color} onChange={setColor} />}
         {kind === "reward" ? (
           <>
             <RivalsPicker value={rivals} onChange={setRivals} max={MAX_PLAYERS - 1} />
@@ -542,13 +586,14 @@ function Lobby({ v, m, errorLine }: { v: DtkView; m: ReturnType<typeof useServer
       </ul>
       {v.seats[v.you] && (
         <ColorPicker
-          label="Màu nhà của bạn (màu ghế khác đã chọn bị khóa)"
+          label="Màu nhà của bạn (chia ngẫu nhiên lúc vào phòng, đổi được sang màu chưa ai giữ)"
           value={v.seats[v.you]!.color}
           taken={v.seats.filter((_, i) => i !== v.you).map((s) => s.color)}
           disabled={m.busy}
           onChange={(c) => void m.setColor(c)}
         />
       )}
+      <p className="text-caption text-on-wood-soft">Thứ tự đi bốc ngẫu nhiên khi khai cuộc.</p>
       {v.host && room && (
         <div className="flex flex-col gap-2">
           <h2 className="ui-title-on-wood font-bold">Thêm sứ quân máy vào ghế trống</h2>

@@ -23,6 +23,8 @@ import {
   timeoutAction,
   concludeByAssets,
   newDtk,
+  randomFreeColor,
+  seatOrder,
   resign,
   type DtkAction,
   type DtkState,
@@ -275,31 +277,34 @@ export async function dtkStartAi(owner: string, opts: { element: unknown; rivals
     if (!s) return { ok: false, error: "badRequest" };
     seats.push(s);
   }
-  const state = newDtk({ seats: coreSeats(seats), seed: deps.newSeed() });
+  const seed = deps.newSeed();
+  const ordered = seatOrder(seats.length, seed).map((i) => seats[i]!);
+  const state = newDtk({ seats: coreSeats(ordered), seed });
   const record: DtkRecord = {
     id: deps.newId(),
     ownerId: owner,
     code: "",
     kind: "ai",
     status: "playing",
-    seats,
+    seats: ordered,
     state,
     seq: 0,
     turnStartedAt: deps.now,
-    idle: seats.map(() => 0),
+    idle: ordered.map(() => 0),
     rewards: null,
     rewardDay: null,
     createdAt: deps.now,
     updatedAt: deps.now,
   };
-  if (!(await deps.store.create(record))) return { ok: false, error: "conflict" };
-  return { ok: true, view: view(record, 0, deps.now) };
+  // Máy bốc được lượt đầu thì đi luôn tới lượt người.
+  const ready: DtkRecord = { ...record, state: runMachines(record, state, record.idle) };
+  if (!(await deps.store.create(ready))) return { ok: false, error: "conflict" };
+  return { ok: true, view: view(ready, seatOf(ready, owner), deps.now) };
 }
 
-/** Mở phòng mã: chủ phòng ngồi ghế đầu. */
-export async function dtkHost(owner: string, opts: { element: unknown; color?: unknown }, deps: DtkDeps): Promise<DtkApiResult> {
-  const color = optColor(opts.color);
-  if (!isElement(opts.element) || color === false) return { ok: false, error: "badRequest" };
+/** Mở phòng mã: chủ phòng ngồi ghế đầu. Màu nhà chia ngẫu nhiên lúc vào phòng và không đổi (Shan 14/12/2026). */
+export async function dtkHost(owner: string, opts: { element: unknown }, deps: DtkDeps): Promise<DtkApiResult> {
+  if (!isElement(opts.element)) return { ok: false, error: "badRequest" };
   const name = await deps.nameOf(owner);
   for (let i = 0; i < 5; i++) {
     const code = deps.newCode();
@@ -310,7 +315,7 @@ export async function dtkHost(owner: string, opts: { element: unknown; color?: u
       code,
       kind: "room",
       status: "waiting",
-      seats: [{ account: owner, name, element: opts.element, bot: null, color: freeColor([], color) }],
+      seats: [{ account: owner, name, element: opts.element, bot: null, color: randomFreeColor([], deps.newSeed()) }],
       state: null,
       seq: 0,
       turnStartedAt: deps.now,
@@ -325,17 +330,15 @@ export async function dtkHost(owner: string, opts: { element: unknown; color?: u
   return { ok: false, error: "conflict" };
 }
 
-export async function dtkJoin(owner: string, code: string, opts: { element: unknown; color?: unknown }, deps: DtkDeps): Promise<DtkApiResult> {
-  const color = optColor(opts.color);
-  if (!isElement(opts.element) || color === false) return { ok: false, error: "badRequest" };
+export async function dtkJoin(owner: string, code: string, opts: { element: unknown }, deps: DtkDeps): Promise<DtkApiResult> {
+  if (!isElement(opts.element)) return { ok: false, error: "badRequest" };
   const room = await deps.store.findWaiting(code);
   if (!room || deps.now - room.createdAt > DTK_ROOM_TTL_MS) return { ok: false, error: "notFound" };
   const mine = seatOf(room, owner);
   if (mine >= 0) return { ok: true, view: view(room, mine, deps.now) };
   if (room.seats.length >= MAX_PLAYERS) return { ok: false, error: "full" };
   const taken = seatsWithColor(room.seats).map((s) => s.color);
-  if (color && taken.includes(color)) return { ok: false, error: "colorTaken" };
-  const seat: DtkSeatInfo = { account: owner, name: await deps.nameOf(owner), element: opts.element, bot: null, color: freeColor(taken, color) };
+  const seat: DtkSeatInfo = { account: owner, name: await deps.nameOf(owner), element: opts.element, bot: null, color: randomFreeColor(taken, deps.newSeed()) };
   return saved(owner, room, { ...room, seats: [...room.seats, seat], idle: [...room.idle, 0] }, deps);
 }
 
@@ -364,7 +367,7 @@ export async function dtkRemoveSeat(owner: string, id: unknown, index: unknown, 
   return saved(owner, record, { ...record, seats: record.seats.filter((_, i) => i !== index), idle: record.idle.filter((_, i) => i !== index) }, deps);
 }
 
-/** Người trong phòng chờ đổi màu nhà của mình; màu ghế khác đang giữ thì không lấy được. */
+/** Người trong phòng chờ đổi màu nhà của mình; màu ghế khác đang giữ thì không lấy được (Shan 14/12/2026: vào phòng nhận màu ngẫu nhiên, đổi được nhưng không trùng). */
 export async function dtkSetColor(owner: string, id: unknown, color: unknown, deps: DtkDeps): Promise<DtkApiResult> {
   if (!isDtkColor(color)) return { ok: false, error: "badRequest" };
   const got = await load(owner, id, deps);
@@ -383,8 +386,11 @@ export async function dtkStart(owner: string, id: unknown, deps: DtkDeps): Promi
   if (record.status !== "waiting") return { ok: false, error: "started" };
   if (record.ownerId !== owner) return { ok: false, error: "notHost" };
   if (record.seats.length < MIN_PLAYERS) return { ok: false, error: "waiting" };
-  const state = newDtk({ seats: coreSeats(record.seats), seed: deps.newSeed() });
-  const next = { ...record, status: "playing" as const, state, turnStartedAt: deps.now, idle: record.seats.map(() => 0) };
+  // Xáo ghế trước khi khai cuộc: người đi trước và thứ tự lượt ngẫu nhiên (Shan 14/12/2026). Ghế tìm theo tài khoản nên an toàn.
+  const seed = deps.newSeed();
+  const seats = seatOrder(record.seats.length, seed).map((i) => record.seats[i]!);
+  const state = newDtk({ seats: coreSeats(seats), seed });
+  const next = { ...record, seats, status: "playing" as const, state, turnStartedAt: deps.now, idle: seats.map(() => 0) };
   return saved(owner, record, { ...next, state: runMachines(next, state, next.idle) }, deps);
 }
 

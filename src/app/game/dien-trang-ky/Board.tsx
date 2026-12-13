@@ -5,7 +5,7 @@
 // Bàn nghiêng dùng tranh Shan vẽ cho nhà, quân, danh thắng và ô đặc biệt; bàn phẳng (màn thấp) còn icon vẽ bằng code.
 
 import type { CSSProperties, ReactNode } from "react";
-import { REGIONS, TILES, colorHex, colorOf, rentOf, scenicCount, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
+import { FAIR_RATE, FESTIVAL_RATE, REGIONS, TILES, colorHex, colorOf, rentOf, scenicCount, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
 import { cn } from "@/lib/cn";
 import { House } from "./House";
 import { money } from "./text";
@@ -53,6 +53,25 @@ function FairMark() {
   );
 }
 
+/**
+ * Dây đèn lồng nằm trên mặt nền đất của ô có lễ hội (Shan 14/12/2026: ô lễ hội phải nổi bật). Lễ hội nhỏ đèn vàng; ô đang mở
+ * Hội Cờ Lau đèn đỏ nhấp nháy, cả ô sáng nhịp.
+ */
+function FairLights({ big }: { big: boolean }) {
+  const dots = [8, 25, 42, 58, 75, 92];
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cn("dtk-lights", big && "dtk-lights--fest")} aria-hidden focusable="false">
+      <path d="M4 10 Q50 26 96 10 M4 90 Q50 74 96 90" fill="none" stroke="rgb(90 50 20)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+      {dots.map((x, i) => (
+        <g key={x}>
+          <circle cx={x} cy={10 + 16 * (1 - ((x - 50) / 46) ** 2) * 0.9} r={4.5} className="dtk-lantern" style={{ animationDelay: `${i * 0.25}s` }} />
+          <circle cx={x} cy={90 - 16 * (1 - ((x - 50) / 46) ** 2) * 0.9} r={4.5} className="dtk-lantern" style={{ animationDelay: `${i * 0.25 + 0.12}s` }} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Vết nứt và số lượt còn sửa trên nhà bị thiên tai. */
 function RuinMark({ left }: { left: number }) {
   return (
@@ -95,12 +114,12 @@ const SCENIC_NEUTRAL = "#9a8f7a";
  * có mặt nạ cờ tô màu chủ (chưa có chủ thì màu trung tính); chủ giữ từ hai danh thắng thì hiện bậc nâng cấp có đèn lồng.
  */
 function Piece({ src, color }: { src: string; color?: string }) {
-  const mask = `url(${src}-mask.webp?v=2)`;
+  const mask = `url(${src}-mask.webp?v=3)`;
   return (
     <span aria-hidden className="dtk-piece">
       {color && <span className="absolute inset-0" style={{ backgroundColor: color, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 320px */}
-      <img src={`${src}.webp?v=2`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
+      <img src={`${src}.webp?v=3`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
     </span>
   );
 }
@@ -168,6 +187,8 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
               can && "z-10 animate-pulse shadow-[0_0_0_2px_#f5c542] brightness-110",
               selected === i && "z-10 shadow-[0_0_0_2px_#fff]",
               state.festival === i && "shadow-[inset_0_0_0_2px_#e0482f]",
+              iso && state.fairs?.includes(i) && "dtk-fair",
+              iso && state.festival === i && "dtk-fest",
             )}
             style={{
               gridRow: row + 1,
@@ -185,11 +206,17 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
                     chữ nằm trên mặt ô song song với làn, cổng nhà quay về phía giá. Có chủ thì dải giá thành bảng tô màu chủ. */}
                 <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : t.kind === "scenic" ? SCENIC_COLOR : BOARD.rim }} />
                 <span className="dtk-plot" style={t.kind === "land" ? undefined : { background: PIECE_GROUND[t.kind === "scenic" ? SCENIC_ART[t.name]! : t.kind] }}>
+                  {(state.fairs?.includes(i) || state.festival === i) && <FairLights big={state.festival === i} />}
                   {t.kind !== "land" && t.kind !== "scenic" ? <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} /> : t.kind === "scenic" ? <Piece src={`/art/dien-trang-ky/scenic/${SCENIC_ART[t.name]}-${plot && plot.owner !== null && scenicCount(state, plot.owner) >= 2 ? 2 : 1}`} color={tint ?? SCENIC_NEUTRAL} /> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
                 </span>
                 <span className="dtk-label"><span className="dtk-flat">{t.name}</span></span>
                 <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
                   {t.kind !== "land" && t.kind !== "scenic" ? <span className="dtk-flat dtk-price">{SPECIAL_MARK[t.kind]}</span> : owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
+                  {(state.fairs?.includes(i) || state.festival === i) && (
+                    <span className="dtk-flat dtk-mult" title={state.festival === i ? "Đang mở Hội Cờ Lau, tô nhân thêm" : "Lễ hội nhỏ suốt ván, tô nhân thêm"}>
+                      ×{((state.fairs?.includes(i) ? FAIR_RATE : 1) * (state.festival === i ? FESTIVAL_RATE : 1)).toLocaleString("vi-VN")}
+                    </span>
+                  )}
                 </span>
               </>
             ) : iso ? (
@@ -214,7 +241,7 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
                 <span className="dtk-name pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
               </>
             )}
-            {state.fairs?.includes(i) && <FairMark />}
+            {!iso && state.fairs?.includes(i) && <FairMark />}
             {(plot?.ruin ?? 0) > 0 && <RuinMark left={plot!.ruin!} />}
             {here.length > 0 && (
               <span className={cn("dtk-up pointer-events-none absolute inset-x-0 flex justify-center", iso ? "dtk-pawns bottom-[30%] z-10" : "bottom-[18%] gap-px")}>
@@ -240,12 +267,12 @@ function Pawn({ seat, state }: { seat: number; state: DtkState }) {
   const hex = colorHex(colorOf(state, seat));
   const active = state.turn === seat && state.phase.k !== "ended";
   const src = `/art/dien-trang-ky/pawn/${pl.element}`;
-  const mask = `url(${src}-mask.webp?v=2)`;
+  const mask = `url(${src}-mask.webp?v=3)`;
   return (
     <span aria-hidden className={cn("dtk-pawn", active && "dtk-pawn--active")} style={{ "--pawn": hex } as CSSProperties}>
       <span className="absolute inset-0" style={{ backgroundColor: hex, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 256px, vẽ chồng lên lớp màu nhà */}
-      <img src={`${src}.webp?v=2`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} />
+      <img src={`${src}.webp?v=3`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} />
     </span>
   );
 }

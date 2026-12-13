@@ -2171,9 +2171,29 @@ html {
 /* Chữ in nằm trên mặt ô, song song với làn; làn dọc (w, e) xoay để đọc từ dưới lên. */
 .dtk-flat { max-width: 100%; max-height: 100%; overflow-wrap: anywhere; text-align: center; font-weight: 700; line-height: 1.05; }
 .dtk-label > .dtk-flat { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: max(10px, calc(var(--cell) * 0.115)); }
-.dtk-pricebar > .dtk-flat { font-size: max(11px, calc(var(--cell) * 0.14)); }
+.dtk-pricebar > .dtk-flat { font-size: max(11px, calc(var(--cell) * 0.16)); }
 .dtk-iso [data-side="w"] .dtk-flat, .dtk-iso [data-side="e"] .dtk-flat { writing-mode: vertical-rl; transform: rotate(180deg); }
-.dtk-iso .dtk-pricebar > .dtk-price { opacity: 0.6; }
+/* Giá ô trống đậm màu mực trên dải giấy sẫm hơn để dễ đọc (Shan 14/12/2026). */
+.dtk-iso .dtk-pricebar { background: rgb(120 84 44 / 0.22); }
+.dtk-iso .dtk-pricebar > .dtk-price { color: rgb(58 34 14); opacity: 1; font-weight: 800; }
+.dtk-iso .dtk-pricebar { grid-auto-flow: column; gap: 0.25em; }
+.dtk-iso :is([data-side="w"], [data-side="e"]) .dtk-pricebar { grid-auto-flow: row; }
+.dtk-iso .dtk-plot > :is(.dtk-house, .dtk-piece) { z-index: 2; }
+.dtk-mult { border-radius: 0.3em; padding: 0 0.25em; background: rgb(200 52 30); color: rgb(255 240 200); font-size: max(9px, calc(var(--cell) * 0.11)) !important; }
+/* Ô lễ hội (Shan 14/12/2026): dây đèn lồng trên nền đất; lễ hội nhỏ đèn vàng, ô đang mở Hội Cờ Lau đèn đỏ và cả ô sáng nhịp. */
+.dtk-lights { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.dtk-lantern { fill: rgb(245 190 60); filter: drop-shadow(0 0 2px rgb(255 210 90)); }
+.dtk-lights--fest .dtk-lantern { fill: rgb(226 60 36); filter: drop-shadow(0 0 3px rgb(255 120 60)); animation: dtk-lantern 1.2s ease-in-out infinite; }
+@keyframes dtk-lantern { 50% { opacity: 0.45; } }
+.dtk-iso .dtk-fair .dtk-plot { background-image: radial-gradient(ellipse at 50% 50%, rgb(255 214 120 / 0.55), transparent 75%); }
+.dtk-iso .dtk-board > button.dtk-fest { animation: dtk-fest 1.6s ease-in-out infinite; }
+@keyframes dtk-fest {
+  0%, 100% { box-shadow: inset 0 0 0 2px rgb(224 72 47), 0 0 0 0 rgb(255 170 60 / 0); }
+  50% { box-shadow: inset 0 0 0 3px rgb(255 200 80), 0 0 14px 4px rgb(255 140 50 / 0.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dtk-lights--fest .dtk-lantern, .dtk-iso .dtk-board > button.dtk-fest { animation: none; }
+}
 /* Bàn nhỏ (chưa phóng to ở màn thấp): chữ nằm nghiêng dưới chừng 10px không đọc được, nên chỉ để giá; tên xem khi rê chuột hoặc
    bấm ô (Shan chọn 13/12/2026). */
 @container (max-width: 900px) {
@@ -2196,8 +2216,8 @@ html {
 .dtk-iso [data-side="s"] .dtk-house, .dtk-iso [data-side="n"] .dtk-house { --flip: -1; }
 /* Nhà và tranh trong nền đất bám một mép, thẳng hàng cả làn (Shan 14/12/2026): làn 1, 4 (s, e) sát mép trong, làn 2, 3 (n, w) sát
    mép ngoài. Cả hai trường hợp đều là mép đầu của nền theo chiều sâu ô; mặt đế vuông 0,65 ô nên tâm đặt cách mép 0,35 ô. */
-.dtk-iso [data-side="s"] .dtk-plot > *, .dtk-iso [data-side="n"] .dtk-plot > * { top: calc(var(--cell) * 0.35); }
-.dtk-iso [data-side="e"] .dtk-plot > *, .dtk-iso [data-side="w"] .dtk-plot > * { left: calc(var(--cell) * 0.35); }
+.dtk-iso [data-side="s"] .dtk-plot > :is(.dtk-house, .dtk-piece), .dtk-iso [data-side="n"] .dtk-plot > :is(.dtk-house, .dtk-piece) { top: calc(var(--cell) * 0.35); }
+.dtk-iso [data-side="e"] .dtk-plot > :is(.dtk-house, .dtk-piece), .dtk-iso [data-side="w"] .dtk-plot > :is(.dtk-house, .dtk-piece) { left: calc(var(--cell) * 0.35); }
 /* Ô đặc biệt ở góc (Shan vẽ 13/12/2026): cả ô là nền đất của tranh, mặt đế chừng 0,8 ô. */
 .dtk-iso .dtk-piece {
   position: absolute;

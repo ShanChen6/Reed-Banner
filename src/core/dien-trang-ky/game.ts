@@ -191,6 +191,28 @@ function seatColors(seats: readonly Seat[]): DtkColor[] {
 /** Màu nhà của một ghế (ván cũ chưa lưu màu thì theo thứ tự ghế). */
 export const colorOf = (s: DtkState, seat: number): DtkColor => s.players[seat]?.color ?? DTK_COLORS[seat % DTK_COLORS.length]!.id;
 
+/**
+ * Thứ tự ngồi ngẫu nhiên (Shan 14/12/2026): xáo các ghế trước khi khai cuộc để người đi trước và thứ tự lượt đều ngẫu nhiên.
+ * Trả về chỉ số ghế cũ theo thứ tự mới; cùng `seed` thì cùng thứ tự.
+ */
+export function seatOrder(count: number, seed: number): number[] {
+  const rng = createRng((seed ^ 0x5eed) >>> 0 || 1);
+  const order = Array.from({ length: count }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
+}
+
+/** Màu trống ngẫu nhiên cho người vào phòng mã (Shan 14/12/2026: vào phòng nhận màu ngẫu nhiên, không đổi). */
+export function randomFreeColor(taken: readonly (DtkColor | undefined)[], seed: number): DtkColor {
+  const free = DTK_COLORS.filter((c) => !taken.includes(c.id));
+  if (free.length === 0) return DTK_COLORS[0].id;
+  const rng = createRng(seed >>> 0 || 1);
+  return free[rng.int(0, free.length - 1)]!.id;
+}
+
 export function newDtk(opts: { seats: readonly Seat[]; seed: number }): DtkState {
   if (opts.seats.length < MIN_PLAYERS || opts.seats.length > MAX_PLAYERS) throw new RangeError("Điền Trang Ký cần 2 đến 4 người.");
   const rng = createRng(opts.seed >>> 0 || 1);

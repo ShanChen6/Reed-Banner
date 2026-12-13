@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { DTK_GOLD, DTK_REWARDS_PER_DAY, DTK_TURN_MS, chooseAction } from "../../src/core/dien-trang-ky";
+import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, DTK_TURN_MS, chooseAction } from "../../src/core/dien-trang-ky";
 import { MemoryProfileStore, loadProfile } from "../../src/server/profiles";
 import { DrizzleDtkStore } from "../../src/server/db/dienTrangKy";
 import type { Db } from "../../src/server/db/store";
@@ -79,7 +79,7 @@ for (const [label, make] of stores) {
       assert.equal(new Set(v.seats.map((s) => s.element)).size, 4);
       v = await playOut(h, "a", v);
       assert.equal(v.status, "ended");
-      const rank = v.state!.ranking!.indexOf(0);
+      const rank = v.state!.ranking!.indexOf(v.you);
       const due = DTK_GOLD[4]![rank]!;
       assert.equal(v.reward, due > 0 ? due : null);
       assert.equal((await loadProfile(h.profiles, "a")).profile.gold - before, due);
@@ -113,16 +113,17 @@ for (const [label, make] of stores) {
 
     it("phòng mã: vào phòng, thêm máy, khai cuộc, quá giờ thì máy đi thay", async () => {
       const h = harness(await make());
-      const room = ok(await dtkHost("a", { element: "thuy", color: "lam" }, h.deps()));
+      const room = ok(await dtkHost("a", { element: "thuy" }, h.deps()));
       assert.ok(room.code);
-      // Cùng hệ vẫn được; màu đã có người chọn thì bị khóa.
-      assert.deepEqual(await dtkJoin("b", room.code!, { element: "thuy", color: "lam" }, h.deps()), { ok: false, error: "colorTaken" });
-      const joined = ok(await dtkJoin("b", room.code!, { element: "thuy", color: "son" }, h.deps()));
+      // Cùng hệ vẫn được; màu chia ngẫu nhiên lúc vào, không trùng; đổi được nhưng màu ghế khác giữ thì bị khóa.
+      const joined = ok(await dtkJoin("b", room.code!, { element: "thuy" }, h.deps()));
       assert.equal(joined.you, 1);
       assert.equal(joined.seats[1]!.element, "thuy");
-      assert.deepEqual(joined.seats.map((x) => x.color), ["lam", "son"]);
-      assert.deepEqual(await dtkSetColor("b", room.id, "lam", h.deps()), { ok: false, error: "colorTaken" });
-      assert.equal(ok(await dtkSetColor("b", room.id, "luc", h.deps())).seats[1]!.color, "luc");
+      const [ca, cb] = joined.seats.map((x) => x.color);
+      assert.notEqual(ca, cb);
+      assert.deepEqual(await dtkSetColor("b", room.id, ca, h.deps()), { ok: false, error: "colorTaken" });
+      const spare = DTK_COLORS.find((c) => c.id !== ca && c.id !== cb)!.id;
+      assert.equal(ok(await dtkSetColor("b", room.id, spare, h.deps())).seats[1]!.color, spare);
       assert.deepEqual(await dtkAddBot("b", room.id, "tranLam", h.deps()), { ok: false, error: "notHost" });
       ok(await dtkAddBot("a", room.id, "tranLam", h.deps()));
       ok(await dtkAddBot("a", room.id, "lyKhue", h.deps()));
@@ -146,12 +147,14 @@ for (const [label, make] of stores) {
       const room = ok(await dtkHost("a", { element: "hoa" }, h.deps()));
       ok(await dtkJoin("b", room.code!, { element: "moc" }, h.deps()));
       let v = ok(await dtkStart("a", room.id, h.deps()));
+      // Ghế xáo lúc khai cuộc: tìm ghế của a theo góc nhìn của a.
+      const seatA = v.you;
       for (let i = 0; i < 6000 && v.state!.phase.k !== "ended"; i++) {
-        const who = v.state!.turn === 0 ? "a" : "b";
+        const who = v.state!.turn === seatA ? "a" : "b";
         v = ok(await dtkAct(who, v.id, chooseAction(v.state!), h.deps()));
       }
       assert.equal(v.status, "ended");
-      const winner = v.state!.ranking![0] === 0 ? "a" : "b";
+      const winner = v.state!.ranking![0] === seatA ? "a" : "b";
       const w = ok(await dtkGet(winner, v.id, h.deps()));
       assert.equal(w.reward, DTK_GOLD[2]![0]);
     });
@@ -168,7 +171,7 @@ for (const [label, make] of stores) {
       const v = ok(await dtkStartAi("a", { element: "hoa", rivals: ["tranLam", "lyKhue"] }, h.deps()));
       const gave = ok(await dtkResign("a", v.id, h.deps()));
       assert.equal(gave.status, "ended");
-      assert.equal(gave.state!.ranking!.at(-1), 0);
+      assert.equal(gave.state!.ranking!.at(-1), v.you);
       assert.equal(gave.reward, null);
     });
   });

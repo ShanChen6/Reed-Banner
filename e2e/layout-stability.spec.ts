@@ -177,7 +177,8 @@ test.describe("chống nhảy giao diện", () => {
     };
     for (const tab of ["Thương hội", "Đoạt bảo", "Thư hùng"]) {
       await page.getByRole("tab", { name: tab }).click();
-      await expect(page.getByRole("radiogroup", { name: /^Màu nhà của/ }).first()).toBeVisible();
+      // Thương hội chia màu ngẫu nhiên lúc vào phòng nên sảnh không có ô chọn màu.
+      await expect(sections.first()).toBeVisible();
       await noOverflow(tab);
     }
     await page.getByRole("group", { name: "Số người ngồi chung máy" }).getByRole("button", { name: "4 người" }).click();

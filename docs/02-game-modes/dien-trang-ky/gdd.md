@@ -57,10 +57,11 @@ Giá đất khác nhau theo khu (60 tới 350 quan). Giá xây và tô đều t�
 Nguyên tắc: một lần thu tô (chưa tính hùng cứ, lễ hội) không vượt giá trị ô. Bảng cũ (tô 4,5 lần giá đất ở Trang ấp) làm Dinh thự gỡ vốn sau một lần dừng.
 
 - **Dãy và hùng cứ** (Shan chọn 27/11: 3 dãy đôi, 6 dãy ba): chỉ khi giữ đủ dãy mới nhân tô (Shan 27/11): dãy đôi nhân 1,5, dãy ba nhân 2. Giữ đủ dãy mới xây được Trang ấp.
-- **Lễ hội nhỏ**: đầu ván chọn ngẫu nhiên theo seed 3 ô đất có lễ hội suốt ván (đèn lồng trên ô). Giá không đổi, tô nhân 1,5; cộng dồn với hùng cứ và Hội Cờ Lau.
+- **Lễ hội nhỏ**: đầu ván chọn ngẫu nhiên theo seed 3 ô đất có lễ hội suốt ván (trên bàn nghiêng: dây đèn lồng lớn nhấp nháy và nhãn ×1,5 ở dải giá; ô chợ phiên của Hội Cờ Lau cũng có dây đèn và nhãn nhân tô, Shan 14/12/2026). Giá không đổi, tô nhân 1,5; cộng dồn với hùng cứ và Hội Cờ Lau.
 - **Thiên tai** (Shan 27/11): người rút quẻ chọn một ngôi nhà của nhà khác (bậc 1 tới 4). Động đất: nhà đó sập một bậc. Bão lũ: nhà đó giữ nguyên bậc nhưng phải sửa 1 tới 3 lượt của chủ (ngẫu nhiên), trong lúc sửa không thu tô, người dừng chỉ được chọn mua lại hoặc đi tiếp. Hai hiệu ứng không xảy ra cùng lúc. Đất chưa xây và Trang ấp (nhà cao cấp) không bị ảnh hưởng. Không có nhà nào hợp lệ thì quẻ qua.
 - **Nguyên tố** chỉ quyết định kiểu nhà (vật trên nóc, chi tiết), không đổi tô hay luật.
-- **Màu nhà** (Shan 28/11): mỗi ghế một màu trong 8 màu (`DTK_COLORS`: đỏ son, lam, lục, vàng nghệ, tím, cam, hồng, chàm), tô mái nhà, viền ô đất, quân và khung tên, nên hai nhà cùng hệ vẫn phân biệt được. Người thật tự chọn; màu đã có người chọn bị khóa (cùng máy: khóa giữa các người ngồi chung; phòng mã: chọn lúc mở hoặc vào phòng, đổi được trong phòng chờ, server từ chối màu trùng). Máy lấy màu còn trống.
+- **Màu nhà** (Shan 28/11): mỗi ghế một màu trong 8 màu (`DTK_COLORS`: đỏ son, lam, lục, vàng nghệ, tím, cam, hồng, chàm), tô mái nhà, viền ô đất, quân và khung tên, nên hai nhà cùng hệ vẫn phân biệt được. Người thật tự chọn; màu đã có người chọn bị khóa. Cùng máy: mỗi ghế người thật chọn hệ và màu riêng ở sảnh. Phòng mã (Shan 14/12/2026): server chia màu ngẫu nhiên trong các màu còn trống lúc mở hoặc vào phòng, trong phòng chờ đổi được sang màu chưa ai giữ, server từ chối màu trùng. Máy lấy màu còn trống.
+- **Thứ tự đi** (Shan 14/12/2026): lúc khai cuộc bốc ngẫu nhiên thứ tự ghế (`seatOrder`) ở cả ba cách chơi; máy bốc được lượt đầu thì đi ngay.
 - **Hoạt ảnh** (Shan 28/11): luật chạy xong ngay trong lõi, màn diễn lại nhật ký mới (`usePlayback.ts`): xúc xắc lăn khoảng nửa giây, quân nhảy từng ô (đi xa thì nhanh hơn, tối đa 1,5 giây), dừng một nhịp ở việc đáng đọc. Trong lúc diễn bàn giữ hình trước nước đi, nút khóa, máy chờ diễn xong mới đi. Máy bật giảm chuyển động thì diễn rút gọn.
 
 ## 6. Quẻ bói
@@ -72,7 +73,7 @@ Nguyên tắc: một lần thu tô (chưa tính hùng cứ, lễ hội) không v
 - Thiếu tiền thì chọn ô đất để bán lại cho triều đình được nửa giá trị. Bán hết vẫn thiếu là **phá sản**: tiền còn lại về chủ nợ, đất về trống, rời ván. Không đổi hay bán đất giữa người chơi.
 - Rời ván giữa chừng tính như phá sản.
 - **Thắng ngay** (Shan 27/11): giữ hết đất trên một cạnh bàn (không tính danh thắng), hoặc giữ đủ bốn danh thắng. Người thắng xếp hạng nhất, những người còn lại xếp theo tài sản.
-- Không ai thắng ngay thì chơi tới khi chỉ còn một người. Ván trên server mà không còn người thật nào thì chốt ngay, xếp các máy còn lại theo tài sản. Chốt an toàn 1.600 lượt (chạy thử chưa ván nào chạm).
+- Không ai thắng ngay thì chơi tới khi chỉ còn một người. Ván trên server hay cùng máy (Thư hùng, Shan 14/12/2026) mà không còn người thật nào thì chốt ngay, xếp các máy còn lại theo tài sản. Chốt an toàn 1.600 lượt (chạy thử chưa ván nào chạm).
 - Xếp hạng: người còn lại hạng nhất, rồi ngược thứ tự phá sản.
 
 ## 8. Thưởng (mục 8)
