@@ -7,7 +7,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { REGIONS, TILES, colorHex, colorOf, rentOf, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
 import { cn } from "@/lib/cn";
-import { ElementIcon } from "../art/icons";
 import { House } from "./House";
 import { money } from "./text";
 
@@ -193,20 +192,20 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
 }
 
 /**
- * Quân đứng trên bàn nghiêng (Shan 13/12/2026): đầu tròn nền màu nhà mang biểu tượng hệ, thân cột và đế. Bỏ chân dung để
- * quân gọn và đọc được ở cỡ nhỏ; chờ tranh tượng tướng tạc gỗ theo hệ.
+ * Quân đứng trên bàn nghiêng: tượng tướng tạc gỗ theo hệ (Shan vẽ 13/12/2026), áo choàng, khăn, đai và cờ sau lưng tô màu nhà
+ * qua mặt nạ (như bộ nhà). Quân đang tới lượt sáng viền theo màu nhà.
  */
 function Pawn({ seat, state }: { seat: number; state: DtkState }) {
   const pl = state.players[seat]!;
   const hex = colorHex(colorOf(state, seat));
   const active = state.turn === seat && state.phase.k !== "ended";
+  const src = `/art/dien-trang-ky/pawn/${pl.element}`;
+  const mask = `url(${src}-mask.webp)`;
   return (
     <span aria-hidden className={cn("dtk-pawn", active && "dtk-pawn--active")} style={{ "--pawn": hex } as CSSProperties}>
-      <span className="dtk-pawn__head grid place-items-center" style={{ background: hex }}>
-        <ElementIcon element={pl.element} className="size-[78%]" />
-      </span>
-      <span className="dtk-pawn__stem" />
-      <span className="dtk-pawn__base" />
+      <span className="absolute inset-0" style={{ backgroundColor: hex, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 256px, vẽ chồng lên lớp màu nhà */}
+      <img src={`${src}.webp`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} />
     </span>
   );
 }
