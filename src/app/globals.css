@@ -2109,3 +2109,28 @@ html {
   .dtk-board-box { container-type: size; }
   .dtk-board-fit { width: min(100cqw, 100cqh); }
 }
+
+/* Bàn Điền Trang Ký nghiêng chéo (Shan 13/12/2026): xoay 45° rồi ngả 55° ra sau thành hình thoi; nhà, quân, giá, icon
+   (`.dtk-up`) bù lại phép xoay để đứng thẳng. Hình thoi rộng √2·s, cao √2·s·cos55°, cạnh s chọn để vừa hộp chứa. */
+.dtk-iso-stage { container-type: size; }
+.dtk-iso {
+  --dtk-tilt: 55deg;
+  width: min((100cqw - 2rem) / 1.42, (100cqh - 1rem) / 0.82);
+  transform: translateY(-0.6rem) rotateX(var(--dtk-tilt)) rotateZ(45deg);
+}
+.dtk-iso .dtk-board {
+  box-shadow: inset 0 0 0 2px rgb(122 90 53), 1px 1px 0 rgb(90 63 36), 2px 2px 0 rgb(85 59 34), 3px 3px 0 rgb(80 56 32), 4px 4px 0 rgb(75 52 30), 5px 5px 0 rgb(70 49 28),
+    6px 6px 0 rgb(65 45 26), 7px 7px 0 rgb(60 42 24), 8px 8px 0 rgb(55 38 22), 9px 9px 0 rgb(50 35 20), 10px 10px 0 rgb(45 32 18), 18px 18px 24px rgb(0 0 0 / 0.55);
+}
+.dtk-iso .dtk-board > button { overflow: visible; }
+.dtk-iso .dtk-name { display: none; }
+.dtk-iso .dtk-price { font-size: clamp(9px, 0.8vw, 14px); font-weight: 700; opacity: 0.9; }
+.dtk-iso .dtk-heart { background: radial-gradient(circle at 50% 50%, rgb(93 122 58) 0%, rgb(63 90 40) 55%, rgb(47 69 32) 100%) !important; }
+.dtk-iso .dtk-up { transform: rotate(-45deg) scaleY(1.743); transform-origin: 50% 85%; }
+.dtk-iso-panel {
+  width: min(23rem, 40cqw);
+  max-height: 74cqh;
+  overflow-y: auto;
+  padding: 0.75rem;
+  background: rgb(28 20 13 / 0.92);
+}

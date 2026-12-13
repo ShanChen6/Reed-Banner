@@ -35,7 +35,7 @@ const FAIR_COLOR = "#d9432b";
 /** Núi và mái chùa nhỏ cho ô danh thắng. */
 function ScenicIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="size-[34%] max-h-6" aria-hidden focusable="false">
+    <svg viewBox="0 0 24 24" className="dtk-up size-[34%] max-h-6" aria-hidden focusable="false">
       <path d="M2 20 L8 9 L12 15 L16 7 L22 20 Z" fill={SCENIC_COLOR} opacity={0.75} />
       <path d="M12 6 L9 9 H15 Z M10 9 V12 H14 V9" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinejoin="round" />
     </svg>
@@ -88,7 +88,7 @@ function SpecialIcon({ kind }: { kind: SpecialKind }) {
     market: <path {...common} d="M3 9 L5 4 H19 L21 9 Z M5 9 V20 H19 V9 M10 20 V14 H14 V20" />,
   };
   return (
-    <svg viewBox="0 0 24 24" className="size-[42%] max-h-7" aria-hidden focusable="false">
+    <svg viewBox="0 0 24 24" className="dtk-up size-[42%] max-h-7" aria-hidden focusable="false">
       {paths[kind]}
     </svg>
   );
@@ -101,9 +101,11 @@ export interface BoardProps {
   readonly selected?: number | null;
   readonly onTile?: (i: number) => void;
   readonly center?: ReactNode;
+  /** Bàn nghiêng chéo (Shan 13/12/2026): xoay 45° và ngả ra sau bằng CSS 3D, nhà, quân, giá dựng đứng (`.dtk-up`). */
+  readonly iso?: boolean;
 }
 
-export function Board({ state, pickable, selected, onTile, center }: BoardProps) {
+export function Board({ state, pickable, selected, onTile, center, iso = false }: BoardProps) {
   return (
     <div className="dtk-board relative grid aspect-square w-full grid-cols-11 grid-rows-11 gap-px rounded-lg p-px" style={{ background: BOARD.frame, color: BOARD.ink, boxShadow: `inset 0 0 0 2px ${BOARD.rim}` }}>
       {TILES.map((t, i) => {
@@ -131,6 +133,8 @@ export function Board({ state, pickable, selected, onTile, center }: BoardProps)
             style={{
               gridRow: row + 1,
               gridColumn: col + 1,
+              // Bàn nghiêng: ô xa (hàng + cột nhỏ) nằm sau, nhà ô gần che nhà ô xa.
+              zIndex: iso ? row + col + 1 : undefined,
               backgroundColor: corner ? BOARD.corner : BOARD.tile,
               ...(tint ? { backgroundImage: `linear-gradient(${tint}40, ${tint}26)`, boxShadow: `inset 0 0 0 2px ${tint}` } : {}),
             }}
@@ -138,27 +142,27 @@ export function Board({ state, pickable, selected, onTile, center }: BoardProps)
             {t.kind === "land" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: REGION_COLOR[t.region] }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden">{t.name}</span>
-                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="h-[46%] w-auto" /> : <span className="text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
+                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up h-[46%] w-auto" /> : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
               </>
             ) : t.kind === "scenic" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: SCENIC_COLOR }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden">{t.name}</span>
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
                 <ScenicIcon />
-                <span className="text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>
+                <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>
               </>
             ) : (
               <>
-                <span className={cn("px-px pt-0.5 font-semibold fit-short:hidden", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
+                <span className={cn("dtk-name px-px pt-0.5 font-semibold fit-short:hidden", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
                 <SpecialIcon kind={t.kind} />
-                <span className="pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
+                <span className="dtk-name pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
               </>
             )}
             {state.fairs?.includes(i) && <FairMark />}
             {(plot?.ruin ?? 0) > 0 && <RuinMark left={plot!.ruin!} />}
             {here.length > 0 && (
-              <span className="pointer-events-none absolute inset-x-0 bottom-[18%] flex justify-center gap-px">
+              <span className="dtk-up pointer-events-none absolute inset-x-0 bottom-[18%] flex justify-center gap-px">
                 {here.map((seat) => (
                   <Token key={seat} seat={seat} state={state} />
                 ))}
@@ -167,8 +171,8 @@ export function Board({ state, pickable, selected, onTile, center }: BoardProps)
           </button>
         );
       })}
-      <div className="pointer-events-auto relative col-start-2 col-end-11 row-start-2 row-end-11 flex min-h-0 flex-col items-center justify-center gap-2 overflow-hidden p-2" style={{ background: BOARD.center, color: BOARD.tile }}>
-        {center}
+      <div className="dtk-heart pointer-events-auto relative col-start-2 col-end-11 row-start-2 row-end-11 flex min-h-0 flex-col items-center justify-center gap-2 overflow-hidden p-2" style={{ background: BOARD.center, color: BOARD.tile }}>
+        {iso ? null : center}
       </div>
     </div>
   );
