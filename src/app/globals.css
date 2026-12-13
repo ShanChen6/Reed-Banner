@@ -2098,14 +2098,12 @@ html {
 }
 
 /* Điền Trang Ký vừa một màn từ 1280px (Shan 13/12/2026): bàn vuông giữa cao bằng phần còn lại của khung, hai cột nhà hai
-   bên; bàn co theo cả bề ngang lẫn bề cao hộp chứa (container query). Phóng to thì hộp bàn cao bằng màn. */
+   bên; bàn co theo cả bề ngang lẫn bề cao hộp chứa (container query). Phóng to cũng lấp khung như vậy (Shan báo lỗi 13/12). */
 @media (min-width: 1280px) {
-  .dtk-play:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
-  .dtk-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
-  .dtk-play:not(:fullscreen):not(.play-card--overlay) .dtk-frame { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
-  .dtk-play:not(:fullscreen):not(.play-card--overlay) .dtk-wide { flex: 1 1 0; grid-template-rows: minmax(0, 1fr); }
-  .dtk-wide { height: calc(100dvh - 6rem); }
-  .dtk-play:not(:fullscreen):not(.play-card--overlay) .dtk-wide { height: auto; }
+  .dtk-play { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .dtk-play > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .dtk-play .dtk-frame { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .dtk-play .dtk-wide { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .dtk-board-box { container-type: size; }
   .dtk-board-fit { width: min(100cqw, 100cqh); }
 }
