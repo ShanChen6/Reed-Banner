@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 export function House({ level, element, color, className = "size-6", style }: { level: number; element: Element; color: string; className?: string; style?: CSSProperties }) {
   if (level <= 0) return null;
   const src = `/art/dien-trang-ky/house/${Math.min(5, level)}-${element}`;
-  const mask = `url(${src}-mask.webp)`;
+  const mask = `url(${src}-mask.webp?v=2)`;
   return (
     <span aria-hidden className={cn("relative inline-block aspect-square shrink-0", className)} style={style}>
       <span
@@ -27,7 +27,7 @@ export function House({ level, element, color, className = "size-6", style }: { 
         }}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 256px, vẽ chồng lên lớp màu ghế */}
-      <img src={`${src}.webp`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
+      <img src={`${src}.webp?v=2`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
     </span>
   );
 }

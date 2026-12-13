@@ -95,12 +95,12 @@ const SCENIC_NEUTRAL = "#9a8f7a";
  * có mặt nạ cờ tô màu chủ (chưa có chủ thì màu trung tính); chủ giữ từ hai danh thắng thì hiện bậc nâng cấp có đèn lồng.
  */
 function Piece({ src, color }: { src: string; color?: string }) {
-  const mask = `url(${src}-mask.webp)`;
+  const mask = `url(${src}-mask.webp?v=2)`;
   return (
     <span aria-hidden className="dtk-piece">
       {color && <span className="absolute inset-0" style={{ backgroundColor: color, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 320px */}
-      <img src={`${src}.webp`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
+      <img src={`${src}.webp?v=2`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
     </span>
   );
 }
@@ -240,12 +240,12 @@ function Pawn({ seat, state }: { seat: number; state: DtkState }) {
   const hex = colorHex(colorOf(state, seat));
   const active = state.turn === seat && state.phase.k !== "ended";
   const src = `/art/dien-trang-ky/pawn/${pl.element}`;
-  const mask = `url(${src}-mask.webp)`;
+  const mask = `url(${src}-mask.webp?v=2)`;
   return (
     <span aria-hidden className={cn("dtk-pawn", active && "dtk-pawn--active")} style={{ "--pawn": hex } as CSSProperties}>
       <span className="absolute inset-0" style={{ backgroundColor: hex, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 256px, vẽ chồng lên lớp màu nhà */}
-      <img src={`${src}.webp`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} />
+      <img src={`${src}.webp?v=2`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} />
     </span>
   );
 }
