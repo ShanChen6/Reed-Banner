@@ -126,6 +126,7 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
             title={t.name}
             aria-label={`${t.name}${t.kind === "land" || t.kind === "scenic" ? `, giá ${money(t.price)}${owner ? `, của ${owner.name}` : ", còn trống"}${state.fairs?.includes(i) ? ", có lễ hội nhỏ" : ""}` : ""}`}
             aria-pressed={selected === i}
+            data-side={iso ? (row === 10 ? "s" : col === 0 ? "w" : row === 0 ? "n" : "e") : undefined}
             className={cn(
               "relative flex min-w-0 flex-col items-center justify-between overflow-hidden text-center leading-none transition-[box-shadow,filter]",
               can && "z-10 animate-pulse shadow-[0_0_0_2px_#f5c542] brightness-110",
@@ -141,18 +142,31 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
               ...(tint ? { backgroundImage: `linear-gradient(${tint}40, ${tint}26)`, boxShadow: `inset 0 0 0 2px ${tint}` } : {}),
             }}
           >
-            {t.kind === "land" ? (
+            {iso && (t.kind === "land" || t.kind === "scenic") ? (
+              <>
+                {/* Ô đất bàn nghiêng (Shan 13/12/2026): dải màu vùng ở mép hướng vào lòng bàn, nền đất kèm tên ở giữa, dải giá ở
+                    mép ngoài; có chủ thì dải ngoài thành bảng tô màu chủ. */}
+                <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : SCENIC_COLOR }} />
+                <span className="dtk-land">
+                  {t.kind === "scenic" ? <ScenicIcon /> : !(plot && plot.level > 0) && <span className="dtk-up dtk-land-name">{t.name}</span>}
+                </span>
+                <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
+                  {owner ? <span className="dtk-up dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-up dtk-price">{t.price}</span>}
+                </span>
+                {t.kind === "land" && plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto" style={{ "--lvl": plot.level } as CSSProperties} />}
+              </>
+            ) : t.kind === "land" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: REGION_COLOR[t.region] }} />
                 <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
-                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto" style={{ "--lvl": plot.level } as CSSProperties} /> : iso && owner ? null : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
+                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto" style={{ "--lvl": plot.level } as CSSProperties} /> : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
               </>
             ) : t.kind === "scenic" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: SCENIC_COLOR }} />
                 <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
                 <ScenicIcon />
-                {iso && owner ? null : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>}
+                <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>
               </>
             ) : (
               <>
@@ -161,7 +175,6 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
                 <span className="dtk-name pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
               </>
             )}
-            {iso && owner && tint && <span className="dtk-up dtk-rent" style={{ background: tint }} title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span>}
             {state.fairs?.includes(i) && <FairMark />}
             {(plot?.ruin ?? 0) > 0 && <RuinMark left={plot!.ruin!} />}
             {here.length > 0 && (

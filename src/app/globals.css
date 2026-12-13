@@ -2146,8 +2146,22 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .dtk-seat--active { animation: none; box-shadow: 0 0 22px -2px var(--seat); }
 }
-/* Bảng tô (Shan 13/12/2026): ô có chủ hiện mức tô hiện tại trên bảng màu nhà ở mép trước ô, nằm trên nhà nên không bị che. */
-.dtk-rent { position: absolute; inset-inline: 0; bottom: 4%; z-index: 5; margin-inline: auto; width: fit-content; padding: 0 0.3em; border-radius: 0.25rem; border: 1px solid rgb(0 0 0 / 0.35); font-size: clamp(9px, 0.75vw, 13px); font-weight: 700; line-height: 1.35; color: rgb(255 255 255); text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
+/* Ô đất bàn nghiêng (Shan 13/12/2026): ba phần theo cạnh bàn, dải màu vùng hướng vào lòng bàn, đất giữa, giá ngoài. */
+.dtk-iso .dtk-board > button:has(> .dtk-land) { display: grid; }
+.dtk-iso .dtk-board > button[data-side="s"]:has(> .dtk-land) { grid-template: "strip" 13% "land" 1fr "price" 26% / 1fr; }
+.dtk-iso .dtk-board > button[data-side="n"]:has(> .dtk-land) { grid-template: "price" 26% "land" 1fr "strip" 13% / 1fr; }
+.dtk-iso .dtk-board > button[data-side="w"]:has(> .dtk-land) { grid-template: "price land strip" 1fr / 26% 1fr 13%; }
+.dtk-iso .dtk-board > button[data-side="e"]:has(> .dtk-land) { grid-template: "strip land price" 1fr / 13% 1fr 26%; }
+.dtk-strip { grid-area: strip; }
+.dtk-land { grid-area: land; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.dtk-pricebar { grid-area: price; display: grid; place-items: center; min-width: 0; min-height: 0; background: rgb(0 0 0 / 0.07); }
+/* Tên đất dựng đứng giữa nền đất, tối đa hai dòng; ô đã có nhà thì nhà đứng chỗ đó, tên xem khi rê chuột hoặc bấm ô. Dải giá
+   nằm trên nhà để hai làn phía sau (giá ở mép xa) không bị nhà che. */
+.dtk-land-name { max-width: 92%; overflow-wrap: anywhere; font-size: clamp(8px, 0.5vw, 10px); font-weight: 700; line-height: 1.1; text-align: center; }
+.dtk-iso .dtk-pricebar { position: relative; z-index: 6; }
+.dtk-iso .dtk-pricebar > .dtk-up, .dtk-iso .dtk-land > .dtk-up { transform-origin: 50% 50%; }
+.dtk-iso .dtk-pricebar > .dtk-price { opacity: 0.6; }
+.dtk-rent { font-size: clamp(9px, 0.75vw, 13px); font-weight: 700; color: rgb(255 255 255); text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
 /* Quân đứng (Shan 13/12/2026): đầu chân dung viền màu nhà, thân cột thon, đế bầu dục; nhiều quân cùng ô xếp chồng lệch. */
 .dtk-iso .dtk-pawns { align-items: flex-end; }
 .dtk-pawn { display: flex; width: 54%; flex-direction: column; align-items: center; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.5)); }
