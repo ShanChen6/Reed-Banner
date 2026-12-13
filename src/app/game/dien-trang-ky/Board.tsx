@@ -2,10 +2,10 @@
 
 // Bàn 40 ô của Điền Trang Ký trên lưới 11×11: Hoa Lư ở góc dưới phải, đi ngược chiều kim đồng hồ. Mỗi ô đất có dải màu
 // vùng, viền và nền theo hệ chủ đất, nhà năm bậc theo tranh (House.tsx). Giữa bàn là xúc xắc và dòng nhật ký mới nhất.
-// Hình vẽ bằng code, chờ tranh Shan vẽ (prompt ở /mnt/project-files/art/prompts/dien-trang-ky.md).
+// Bàn nghiêng dùng tranh Shan vẽ cho nhà, quân, danh thắng và ô đặc biệt; bàn phẳng (màn thấp) còn icon vẽ bằng code.
 
 import type { CSSProperties, ReactNode } from "react";
-import { REGIONS, TILES, colorHex, colorOf, rentOf, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
+import { REGIONS, TILES, colorHex, colorOf, rentOf, scenicCount, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
 import { cn } from "@/lib/cn";
 import { House } from "./House";
 import { money } from "./text";
@@ -63,6 +63,26 @@ function RuinMark({ left }: { left: number }) {
       <span className="relative rounded-lg px-0.5 text-[clamp(5px,0.9vw,9px)] font-bold text-white" style={{ background: "#5a4632" }}>
         Sửa {left}
       </span>
+    </span>
+  );
+}
+
+/** Tên tệp tranh của bốn danh thắng (Shan vẽ 13/12/2026), mỗi nơi hai bậc. */
+const SCENIC_ART: Record<string, string> = { "Đền Hùng": "den-hung", "Núi Tản Viên": "tan-vien", "Chùa Dâu": "chua-dau", "Tràng An": "trang-an" };
+/** Màu cờ danh thắng chưa có chủ. */
+const SCENIC_NEUTRAL = "#9a8f7a";
+
+/**
+ * Vật đứng trên ô bàn nghiêng: tranh ô đặc biệt và danh thắng (Shan vẽ 13/12/2026), đế đất hình thoi đặt vào tâm ô. Danh thắng
+ * có mặt nạ cờ tô màu chủ (chưa có chủ thì màu trung tính); chủ giữ từ hai danh thắng thì hiện bậc nâng cấp có đèn lồng.
+ */
+function Piece({ src, color }: { src: string; color?: string }) {
+  const mask = `url(${src}-mask.webp)`;
+  return (
+    <span aria-hidden className="dtk-piece">
+      {color && <span className="absolute inset-0" style={{ backgroundColor: color, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />}
+      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 320px */}
+      <img src={`${src}.webp`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
     </span>
   );
 }
@@ -147,13 +167,15 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
                     chữ nằm trên mặt ô song song với làn, cổng nhà quay về phía giá. Có chủ thì dải giá thành bảng tô màu chủ. */}
                 <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : SCENIC_COLOR }} />
                 <span className="dtk-plot">
-                  {t.kind === "scenic" ? <span className="dtk-up dtk-scenic"><ScenicIcon /></span> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
+                  {t.kind === "scenic" ? <Piece src={`/art/dien-trang-ky/scenic/${SCENIC_ART[t.name]}-${plot && plot.owner !== null && scenicCount(state, plot.owner) >= 2 ? 2 : 1}`} color={tint ?? SCENIC_NEUTRAL} /> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
                 </span>
                 <span className="dtk-label"><span className="dtk-flat">{t.name}</span></span>
                 <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
                   {owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
                 </span>
               </>
+            ) : iso && t.kind !== "land" && t.kind !== "scenic" ? (
+              <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} />
             ) : t.kind === "land" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: REGION_COLOR[t.region] }} />
