@@ -27,6 +27,7 @@ import {
   resign,
   sellOf,
   tileValue,
+  timeoutAction,
   type DtkState,
   type Seat,
 } from "../../../src/core/dien-trang-ky";
@@ -322,4 +323,19 @@ test("xin thua lúc người khác đang đi: đất về trống, ván vẫn ch
   assert.equal(two.state.phase.k, "ended");
   assert.deepEqual(two.state.ranking, [0, 1, 2]);
   assert.deepEqual(resign(two.state, 0), { ok: false, error: "ended" });
+});
+
+test("quá giờ: tự đổ và đi tới ô, không mua, không xây, không chọn ô; ván vẫn chạy tới cuối", () => {
+  let s = newDtk({ seats: seats(3), seed: 11 });
+  let bought = 0;
+  for (let i = 0; i < 20_000 && s.phase.k !== "ended"; i++) {
+    const a = s.turn === 0 ? timeoutAction(s) : chooseAction(s);
+    if (s.turn === 0) assert.ok(a.t === "roll" || a.t === "pay" || a.t === "skip" || a.t === "sell" || a.t === "bankrupt", `lệnh thay ${a.t}`);
+    const r = act(s, s.turn, a);
+    assert.ok(r.ok, `lệnh sai ở pha ${s.phase.k}`);
+    if (s.turn === 0 && r.state.plots.some((p, t) => p?.owner === 0 && s.plots[t]?.owner !== 0)) bought += 1;
+    s = r.state;
+  }
+  assert.equal(bought, 0);
+  assert.equal(s.phase.k, "ended");
 });

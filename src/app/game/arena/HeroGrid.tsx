@@ -3,15 +3,15 @@
 // Lưới tướng có tìm tên, lọc theo hệ và nghề, cắt trang: dùng cho lượt cấm và lượt chọn ở Đấu người 3vs3, và chia hai
 // đạo quân ở Viễn Chinh.
 
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Element, Profession } from "@/core";
-import { ChoiceChip } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
-import { ElementIcon, ProfessionIcon } from "../art/icons";
-import { Portrait } from "../art/portraits";
-import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
+import { FrameDialog } from "@/components/game-ui";
+import { Button, Input } from "@/components/ui";
+import { SlidersIcon } from "@/components/ui/icons";
+import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
 import { HeroFilterBar, filterHeroes, useHeroFilter } from "./HeroFilterBar";
 
 export interface HeroGridItem {
@@ -37,7 +37,7 @@ export default function HeroGrid({
   badge,
   cardStyle,
   extraFilter,
-  gridClassName = "sm:grid-cols-2 lg:grid-cols-3",
+  gridClassName,
   fit = false,
 }: {
   items: readonly HeroGridItem[];
@@ -54,9 +54,10 @@ export default function HeroGrid({
   cardStyle?: (id: string) => CSSProperties | undefined;
   /** Bộ lọc riêng của màn, nằm trên hàng lọc hệ; `matches` lọc thêm danh sách. */
   extraFilter?: { readonly node: ReactNode; readonly matches: (id: string) => boolean };
-  /** Số cột theo khổ màn (mặc định 1/2/3); màn rộng như sảnh Giao Tranh truyền thêm cột. */
+  /** Lớp thêm cho lưới; số cột tự chia theo bề rộng (thẻ chữ nhật tối thiểu 6.25rem). */
   gridClassName?: string;
-  /** Từ 1280px lưới lấp phần còn lại của khung cha (cao cố định) và số tướng mỗi trang tính theo chỗ trống. */
+  /** Từ 1280px lưới lấp phần còn lại của khung cha (cao cố định) và số tướng mỗi trang tính theo chỗ trống; ô tìm tên
+   *  giữ trên lưới, hàng chip lọc vào hộp Lọc (như Tháp Thí Luyện) để lưới đủ chỗ. */
   fit?: boolean;
 }) {
   const matches = extraFilter?.matches;
@@ -71,9 +72,24 @@ export default function HeroGrid({
   const paged = usePagedItems(shown, size);
   // Đổi bộ lọc thì về trang đầu.
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => { updateFilter(patch); paged.setPage(0); };
+  const [filterOpen, setFilterOpen] = useState(false);
   return (
     <div className={cn("flex flex-col gap-2", fit && "xl:min-h-0 xl:flex-1")} role="group" aria-label={label}>
-      <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} />
+      {fitting ? (
+        <div className="flex gap-2">
+          <Input type="search" aria-label="Tìm tướng theo tên" placeholder="Tìm tên tướng…" value={filter.query}
+            onChange={(e) => setFilter({ query: e.currentTarget.value })} className="min-h-11 flex-1" />
+          <Button variant="secondary" type="button" className="min-h-11 min-w-11 px-0" aria-haspopup="dialog"
+            aria-label="Lọc tướng" title="Lọc tướng" onClick={() => setFilterOpen(true)}>
+            <SlidersIcon className="size-5" />
+          </Button>
+          <FrameDialog open={filterOpen} title="Lọc tướng" onClose={() => setFilterOpen(false)}>
+            <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} search={false} />
+          </FrameDialog>
+        </div>
+      ) : (
+        <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} />
+      )}
       <p className="text-caption text-on-wood-soft" role="status">
         {shown.length === items.length ? `${items.length} tướng` : `${shown.length}/${items.length} tướng khớp bộ lọc`}
       </p>
@@ -81,34 +97,23 @@ export default function HeroGrid({
         <p className="py-4 text-center text-sm text-on-wood-soft">Không có tướng khớp bộ lọc.</p>
       ) : (
         <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
-        <div {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn("grid grid-cols-1 gap-2", gridClassName)}>
+        <div {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn(HERO_PICK_GRID, gridClassName)}>
           {paged.pageItems.map((h) => (
-            <ChoiceChip
+            <HeroPickCard
               key={h.id}
-              size="md"
+              id={h.id}
+              name={h.name}
+              element={h.element}
+              profession={h.profession}
+              level={h.level}
               selected={isSelected ? isSelected(h.id) : selected === h.id}
               style={cardStyle?.(h.id)}
               disabled={disabled || !!h.blocked}
+              title={h.blocked ?? undefined}
+              note={h.blocked}
+              badge={badge?.(h.id)}
               onClick={() => onSelect(h.id, { element, profession })}
-              className={cn("items-center justify-start gap-2.5 p-2 text-left", h.blocked && "opacity-60")}
-            >
-              <Portrait id={h.id} element={h.element ?? "moc"} profession={h.profession ?? "tuongSi"} className="size-11 shrink-0" />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="flex items-baseline justify-between gap-1">
-                  <strong className="truncate">{h.name}</strong>
-                  {h.level !== undefined && <span className="shrink-0 text-caption font-normal opacity-80">cấp {h.level}</span>}
-                </span>
-                {h.element && h.profession && (
-                  <span className="flex items-center gap-1 text-caption font-normal">
-                    <ElementIcon element={h.element} className="size-4" />
-                    <ProfessionIcon profession={h.profession} className="size-4" />
-                    <span className="sr-only">{ELEMENT_NAME[h.element]}, {PROFESSION_NAME[h.profession]}</span>
-                  </span>
-                )}
-                {h.blocked && <span className="text-caption font-normal">{h.blocked}</span>}
-              </span>
-              {badge?.(h.id)}
-            </ChoiceChip>
+            />
           ))}
         </div>
         </div>

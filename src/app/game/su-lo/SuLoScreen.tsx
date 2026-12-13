@@ -52,6 +52,9 @@ import { cuesForAction, musicFor, SULO_PRELOAD } from "./sounds";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
 import { PlayCard } from "../PlayCard";
+import { BookOpenIcon, CheckIcon } from "@/components/ui/icons";
+import { Portrait } from "../art/portraits";
+import { companionById } from "@/core";
 
 const SAVE_KEY = "reed-banner:su-lo:save:v1";
 const SETUP_KEY = "reed-banner:su-lo:setup:v1";
@@ -537,12 +540,13 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
   };
   const ready = setup.advisors.length === 2;
   return (
-    <div className="sl-picker flex flex-col gap-4">
-      <OrnateFrame aria-labelledby="sl-pick-era" className="flex flex-col gap-3">
+    // Từ 1280px (Shan 13/12/2026): hai cột vừa khung, trái bốn mê cung 2×2, phải độ khó, tướng đi cùng và nút Lên đường.
+    <div className="sl-picker flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
+      <OrnateFrame aria-labelledby="sl-pick-era" className="flex flex-col gap-3 xl:min-h-0">
         <h2 id="sl-pick-era" className="ui-title-on-wood text-lg font-bold">
           Chọn mê cung
         </h2>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4" role="radiogroup" aria-label="Mê cung">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:min-h-0 xl:flex-1 xl:grid-rows-2" role="radiogroup" aria-label="Mê cung">
           {SL_ERAS.map((era) => {
             const open = eraPlayable(era);
             const on = setup.era === era;
@@ -558,7 +562,7 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
                   on ? "border-frame-gold-hi shadow-[0_0_0_3px_color-mix(in_srgb,var(--frame-gold)_35%,transparent)]" : "border-frame-line hover:border-frame-gold"
                 } disabled:cursor-not-allowed disabled:opacity-60`}
               >
-                <span className="relative block aspect-[16/9] w-full overflow-hidden bg-wood-inset">
+                <span className="relative block aspect-[16/9] w-full overflow-hidden bg-wood-inset xl:aspect-auto xl:min-h-0 xl:flex-1">
                   {/* eslint-disable-next-line @next/next/no-img-element -- tranh bản đồ tĩnh, cùng tệp với nền sa bàn */}
                   <img
                     src={ERA_MAP[era].src}
@@ -575,7 +579,7 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
                     </span>
                   )}
                 </span>
-                <span className="flex flex-1 flex-col gap-1 bg-wood-lo/80 p-2 sm:p-3">
+                <span className="flex flex-1 flex-col gap-1 bg-wood-lo/80 p-2 sm:p-3 xl:flex-none">
                   <span className="font-bold text-title-on-wood">{SL_ERA_NAME[era]}</span>
                   <span className="text-sm text-on-wood-soft">Trấn cổng: {SL_BOSSES[era].name}</span>
                   {open && (
@@ -590,7 +594,8 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
         </div>
       </OrnateFrame>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-4 xl:min-h-0">
+      <div className="grid items-start gap-4 lg:grid-cols-2 xl:flex xl:flex-1 xl:flex-col xl:items-stretch">
         <OrnateFrame aria-labelledby="sl-pick-level" className="flex flex-col gap-3">
           <h2 id="sl-pick-level" className="ui-title-on-wood text-lg font-bold">
             Độ khó
@@ -604,12 +609,14 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
                   type="button"
                   role="radio"
                   aria-checked={on}
+                  title={levelNotes(lv).join(", ")}
                   onClick={() => onChange({ ...setup, level: lv })}
                   className={`ui-frame-inset flex flex-col gap-1 rounded-lg border-2 p-2 text-left sm:p-3 transition ${on ? "border-frame-gold-hi" : "border-transparent hover:border-frame-gold"}`}
                 >
                   <span className={`font-bold ${on ? "text-frame-gold-hi" : "text-title-on-wood"}`}>{LEVEL_NAME[lv]}</span>
-                  {levelNotes(lv).map((t) => (
-                    <span key={t} className="text-caption text-on-wood-soft">
+                  {/* Màn thấp (gọn): chỉ cỡ sa bàn và mốc lượt; sương, giờ đọc khi rê chuột và ở Hướng dẫn. */}
+                  {levelNotes(lv).map((t, k) => (
+                    <span key={t} className={`text-caption text-on-wood-soft ${k === 1 || k === 2 ? "fit-short:hidden" : ""}`}>
                       {t}
                     </span>
                   ))}
@@ -619,21 +626,40 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
           </div>
         </OrnateFrame>
 
-        <OrnateFrame aria-labelledby="sl-pick-advisors" className="flex flex-col gap-3">
+        <OrnateFrame aria-labelledby="sl-pick-advisors" className="flex flex-col gap-3 xl:flex-1">
           <h2 id="sl-pick-advisors" className="ui-title-on-wood text-lg font-bold">
-            Hai tướng đi cùng <span className="text-sm font-normal text-on-wood-soft">– đã chọn {setup.advisors.length}/2, dùng cho trợ giúp Hỏi tướng</span>
+            Hai tướng đi cùng <span className="text-sm font-normal text-on-wood-soft">– đã chọn {setup.advisors.length}/2<span className="fit-short:hidden">, dùng cho trợ giúp Hỏi tướng</span></span>
           </h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Tướng đi cùng">
-            {SL_ADVISORS.map((a) => (
-              <ChoiceChip key={a.id} size="md" selected={setup.advisors.includes(a.id)} onClick={() => toggleAdvisor(a.id)}>
-                {a.name}
-              </ChoiceChip>
-            ))}
+          {/* Shan 13/12/2026: chọn tướng bằng chân dung tròn cho gọn; tên đọc ở nhãn, khi rê chuột và ở dòng tóm tắt. */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2" role="group" aria-label="Tướng đi cùng">
+            {SL_ADVISORS.map((a) => {
+              const on = setup.advisors.includes(a.id);
+              const hero = companionById(a.id);
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={a.name}
+                  title={a.name}
+                  onClick={() => toggleAdvisor(a.id)}
+                  className={`relative grid place-items-center rounded-full p-0.5 transition ${on ? "ring-2 ring-frame-gold-hi" : "opacity-75 hover:opacity-100"}`}
+                >
+                  <Portrait id={a.id} element={hero?.element ?? "hoa"} profession={hero?.profession ?? "tuongSi"} className="size-12" />
+                  {on && (
+                    <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-frame-gold-hi text-ink">
+                      <CheckIcon className="size-3.5" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </OrnateFrame>
       </div>
 
-      <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4">
+      </div>
+      <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">
         <p className="text-[15px]">
           <span className="font-bold text-title-on-wood">{SL_ERA_NAME[setup.era]}</span>, {LEVEL_NAME[setup.level]}
           {ready
@@ -743,7 +769,7 @@ export default function SuLoScreen() {
 
   const questionSlot = playing && (!game.skirmish || game.question) && (
     // Chỗ câu hỏi giữ sẵn suốt ván để câu hỏi hiện ra không đẩy bố cục.
-    <div className="sl-question flex min-h-60 w-full flex-col" data-testid="question-slot">
+    <div className="sl-question flex min-h-60 w-full flex-col xl:min-h-0" data-testid="question-slot">
       {q && game.question ? (
         <QuestionCard
           key={`${game.question.id}:${game.question.chainLeft}:${game.asked.length}`}
@@ -775,8 +801,8 @@ export default function SuLoScreen() {
           { label: "Ấn sử", value: game?.seals ?? "–" },
         ]}
       />
-      <ModeGuideTabs fit scene="SU_LO">
-        <PlayCard>
+      <ModeGuideTabs fit scene="SU_LO" playLabel="Xuất hành" playIcon={BookOpenIcon}>
+        <PlayCard className="sl-fit">
           {!game && <MazePicker setup={setup} best={best} onChange={changeSetup} onStart={start} />}
 
           {playing && (
@@ -790,9 +816,13 @@ export default function SuLoScreen() {
 
               {questionSlot}
 
-              <aside className="sl-side flex flex-col gap-4" aria-label="Bảng điều khiển">
+              <aside className="sl-side flex flex-col gap-4 xl:gap-3 xl:overflow-y-auto" aria-label="Bảng điều khiển">
                 <section className="ui-frame flex flex-col gap-3 p-4" aria-label="Lượt đi">
-                  <h2 className="ui-title-on-wood font-bold">Lượt {game.turns + (game.phase === "roll" ? 1 : 0)}</h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="ui-title-on-wood font-bold">Lượt {game.turns + (game.phase === "roll" ? 1 : 0)}</h2>
+                    {/* Máy tính vừa khung: Đầu hàng lên cạnh tên lượt, bỏ một khung riêng. */}
+                    <SurrenderButton className="hidden xl:inline-flex" consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />
+                  </div>
                   <p role="status" aria-live="polite" className="text-[15px]">
                     {message || game.event.text}
                   </p>
@@ -825,15 +855,15 @@ export default function SuLoScreen() {
                   )}
                 </section>
 
-                <section className="ui-frame flex flex-col gap-2 p-4" aria-label="Trợ giúp">
+                <section className="ui-frame flex flex-col gap-2 p-4 xl:flex-1" aria-label="Trợ giúp">
                   <h2 className="ui-title-on-wood font-bold">
                     Trợ giúp <span className="text-caption font-normal text-on-wood-soft">– đã dùng {game.aidsUsed}/{SL_AID_USE_MAX}</span>
                   </h2>
                   <div className="flex flex-wrap gap-2">
                     {SL_AIDS.filter((a) => a !== "hoaToc" && a !== "hoiTuong").map((a) => (
-                      <Button key={a} size="sm" variant="secondary" disabled={game.phase !== "question" || game.aids[a] <= 0} onClick={() => askAid(a)}>
+                      <Button key={a} size="sm" variant="secondary" title={SL_AID_NAME[a]} disabled={game.phase !== "question" || game.aids[a] <= 0} onClick={() => askAid(a)}>
                         <SuLoAidIcon aid={a} className="size-4" />
-                        {SL_AID_NAME[a]} ({game.aids[a]})
+                        <span className="xl:sr-only">{SL_AID_NAME[a]}</span> ({game.aids[a]})
                       </Button>
                     ))}
                     {game.advisors.map((id) => (
@@ -851,7 +881,7 @@ export default function SuLoScreen() {
                   </div>
                 </section>
 
-                <section className="ui-frame flex p-4" aria-label="Đầu hàng">
+                <section className="ui-frame flex p-4 xl:hidden" aria-label="Đầu hàng">
                   <SurrenderButton consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />
                 </section>
               </aside>

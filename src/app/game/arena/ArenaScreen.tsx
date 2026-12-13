@@ -1,14 +1,16 @@
 "use client";
 
-import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
-import { Alert, Button, buttonVariants, XIcon } from "@/components/ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
+import { Alert, Button, XIcon } from "@/components/ui";
+import { FlagIcon, SwordsIcon, TrophyIcon } from "@/components/ui/icons";
 
 // Quần Hùng: điểm và thành tích, đội phòng thủ (bản chụp đội 3vs3 đang chọn), 3 đối thủ đang bày.
 // Đánh dùng đội 3vs3 đang chọn ở hồ sơ; đối thủ do AI điều khiển.
 
 import { useEffect, useMemo, useState } from "react";
 import { ARENA_DIFFICULTY, ARENA_MODE_NAME, ARENA_TIERS as CORE_ARENA_TIERS, ARENA_WIN_GOLD, MAIN_ID, arenaTeam, companionById, ownsCompanion, progressOf, teamPower, type ArenaMember } from "@/core";
-import { ElementIcon } from "../art/icons";
+import { ElementIcon, ProfessionIcon } from "../art/icons";
+import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
 import { Portrait } from "../art/portraits";
 import { DIFFICULTY_NAME, ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import {
@@ -21,7 +23,7 @@ import {
 } from "../battle/online";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { SeasonBoardPanel } from "../leaderboard/boards";
-import { SceneLink, useScene } from "../SceneContext";
+import { useScene } from "../SceneContext";
 import { ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
 import PvpPanel, { probePvp } from "./PvpPanel";
 import HeroGrid from "./HeroGrid";
@@ -29,35 +31,41 @@ import { TierBadge, TierLadder, tierIndex } from "../leaderboard/RankBoard";
 import { TIERS, tierClaimNote, tierErrorNote, tierRewards } from "./tiers";
 import { PvpTierPanel } from "./PvpPanel";
 import { useProfile } from "../profile/useProfile";
-import { ColumnFill } from "../ColumnFill";
 import { useAudio } from "../audio/AudioProvider";
 
 const ATTACK_KEY = "coLau.arena.attack";
 
 
-/** `compact`: điện thoại chỉ hiện hàng chân dung, tên và hệ nghề còn cho trình đọc màn hình (thẻ đối thủ, 21/11/2026). */
-function Members({ list, compact = false }: { list: readonly ArenaMember[]; compact?: boolean }) {
+/** Thành viên đội đối thủ: chân dung, tên một dòng, hệ nghề chỉ icon (Shan 13/12/2026). */
+function Members({ list }: { list: readonly ArenaMember[] }) {
   return (
-    <ul className={compact ? "flex flex-col gap-1.5 max-sm:flex-row max-sm:gap-2" : "flex flex-col gap-1.5"}>
+    <ul className="flex flex-col gap-1.5 max-sm:flex-row max-sm:gap-2">
       {list.map((m, i) => (
-        <li
-          key={`${m.id}-${i}`}
-          className={compact ? "ui-frame-inset flex items-center gap-2 p-1.5 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none" : "ui-frame-inset flex items-center gap-2 p-1.5"}
-        >
-          <Portrait
-            id={m.id}
-            element={m.element}
-            profession={m.profession}
-            className="size-9 shrink-0"
-          />
-          <div className={compact ? "min-w-0 text-caption max-sm:sr-only" : "min-w-0 text-caption"}>
+        <li key={`${m.id}-${i}`} className="ui-frame-inset flex items-center gap-2 p-1.5 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none">
+          <Portrait id={m.id} element={m.element} profession={m.profession} className="size-9 shrink-0" />
+          <div className="min-w-0 text-caption max-sm:sr-only">
             <p className="truncate text-sm font-semibold text-on-wood">{m.name}</p>
             <p className="flex items-center gap-1 text-on-wood-soft">
               <ElementIcon element={m.element} className="size-3.5" />
-              {ELEMENT_NAME[m.element]}, {PROFESSION_NAME[m.profession]}, cấp{" "}
-              {m.level}
+              <ProfessionIcon profession={m.profession} className="size-3.5" />
+              <span className="sr-only">{ELEMENT_NAME[m.element]}, {PROFESSION_NAME[m.profession]},</span>
+              cấp {m.level}
             </p>
           </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Đội phòng thủ một hàng chân dung; tên và cấp hiện khi rê chuột. */
+function MemberIcons({ list }: { list: readonly ArenaMember[] }) {
+  return (
+    <ul className="flex gap-2">
+      {list.map((m, i) => (
+        <li key={`${m.id}-${i}`} title={`${m.name}, cấp ${m.level}`}>
+          <Portrait id={m.id} element={m.element} profession={m.profession} className="size-11" />
+          <span className="sr-only">{m.name}, cấp {m.level}</span>
         </li>
       ))}
     </ul>
@@ -77,6 +85,8 @@ export default function ArenaScreen() {
   const [pvpOpen, setPvpOpen] = useState(false);
   const [mode, setMode] = useState<"ghost" | "pvp">("ghost");
   const [pvpBusy, setPvpBusy] = useState(false);
+  /** Hộp chọn tướng ra trận (thay khung mở rộng, Shan 13/12/2026). */
+  const [picking, setPicking] = useState(false);
   /** Hai tướng đi cùng Đinh Bộ Lĩnh khi đánh bóng ma; null là chưa chọn, lấy theo đội 3vs3 ở Doanh Trại. */
   const [picks, setPicks] = useState<readonly string[] | null>(null);
   const { profile } = useProfile();
@@ -139,8 +149,6 @@ export default function ArenaScreen() {
   }
 
   const left = data.attacksLeft ?? 0;
-  // Lực chiến đội ra trận (đã kẹp trang bị) để so với đối thủ; chưa tải hồ sơ thì tạm lấy đội phòng thủ.
-  const myPower = attackPower || (data.defense?.power ?? 0);
   const offers = data.offers ?? [];
 
   const claimTier = async (tier: string) => {
@@ -204,8 +212,8 @@ export default function ArenaScreen() {
   const shown = pvpOpen ? mode : "ghost";
   const playTabs: ModePlayTabs = {
     items: [
-      { value: "ghost", label: ARENA_MODE_NAME.ghost },
-      ...(pvpOpen ? [{ value: "pvp", label: ARENA_MODE_NAME.pvp }] : []),
+      { value: "ghost", label: ARENA_MODE_NAME.ghost, icon: FlagIcon },
+      ...(pvpOpen ? [{ value: "pvp", label: ARENA_MODE_NAME.pvp, icon: SwordsIcon }] : []),
     ],
     value: shown,
     onChange: (next) => {
@@ -239,6 +247,7 @@ export default function ArenaScreen() {
           {
             value: "board",
             label: "Công trạng",
+            icon: TrophyIcon,
             content: (
               <>
                 <section aria-labelledby="arena-board-ghost" className="flex flex-col gap-4">
@@ -278,158 +287,119 @@ export default function ArenaScreen() {
         {shown === "pvp" ? <PvpPanel onBusyChange={setPvpBusy} /> : (
           <>
 
-      {profile && prep.at(0) && (
-        <OrnateFrame className="flex flex-col gap-3">
-          <SectionTitle
-            description={`${prep.on ? "Bước 1/2. " : ""}Đinh Bộ Lĩnh và hai tướng bạn chọn ra trận Phá Doanh. Đội phòng thủ là bản chụp riêng, đổi ở khung Đội phòng thủ.`}
-            action={<span className="text-sm text-on-wood-soft">Lực chiến <strong className="text-title-on-wood">{attackPower || "–"}</strong></span>}
-          >
-            Đội ra trận
-          </SectionTitle>
-          <ul className="grid gap-2 sm:grid-cols-3">
-            {[MAIN_ID, lineup[0], lineup[1]].map((id, slot) => {
-              const c = id && id !== MAIN_ID ? companionById(id) : null;
-              return (
-                <li key={slot} className="ui-frame-inset flex min-w-0 items-center gap-2 p-2">
-                  {id ? (
-                    <>
-                      <Portrait
-                        id={id}
-                        element={c?.element ?? profile.element}
-                        profession={c?.profession ?? profile.profession}
-                        className="size-10 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1 text-caption">
-                        <p className="truncate text-sm font-semibold text-on-wood">{c?.name ?? "Đinh Bộ Lĩnh"}</p>
-                        <p className="text-on-wood-soft">
-                          {slot === 0 ? "Thủ lĩnh, " : ""}
-                          {ELEMENT_NAME[c?.element ?? profile.element]}, {PROFESSION_NAME[c?.profession ?? profile.profession]}, cấp {progressOf(profile, id).level}
-                        </p>
-                      </div>
-                      {slot > 0 && (
-                        <button
-                          type="button"
-                          aria-label={`Bỏ ${c?.name ?? id} khỏi đội ra trận`}
-                          onClick={() => choosePicks(lineup.filter((x) => x !== id))}
-                          className="grid size-8 shrink-0 place-items-center rounded-lg text-on-wood-soft hover:bg-black/40 hover:text-on-wood pointer-coarse:size-11"
-                        >
-                          <XIcon />
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <p className="flex h-10 items-center text-caption text-on-wood-soft">Ô trống, chọn tướng bên dưới</p>
-                  )}
+      {/* Phá Doanh vừa một màn (Shan 13/12/2026): trái đội ta (thẻ tranh, đổi tướng mở hộp) và đội phòng thủ, phải ba đối thủ. */}
+      <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
+          {profile && prep.at(0) && (
+            <OrnateFrame className="flex flex-col gap-3 xl:min-h-0 xl:flex-1">
+              <SectionTitle
+                description={prep.on ? "Bước 1/2: chọn hai tướng đi cùng Đinh Bộ Lĩnh." : "Bấm ô trống để chọn tướng, bấm tướng để bỏ."}
+                action={<span className="text-sm text-on-wood-soft">Lực chiến <strong className="text-title-on-wood tabular-nums">{attackPower || "–"}</strong></span>}
+              >
+                Đội ra trận
+              </SectionTitle>
+              <ul aria-label="Đội ra trận" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1">
+                <li>
+                  <div className="ui-lineup__slot" data-state="leader" data-art="">
+                    <span className="ui-lineup__art"><HeroArt id={MAIN_ID} element={profile.element} profession={profile.profession} /></span>
+                    <HeroBuildBadges element={profile.element} profession={profile.profession} />
+                    <span className="ui-lineup__caption">
+                      <strong className="ui-lineup__name">Đinh Bộ Lĩnh</strong>
+                      <span className="ui-lineup__meta text-frame-gold">Thủ lĩnh</span>
+                    </span>
+                  </div>
                 </li>
-              );
-            })}
-          </ul>
-          <details className="group" open={lineup.length < 2 || prep.on || undefined}>
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-frame-gold">
-              <span aria-hidden className="transition group-open:rotate-90">›</span>
-              Đổi tướng ra trận ({owned.length} tướng)
-            </summary>
-            <div className="mt-2 flex flex-col gap-2">
+                {[0, 1].map((slot) => {
+                  const id = lineup[slot];
+                  const c = id ? companionById(id) : null;
+                  if (!id || !c) {
+                    return (
+                      <li key={`empty-${slot}`}>
+                        <button type="button" onClick={() => setPicking(true)} className="ui-lineup__slot" data-state="empty">
+                          <span aria-hidden className="ui-lineup__plus">+</span>
+                          <span className="ui-lineup__meta">Chọn tướng</span>
+                        </button>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={id}>
+                      <button type="button" onClick={() => choosePicks(lineup.filter((x) => x !== id))}
+                        aria-label={`Bỏ ${c.name} khỏi đội ra trận`} title={`Bỏ ${c.name} khỏi đội ra trận`}
+                        className="ui-lineup__slot" data-state="filled" data-art="">
+                        <span className="ui-lineup__art"><HeroArt id={id} element={c.element} profession={c.profession} /></span>
+                        <HeroBuildBadges element={c.element} profession={c.profession} />
+                        <XIcon aria-hidden className="ui-lineup__remove" />
+                        <span className="ui-lineup__caption">
+                          <strong className="ui-lineup__name">{c.name}</strong>
+                          <span className="ui-lineup__meta">Cấp {progressOf(profile, id).level}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
               <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>Đổi tướng ({owned.length})</Button>
                 <Button variant="secondary" size="sm" onClick={() => choosePicks(profile.team.filter((id) => owned.includes(id)).slice(0, 2))}>
-                  Lấy theo Doanh Trại
+                  Theo Doanh Trại
                 </Button>
                 <Button variant="secondary" size="sm" disabled={heroes.length < 2} onClick={() => choosePicks(heroes.slice(0, 2).map((h) => h.id))}>
-                  Hai tướng cấp cao nhất
+                  Cấp cao nhất
                 </Button>
               </div>
-              <HeroGrid
-                label="Tướng ra trận"
-                items={heroes.map((h) => ({ ...h, blocked: lineup.length >= 2 && !lineup.includes(h.id) ? "Bỏ bớt một tướng để đổi" : null }))}
-                selected={null}
-                isSelected={(id) => lineup.includes(id)}
-                onSelect={(id) => choosePicks(lineup.includes(id) ? lineup.filter((x) => x !== id) : [...lineup, id].slice(0, 2))}
-              />
-            </div>
-          </details>
-        </OrnateFrame>
-      )}
-      {profile && prep.on && prep.index === 0 && (
-        <PrepStepBar summary={<>Lực chiến <strong className="text-title-on-wood tabular-nums">{attackPower || "–"}</strong></>}>
-          <PrepNextButton disabled={lineup.length < 2} onClick={() => prep.go(1)}>Tiếp: chọn đối thủ</PrepNextButton>
-        </PrepStepBar>
-      )}
-      {profile && prep.on && prep.index === 1 && (
-        <PrepTeamStrip title="Đội ra trận" description={`Bước 2/2: chọn đối thủ. Lực chiến ${attackPower || "–"}.`} onEdit={() => prep.go(0)}>
-          {[MAIN_ID, ...lineup].map((id) => {
-            const c = id !== MAIN_ID ? companionById(id) : null;
-            const name = c?.name ?? "Đinh Bộ Lĩnh";
-            return (
-              <span key={id} title={name}>
-                <Portrait id={id} element={c?.element ?? profile.element} profession={c?.profession ?? profile.profession} className="size-11" />
-                <span className="sr-only">{name}</span>
-              </span>
-            );
-          })}
-        </PrepTeamStrip>
-      )}
+            </OrnateFrame>
+          )}
+          {profile && prep.on && prep.index === 0 && (
+            <PrepStepBar summary={<>Lực chiến <strong className="text-title-on-wood tabular-nums">{attackPower || "–"}</strong></>}>
+              <PrepNextButton disabled={lineup.length < 2} onClick={() => prep.go(1)}>Tiếp: chọn đối thủ</PrepNextButton>
+            </PrepStepBar>
+          )}
+          {profile && prep.on && prep.index === 1 && (
+            <PrepTeamStrip title="Đội ra trận" description={`Bước 2/2: chọn đối thủ. Lực chiến ${attackPower || "–"}.`} onEdit={() => prep.go(0)}>
+              {[MAIN_ID, ...lineup].map((id) => {
+                const c = id !== MAIN_ID ? companionById(id) : null;
+                const name = c?.name ?? "Đinh Bộ Lĩnh";
+                return (
+                  <span key={id} title={name}>
+                    <Portrait id={id} element={c?.element ?? profile.element} profession={c?.profession ?? profile.profession} className="size-11" />
+                    <span className="sr-only">{name}</span>
+                  </span>
+                );
+              })}
+            </PrepTeamStrip>
+          )}
 
-      {prep.at(1) && (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1">
-          <OrnateFrame className="grid grid-cols-3 gap-2 text-center">
-            <Stat
-              label="Đánh"
-              value={`${data.wins ?? 0} thắng, ${data.losses ?? 0} thua`}
-            />
-            <Stat
-              label="Bị đánh"
-              value={`${data.defenseWins ?? 0} giữ, ${data.defenseLosses ?? 0} mất`}
-            />
-            <Stat label="Thưởng thắng" value={`+${ARENA_WIN_GOLD} vàng`} />
-          </OrnateFrame>
-
-          <OrnateFrame className="flex flex-col gap-2">
-            <SectionTitle
-              description="Người khác đánh với bản chụp đội này. Nâng cấp hay đổi đội ở Doanh Trại xong thì bấm cập nhật."
-              action={
-                data.defense ? (
-                  <span className="text-caption text-on-wood-soft">Lực chiến {data.defense.power}</span>
-                ) : undefined
-              }
-            >
-              Đội phòng thủ
-            </SectionTitle>
-            {data.defense && <Members list={data.defense.members} />}
-            {notice && (
-              <Alert tone="success" className="p-3 text-sm">
-                {notice}
-              </Alert>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                type="button"
-                disabled={busy !== null}
-                onClick={() => void command("defend")}
-                className="min-h-11"
+          {prep.at(1) && (
+            <OrnateFrame className="flex flex-col gap-3">
+              <SectionTitle
+                description="Người khác đánh với bản chụp đội này."
+                action={data.defense ? <span className="text-sm text-on-wood-soft">Lực chiến <strong className="text-title-on-wood tabular-nums">{data.defense.power}</strong></span> : undefined}
               >
-                {busy === "defend" ? "Đang lưu…" : "Cập nhật theo đội hiện tại"}
-              </Button>
-              <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary", className: "min-h-11" })}>
-                Doanh Trại
-              </SceneLink>
-            </div>
-          </OrnateFrame>
-          <ColumnFill mode="arena" />
+                Đội phòng thủ
+              </SectionTitle>
+              <div className="flex flex-wrap items-center gap-3">
+                {data.defense && <MemberIcons list={data.defense.members} />}
+                <Button variant="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => void command("defend")} className="ml-auto">
+                  {busy === "defend" ? "Đang lưu…" : "Cập nhật theo Doanh Trại"}
+                </Button>
+              </div>
+              {notice && <p role="status" className="text-sm text-jade">{notice}</p>}
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                <Stat label="Đánh" value={`${data.wins ?? 0} thắng, ${data.losses ?? 0} thua`} />
+                <Stat label="Bị đánh" value={`${data.defenseWins ?? 0} giữ, ${data.defenseLosses ?? 0} mất`} />
+                <Stat label="Thắng được" value={`+${ARENA_WIN_GOLD} vàng`} />
+              </dl>
+            </OrnateFrame>
+          )}
         </div>
 
-        <OrnateFrame className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
+        {prep.at(1) && (
+        <OrnateFrame className="flex min-w-0 flex-col gap-3 xl:min-h-0">
           <SectionTitle
-            description="Bạn ra trận với Đội ra trận ở trên. Đối thủ được bày theo điểm và lực chiến gần đội 3vs3 ở Doanh Trại; nhãn mạnh yếu so với đội ra trận. Điểm càng cao, thắng càng được nhiều điểm. Trang bị cộng tối đa 30% Công và máu gốc theo cấp."
+            description="Đối thủ gần điểm và lực chiến của bạn. Điểm càng cao, thắng càng nhiều điểm."
             action={
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                disabled={busy !== null}
-                onClick={() => void command("refresh")}
-              >
+              <Button variant="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => void command("refresh")}>
                 {busy === "refresh" ? "Đang tìm…" : "Đổi đối thủ"}
               </Button>
             }
@@ -446,26 +416,12 @@ export default function ArenaScreen() {
               Hôm nay đã hết lượt. Lượt mới lúc 0 giờ.
             </Alert>
           )}
-          <div className="grid gap-3 md:grid-cols-3">
+          <ul aria-label="Đối thủ" className="grid gap-3 md:grid-cols-3 xl:min-h-0 xl:flex-1">
             {offers.map((o, i) => (
-              <div
-                key={`${o.name}-${i}`}
-                className="ui-frame-inset flex min-w-0 flex-col gap-2 p-3"
-              >
-                <div>
-                  <p className="truncate text-base font-bold text-on-wood" title={o.name}>{o.name}</p>
-                  <p className="text-caption text-on-wood-soft">
-                    {o.rating} điểm, lực chiến {o.power}
-                    {o.bot && (o.leader ? ", máy" : ", bóng ma luyện tập")}
-                  </p>
-                  {o.leader && (
-                    <p className="text-caption text-on-wood-soft">
-                      {o.leader.personality}: {o.leader.quirk}
-                    </p>
-                  )}
-                  {myPower > 0 && <PowerTag mine={myPower} theirs={o.power} />}
-                </div>
-                <Members list={o.members} compact />
+              <li key={`${o.name}-${i}`} className="ui-frame-inset flex min-w-0 flex-col gap-2 p-3">
+                {/* Gọn (Shan 13/12/2026): chỉ tên và đội hình; điểm, lực chiến đọc ở title. Bỏ nhãn so sức (làm lệch thẻ). */}
+                <p className="truncate text-base font-bold text-on-wood" title={`${o.name}: ${o.rating} điểm, lực chiến ${o.power}`}>{o.name}</p>
+                <Members list={o.members} />
                 <Button
                   type="button"
                   disabled={busy !== null || left <= 0 || lineup.length < 2}
@@ -474,11 +430,26 @@ export default function ArenaScreen() {
                 >
                   {busy === `attack${i}` ? "Đang vào trận…" : "Đánh"}
                 </Button>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </OrnateFrame>
+        )}
       </div>
+      {profile && (
+        <FrameDialog open={picking} title={`Chọn tướng ra trận (${lineup.length}/2)`} onClose={() => setPicking(false)}>
+          <HeroGrid
+            label="Tướng ra trận"
+            items={heroes.map((h) => ({ ...h, blocked: lineup.length >= 2 && !lineup.includes(h.id) ? "Bỏ bớt một tướng để đổi" : null }))}
+            selected={null}
+            isSelected={(id) => lineup.includes(id)}
+            onSelect={(id) => {
+              const next = lineup.includes(id) ? lineup.filter((x) => x !== id) : [...lineup, id].slice(0, 2);
+              choosePicks(next);
+              if (next.length === 2 && !lineup.includes(id)) setPicking(false);
+            }}
+          />
+        </FrameDialog>
       )}
           </>
         )}
@@ -487,23 +458,11 @@ export default function ArenaScreen() {
   );
 }
 
-/** So lực chiến đối thủ với đội mình: chênh dưới 10% là ngang sức. */
-function PowerTag({ mine, theirs }: { mine: number; theirs: number }) {
-  const ratio = theirs / mine;
-  const [text, tone] =
-    ratio > 1.25 ? ["Mạnh hơn nhiều", "bg-danger/25 text-danger"]
-    : ratio > 1.1 ? ["Mạnh hơn", "bg-danger/15 text-danger"]
-    : ratio < 0.8 ? ["Yếu hơn nhiều", "bg-jade/15 text-jade"]
-    : ratio < 0.9 ? ["Yếu hơn", "bg-jade/15 text-jade"]
-    : ["Ngang sức", "bg-frame-gold/15 text-frame-gold"];
-  return <span className={`self-start rounded-lg px-2 py-0.5 text-caption font-bold ${tone}`}>{text}</span>;
-}
-
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="ui-frame-inset p-2">
-      <p className="text-caption tracking-wide text-on-wood-soft uppercase">{label}</p>
-      <p className="text-caption font-bold text-on-wood tabular-nums">{value}</p>
+      <dt className="text-caption tracking-wide text-on-wood-soft uppercase">{label}</dt>
+      <dd className="text-caption font-bold text-on-wood tabular-nums">{value}</dd>
     </div>
   );
 }

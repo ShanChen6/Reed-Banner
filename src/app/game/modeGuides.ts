@@ -4,6 +4,7 @@
 
 import { ARENA_ATTACKS_PER_DAY, ARENA_WIN_GOLD } from "@/core/arena/arena";
 import { DAILY_GOLD } from "@/core/daily/daily";
+import { CHECKIN_DAY_GOLD, CHECKIN_MILESTONES } from "@/core/progress/quests";
 import { SURVIVAL_BOSS_EVERY, SURVIVAL_WAVE_GOLD } from "@/core/survival/survival";
 import { TRIAL_FLOORS } from "@/core/progress/dualTowerState";
 import { DT_ITEM_PICKS, DT_LEVELS } from "@/core/do-tham";
@@ -453,11 +454,11 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   DAILY: {
     goal: "Mỗi ngày một đề chung cho mọi người. Ai cũng cầm cùng một đội, gặp cùng một đối thủ trên cùng một bàn, bạn chỉ đánh một lần để so tài cùng quần hùng.",
     steps: [
-      "Điểm danh ở đầu màn để nhận vàng của ngày.",
+      "Điểm danh ở cột phải để nhận vàng của ngày; ô ngày đó trên lịch tháng được tích.",
       "Xem đề hôm nay: đội cho sẵn, hệ và nghề của Đinh Bộ Lĩnh, sứ quân đối thủ.",
       "Bấm Đánh (1 lần) rồi vào trận. Bạn đi trước.",
       "Xong ván, xem hạng của bạn trên bảng trong ngày và nhận vàng thắng hoặc thua.",
-      "Làm thêm nhiệm vụ ngày ở ngay cạnh đề hôm nay để lấy vàng.",
+      "Làm thêm nhiệm vụ ngày ở cột phải để lấy vàng.",
     ],
     rules: [
       "Đề mới lúc 0 giờ (giờ Việt Nam). Mỗi người một lượt mỗi ngày, tải lại trang vẫn tiếp tục được trận đang dở.",
@@ -471,7 +472,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       `Thắng ${DAILY_GOLD.win} vàng, thua vẫn được ${DAILY_GOLD.loss} vàng. Không có kinh nghiệm hay đồ rơi.`,
       "Xếp hạng: thắng đứng trên thua; cùng thắng thì ít lượt hơn đứng trên, rồi tới còn nhiều máu hơn. Thua thì xếp theo sát thương đã gây.",
       "Bảng hiện 20 người đầu, có thưởng vàng theo hạng cuối ngày.",
-      "Điểm danh mỗi ngày: liền 7 ngày thì vàng tăng dần, bỏ một ngày thì chuỗi về ngày 1.",
+      `Điểm danh theo lịch tháng: mỗi ngày ${CHECKIN_DAY_GOLD} vàng; đủ ${CHECKIN_MILESTONES.map((m) => m.days).join(", ")} ngày trong tháng thì thêm ${CHECKIN_MILESTONES.map((m) => m.gold).join(", ")} vàng. Bỏ ngày không mất gì, sang tháng mới đếm lại.`,
       "Nhiệm vụ ngày: đánh đủ trận, thắng, nhặt ô vàng và nhận Nhật Lệnh để lấy thêm vàng.",
     ],
     tips: [
@@ -540,7 +541,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       ],
     },
     rewards: [
-      "Chơi thường không thưởng, không xếp hạng, chơi bao nhiêu ván tùy ý.",
+      "Bày trận (chơi thường) không thưởng, không xếp hạng, chơi bao nhiêu ván tùy ý.",
       "Xếp hạng có thưởng ở các bậc Thường, Khó và Đại trận khi chế độ này đang mở. Bậc Hướng dẫn không xếp hạng.",
       "Bậc Trận Đồ theo số ván xếp hạng đã thắng: Đồng 1, Bạc 5, Vàng 15, Bạch Kim 30, Kim Cương 60, Huyền Thoại 100. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị ở thẻ Chiến tích, mỗi bậc một lần.",
       "Điểm: đặt quân 10, mỗi quân kề khớp cả nghề lẫn hệ thêm 5, mỗi hàng hoặc cột dọn 50, thắng thêm 500 và thưởng theo bậc lửa còn trống.",

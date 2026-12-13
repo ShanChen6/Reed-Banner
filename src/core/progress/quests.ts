@@ -100,8 +100,17 @@ const QUESTS = [...DAILY_QUESTS, ...WEEKLY_QUESTS];
 export const questById = (id: string) => QUESTS.find((q) => q.id === id);
 const isWeekly = (id: string) => id.startsWith("w.");
 
-/** Vàng điểm danh theo ngày thứ mấy của chuỗi 7 ngày; ngày 7 xong thì chuỗi bắt đầu lại. */
-export const CHECKIN_GOLD = [50, 60, 80, 100, 120, 150, 300] as const;
+/**
+ * Điểm danh theo lịch tháng (Shan chốt 13/12/2026): ngày nào điểm danh cũng nhận vàng như nhau và được tích ô ngày đó;
+ * đủ số ngày mốc trong tháng thì nhận thêm. Bỏ ngày không mất gì, sang tháng mới đếm lại từ 0.
+ */
+export const CHECKIN_DAY_GOLD = 80;
+export const CHECKIN_MILESTONES: readonly { readonly days: number; readonly gold: number }[] = [
+  { days: 7, gold: 200 },
+  { days: 14, gold: 300 },
+  { days: 21, gold: 400 },
+  { days: 28, gold: 600 },
+];
 
 /** Số đếm trọn đời cho thành tựu. */
 export type TotalStat = "play" | "win" | "daily" | "bestStreak";
@@ -116,8 +125,16 @@ export interface QuestState {
   readonly totals: Readonly<Partial<Record<TotalStat, number>>>;
   /** Thành tựu đã nhận thưởng. */
   readonly achievements: readonly string[];
-  /** Điểm danh: ngày gần nhất và số ngày liền trong chuỗi hiện tại (1..7). */
-  readonly checkIn: { readonly last: string | null; readonly streak: number };
+  /**
+   * Điểm danh: ngày gần nhất, số ngày liền (cho thành tựu), tháng đang đếm ("YYYY-MM") và các ngày trong tháng đó đã
+   * điểm danh (1..31).
+   */
+  readonly checkIn: {
+    readonly last: string | null;
+    readonly streak: number;
+    readonly month: string;
+    readonly days: readonly number[];
+  };
 }
 
 export const NEW_QUESTS: QuestState = {
@@ -128,7 +145,7 @@ export const NEW_QUESTS: QuestState = {
   claimed: [],
   totals: {},
   achievements: [],
-  checkIn: { last: null, streak: 0 },
+  checkIn: { last: null, streak: 0, month: "", days: [] },
 };
 
 /** Sang ngày/tuần mới thì xóa tiến độ và lượt nhận của kỳ cũ. */
@@ -241,28 +258,31 @@ export function claimQuest(
   };
 }
 
-/** Ngày thứ mấy trong chuỗi nếu điểm danh hôm nay (1..7). */
-export function nextStreak(q: QuestState, now: number): number {
-  const yesterday = vnDay(now - DAY_MS);
-  const { last, streak } = q.checkIn;
-  return last === yesterday && streak < CHECKIN_GOLD.length ? streak + 1 : 1;
+/** Các ngày đã điểm danh trong tháng của `now` (tháng cũ thì trống). */
+export function checkInDays(q: QuestState, now: number): readonly number[] {
+  return q.checkIn.month === vnDay(now).slice(0, 7) ? q.checkIn.days : [];
 }
+
+/** Mốc tháng vừa đạt khi số ngày đã điểm danh trong tháng thành `count`, nếu có. */
+export const checkInMilestone = (count: number) => CHECKIN_MILESTONES.find((m) => m.days === count);
 
 export function checkIn(q: QuestState, now: number): QuestResult {
   const today = vnDay(now);
   if (q.checkIn.last === today) return { ok: false, error: "alreadyCheckedIn" };
-  const streak = nextStreak(q, now);
+  const streak = q.checkIn.last === vnDay(now - DAY_MS) ? q.checkIn.streak + 1 : 1;
+  const days = [...checkInDays(q, now), Number(today.slice(8, 10))];
+  const r = rollQuests(q, now);
   return {
     ok: true,
     quests: {
-      ...rollQuests(q, now),
-      checkIn: { last: today, streak },
+      ...r,
+      checkIn: { last: today, streak, month: today.slice(0, 7), days },
       totals: {
-        ...q.totals,
-        bestStreak: Math.max(q.totals.bestStreak ?? 0, streak),
+        ...r.totals,
+        bestStreak: Math.max(r.totals.bestStreak ?? 0, streak),
       },
     },
-    gold: CHECKIN_GOLD[streak - 1]!,
+    gold: CHECKIN_DAY_GOLD + (checkInMilestone(days.length)?.gold ?? 0),
   };
 }
 
@@ -292,12 +312,11 @@ export function parseQuests(raw: unknown): QuestState {
     achievements: strings(q.achievements),
     checkIn: {
       last: typeof c?.last === "string" ? c.last : null,
-      streak:
-        Number.isInteger(c?.streak) &&
-        c!.streak >= 0 &&
-        c!.streak <= CHECKIN_GOLD.length
-          ? c!.streak
-          : 0,
+      streak: Number.isInteger(c?.streak) && c!.streak >= 0 && c!.streak <= 10_000 ? c!.streak : 0,
+      month: typeof c?.month === "string" && /^\d{4}-\d{2}$/.test(c.month) ? c.month : "",
+      days: Array.isArray(c?.days)
+        ? [...new Set(c.days.filter((d): d is number => Number.isInteger(d) && d >= 1 && d <= 31))]
+        : [],
     },
   };
 }

@@ -2,10 +2,10 @@
 
 // Bàn 40 ô của Điền Trang Ký trên lưới 11×11: Hoa Lư ở góc dưới phải, đi ngược chiều kim đồng hồ. Mỗi ô đất có dải màu
 // vùng, viền và nền theo hệ chủ đất, nhà năm bậc theo tranh (House.tsx). Giữa bàn là xúc xắc và dòng nhật ký mới nhất.
-// Hình vẽ bằng code, chờ tranh Shan vẽ (prompt ở /mnt/project-files/art/prompts/dien-trang-ky.md).
+// Bàn nghiêng dùng tranh Shan vẽ cho nhà, quân, danh thắng và ô đặc biệt; bàn phẳng (màn thấp) còn icon vẽ bằng code.
 
-import type { ReactNode } from "react";
-import { REGIONS, TILES, colorHex, colorOf, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
+import type { CSSProperties, ReactNode } from "react";
+import { FAIR_RATE, FESTIVAL_RATE, REGIONS, TILES, colorHex, colorOf, rentOf, scenicCount, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
 import { cn } from "@/lib/cn";
 import { House } from "./House";
 import { money } from "./text";
@@ -35,7 +35,7 @@ const FAIR_COLOR = "#d9432b";
 /** Núi và mái chùa nhỏ cho ô danh thắng. */
 function ScenicIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="size-[34%] max-h-6" aria-hidden focusable="false">
+    <svg viewBox="0 0 24 24" className="dtk-up size-[34%] max-h-6" aria-hidden focusable="false">
       <path d="M2 20 L8 9 L12 15 L16 7 L22 20 Z" fill={SCENIC_COLOR} opacity={0.75} />
       <path d="M12 6 L9 9 H15 Z M10 9 V12 H14 V9" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinejoin="round" />
     </svg>
@@ -53,6 +53,25 @@ function FairMark() {
   );
 }
 
+/**
+ * Dây đèn lồng nằm trên mặt nền đất của ô có lễ hội (Shan 14/12/2026: ô lễ hội phải nổi bật). Lễ hội nhỏ đèn vàng; ô đang mở
+ * Hội Cờ Lau đèn đỏ nhấp nháy, cả ô sáng nhịp.
+ */
+function FairLights({ big }: { big: boolean }) {
+  const dots = [8, 25, 42, 58, 75, 92];
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cn("dtk-lights", big && "dtk-lights--fest")} aria-hidden focusable="false">
+      <path d="M4 10 Q50 26 96 10 M4 90 Q50 74 96 90" fill="none" stroke="rgb(90 50 20)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+      {dots.map((x, i) => (
+        <g key={x}>
+          <circle cx={x} cy={10 + 16 * (1 - ((x - 50) / 46) ** 2) * 0.9} r={4.5} className="dtk-lantern" style={{ animationDelay: `${i * 0.25}s` }} />
+          <circle cx={x} cy={90 - 16 * (1 - ((x - 50) / 46) ** 2) * 0.9} r={4.5} className="dtk-lantern" style={{ animationDelay: `${i * 0.25 + 0.12}s` }} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Vết nứt và số lượt còn sửa trên nhà bị thiên tai. */
 function RuinMark({ left }: { left: number }) {
   return (
@@ -63,6 +82,44 @@ function RuinMark({ left }: { left: number }) {
       <span className="relative rounded-lg px-0.5 text-[clamp(5px,0.9vw,9px)] font-bold text-white" style={{ background: "#5a4632" }}>
         Sửa {left}
       </span>
+    </span>
+  );
+}
+
+/** Tên tệp tranh của bốn danh thắng (Shan vẽ 13/12/2026), mỗi nơi hai bậc. */
+const SCENIC_ART: Record<string, string> = { "Đền Hùng": "den-hung", "Núi Tản Viên": "tan-vien", "Chùa Dâu": "chua-dau", "Tràng An": "trang-an" };
+/**
+ * Màu mặt đất của từng tranh (lấy mẫu sát mép trước đế, 13/12/2026). Tranh đã cắt bỏ thành đế dày và làm mờ mép trước, nền ô
+ * dưới tranh tô đúng màu này để tranh liền với mặt bàn. Nhà dùng màu cỏ chung của `.dtk-plot`.
+ */
+const PIECE_GROUND: Record<string, string> = {
+  "den-hung": "rgb(163 139 82)",
+  "tan-vien": "rgb(157 137 88)",
+  "chua-dau": "rgb(155 146 107)",
+  "trang-an": "rgb(142 142 113)",
+  start: "rgb(138 127 89)",
+  jail: "rgb(172 141 101)",
+  festival: "rgb(187 152 106)",
+  boat: "rgb(131 146 138)",
+  omen: "rgb(168 138 99)",
+  poll: "rgb(177 143 103)",
+  tribute: "rgb(184 149 105)",
+  market: "rgb(193 161 115)",
+};
+/** Màu cờ danh thắng chưa có chủ. */
+const SCENIC_NEUTRAL = "#9a8f7a";
+
+/**
+ * Vật đứng trên ô bàn nghiêng: tranh ô đặc biệt và danh thắng (Shan vẽ 13/12/2026), đế đất hình thoi đặt vào tâm ô. Danh thắng
+ * có mặt nạ cờ tô màu chủ (chưa có chủ thì màu trung tính); chủ giữ từ hai danh thắng thì hiện bậc nâng cấp có đèn lồng.
+ */
+function Piece({ src, color }: { src: string; color?: string }) {
+  const mask = `url(${src}-mask.webp?v=3)`;
+  return (
+    <span aria-hidden className="dtk-piece">
+      {color && <span className="absolute inset-0" style={{ backgroundColor: color, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />}
+      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 320px */}
+      <img src={`${src}.webp?v=3`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} loading="lazy" />
     </span>
   );
 }
@@ -88,7 +145,7 @@ function SpecialIcon({ kind }: { kind: SpecialKind }) {
     market: <path {...common} d="M3 9 L5 4 H19 L21 9 Z M5 9 V20 H19 V9 M10 20 V14 H14 V20" />,
   };
   return (
-    <svg viewBox="0 0 24 24" className="size-[42%] max-h-7" aria-hidden focusable="false">
+    <svg viewBox="0 0 24 24" className="dtk-up size-[42%] max-h-7" aria-hidden focusable="false">
       {paths[kind]}
     </svg>
   );
@@ -101,9 +158,11 @@ export interface BoardProps {
   readonly selected?: number | null;
   readonly onTile?: (i: number) => void;
   readonly center?: ReactNode;
+  /** Bàn nghiêng chéo (Shan 13/12/2026): xoay 45° và ngả ra sau bằng CSS 3D, nhà, quân, giá dựng đứng (`.dtk-up`). */
+  readonly iso?: boolean;
 }
 
-export function Board({ state, pickable, selected, onTile, center }: BoardProps) {
+export function Board({ state, pickable, selected, onTile, center, iso = false }: BoardProps) {
   return (
     <div className="dtk-board relative grid aspect-square w-full grid-cols-11 grid-rows-11 gap-px rounded-lg p-px" style={{ background: BOARD.frame, color: BOARD.ink, boxShadow: `inset 0 0 0 2px ${BOARD.rim}` }}>
       {TILES.map((t, i) => {
@@ -119,57 +178,102 @@ export function Board({ state, pickable, selected, onTile, center }: BoardProps)
             key={i}
             type="button"
             onClick={() => onTile?.(i)}
+            title={t.name}
             aria-label={`${t.name}${t.kind === "land" || t.kind === "scenic" ? `, giá ${money(t.price)}${owner ? `, của ${owner.name}` : ", còn trống"}${state.fairs?.includes(i) ? ", có lễ hội nhỏ" : ""}` : ""}`}
             aria-pressed={selected === i}
+            data-side={iso ? (row === 10 ? "s" : col === 0 ? "w" : row === 0 ? "n" : "e") : undefined}
             className={cn(
               "relative flex min-w-0 flex-col items-center justify-between overflow-hidden text-center leading-none transition-[box-shadow,filter]",
               can && "z-10 animate-pulse shadow-[0_0_0_2px_#f5c542] brightness-110",
               selected === i && "z-10 shadow-[0_0_0_2px_#fff]",
               state.festival === i && "shadow-[inset_0_0_0_2px_#e0482f]",
+              iso && state.fairs?.includes(i) && "dtk-fair",
+              iso && state.festival === i && "dtk-fest",
             )}
             style={{
               gridRow: row + 1,
               gridColumn: col + 1,
-              backgroundColor: corner ? BOARD.corner : BOARD.tile,
+              // Bàn nghiêng: ô xa (hàng + cột nhỏ) nằm sau, nhà ô gần che nhà ô xa.
+              zIndex: iso ? row + col + 1 : undefined,
+              backgroundColor: iso && corner ? PIECE_GROUND[t.kind] : corner ? BOARD.corner : BOARD.tile,
               ...(tint ? { backgroundImage: `linear-gradient(${tint}40, ${tint}26)`, boxShadow: `inset 0 0 0 2px ${tint}` } : {}),
             }}
           >
-            {t.kind === "land" ? (
+            {iso && !corner ? (
+              <>
+                {/* Ô đất bàn nghiêng (Shan 13/12/2026): dải màu vùng ở mép hướng vào lòng bàn. Làn 1 và 4 (gần mắt): nhà phía trong,
+                    rồi tên, giá ở mép ngoài; làn 2 và 3 (phía sau): nhà ở mép ngoài, tên và giá phía trong. Giá luôn ở phía gần mắt,
+                    chữ nằm trên mặt ô song song với làn, cổng nhà quay về phía giá. Có chủ thì dải giá thành bảng tô màu chủ. */}
+                <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : t.kind === "scenic" ? SCENIC_COLOR : BOARD.rim }} />
+                <span className="dtk-plot" style={t.kind === "land" ? undefined : { background: PIECE_GROUND[t.kind === "scenic" ? SCENIC_ART[t.name]! : t.kind] }}>
+                  {(state.fairs?.includes(i) || state.festival === i) && <FairLights big={state.festival === i} />}
+                  {t.kind !== "land" && t.kind !== "scenic" ? <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} /> : t.kind === "scenic" ? <Piece src={`/art/dien-trang-ky/scenic/${SCENIC_ART[t.name]}-${plot && plot.owner !== null && scenicCount(state, plot.owner) >= 2 ? 2 : 1}`} color={tint ?? SCENIC_NEUTRAL} /> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
+                </span>
+                <span className="dtk-label"><span className="dtk-flat">{t.name}</span></span>
+                <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
+                  {t.kind !== "land" && t.kind !== "scenic" ? <span className="dtk-flat dtk-price">{SPECIAL_MARK[t.kind]}</span> : owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
+                  {(state.fairs?.includes(i) || state.festival === i) && (
+                    <span className="dtk-flat dtk-mult" title={state.festival === i ? "Đang mở Hội Cờ Lau, tô nhân thêm" : "Lễ hội nhỏ suốt ván, tô nhân thêm"}>
+                      ×{((state.fairs?.includes(i) ? FAIR_RATE : 1) * (state.festival === i ? FESTIVAL_RATE : 1)).toLocaleString("vi-VN")}
+                    </span>
+                  )}
+                </span>
+              </>
+            ) : iso ? (
+              <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} />
+            ) : t.kind === "land" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: REGION_COLOR[t.region] }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold">{t.name}</span>
-                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="h-[46%] w-auto" /> : <span className="text-[clamp(5px,0.95vw,9px)] opacity-75">{t.price}</span>}
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
+                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto" style={{ "--lvl": plot.level } as CSSProperties} /> : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
               </>
             ) : t.kind === "scenic" ? (
               <>
                 <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: SCENIC_COLOR }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold">{t.name}</span>
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
                 <ScenicIcon />
-                <span className="text-[clamp(5px,0.95vw,9px)] opacity-75">{owner ? "Danh thắng" : t.price}</span>
+                <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>
               </>
             ) : (
               <>
-                <span className={cn("px-px pt-0.5 font-semibold", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
+                <span className={cn("dtk-name px-px pt-0.5 font-semibold fit-short:hidden", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
                 <SpecialIcon kind={t.kind} />
-                <span className="pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
+                <span className="dtk-name pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
               </>
             )}
-            {state.fairs?.includes(i) && <FairMark />}
+            {!iso && state.fairs?.includes(i) && <FairMark />}
             {(plot?.ruin ?? 0) > 0 && <RuinMark left={plot!.ruin!} />}
             {here.length > 0 && (
-              <span className="pointer-events-none absolute inset-x-0 bottom-[18%] flex justify-center gap-px">
-                {here.map((seat) => (
-                  <Token key={seat} seat={seat} state={state} />
-                ))}
+              <span className={cn("dtk-up pointer-events-none absolute inset-x-0 flex justify-center", iso ? "dtk-pawns bottom-[30%] z-10" : "bottom-[18%] gap-px")}>
+                {here.map((seat) => (iso ? <Pawn key={seat} seat={seat} state={state} /> : <Token key={seat} seat={seat} state={state} />))}
               </span>
             )}
           </button>
         );
       })}
-      <div className="pointer-events-auto relative col-start-2 col-end-11 row-start-2 row-end-11 flex min-h-0 flex-col items-center justify-center gap-2 overflow-hidden p-2" style={{ background: BOARD.center, color: BOARD.tile }}>
-        {center}
+      <div className="dtk-heart pointer-events-auto relative col-start-2 col-end-11 row-start-2 row-end-11 flex min-h-0 flex-col items-center justify-center gap-2 overflow-hidden p-2" style={{ background: BOARD.center, color: BOARD.tile }}>
+        {iso ? null : center}
       </div>
     </div>
+  );
+}
+
+/**
+ * Quân đứng trên bàn nghiêng: tượng tướng tạc gỗ theo hệ (Shan vẽ 13/12/2026), áo choàng, khăn, đai và cờ sau lưng tô màu nhà
+ * qua mặt nạ (như bộ nhà). Quân đang tới lượt sáng viền theo màu nhà.
+ */
+function Pawn({ seat, state }: { seat: number; state: DtkState }) {
+  const pl = state.players[seat]!;
+  const hex = colorHex(colorOf(state, seat));
+  const active = state.turn === seat && state.phase.k !== "ended";
+  const src = `/art/dien-trang-ky/pawn/${pl.element}`;
+  const mask = `url(${src}-mask.webp?v=3)`;
+  return (
+    <span aria-hidden className={cn("dtk-pawn", active && "dtk-pawn--active")} style={{ "--pawn": hex } as CSSProperties}>
+      <span className="absolute inset-0" style={{ backgroundColor: hex, maskImage: mask, WebkitMaskImage: mask, maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh 256px, vẽ chồng lên lớp màu nhà */}
+      <img src={`${src}.webp?v=3`} alt="" className="absolute inset-0 size-full object-contain" draggable={false} />
+    </span>
   );
 }
 

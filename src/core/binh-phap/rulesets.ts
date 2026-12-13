@@ -76,7 +76,7 @@ export const RULESETS: readonly Ruleset[] = [
     id: "dai-tran",
     version: 7,
     name: "Đại trận",
-    blurb: "Sa bàn cỡ ngẫu nhiên, mỗi cạnh từ 7 đến 10 ô, đủ tám nghề và bảy hệ. Mỗi ván một bản đồ khác.",
+    blurb: "Sa bàn mỗi cạnh 7 đến 10 ô, đủ tám nghề và bảy hệ.",
     width: 10,
     height: 10,
     randomSize: { min: 7, max: 10, obstaclePercentAtMin: 10, obstaclePercentAtMax: 16, maxPlayable: 72 },

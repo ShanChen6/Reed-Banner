@@ -7,7 +7,7 @@
 
 import { ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PROFESSION_DISPLAY_NAME, type Element, type Profession } from "@/core/battle";
 import { HINT_GROUP_NAMES, catalogForPack, openIngredients, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
@@ -65,13 +65,15 @@ import {
   type TtkView,
 } from "./client";
 import { ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
+import { CrownIcon, GemIcon, TrophyIcon } from "@/components/ui/icons";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { PlayCard, usePlayCardExpanded } from "../PlayCard";
 import { useAudio } from "../audio/AudioProvider";
 import { combineCue, slotCue } from "./sounds";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
 
 /** Thẻ Bậc thưởng của Tầm Tướng Ký: bậc theo số tướng đã khám phá (cả chế độ Thường và Hạng). */
-const TTK_TIER_TAB = [{ value: "tier", label: "Ban thưởng", content: <ModeTierPanel mode="tamTuongKy" /> }];
+const TTK_TIER_TAB = [{ value: "tier", label: "Ban thưởng", icon: TrophyIcon, content: <ModeTierPanel mode="tamTuongKy" /> }];
 
 /** Sổ đang chạy, theo `packId` server trả về (Gói 1, hoặc Gói 1 + Gói 2). */
 const CatalogContext = createContext<Catalog>(catalogForPack(undefined));
@@ -109,7 +111,9 @@ interface FitCell {
 function useFitGrid(cell: FitCell, wanted = true): { ref: React.RefCallback<HTMLDivElement> | undefined; fit: { cols: number; rows: number } | null } {
   const expanded = usePlayCardExpanded();
   const desktop = useIsDesktop();
-  const enabled = wanted && expanded && desktop;
+  // Từ 1280px khung vừa một màn (Shan 13/12/2026) nên lưới cũng đo hộp như lúc phóng to.
+  const fitDesktop = useMediaQuery(DESKTOP_FIT_QUERY);
+  const enabled = wanted && desktop && (expanded || fitDesktop);
   const [fit, setFit] = useState<{ cols: number; rows: number } | null>(null);
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
@@ -172,9 +176,10 @@ export default function TamTuongKyScreen({
   return mode === "normal" ? <NormalMode initial={initial} playTabs={playTabs} /> : <RankedMode initial={initialRanked} playTabs={playTabs} />;
 }
 
+// Shan 13/12/2026: thẻ chơi đổi tên theo việc và có icon.
 const MODE_TABS = [
-  { value: "normal", label: "Thường" },
-  { value: "ranked", label: "Hạng tuần" },
+  { value: "normal", label: "Hợp nguyên", icon: GemIcon },
+  { value: "ranked", label: "Tranh tuần", icon: CrownIcon },
 ] as const;
 
 const DEFAULT_BANNER = {
@@ -326,7 +331,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
     <CatalogContext.Provider value={catalog}>
     <TtkShell dock playTabs={playTabs} banner={{ stats: [{ label: "Phiếu", value: `${view.tickets}/${view.maxTickets}` }] }}>
 
-        <PlayCard label="Đài Hợp Nguyên">
+        <PlayCard label="Đài Hợp Nguyên" className="ttk-play">
         <div className="ttk-board grid gap-4 lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
           <Altar
             view={view}
@@ -521,7 +526,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
       }}
     >
 
-        <PlayCard label="Đài Hợp Nguyên">
+        <PlayCard label="Đài Hợp Nguyên" className="ttk-play">
         <div className="ttk-board grid gap-4 lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
           <Panel id="ttk-ranked-altar" title="Đài Hợp Nguyên">
             <SlotsRow
@@ -552,19 +557,8 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
           <Library nodes={rankedNodes(catalog, view.stock)} counts={view.stock} units={view.units} onPick={(id) => setSlots((s) => pickInto(s, id))} hidden={false} />
 
           <Panel id="ttk-featured" title={`Đề cử tuần – ${view.featured.filter((f) => f.found).length}/${view.featured.length}`}>
-            <ul className="flex flex-col gap-2">
-              {view.featured.map((f) => (
-                <li key={f.slot} className={`rounded-lg border p-3 ${f.found ? "border-[var(--frame-gold)] bg-[var(--wood-hi)]" : "border-dashed border-[var(--frame-line-mid)]"}`}>
-                  {f.found ? (
-                    <p className="font-serif font-bold text-[var(--title-on-wood)]">{f.found.name}, +{f.points}</p>
-                  ) : (
-                    <p className="text-caption text-[var(--ash)]">Tướng chưa tìm thấy, {f.points} điểm</p>
-                  )}
-                  <p className="mt-1 text-sm italic">“{f.clue}”</p>
-                </li>
-              ))}
-            </ul>
-            <section aria-labelledby="ttk-board-title">
+            <FeaturedList featured={view.featured} />
+            <section aria-labelledby="ttk-board-title" className="shrink-0">
               <h3 id="ttk-board-title" className="font-serif font-bold text-[var(--title-on-wood)]">Bảng tuần</h3>
               {view.board.top.length === 0 ? (
                 <p className="text-sm text-[var(--ash)]">Chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</p>
@@ -616,7 +610,7 @@ function Panel({ id, title, children, className = "", hidden = false }: { id: st
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={`atlas-frame atlas-frame-wood relative flex min-w-0 flex-col gap-3 p-4 ${hidden ? "hidden lg:flex" : ""} ${className}`}
+      className={`atlas-frame atlas-frame-wood relative flex min-w-0 flex-col gap-3 p-4 xl:min-h-0 fit-short:gap-2 ${hidden ? "hidden lg:flex" : ""} ${className}`}
     >
       <AtlasCorners size="size-5" />
       <h2 id={`${id}-title`} className="atlas-title font-serif text-lg font-bold">{title}</h2>
@@ -1113,7 +1107,7 @@ function Altar(props: {
           {notice?.text ?? (session ? "Chọn hai yếu tố rồi bấm Hợp Nguyên." : view.tickets > 0 ? "Mở lượt để bắt đầu ghép." : ERROR_TEXT.noTicket)}
         </div>
       </div>
-      <p className="text-sm">
+      <p className={`text-sm ${session ? "" : "fit-short:hidden"}`}>
         {session ? (
           <>
             Lượt này còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
@@ -1419,9 +1413,10 @@ function History({ entries, onReplay }: { entries: readonly HistoryEntry[]; onRe
   return (
     <section aria-label="Lần ghép gần đây" className="flex flex-col gap-1">
       <h3 className="text-caption text-[var(--ash)]">Lần ghép gần đây{entries.length > 0 && ", bấm để ghép lại"}</h3>
-      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden">
+      {/* Màn thấp (gọn, Shan 13/12/2026): giữ 3 dòng gần nhất để khung không cuộn. */}
+      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden fit-short:h-[calc(3*1.625rem+2*0.25rem)]">
         {entries.slice(0, HISTORY_MAX).map((e, i) => (
-          <li key={i}>
+          <li key={i} className={i >= 3 ? "fit-short:hidden" : undefined}>
             <button type="button" onClick={() => onReplay(e)} aria-label={`${e.text} Đặt lại cặp này`} title={e.text} className="flex h-[1.625rem] w-full items-center gap-1.5 rounded-lg border border-transparent px-1.5 text-left text-caption hover:border-[var(--frame-line-mid)]">
               <MiniGlyph id={e.first} />
               <span aria-hidden>+</span>
@@ -1720,5 +1715,34 @@ function LedgerCard({ entry }: { entry: LedgerEntry }) {
         {entry.symbols.length > 0 && <p className="mt-1 text-caption">Dấu tích: {entry.symbols.join(", ")}</p>}
       </div>
     </article>
+  );
+}
+
+/**
+ * Đề cử tuần: từ 1280px chia trang theo chỗ trống của cột để khung không cuộn (Shan 13/12/2026); thẻ cao bằng nhau để
+ * đo số thẻ mỗi trang. Màn nhỏ hơn hiện hết và trang cuộn như cũ.
+ */
+function FeaturedList({ featured }: { featured: TtkRankedView["featured"] }) {
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  const { areaRef, pageSize } = useFitPageSize(fit, featured.length || 1);
+  const paged = usePagedItems(featured, fit ? pageSize : Math.max(1, featured.length));
+  return (
+    <div className="flex flex-col gap-2 xl:min-h-0 xl:flex-1">
+      <div ref={areaRef} className="xl:min-h-0 xl:flex-1 xl:overflow-hidden">
+        <ul className="grid gap-2">
+          {paged.pageItems.map((f) => (
+            <li key={f.slot} className={`rounded-lg border p-3 xl:min-h-[5.75rem] ${f.found ? "border-[var(--frame-gold)] bg-[var(--wood-hi)]" : "border-dashed border-[var(--frame-line-mid)]"}`}>
+              {f.found ? (
+                <p className="font-serif font-bold text-[var(--title-on-wood)]">{f.found.name}, +{f.points}</p>
+              ) : (
+                <p className="text-caption text-[var(--ash)]">Tướng chưa tìm thấy, {f.points} điểm</p>
+              )}
+              <p className="mt-1 text-sm italic">“{f.clue}”</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <PageControls paged={paged} label="Trang đề cử tuần" />
+    </div>
   );
 }

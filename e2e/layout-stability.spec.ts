@@ -87,6 +87,117 @@ test.describe("chống nhảy giao diện", () => {
       }
     });
   }
+
+  // Shan 13/12/2026: Do Thám bàn Khó 30×16 tràn khung; cột trái chuẩn bị ván, sa bàn co vừa phần còn lại ở mọi bậc.
+  test("1366×768: Do Thám ba bậc đều vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/scout");
+    await page.getByRole("tab", { name: "Dò bẫy" }).click();
+    for (const level of [/^Nhập môn/, /^Thường/, /^Khó/]) {
+      await page.getByRole("group", { name: "Bậc độ khó" }).getByRole("button", { name: level }).click();
+      await expect(page.getByRole("grid", { name: /Sa bàn Do Thám/ })).toBeVisible();
+      const extra = await page.locator('[data-slot="mode-fit-body"]').evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(extra, "phần dưới thẻ không cuộn").toBeLessThanOrEqual(1);
+      const box = await page.getByRole("grid", { name: /Sa bàn Do Thám/ }).boundingBox();
+      expect(box && box.y + box.height, "sa bàn nằm trong cửa sổ").toBeLessThanOrEqual(768);
+    }
+  });
+
+  // Shan 13/12/2026: Sử Lộ sảnh hai cột và màn chơi sa bàn cả cột trái đều vừa khung.
+  test("1366×768: Sử Lộ sảnh và ván vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/maze");
+    await page.getByRole("tab", { name: "Xuất hành" }).click();
+    const body = page.locator('[data-slot="mode-fit-body"]');
+    const extra = () => body.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(await extra(), "sảnh không cuộn").toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "Lên đường" }).click();
+    await expect(page.getByRole("group", { name: /Sa bàn mê cung/ })).toBeVisible();
+    expect(await extra(), "ván không cuộn").toBeLessThanOrEqual(1);
+  });
+
+  // Shan 13/12/2026: Tầm Tướng Ký hai chế độ (Hợp nguyên, Tranh tuần) vừa khung, đề cử tuần chia trang.
+  test("1366×768: Tầm Tướng Ký hai chế độ vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/tam-tuong-ky");
+    const body = page.locator('[data-slot="mode-fit-body"]');
+    for (const tab of ["Hợp nguyên", "Tranh tuần"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(page.getByRole("heading", { name: "Đài Hợp Nguyên" })).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), `${tab}: không cuộn`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  // Shan 13/12/2026: Tam Quân Kỳ bốn thẻ cách chơi cùng hàng Hướng dẫn, sảnh chờ hai cột vừa khung, Vào trận mới hiện sa bàn.
+  test("1366×768: Tam Quân Kỳ bốn sảnh vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/three-armies");
+    const body = page.locator('[data-slot="mode-fit-body"]');
+    for (const tab of ["Đoạt bảo", "Thư hùng", "Luận kỳ", "Luyện kỳ"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(page.getByRole("group", { name: "Chọn sứ quân" })).toBeVisible();
+      expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), `${tab}: không cuộn`).toBeLessThanOrEqual(1);
+    }
+    await page.getByRole("button", { name: "Vào trận" }).click();
+    await expect(page.locator('[aria-label^="Sa bàn Tam Quân Kỳ"]')).toBeVisible();
+  });
+
+  // Shan 13/12/2026: Vây Thành Kỳ bốn thẻ cách chơi, sảnh hai cột vừa khung, bàn vừa khung, đếm điểm là hộp giữa màn,
+  // hộp kết quả chỉ một nút "Xem lại bàn".
+  test("1366×768: Vây Thành Kỳ sảnh, bàn và đếm điểm vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/go");
+    const body = page.locator('[data-slot="mode-fit-body"]');
+    const noScroll = async (what: string) => expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), `${what}: không cuộn`).toBeLessThanOrEqual(1);
+    for (const tab of ["Đoạt bảo", "Luận kỳ", "Luyện kỳ", "Thư hùng"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(page.getByRole("group", { name: "Cỡ bàn" })).toBeVisible();
+      await noScroll(tab);
+    }
+    await page.getByRole("group", { name: "Cỡ bàn" }).getByRole("button", { name: "19×19" }).click();
+    await page.getByRole("button", { name: "Vào trận" }).click();
+    await expect(page.getByTestId("vtk-board")).toBeVisible();
+    await noScroll("bàn 19×19");
+    await page.getByRole("button", { name: "Bỏ lượt" }).click();
+    await page.getByRole("button", { name: "Bỏ lượt" }).click();
+    const score = page.getByRole("dialog", { name: "Đếm điểm" });
+    await expect(score.getByRole("button", { name: "Chốt điểm" })).toBeEnabled({ timeout: 15_000 });
+    await score.getByRole("button", { name: "Chốt điểm" }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Xem lại bàn" })).toHaveCount(1);
+  });
+
+  // Shan 13/12/2026: Điền Trang Ký ba thẻ cách chơi, sảnh hai cột vừa khung (cả khi bốn người cùng máy).
+  test("1366×768: Điền Trang Ký ba sảnh vừa khung", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/game/tycoon");
+    const sections = page.locator('section[aria-label="Ghế trong ván"], section[aria-label="Chuẩn bị ván"]');
+    const noOverflow = async (what: string) => {
+      for (const el of await sections.all()) expect(await el.evaluate((n) => n.scrollHeight - n.clientHeight), `${what}: không tràn`).toBeLessThanOrEqual(1);
+    };
+    for (const tab of ["Thương hội", "Đoạt bảo", "Thư hùng"]) {
+      await page.getByRole("tab", { name: tab }).click();
+      // Thương hội chia màu ngẫu nhiên lúc vào phòng nên sảnh không có ô chọn màu.
+      await expect(sections.first()).toBeVisible();
+      await noOverflow(tab);
+    }
+    await page.getByRole("group", { name: "Số người ngồi chung máy" }).getByRole("button", { name: "4 người" }).click();
+    await noOverflow("bốn người cùng máy");
+    await page.getByRole("button", { name: "Vào ván 4 người" }).click();
+    await expect(page.getByRole("region", { name: "Vùng chơi" }).or(page.getByLabel("Vùng chơi")).first()).toBeVisible();
+  });
+
+  // Shan 13/12/2026: bàn Khai Lộ bị cuộn trong khung vì hai cột bên cao hơn bàn; ba cột phải nằm gọn trong khung.
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 900 }]) {
+    test(`${viewport.width}×${viewport.height}: Khai Lộ thẻ Mở lối không cuộn trong khung`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/game/clear-path");
+      await page.getByRole("tab", { name: "Mở lối" }).click();
+      await expect(page.getByRole("grid", { name: /Bàn Khai Lộ/ })).toBeVisible();
+      const extra = await page.locator('[data-slot="mode-fit-body"]').evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(extra, "phần dưới thẻ không cuộn").toBeLessThanOrEqual(1);
+    });
+  }
 });
 
 /** Cuộn xuống đáy rồi bấm lần lượt từng thẻ: hàng thẻ không được nhích (dính đỉnh hoặc đứng yên trong khung). */

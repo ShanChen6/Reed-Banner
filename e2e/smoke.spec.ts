@@ -162,7 +162,10 @@ test("Viễn Chinh: sa bàn có tranh riêng, chia đạo quân có lọc và t�
   await page.getByRole("button", { name: "Tự chia theo cấp" }).click();
   await expect(page.getByText(/Đạo Chính, 3\/3/)).toBeVisible();
   await expect(page.getByText(/Biệt Đạo, 3\/3/)).toBeVisible();
+  // Máy tính (từ 1280px) hàng chip lọc nằm trong hộp Lọc tướng (13/12/2026).
+  if (!isPhone()) await page.getByRole("button", { name: "Lọc tướng" }).click();
   await page.getByRole("group", { name: "Lọc theo đạo quân" }).getByRole("button", { name: "Biệt Đạo" }).click();
+  if (!isPhone()) await page.keyboard.press("Escape");
   await expect(page.getByText("3/5 tướng khớp bộ lọc")).toBeVisible();
   expectClean(problems);
 });
@@ -230,7 +233,7 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(page.getByRole("heading", { name: "Công trạng mùa này" })).toBeVisible();
     // Bậc Trấn Ải: tài khoản mới chưa vượt đợt nào nên bậc Đồng còn khóa.
     await expect(page.getByRole("region", { name: "Bậc Trấn Ải" }).getByRole("button", { name: "Bậc Đồng: chưa đạt mốc" })).toHaveText("Còn 1 đợt");
-    await page.getByRole("tab", { name: "Chơi" }).click();
+    await page.getByRole("tab", { name: "Trấn thủ" }).click();
     await page.getByRole("button", { name: "Tự chọn đội mạnh" }).click();
     if (isPhone()) await page.getByRole("button", { name: "Tiếp", exact: true }).click();
     await page.getByRole("button", { name: "Bắt đầu Trấn Ải" }).click();
@@ -256,11 +259,10 @@ test.describe("tài khoản đã đăng nhập", () => {
     await playMode(page);
     await expect(page.getByRole("heading", { name: "Nhiệm vụ ngày" })).toBeVisible();
     await page.getByRole("button", { name: "Điểm danh", exact: true }).click();
-    // Đã điểm danh thì khung thu thành một dòng; bấm mới mở chuỗi 7 ngày.
-    await expect(page.getByText("Đã điểm danh hôm nay")).toBeVisible();
-    await expect(page.getByText("Ngày 7")).toBeHidden();
-    await page.getByText("Xem chuỗi").click();
-    await expect(page.getByText("Ngày 7")).toBeVisible();
+    // Lịch tháng: điểm danh xong thì ô hôm nay được tích và nút đổi thành dòng "Đã điểm danh".
+    const calendar = page.getByRole("list", { name: /Lịch điểm danh tháng/ });
+    await expect(calendar.locator('[aria-current="date"]')).toHaveAttribute("data-state", "got");
+    await expect(page.getByText("Đã điểm danh", { exact: true })).toBeVisible();
     await expect(page.getByRole("meter", { name: "Nhận Nhật Lệnh", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Công trạng" }).click();
     await expect(page.getByRole("heading", { name: "Bảng hôm nay" })).toBeVisible();
@@ -366,16 +368,22 @@ test.describe("tài khoản đã đăng nhập", () => {
       await grid.getByRole("searchbox").fill(name);
       await grid.getByRole("button").filter({ hasText: name }).first().click();
     };
+    // Máy tính (từ 1280px) hàng chip lọc nằm trong hộp Lọc tướng (13/12/2026).
+    const filterBy = async (chip: string) => {
+      if (!isPhone()) await grid.getByRole("button", { name: "Lọc tướng" }).click();
+      await grid.getByRole("button", { name: chip }).click();
+      if (!isPhone()) await page.keyboard.press("Escape");
+    };
     await openSlot(1);
     await choose("Hà Vân");
     await expect(page.getByRole("button", { name: "Ô tướng 1: Hà Vân" })).toBeVisible();
     // Đinh Bộ Lĩnh khớp mọi bộ lọc; bấm ông khi đang lọc hệ Hỏa thì ông mang hệ Hỏa.
     await openSlot(2);
-    await grid.getByRole("button", { name: "Hệ Hỏa" }).click();
+    await filterBy("Hệ Hỏa");
     await choose("Đinh Bộ Lĩnh");
     await expect(page.getByRole("button", { name: "Ô tướng 2: Đinh Bộ Lĩnh" })).toContainText("Hỏa");
     await openSlot(3);
-    await grid.getByRole("button", { name: "Mọi hệ" }).click();
+    await filterBy("Mọi hệ");
     await choose("Mai Thanh");
     await expect(page.getByRole("table", { name: /Số liên kết theo người phát tín hiệu/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Chuỗi phản ứng" })).toBeVisible();
@@ -383,27 +391,28 @@ test.describe("tài khoản đã đăng nhập", () => {
     expectClean(problems);
   });
 
-  test("Quần Hùng: Phá Doanh, Thư Hùng, Công trạng cùng một hàng thẻ, đối thủ có nhãn so lực chiến, 1vs1 chọn nghề hệ bằng chip", async ({ page }) => {
+  test("Quần Hùng: Phá Doanh, Thư Hùng, Công trạng cùng một hàng thẻ, đối thủ chỉ tên và đội hình, 1vs1 chọn nghề hệ bằng chip", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/arena");
     await playMode(page);
     // Hai cách đấu là thẻ ngang hàng Công trạng, Hướng dẫn; không còn thẻ Chơi (Shan 21/11/2026).
     await expect(page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab")).toHaveText(modeTabs("Phá Doanh", "Thư Hùng", "Công trạng"));
     await expect(page.getByRole("heading", { name: "Đội ra trận" })).toBeVisible();
-    // Điện thoại: bước chọn đội mở sẵn danh sách tướng.
-    if (!isPhone()) await page.getByText(/Đổi tướng ra trận/).click();
+    // Ô đội ra trận là thẻ tranh, bấm để bỏ; ô trống mở hộp chọn tướng (13/12/2026).
     await page.getByRole("button", { name: "Bỏ Hà Vân khỏi đội ra trận" }).click();
+    await page.getByRole("button", { name: "Chọn tướng" }).click();
+    await expect(page.getByRole("dialog", { name: /Chọn tướng ra trận/ })).toBeVisible();
+    await page.keyboard.press("Escape");
     if (isPhone()) {
       // Điện thoại chia bước (12/12/2026): đội thiếu thì chưa sang được bước chọn đối thủ.
       await expect(page.getByRole("button", { name: "Tiếp: chọn đối thủ" })).toBeDisabled();
-      await page.getByRole("button", { name: "Lấy theo Doanh Trại" }).click();
+      await page.getByRole("button", { name: "Theo Doanh Trại", exact: true }).click();
       await page.getByRole("button", { name: "Tiếp: chọn đối thủ" }).click();
     } else {
       await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeDisabled();
-      await page.getByRole("button", { name: "Lấy theo Doanh Trại" }).click();
+      await page.getByRole("button", { name: "Theo Doanh Trại", exact: true }).click();
     }
     await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeEnabled();
-    await expect(page.getByText("Ngang sức").first()).toBeVisible();
     await page.getByRole("tab", { name: "Công trạng" }).click();
     await expect(page.getByRole("heading", { name: "Phá Doanh" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Bậc hạng Quần Hùng" })).toBeVisible();
@@ -422,14 +431,15 @@ test.describe("tài khoản đã đăng nhập", () => {
     expectClean(problems);
   });
 
-  test("Trận Đồ: mặc định Chơi thường, Chiến tích gộp bảng, thưởng và bộ sưu tập", async ({ page }) => {
+  test("Trận Đồ: mặc định Bày trận, Chiến tích gộp bảng, thưởng và bộ sưu tập", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/formation");
     await playMode(page);
-    const tabs = page.getByRole("tablist", { name: "Chế độ" }).getByRole("tab");
-    await expect(tabs).toHaveText(modeTabs("Chơi thường", "Xếp hạng", "Chiến tích"));
-    await expect(page.getByRole("tab", { name: "Chơi thường" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Xếp hạng" }).click();
+    // Thẻ đổi tên theo việc và có icon (Shan 13/12/2026): Bày trận (chơi thường), Tranh kỳ (xếp hạng).
+    const tabs = page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab");
+    await expect(tabs).toHaveText(modeTabs("Bày trận", "Tranh kỳ", "Chiến tích"));
+    await expect(page.getByRole("tab", { name: "Bày trận" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "Tranh kỳ" }).click();
     await expect(page.getByRole("button", { name: "Chơi", exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: /Chiến tích/ }).click();
     await expect(page.getByText(/Bộ sưu tập địa danh/)).toBeVisible();

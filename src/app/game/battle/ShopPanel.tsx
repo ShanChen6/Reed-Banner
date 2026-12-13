@@ -225,8 +225,7 @@ export default function ShopPanel({
         onSelect={(id) => pick(id)}
         disabled={locked || busy}
         pageSize={15}
-        gridClassName="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-        badge={(id) => (profile.team.includes(id) ? <span className="shrink-0 rounded-full bg-jade px-2 text-caption font-bold text-white">Ra trận</span> : null)}
+        badge={(id) => (profile.team.includes(id) ? <span className="text-jade">Ra trận</span> : null)}
       />
       </>)}
       {compact ? (

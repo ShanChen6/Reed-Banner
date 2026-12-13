@@ -7,9 +7,8 @@ import { useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { ELEMENTS, PROFESSIONS, type Element, type Profession } from "@/core";
 import { Select, XIcon } from "@/components/ui";
 import { Pagination } from "@/components/ui/Pagination";
-import { ElementIcon, ELEMENT_COLOR, ProfessionIcon } from "../art/icons";
-import { Portrait } from "../art/portraits";
-import { bustUrl, portraitUrl } from "../art/portrait-data";
+import { ElementIcon, ProfessionIcon } from "../art/icons";
+import { HeroPickCard } from "../art/HeroPickCard";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import {
   isFiltered,
@@ -316,6 +315,7 @@ function IconToggle({ on, label, onClick, children }: { on: boolean; label: stri
   );
 }
 
+/** Thẻ tướng Doanh Trại: thẻ chọn tướng dùng chung (HeroPickCard), góc phải có dấu đội hình khi tướng đang ra trận. */
 export function HeroCard({
   entry,
   selected,
@@ -327,47 +327,20 @@ export function HeroCard({
   tabbable: boolean;
   onClick: () => void;
 }) {
-  const photo = portraitUrl(entry.id);
-  const bust = bustUrl(entry.id);
   const status = entry.team === 0 ? "Chủ tướng" : entry.team !== null ? "Đang trong đội hình" : null;
   return (
-    <button
-      type="button"
-      data-key={entry.key}
-      aria-pressed={selected}
+    <HeroPickCard
+      id={entry.id}
+      name={entry.name}
+      element={entry.element}
+      profession={entry.profession}
+      level={entry.level}
+      selected={selected}
+      status={status}
       tabIndex={tabbable ? 0 : -1}
+      dataKey={entry.key}
       onClick={onClick}
-      aria-label={`${entry.name}, cấp ${entry.level}, ${ELEMENT_NAME[entry.element]}, ${PROFESSION_NAME[entry.profession]}${status ? `, ${status}` : ""}`}
-      className={`hero-card group flex w-full flex-col overflow-hidden rounded-lg text-left ${selected ? "is-selected" : ""}`}
-    >
-      <span
-        className="relative block aspect-square w-full overflow-hidden"
-        style={{ background: bust ? "var(--wood-inset)" : `radial-gradient(circle at 50% 35%, ${ELEMENT_COLOR[entry.element]}99, var(--tone-22150f) 75%)` }}
-      >
-        {bust ? (
-          // eslint-disable-next-line @next/next/no-img-element -- chân dung bán thân tĩnh 384px, nền tranh có sẵn.
-          <img src={bust} alt="" loading="lazy" draggable={false} className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
-        ) : photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- ảnh chân dung tĩnh 192px.
-          <img src={photo} alt="" loading="lazy" draggable={false} className="size-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.03]" />
-        ) : (
-          <Portrait id={entry.id} element={entry.element} profession={entry.profession} className="size-full p-2" />
-        )}
-        <span className="absolute top-1 left-1 rounded-full bg-black/70 p-0.5">
-          <ElementIcon element={entry.element} className="size-4" />
-        </span>
-        {status && (
-          <span className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/70 text-[var(--frame-gold-hi)]" title={status}>
-            <TeamGlyph className="size-3.5" />
-          </span>
-        )}
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent pt-4 pb-0.5 text-center text-[13px] font-semibold text-title-on-wood tabular-nums">
-          Cấp {entry.level}
-        </span>
-      </span>
-      <span className="flex min-h-[2.6rem] items-center justify-center px-1 py-1 text-center text-sm leading-tight font-semibold text-on-wood">
-        <span className="line-clamp-2 break-words">{entry.name}</span>
-      </span>
-    </button>
+      badge={status ? <span title={status}><TeamGlyph className="size-3.5" /></span> : undefined}
+    />
   );
 }

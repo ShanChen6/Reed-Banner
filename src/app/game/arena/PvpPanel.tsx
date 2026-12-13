@@ -197,53 +197,43 @@ export default function PvpPanel({ onBusyChange }: { onBusyChange?: (busy: boole
   }
 
   const o = overview;
+  const teamShort = !!o && o.heroCount.have < o.heroCount.need;
+  // Ba cột vừa một màn (Shan 13/12/2026): 1vs1 | 3vs3 xếp hạng | Phòng 3vs3; đang ghép thì chỉ hiện khung chờ.
   return (
-    <div className="flex flex-col gap-4">
-    <OrnateFrame className="flex flex-col gap-4">
-      <SectionTitle description="Đấu 1vs1 với người khác, mỗi bên chỉ có Đinh Bộ Lĩnh. Điểm hạng riêng cho Thư Hùng, thắng tăng, thua giảm. Số trận không giới hạn, vàng thưởng có trần mỗi ngày.">
-        {ARENA_MODE_NAME.pvp}
-      </SectionTitle>
+    <div className="flex flex-col gap-4 xl:min-h-0 xl:flex-1">
       {message && <Alert role="alert">{message}</Alert>}
-      <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4" aria-label={`Thành tích ${ARENA_MODE_NAME.pvp}`}>
-        <FrameInset>
-          <p className="text-caption text-on-wood-soft">Điểm</p>
-          <p className="text-xl font-bold text-title-on-wood">{o?.ratings.duel.rating ?? "–"}</p>
-        </FrameInset>
-        <FrameInset>
-          <p className="text-caption text-on-wood-soft">Đánh</p>
-          <p className="text-base font-bold text-title-on-wood">
-            {o ? `${o.ratings.duel.wins} thắng, ${o.ratings.duel.losses} thua` : "–"}
-          </p>
-        </FrameInset>
-        <FrameInset>
-          <p className="text-caption text-on-wood-soft">Lượt mất mạng được tha hôm nay</p>
-          <p className="text-xl font-bold text-title-on-wood">{o?.forgiveLeft ?? "–"}</p>
-        </FrameInset>
-        <FrameInset>
-          <p className="text-caption text-on-wood-soft">Vàng còn nhận được hôm nay</p>
-          <p className="text-xl font-bold text-title-on-wood">{o?.goldLeft ?? "–"}</p>
-        </FrameInset>
-      </div>
       {o?.banUntil && <Alert role="alert">Bạn bị hạn chế ghép trận vì phá trận, được ghép lại sau {clockTime(o.banUntil)}.</Alert>}
       {!o?.banUntil && !!o?.breakCount && (
         <Alert role="status">Bạn đã bị tính phá trận {o.breakCount} lần trong tuần này. Phá trận thêm sẽ bị hạn chế ghép trận.</Alert>
       )}
       {o?.queue ? (
-        <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-on-wood">
-            {o.queue.format === "team"
-              ? `Đang ghép trận 3vs3, máy sẽ điền chỗ trống nếu chờ lâu. Một mình quá ${PVP_TEAM_SOLO_MS / 1000} giây thì bạn đánh cùng năm tướng máy.`
-              : `Đang tìm đối thủ có điểm gần bạn. Quá ${PVP_BOT_AFTER_MS / 1000} giây không có ai thì một tướng máy vào đấu.`}{" "}
-            Đã chờ {Math.floor(o.queue.waitedMs / 1000)} giây. Hãy để trang này mở.
-          </p>
-          <Button variant="secondary" disabled={busy} onClick={() => void leave()}>
-            Rời hàng đợi
-          </Button>
-        </div>
+        <OrnateFrame className="flex flex-col gap-3">
+          <SectionTitle>{o.queue.format === "team" ? "Đang ghép trận 3vs3" : "Đang tìm đối thủ 1vs1"}</SectionTitle>
+          <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-on-wood">
+              {o.queue.format === "team"
+                ? `Máy sẽ điền chỗ trống nếu chờ lâu. Một mình quá ${PVP_TEAM_SOLO_MS / 1000} giây thì bạn đánh cùng năm tướng máy.`
+                : `Đang tìm đối thủ có điểm gần bạn. Quá ${PVP_BOT_AFTER_MS / 1000} giây không có ai thì một tướng máy vào đấu.`}{" "}
+              Đã chờ {Math.floor(o.queue.waitedMs / 1000)} giây. Hãy để trang này mở.
+            </p>
+            <Button variant="secondary" disabled={busy} onClick={() => void leave()}>
+              Rời hàng đợi
+            </Button>
+          </div>
+        </OrnateFrame>
       ) : (
-        <div className="flex flex-col gap-3">
+      <div className="grid gap-4 lg:grid-cols-3 xl:min-h-0 xl:flex-1">
+        <OrnateFrame className="flex min-w-0 flex-col gap-3">
+          <SectionTitle description="Mỗi bên chỉ có Đinh Bộ Lĩnh, mỗi lượt 30 giây.">1vs1</SectionTitle>
+          <dl className="grid grid-cols-2 gap-2 text-center" aria-label={`Thành tích ${ARENA_MODE_NAME.pvp} 1vs1`}>
+            <PvpStat label="Điểm" value={o?.ratings.duel.rating ?? "–"} />
+            <PvpStat label="Đánh" value={o ? `${o.ratings.duel.wins} thắng, ${o.ratings.duel.losses} thua` : "–"} />
+            <PvpStat label="Tha mất mạng" value={o ? `${o.forgiveLeft} lần` : "–"} title="Lượt mất mạng được tha hôm nay" />
+            <PvpStat label="Vàng còn" value={o?.goldLeft ?? "–"} title="Vàng còn nhận được hôm nay" />
+          </dl>
           {o && (
             <LeaderBuildPicker
+              compact
               element={pick.element ?? o.build.element}
               profession={pick.profession ?? o.build.profession}
               onChange={(next) => setPick(next)}
@@ -251,45 +241,39 @@ export default function PvpPanel({ onBusyChange }: { onBusyChange?: (busy: boole
               note="Cấp và trang bị theo Doanh Trại. Nghề và hệ khóa khi vào trận."
             />
           )}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button size="lg" disabled={busy || !o || !!o.banUntil} onClick={() => void queue()}>
+          <Button size="lg" className="mt-auto" disabled={busy || !o || !!o.banUntil} onClick={() => void queue()}>
             Tìm đối thủ 1vs1
           </Button>
-          <p className="text-sm text-on-wood-soft">
-            Mỗi lượt 30 giây. Bỏ lượt liên tục là phá trận và không được tính điểm; mất mạng được tha 3 lần mỗi ngày.
-          </p>
-        </div>
-        </div>
-      )}
-    </OrnateFrame>
-      {o && !o.queue && (
-        <OrnateFrame className="flex flex-col gap-3">
-          <SectionTitle description="Đấu 3vs3 xếp hạng: đủ sáu người thì cấm chọn ngay, chờ lâu thì máy điền chỗ trống (trận có máy được ít điểm hơn). Điểm 3vs3 tính riêng.">
-            3vs3 xếp hạng
-          </SectionTitle>
-          <p className="text-on-wood">
-            Điểm {o.ratings.team.rating}, {o.ratings.team.wins} thắng, {o.ratings.team.losses} thua
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button disabled={busy || !!o.banUntil || o.heroCount.have < o.heroCount.need} onClick={() => void queue("team")}>
-              Tìm trận 3vs3
-            </Button>
-            {o.heroCount.have < o.heroCount.need && <p className="text-sm text-on-wood-soft">Cần từ {o.heroCount.need} tướng trở lên, bạn đang có {o.heroCount.have}.</p>}
-            <p className="text-sm text-on-wood-soft">Ghép đủ người thì cấm chọn tướng công khai, mỗi phe cấm 3 tướng rồi mỗi người chọn một tướng của mình.</p>
-          </div>
         </OrnateFrame>
-      )}
-      {o && !o.queue && (
-        <OrnateFrame className="flex flex-col gap-3">
-          <SectionTitle description="Đấu 3vs3 giao hữu với bạn bè: mỗi người một tướng của mình, chỗ trống có thể để máy điều khiển. Giao hữu không tính điểm hạng, không có vàng.">
-            Phòng 3vs3
-          </SectionTitle>
-          <Button variant="secondary" disabled={busy || !!o.banUntil} onClick={() => setInRoom(true)}>
+        <OrnateFrame className="flex min-w-0 flex-col gap-3">
+          <SectionTitle description="Ghép đủ sáu người thì cấm chọn tướng, mỗi phe cấm 3 tướng. Điểm tính riêng.">3vs3 xếp hạng</SectionTitle>
+          <dl className="grid grid-cols-2 gap-2 text-center" aria-label={`Thành tích ${ARENA_MODE_NAME.pvp} 3vs3`}>
+            <PvpStat label="Điểm" value={o?.ratings.team.rating ?? "–"} />
+            <PvpStat label="Đánh" value={o ? `${o.ratings.team.wins} thắng, ${o.ratings.team.losses} thua` : "–"} />
+          </dl>
+          {teamShort && <p className="text-sm text-on-wood-soft">Cần từ {o.heroCount.need} tướng trở lên, bạn đang có {o.heroCount.have}.</p>}
+          <Button size="lg" className="mt-auto" disabled={busy || !o || !!o.banUntil || teamShort} onClick={() => void queue("team")}>
+            Tìm trận 3vs3
+          </Button>
+        </OrnateFrame>
+        <OrnateFrame className="flex min-w-0 flex-col gap-3">
+          <SectionTitle description="Giao hữu với bạn bè, mỗi người một tướng, chỗ trống để máy. Không tính điểm, không có vàng.">Phòng 3vs3</SectionTitle>
+          <Button size="lg" variant="secondary" className="mt-auto" disabled={busy || !o || !!o.banUntil} onClick={() => setInRoom(true)}>
             Lập hoặc vào phòng
           </Button>
         </OrnateFrame>
+      </div>
       )}
     </div>
+  );
+}
+
+function PvpStat({ label, value, title }: { label: string; value: string | number; title?: string }) {
+  return (
+    <FrameInset title={title}>
+      <dt className="text-caption text-on-wood-soft">{label}</dt>
+      <dd className="text-base font-bold text-title-on-wood tabular-nums">{value}</dd>
+    </FrameInset>
   );
 }
 

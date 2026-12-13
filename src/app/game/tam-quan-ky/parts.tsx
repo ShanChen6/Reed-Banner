@@ -105,6 +105,73 @@ export function RivalPicker({ value, onChange }: { value: string; onChange: (id:
   );
 }
 
+/**
+ * Sảnh chờ vừa khung từ 1280px (Shan 13/12/2026): sứ quân bằng chân dung (tên dưới, tước hiệu khi rê chuột).
+ */
+export function RivalPortraits({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="ui-title-on-wood font-bold">Sứ quân đối địch</h2>
+      <div className="grid grid-cols-6 gap-2" role="group" aria-label="Chọn sứ quân">
+        {RIVALS.map((r) => {
+          const on = r.id === value;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              aria-pressed={on}
+              title={`${r.name}, ${r.title}, ${r.place}`}
+              onClick={() => onChange(r.id)}
+              className={`flex flex-col items-center gap-1 rounded-lg border p-1.5 text-center transition ${on ? "border-frame-gold-hi bg-wood-hi" : "border-transparent opacity-80 hover:border-frame-line hover:opacity-100"}`}
+            >
+              <Portrait id={r.id} element={r.element} profession={r.profession} className="size-14 fit-short:size-11" />
+              <span className={`text-caption leading-tight ${on ? "font-bold text-title-on-wood" : "text-on-wood"}`}>{r.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Bản đồ sa bàn bằng tranh nhỏ (sảnh chờ vừa khung). */
+export function MapThumbs({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="ui-title-on-wood font-bold">Bản đồ</h2>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Bản đồ">
+        {MAPS.map((m) => {
+          const on = m.id === value;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(m.id)}
+              className={`group relative flex flex-col overflow-hidden rounded-lg border-2 text-left transition ${on ? "border-frame-gold-hi" : "border-frame-line hover:border-frame-gold"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- tranh sa bàn tĩnh, cùng tệp với nền bàn cờ */}
+              <img src={m.art} alt="" draggable={false} className="aspect-[3/1] w-full object-cover fit-short:aspect-[7/2]" />
+              <span className={`absolute inset-x-0 bottom-0 bg-black/70 px-1.5 py-0.5 text-caption leading-tight whitespace-nowrap ${on ? "font-bold text-title-on-wood" : "text-on-wood"}`}>{m.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Khung sảnh chờ: trái sứ quân và bản đồ, phải các lựa chọn của thẻ, đáy dòng tóm tắt và nút vào trận. */
+export function TqkLobby({ left, right, action, leftLabel = "Sứ quân và bản đồ" }: { left: ReactNode; right: ReactNode; action: ReactNode; leftLabel?: string }) {
+  return (
+    <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
+      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:p-3" aria-label={leftLabel}>{left}</section>
+      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:p-3" aria-label="Chuẩn bị ván">{right}</section>
+      <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">{action}</div>
+    </div>
+  );
+}
+
 /** Khung thoại của Đinh Bộ Lĩnh cạnh sa bàn. */
 export function Speech({ speech }: { speech: { kind: LineKind; n: number } | null }) {
   if (!speech) return null;

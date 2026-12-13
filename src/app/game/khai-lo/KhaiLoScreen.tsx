@@ -40,6 +40,7 @@ import { fitAreaHeight, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } 
 import { ModeGuideTabs } from "../ModeGuide";
 import { PlayCard } from "../PlayCard";
 import { ColumnFill } from "../ColumnFill";
+import { GemIcon } from "@/components/ui/icons";
 import { KL_TOOL_HINT as TOOL_HINT, KL_TOOL_NAME as TOOL_NAME } from "./tools";
 import { useAudio } from "../audio/AudioProvider";
 import { cuesForEvents, rejectCue, tickDue } from "./sounds";
@@ -455,12 +456,12 @@ export default function KhaiLoScreen() {
           <Button variant="secondary" size="sm" onClick={newGame}>Ván mới</Button>
         </div>
       </div>
-      <ModeGuideTabs fit scene="KHAI_LO">
+      <ModeGuideTabs fit scene="KHAI_LO" playLabel="Mở lối" playIcon={GemIcon}>
 
-      <PlayCard>
+      <PlayCard className="kl-play">
       {/* Điện thoại: thanh số liệu → bàn → đạo cụ ngay dưới bàn. Máy tính: bàn bên trái, số liệu và đạo cụ ở cột phải. */}
       <div className="kl-layout grid items-start gap-3 sm:gap-4 lg:gap-6">
-        <div className="flex flex-col gap-2 [grid-area:head] lg:gap-3 xl:self-stretch">
+        <div className="flex flex-col gap-2 [grid-area:head] lg:gap-3 xl:min-h-0 xl:self-stretch">
           <div role="tablist" aria-label="Chế độ chơi" className="grid grid-cols-2 gap-2 xl:grid-cols-1">
             {(["classic", "timed"] as const).map((m) => (
               <button
@@ -473,7 +474,7 @@ export default function KhaiLoScreen() {
                 className={choiceVariants({ size: "sm", className: "flex-col px-3 lg:min-h-14 lg:items-start lg:text-left" })}
               >
                 <span className="block font-bold">{MODE_NAME[m]}</span>
-                <span className="hidden text-caption font-normal opacity-80 lg:block">{MODE_HINT[m]}</span>
+                <span className="hidden text-caption font-normal opacity-80 lg:block fit-short:hidden">{MODE_HINT[m]}</span>
               </button>
             ))}
           </div>
@@ -589,11 +590,11 @@ export default function KhaiLoScreen() {
           </p>
         </OrnateFrame>
 
-        <aside className="flex flex-col gap-3 [grid-area:tools] lg:gap-4 xl:self-stretch" aria-label="Bảng điều khiển">
+        <aside className="flex flex-col gap-3 [grid-area:tools] lg:gap-4 xl:min-h-0 xl:self-stretch" aria-label="Bảng điều khiển">
           {active && (
             <div className="ui-frame flex flex-col gap-2 p-2 sm:gap-3 sm:p-4">
-              <p className="ui-title-on-wood hidden font-bold lg:block">Đạo cụ</p>
-              <div className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:grid-cols-3">
+              <p className="ui-title-on-wood hidden font-bold lg:block fit-short:hidden">Đạo cụ</p>
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:grid-cols-3 xl:grid-cols-4">
                 {shownTools.map((t) => (
                   <button
                     key={t}
@@ -603,15 +604,14 @@ export default function KhaiLoScreen() {
                     disabled={state.tools[t] <= 0}
                     title={`${TOOL_NAME[t]}: ${TOOL_HINT[t]} Xóa ${charge} quân hệ ${ELEMENT_NAME[t]} để được thêm 1 (đang ${state.charge[t]}). Phím ${ELEMENTS.indexOf(t) + 1}.`}
                     onClick={() => setTool((cur) => (cur === t ? null : t))}
-                    className={choiceVariants({ size: "sm", className: "kl-tool flex-col gap-0.5 px-1 py-1 leading-tight disabled:opacity-60" })}
+                    className={choiceVariants({ size: "sm", className: "kl-tool relative flex-col gap-0.5 px-1 py-1 leading-tight disabled:opacity-60" })}
                     style={{ ["--el" as string]: ELEMENT_COLOR[t] }}
                   >
-                    <span className="flex items-center gap-1 whitespace-nowrap">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng hệ tĩnh dùng lại */}
-                      <img src={`/art/elements/${t}.webp`} alt="" className="size-5 sm:size-6" draggable={false} />
-                      <span className="tabular-nums">×{state.tools[t]}</span>
-                    </span>
-                    <span className="hidden text-caption sm:block">{TOOL_NAME[t]}</span>
+                    {/* Shan 13/12/2026: số lượng nằm ở góc dưới phải để icon đạo cụ to hơn. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng hệ tĩnh dùng lại */}
+                    <img src={`/art/elements/${t}.webp`} alt="" className="size-7 sm:size-9" draggable={false} />
+                    <span className="absolute right-0.5 bottom-1 rounded-full bg-black/70 px-1 text-caption font-bold leading-none tabular-nums text-title-on-wood">{state.tools[t]}</span>
+                    <span className="hidden text-caption sm:block xl:hidden">{TOOL_NAME[t]}</span>
                     <ChargeBar value={state.charge[t]} max={charge} />
                   </button>
                 ))}
