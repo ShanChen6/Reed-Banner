@@ -30,7 +30,9 @@ import type { SkAction } from "@/core/su-lo";
 import type { OtherCaravan, TradeView } from "@/server/trade";
 import { Alert, Button, ChoiceChip, Input, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { FrameDialog, ModeBanner, ModeScreen } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { RANK_REWARD_GOLD, RANK_REWARD_STONES, REWARD_TIERS } from "@/core";
+import { ItemIcon } from "../art/items";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ModeGuideTabs } from "../ModeGuide";
 import { MODE_TEXT } from "../modeInfo";
@@ -124,8 +126,14 @@ export default function TradeScreen() {
   if (!view)
     return (
       <ModeScreen card fit="scroll" label="Hành Thương Ký">
-        <ModeBanner fit title="Hành Thương Ký" showTitle kicker="Buôn bán" description={MODE_TEXT.TRADE} />
-        {error ? <Alert>{error}</Alert> : <p role="status" className="text-sm text-on-wood-soft">Đang mở sổ buôn…</p>}
+        {error ? (
+          <>
+            <ModeBanner fit title="Hành Thương Ký" showTitle kicker="Buôn bán" description={MODE_TEXT.TRADE} />
+            <Alert>{error}</Alert>
+          </>
+        ) : (
+          <ModeSkeleton label="Đang mở sổ buôn…" layout="map" />
+        )}
       </ModeScreen>
     );
 
@@ -153,14 +161,26 @@ export default function TradeScreen() {
       />
       <ModeGuideTabs fit
         scene="TRADE"
-        playLabel="Buôn chuyến"
+        playLabel="Khởi hành"
         playIcon={ShipIcon}
         extraTabs={[
           {
             value: "board",
             label: "Công trạng",
             icon: TrophyIcon,
-            content: <BoardColumns left={<RankRewardsPanel mode="trade" />} right={<SeasonBoardPanel board="trade" />} />,
+            // Hai cột như các thẻ Công trạng khác (Shan 14/12/2026: cột trái không được trống): trái mùa của bạn + thưởng cuối
+            // mùa (+ thưởng chờ nhận), phải bảng mùa.
+            content: (
+              <BoardColumns
+                left={
+                  <>
+                    <SeasonSummary view={view} />
+                    <RankRewardsPanel mode="trade" />
+                  </>
+                }
+                right={<SeasonBoardPanel board="trade" />}
+              />
+            ),
           },
         ]}
       >
@@ -269,6 +289,50 @@ export default function TradeScreen() {
 }
 
 type SideTab = "market" | "caravan" | "meet";
+
+/** Cột trái Công trạng: số liệu mùa của bạn và bảng thưởng cuối mùa theo bậc hạng (vàng + Đá Cường Hóa). */
+function SeasonSummary({ view }: { view: TradeView }) {
+  const p = view.player;
+  const gold = RANK_REWARD_GOLD.trade;
+  const stones = RANK_REWARD_STONES.trade;
+  return (
+    <OrnateFrame className="flex flex-col gap-3">
+      <SectionTitle description={`Mùa từ ${view.season}. Hết mùa (thứ Hai 0 giờ) xếp theo lãi kim tiền so với vốn đầu mùa.`}>Mùa của bạn</SectionTitle>
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ["Lãi mùa", `${p.score >= 0 ? "+" : ""}${money(p.score)}`],
+          ["Kim tiền", money(p.money)],
+          ["Chặng đã đi", String(p.legs)],
+        ].map(([k, v]) => (
+          <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
+            <dt className="text-caption text-on-wood-soft">{k}</dt>
+            <dd className="font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className="font-bold text-frame-gold">Thưởng cuối mùa</h3>
+      <ul className="flex flex-col gap-1.5 text-sm" aria-label="Thưởng cuối mùa theo hạng">
+        {REWARD_TIERS.map((t) => (
+          <li key={t.tier} className="flex items-center gap-3 rounded-control border border-frame-line-soft bg-wood-inset px-3 py-2">
+            <span className="min-w-0 flex-1 font-semibold">{t.label}</span>
+            <span className="tabular-nums text-frame-gold">{gold[t.tier]} vàng</span>
+            <span className="flex w-24 items-center justify-end gap-1 tabular-nums">
+              {(stones?.[t.tier] ?? 0) > 0 ? (
+                <>
+                  <ItemIcon id="stone" className="size-6" />
+                  {stones?.[t.tier]} đá
+                </>
+              ) : (
+                <span className="text-on-wood-soft">–</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-caption text-on-wood-soft">Chỉ người có lãi mới có tên trên bảng. Hàng còn trong khoang không tính vào lãi.</p>
+    </OrnateFrame>
+  );
+}
 
 /** Thẻ nổi góc dưới bản đồ khi bấm một bến (Shan chọn 14/12/2026): tên, đường đi, giá bán ra cao nhất, Xuất hành. */
 function NodeCard({ view, target, traveling, busy, onClose, onDepart }: { view: TradeView; target: TradeNodeId; traveling: boolean; busy: boolean; onClose: () => void; onDepart: (to: TradeNodeId) => void }) {

@@ -111,7 +111,7 @@ export default function TrialScreen() {
             </Button>
           </div>
         ) : (
-          <ModeSkeleton label="Đang tải Tháp Thí Luyện…" />
+          <ModeSkeleton label="Đang tải Tháp Thí Luyện…" tabs={2} />
         )}
       </Shell>
     );

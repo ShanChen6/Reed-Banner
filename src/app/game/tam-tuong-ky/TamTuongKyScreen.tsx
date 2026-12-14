@@ -207,7 +207,7 @@ function TtkShell({ banner, playTabs, dock = false, children }: { banner: Partia
 function TtkLoading({ error, label, playTabs }: { error: string | null; label: string; playTabs?: ModePlayTabs }) {
   return (
     <TtkShell banner={{}} playTabs={playTabs}>
-      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <ModeSkeleton label={label} />}
+      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <ModeSkeleton label={label} chrome={false} layout="split" />}
     </TtkShell>
   );
 }

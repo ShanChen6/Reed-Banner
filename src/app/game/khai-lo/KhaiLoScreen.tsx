@@ -36,7 +36,7 @@ import { ELEMENT_COLOR } from "../art/icons";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
 import { Button, buttonVariants, choiceVariants } from "@/components/ui";
-import { fitAreaHeight, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { fitAreaHeight, ModeScreen, ModeSkeleton, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { ModeGuideTabs } from "../ModeGuide";
 import { PlayCard } from "../PlayCard";
 import { ColumnFill } from "../ColumnFill";
@@ -388,7 +388,7 @@ export default function KhaiLoScreen() {
   if (!state) {
     return (
       <Shell>
-        <p role="status" className="text-on-wood-soft">Đang bày bàn…</p>
+        <ModeSkeleton label="Đang bày bàn…" tabs={2} />
       </Shell>
     );
   }
