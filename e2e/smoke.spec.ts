@@ -1,6 +1,6 @@
 // Smoke test: mọi màn mở được, không lỗi JS, không lỗi máy chủ, không tràn ngang; vài luồng chính đi được tới trận.
 // Không kiểm luật chơi (việc của test đơn vị trong tests/), chỉ kiểm game còn chạy được trên trình duyệt thật.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { SCENES, SCENE_SLUG, SCENE_TITLE, type Scene } from "../src/app/game/scene";
 import { expectClean, expectNoHorizontalOverflow, isPhone, modeTabs, playMode, registerAccount, watchProblems } from "./helpers";
 
@@ -17,8 +17,27 @@ test("trang chủ mở được", async ({ page }) => {
   expectClean(problems);
 });
 
+test("trang chủ điện thoại: khối chế độ, sứ quân, nghề, hệ vuốt ngang; Hỏi đáp gọn bốn câu", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 640, "chỉ dưới 640px");
+  await page.goto("/");
+  const rows = page.locator("#modes ul.swipe-row, #world ul.swipe-row");
+  expect(await rows.count(), "có dải vuốt").toBeGreaterThan(3);
+  for (const row of await rows.all()) {
+    const { display, scroll, client } = await row.evaluate((el) => ({ display: getComputedStyle(el).display, scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(display, "dải là một hàng").toBe("flex");
+    expect(scroll, "dải cuộn ngang được").toBeGreaterThan(client);
+  }
+  await expect(page.locator("#faq details:visible")).toHaveCount(4);
+  await page.getByRole("button", { name: /Xem thêm câu hỏi/ }).click();
+  expect(await page.locator("#faq details:visible").count()).toBeGreaterThan(4);
+  await expectNoHorizontalOverflow(page);
+});
+
 test("trang chủ: Hỏi đáp một cột, mở một câu không xô câu phía trên hay bên cạnh", async ({ page }) => {
   await page.goto("/");
+  // Điện thoại chỉ hiện bốn câu đầu, mở hết bằng nút Xem thêm.
+  const more = page.getByRole("button", { name: /Xem thêm câu hỏi/ });
+  if (await more.isVisible()) await more.click();
   const items = page.locator("#faq details");
   const count = await items.count();
   expect(count, "có câu hỏi").toBeGreaterThan(1);
@@ -191,6 +210,29 @@ test.describe("tài khoản đã đăng nhập", () => {
     }
   });
 
+  test("Cửa Hàng: tướng đã có vẫn hiện mờ; trang bị và vật phẩm là lưới ô, bấm ô mở hộp có nút Mua", async ({ page }) => {
+    const problems = watchProblems(page);
+    await page.goto("/game/shop");
+    // Quầy Tướng: lọc "Tất cả" đứng đầu và được chọn sẵn; tướng đã có đứng sau, ghi "Đã sở hữu".
+    const groups = page.getByRole("group", { name: "Nhóm tướng" }).getByRole("button");
+    await expect(groups.first()).toHaveText(/^Tất cả/);
+    await expect(groups.first()).toHaveAttribute("aria-pressed", "true");
+    const quay = page.getByRole("tablist", { name: "Quầy hàng" });
+    await quay.getByRole("tab", { name: /Trang bị/ }).click();
+    const gear = page.getByRole("list", { name: "Trang bị bày bán" }).getByRole("button");
+    await expect(gear.first()).toBeVisible();
+    await page.getByRole("combobox", { name: "Hệ", exact: true }).selectOption("hoa");
+    await expect(gear.first()).toHaveAccessibleName(/hệ Hỏa/);
+    await gear.first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: /^Mua / })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await quay.getByRole("tab", { name: /Vật phẩm/ }).click();
+    await page.getByRole("list", { name: "Vật phẩm bày bán" }).getByRole("button", { name: /^Lương thực/ }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: /^Mua 1 phần Lương thực/ })).toBeVisible();
+    expectClean(problems);
+  });
+
   test("Giao Tranh online tạo được trận trên máy chủ", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/play");
@@ -257,12 +299,18 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(page.getByRole("meter", { name: "Nhận Nhật Lệnh", exact: true })).toHaveCount(0);
     await link.click();
     await playMode(page);
+    // Điện thoại: ba khối là ba thẻ con (Shan 15/12/2026).
+    const parts = page.getByRole("tablist", { name: "Phần Nhật Lệnh" });
+    const phone = await parts.isVisible();
+    if (phone) await parts.getByRole("tab", { name: "Nhiệm vụ" }).click();
     await expect(page.getByRole("heading", { name: "Nhiệm vụ ngày" })).toBeVisible();
+    if (phone) await parts.getByRole("tab", { name: "Điểm danh" }).click();
     await page.getByRole("button", { name: "Điểm danh", exact: true }).click();
     // Lịch tháng: điểm danh xong thì ô hôm nay được tích và nút đổi thành dòng "Đã điểm danh".
     const calendar = page.getByRole("list", { name: /Lịch điểm danh tháng/ });
     await expect(calendar.locator('[aria-current="date"]')).toHaveAttribute("data-state", "got");
     await expect(page.getByText("Đã điểm danh", { exact: true })).toBeVisible();
+    if (phone) await parts.getByRole("tab", { name: "Nhiệm vụ" }).click();
     await expect(page.getByRole("meter", { name: "Nhận Nhật Lệnh", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Công trạng" }).click();
     await expect(page.getByRole("heading", { name: "Bảng hôm nay" })).toBeVisible();
@@ -316,6 +364,7 @@ test.describe("tài khoản đã đăng nhập", () => {
     const problems = watchProblems(page);
     await page.goto("/game/maze");
     await playMode(page);
+    await nextPrepSteps(page);
     await page.getByRole("button", { name: /Lên đường/ }).click();
     await expect(page.getByRole("group", { name: /^Sa bàn mê cung .*, bản đồ sông Bạch Đằng$/ })).toBeVisible();
     expectClean(problems);
@@ -326,7 +375,11 @@ test.describe("tài khoản đã đăng nhập", () => {
     await page.goto("/game/maze");
     await playMode(page);
     await page.getByRole("radio", { name: /Loạn sứ quân/ }).click();
+    // Điện thoại chia bước (Shan 15/12/2026): mê cung → độ khó → tướng.
+    const next = page.getByRole("button", { name: /^Tiếp/ });
+    if (await next.isVisible()) await next.click();
     await page.getByRole("radio", { name: /^Khó/ }).click();
+    await nextPrepSteps(page);
     await page.getByRole("button", { name: "Lên đường" }).click();
     await expect(page.getByRole("group", { name: /^Sa bàn mê cung 7 hàng 10 cột, bản đồ thành đất của sứ quân$/ })).toBeVisible();
     // Trong ván không còn chỗ đổi mê cung.
@@ -465,3 +518,9 @@ test.describe("tài khoản đã đăng nhập", () => {
     expectClean(problems);
   });
 });
+
+/** Điện thoại: bấm "Tiếp" qua hết các bước chuẩn bị (usePrepSteps); máy tính không có nút này thì bỏ qua. */
+async function nextPrepSteps(page: Page): Promise<void> {
+  const next = page.getByRole("button", { name: /^Tiếp/ });
+  for (let i = 0; i < 4 && (await next.isVisible()); i++) await next.click();
+}

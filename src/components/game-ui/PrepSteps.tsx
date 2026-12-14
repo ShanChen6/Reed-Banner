@@ -64,3 +64,44 @@ export function PrepTeamStrip({ title = "Đội hình", description, editLabel =
     </OrnateFrame>
   );
 }
+
+/** Nút về bước trước, đứng cạnh nút Tiếp trong thanh đáy (Shan 15/12/2026). */
+export function PrepBackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="secondary" onClick={onClick} className="min-h-11" aria-label="Quay lại bước trước">
+      <ArrowLeftIcon className="size-5" />
+    </Button>
+  );
+}
+
+/**
+ * Thanh bước ở đỉnh (Shan 15/12/2026: "thanh bước 1/2/3"): mỗi bước một ô số kèm tên, bước đang làm sáng, bước đã qua
+ * bấm được để quay lại. Chỉ hiện khi đang chia bước (`prep.on`).
+ */
+export function PrepStepTrail({ prep, labels }: { prep: ReturnType<typeof usePrepSteps>; labels: readonly string[] }) {
+  if (!prep.on) return null;
+  return (
+    <ol aria-label={prep.label} className="flex items-center gap-1.5">
+      {labels.map((label, i) => {
+        const now = i === prep.index;
+        const done = i < prep.index;
+        return (
+          <li key={label} className="flex min-w-0 flex-1 items-center gap-1.5">
+            <button
+              type="button"
+              disabled={!done}
+              aria-current={now ? "step" : undefined}
+              onClick={() => prep.go(i)}
+              className={`flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-2 text-left text-caption font-semibold transition ${
+                now ? "border-frame-gold-hi bg-black/40 text-frame-gold-hi" : done ? "border-frame-line text-on-wood hover:border-frame-gold" : "border-frame-line-soft text-on-wood-soft"
+              }`}
+            >
+              <span className={`grid size-6 shrink-0 place-items-center rounded-full font-bold ${now ? "bg-frame-gold-hi text-ink" : "bg-black/40"}`}>{i + 1}</span>
+              <span className="truncate">{label}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

@@ -54,7 +54,7 @@ import {
   validateSurvivalRosterSelection,
   type SurvivalSlots,
 } from "./roster-selection";
-import { ModeGuideTabs } from "../ModeGuide";
+import { ModeGuideTabs, guideFirst } from "../ModeGuide";
 import SurvivalBreakScreen from "./SurvivalBreakScreen";
 import { TierLadder } from "../leaderboard/RankBoard";
 import { SURVIVAL_LADDER, tierClaimNote, tierErrorNote, tierRewards } from "../arena/tiers";
@@ -188,7 +188,7 @@ export default function SurvivalScreen() {
             </Button>
           </div>
         ) : (
-          <ModeSkeleton label="Đang tải Trấn Ải…" />
+          <ModeSkeleton guide={guideFirst("SURVIVAL")} label="Đang tải Trấn Ải…" />
         )}
       </ModeScreen>
     );

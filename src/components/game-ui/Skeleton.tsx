@@ -68,12 +68,48 @@ function ColumnSkeleton({ rows, art = false }: { rows: number; art?: boolean }) 
   );
 }
 
+/** Thẻ Hướng dẫn đang tải: một khung trải hết bề ngang, dòng mục tiêu, các mục luật xếp dọc, nút trang ở đáy. */
+function GuideSkeleton() {
+  return (
+    <div className="ui-frame-inset flex flex-col gap-3 p-4 max-sm:hidden xl:min-h-0 xl:flex-1">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-4 w-[48rem] max-w-[90%]" />
+      </div>
+      {[5, 4].map((lines, i) => (
+        <div key={i} className="flex flex-col gap-2.5 rounded-lg border border-frame-line-soft p-3">
+          <Skeleton className="h-5 w-28" />
+          {Array.from({ length: lines }, (_, j) => (
+            <Skeleton key={j} className={cn("h-4", j % 2 ? "w-3/5" : "w-1/2")} />
+          ))}
+        </div>
+      ))}
+      <div className="mt-auto flex justify-center gap-2 pt-2 max-xl:hidden">
+        <Skeleton className="size-11" />
+        <Skeleton className="h-11 w-20" />
+        <Skeleton className="size-11" />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Màn chế độ chơi đang tải (Quần Hùng, Nhật Lệnh, các tháp, Trấn Ải, Viễn Chinh, Hành Thương Ký…). Theo giao diện vừa
  * khung (14/12/2026): banner gọn một hàng (tên, mô tả, chip số liệu), hàng thẻ chia đều bề ngang, rồi phần chơi chia cột
  * cao hết khung theo `layout`. `chrome={false}` khi màn đã tự vẽ banner và thẻ (Tầm Tướng Ký), chỉ còn phần chơi.
  */
-export function ModeSkeleton({ label = "Đang tải…", tabs = 3, layout = "three", chrome = true }: { label?: string; tabs?: number; layout?: ModeSkeletonLayout; chrome?: boolean }) {
+export function ModeSkeleton({ label = "Đang tải…", tabs = 3, layout = "three", chrome = true, guide = false }: {
+  label?: string;
+  tabs?: number;
+  layout?: ModeSkeletonLayout;
+  chrome?: boolean;
+  /**
+   * Màn sẽ mở ở thẻ Hướng dẫn (lần đầu vào chế độ trong phiên, `guideFirst` của ModeGuide): phần dưới thẻ là một khung
+   * Hướng dẫn (mục tiêu, các mục luật) thay cho các cột chơi (Shan 15/12/2026). Điện thoại không có thẻ Hướng dẫn nên
+   * vẫn vẽ cột chơi.
+   */
+  guide?: boolean;
+}) {
   const cols = layout === "three" ? 3 : 2;
   return (
     <div role="status" className="flex flex-col gap-3.5 xl:min-h-0 xl:flex-1">
@@ -98,7 +134,8 @@ export function ModeSkeleton({ label = "Đang tải…", tabs = 3, layout = "thr
           </div>
         </>
       )}
-      <div className={cn("grid gap-3.5 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]", LAYOUT_COLS[layout])}>
+      {guide && <GuideSkeleton />}
+      <div className={cn("grid gap-3.5 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]", LAYOUT_COLS[layout], guide && "sm:hidden")}>
         {Array.from({ length: cols }, (_, i) => (
           <ColumnSkeleton key={i} rows={i === 0 ? 3 : 4} art={layout === "map" ? i === 0 : layout === "side" ? i === 1 : false} />
         ))}

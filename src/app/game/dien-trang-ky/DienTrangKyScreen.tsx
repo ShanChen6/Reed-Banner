@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ELEMENTS, type Element } from "@/core";
 import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, concludeByAssets, freeColor, newDtk, resign, seatOrder, styleOf, timeoutAction, DTK_TURN_MS, type BotStyle, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
 import { Button, ChoiceChip, Input } from "@/components/ui";
-import { ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, OrnateFrame, PrepBackButton, PrepNextButton, PrepStepBar, PrepStepTrail, ResultModal, SurrenderButton, usePrepSteps } from "@/components/game-ui";
 import { Portrait } from "../art/portraits";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
@@ -415,6 +415,8 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
   const [code, setCode] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const v = m.view;
+  // Điện thoại, Đoạt bảo (Shan 15/12/2026): hai bước nhà (hệ, màu) → sứ quân cùng chơi, Quay lại / Tiếp dính đáy.
+  const prep = usePrepSteps(2, kind === "reward" && (!v || v.you < 0));
   useMatchMusic("dien_trang_ky", !!v && v.you >= 0 && v.status !== "waiting" && !!v.state && v.state.phase.k !== "ended");
   const err = m.error ? (SERVER_ERROR[m.error] ?? SERVER_ERROR.network) : null;
   const errorLine = err && <p role="alert" className="text-caption text-[var(--danger,#e57373)]">{err}</p>;
@@ -480,6 +482,38 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
           </>
         }
       />
+    );
+  }
+
+  if ((!v || v.you < 0) && prep.on) {
+    return (
+      <div className="flex flex-col gap-4">
+        <PrepStepTrail prep={prep} labels={["Nhà của bạn", "Sứ quân"]} />
+        <section className="ui-frame flex flex-col gap-4 p-4" aria-label={prep.index === 0 ? "Nhà của bạn" : "Sứ quân cùng chơi"}>
+          {prep.index === 0 ? (
+            <>
+              <ElementPicker label="Hệ của bạn (kiểu nhà)" value={element} onChange={setElement} />
+              <ColorPicker label="Màu nhà của bạn" value={color} onChange={setColor} />
+            </>
+          ) : (
+            <>
+              <RivalsPicker value={rivals} onChange={setRivals} max={MAX_PLAYERS - 1} />
+              {goldNote}
+            </>
+          )}
+          {errorLine}
+        </section>
+        <PrepStepBar summary={<>Hệ {ELEMENT_NAME[element]}{prep.index === 1 ? `, ${rivals.length} sứ quân` : ""}</>}>
+          {prep.index > 0 && <PrepBackButton onClick={() => prep.go(0)} />}
+          {prep.index === 0 ? (
+            <PrepNextButton onClick={() => prep.go(1)}>Tiếp: sứ quân</PrepNextButton>
+          ) : (
+            <Button className="min-h-11" disabled={m.busy || rivals.length < 1} onClick={startAi}>
+              {rivals.length < 1 ? "Chọn sứ quân" : "Vào ván"}
+            </Button>
+          )}
+        </PrepStepBar>
+      </div>
     );
   }
 

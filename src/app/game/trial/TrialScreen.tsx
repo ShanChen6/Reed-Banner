@@ -1,4 +1,5 @@
 "use client";
+import { guideFirst } from "../ModeGuide";
 import { requestJson } from "../api";
 import { ModeScreen, ModeSkeleton } from "@/components/game-ui";
 import { Button } from "@/components/ui";
@@ -111,7 +112,7 @@ export default function TrialScreen() {
             </Button>
           </div>
         ) : (
-          <ModeSkeleton label="Đang tải Tháp Thí Luyện…" tabs={2} />
+          <ModeSkeleton guide={guideFirst("TRIAL")} label="Đang tải Tháp Thí Luyện…" tabs={2} />
         )}
       </Shell>
     );

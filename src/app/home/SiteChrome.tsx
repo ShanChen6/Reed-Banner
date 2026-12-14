@@ -35,7 +35,7 @@ export function PlayButton({ className = "", children = "Chơi ngay" }: { classN
 
 export function SectionTitle({ kicker, title, sub, id }: { kicker: string; title: string; sub?: string; id?: string }) {
   return (
-    <div className="mx-auto mb-10 max-w-2xl text-center">
+    <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-10">
       <p className="text-kicker text-frame-gold">{kicker}</p>
       <h2 id={id} className="fx-gilt-text mt-2 text-heading">{title}</h2>
       <OrnateDivider className="mx-auto mt-4 w-56" />

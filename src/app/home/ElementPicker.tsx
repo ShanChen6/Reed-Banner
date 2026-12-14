@@ -42,7 +42,7 @@ export default function ElementPicker() {
   return (
     <div className="space-y-5">
       {/* Nghề và hệ cùng một kiểu chip có icon (Shan 20/11/2026). */}
-      <div role="tablist" aria-label="Chọn nghề" className="flex flex-wrap justify-center gap-2">
+      <div role="tablist" aria-label="Chọn nghề" className="flex gap-2 max-sm:overflow-x-auto max-sm:fade-x max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap sm:justify-center">
         {PROFESSIONS.map((p) => (
           <button
             key={p}
@@ -61,7 +61,7 @@ export default function ElementPicker() {
           </button>
         ))}
       </div>
-      <div role="tablist" aria-label="Chọn nguyên tố" className="flex flex-wrap justify-center gap-2">
+      <div role="tablist" aria-label="Chọn nguyên tố" className="flex gap-2 max-sm:overflow-x-auto max-sm:fade-x max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap sm:justify-center">
         {ELEMENTS.map((e) => (
           <button
             key={e}
@@ -83,13 +83,15 @@ export default function ElementPicker() {
 
       <div
         role="tabpanel"
-        className="grid gap-6 fx-panel rounded-xl p-5 md:grid-cols-[auto_1fr] md:p-7"
+        className="grid gap-4 fx-panel rounded-xl p-3 sm:gap-6 sm:p-5 md:grid-cols-[auto_1fr] md:p-7"
         style={{ boxShadow: `inset 0 0 0 1px ${ELEMENT_COLOR[element]}33, 0 0 60px -20px ${ELEMENT_COLOR[element]}` }}
       >
-        <div className="flex flex-col items-center gap-2 text-center">
-          <Portrait id="dinhBoLinh" element={element} profession={profession} className="size-36 md:size-44" />
-          <p className="font-serif text-xl font-bold">Đinh Bộ Lĩnh</p>
-          <p className="text-sm text-on-wood-soft">Hệ {ELEMENT_NAME[element]}</p>
+        <div className="flex items-center gap-3 sm:flex-col sm:gap-2 sm:text-center">
+          <Portrait id="dinhBoLinh" element={element} profession={profession} className="size-16 shrink-0 sm:size-36 md:size-44" />
+          <div className="sm:contents">
+            <p className="font-serif text-xl font-bold">Đinh Bộ Lĩnh</p>
+            <p className="text-sm text-on-wood-soft">Hệ {ELEMENT_NAME[element]}</p>
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -106,13 +108,13 @@ export default function ElementPicker() {
             </div>
           </div>
 
-          <dl className="grid gap-2 text-sm sm:grid-cols-3">
+          <dl className="grid grid-cols-3 gap-2 text-sm">
             {[
               ["Khắc", counters],
               ["Bị khắc bởi", counteredBy],
               ["Sinh ra", feeds],
             ].map(([label, list]) => (
-              <div key={label as string} className="rounded-lg bg-wood-inset px-3 py-2">
+              <div key={label as string} className="rounded-lg bg-wood-inset px-2 py-2 sm:px-3">
                 <dt className="text-kicker text-on-wood-soft">{label as string}</dt>
                 <dd className="mt-1 flex flex-wrap items-center gap-2">
                   {(list as Element[]).length === 0
