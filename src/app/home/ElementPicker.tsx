@@ -42,7 +42,7 @@ export default function ElementPicker() {
   return (
     <div className="space-y-5">
       {/* Nghề và hệ cùng một kiểu chip có icon (Shan 20/11/2026). */}
-      <div role="tablist" aria-label="Chọn nghề" className="flex gap-2 max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3 max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap sm:justify-center">
+      <div role="tablist" aria-label="Chọn nghề" className="flex gap-2 max-sm:overflow-x-auto max-sm:fade-x max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap sm:justify-center">
         {PROFESSIONS.map((p) => (
           <button
             key={p}
@@ -61,7 +61,7 @@ export default function ElementPicker() {
           </button>
         ))}
       </div>
-      <div role="tablist" aria-label="Chọn nguyên tố" className="flex gap-2 max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3 max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap sm:justify-center">
+      <div role="tablist" aria-label="Chọn nguyên tố" className="flex gap-2 max-sm:overflow-x-auto max-sm:fade-x max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap sm:justify-center">
         {ELEMENTS.map((e) => (
           <button
             key={e}

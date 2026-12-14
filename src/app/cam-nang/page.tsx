@@ -79,7 +79,7 @@ export default function GuidePage() {
                 Luật chung của chín chế độ đánh trận ghép ô: Thao Luyện, Bình Loạn, Giao Tranh, hai tòa tháp, Trấn Ải, Nhật Lệnh,
                 Quần Hùng, Viễn Chinh. Chế độ giải đố có màn Hướng dẫn riêng ngay trong game.
               </p>
-              <nav aria-label="Mục trong Cẩm nang" className="mt-6 flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap">
+              <nav aria-label="Mục trong Cẩm nang" className="mt-6 flex gap-2 max-sm:overflow-x-auto max-sm:fade-x max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 sm:flex-wrap">
                 {GUIDE_NAV.map((n) => (
                   <a key={n.href} href={n.href} className="rounded-full border border-frame-gold/40 bg-black/40 px-3.5 py-1.5 text-sm text-on-wood backdrop-blur-sm hover:border-frame-gold hover:text-[var(--primary)]">
                     {n.label}
