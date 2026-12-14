@@ -208,3 +208,20 @@ export function ShieldIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Lucide `refresh-cw`: làm mới, cập nhật theo dữ liệu mới nhất. */
+export function RefreshIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+      <path d="M21 3v5h-5" />
+      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+      <path d="M8 16H3v5" />
+    </Icon>
+  );
+}
+
+/** Lucide `sailboat`: buôn chuyến bằng thuyền (thẻ chơi Hành Thương Ký). */
+export function ShipIcon(props: IconProps) {
+  return <Icon {...props}><path d="M22 18H2a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4Z" /><path d="M21 14 10 2 3 14h18Z" /><path d="M10 2v16" /></Icon>;
+}

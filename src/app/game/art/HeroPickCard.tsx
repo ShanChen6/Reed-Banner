@@ -62,7 +62,7 @@ export function HeroPickCard({
       data-key={dataKey}
       aria-pressed={selected}
       aria-label={`${name}${level !== undefined ? `, cấp ${level}` : ""}${build}${status ? `, ${status}` : ""}`}
-      title={title}
+      title={title ?? name}
       disabled={disabled}
       tabIndex={tabIndex}
       onClick={onClick}
@@ -84,7 +84,8 @@ export function HeroPickCard({
         {level !== undefined && <span className="ui-pick-card__level">Cấp {level}</span>}
       </span>
       <span className="ui-pick-card__name">
-        <span className="line-clamp-2 break-words">{name}</span>
+        {/* Tên một dòng (cắt bớt, đủ tên ở title) để thẻ có dòng ghi chú không cao hơn thẻ khác (Shan 14/12/2026). */}
+        <span className="block max-w-full truncate">{name}</span>
         {note && <span className="ui-pick-card__note">{note}</span>}
       </span>
     </button>

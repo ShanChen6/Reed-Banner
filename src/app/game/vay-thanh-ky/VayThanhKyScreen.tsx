@@ -436,7 +436,7 @@ export default function VayThanhKyScreen() {
                     label={`Bàn cờ vây ${size} nhân ${size}. Mũi tên để di chuyển, Enter đặt quân${rule === "full" ? ", P bỏ lượt" : ""}.`}
                   />
                 }
-                below={
+                controls={
                   <>
                     <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? announce}</p>
                     <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">

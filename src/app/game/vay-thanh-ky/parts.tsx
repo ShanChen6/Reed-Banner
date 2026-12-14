@@ -121,20 +121,30 @@ export function ScoreLines({ score, names }: { score: Pick<Score, "black" | "whi
  * chiều cao màn để vừa một màn hình, cả khi phóng to. Hẹp hơn thì xếp dọc: hai khung gọn trên, bàn, phần dưới.
  * `side(tall)` vẽ khung một bên theo kiểu cột (tall) hoặc dải gọn.
  */
-export function Arena({ left, right, board, below }: {
+export function Arena({ left, right, board, below, controls }: {
   left: (tall: boolean) => ReactNode;
   right: (tall: boolean) => ReactNode;
   board: ReactNode;
-  below: ReactNode;
+  below?: ReactNode;
+  /** Dòng trạng thái, nút thao tác, thông tin ván: màn rộng nằm dưới khung bên trái để bàn cờ cao hết cỡ (Shan 14/12/2026);
+   *  màn hẹp vẫn ở dưới bàn. */
+  controls?: ReactNode;
 }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const expanded = usePlayCardExpanded();
   // Trong khung vừa màn hình máy tính bàn còn co theo phần dưới thẻ (100cqh, chừa dòng dưới bàn); ngoài khung đó cqh
   // tính theo cửa sổ nên giới hạn theo 100dvh quyết định.
-  const boardWidth = !wide ? "100%" : expanded ? "min(100%, calc(100dvh - 14rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10.5rem))";
+  // Thao tác ra cột trái thì dưới bàn không còn gì: bàn chỉ chừa viền khung.
+  const side = wide && controls !== undefined;
+  const boardWidth = !wide ? "100%" : expanded ? (side ? "min(100%, calc(100dvh - 8rem))" : "min(100%, calc(100dvh - 14rem))") : side ? "min(100%, calc(100dvh - 9rem), calc(100cqh - 4rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10.5rem))";
   return (
     <div className={`grid min-w-0 gap-3 ${wide ? "grid-cols-[minmax(11rem,16rem)_minmax(0,1fr)_minmax(11rem,16rem)] items-stretch gap-4" : ""}`}>
-      {wide ? left(true) : (
+      {side ? (
+        <div className="flex min-h-0 flex-col gap-3">
+          <div className="min-h-0 flex-1">{left(true)}</div>
+          <div className="vtk-side-controls flex flex-col items-stretch gap-2">{controls}</div>
+        </div>
+      ) : wide ? left(true) : (
         <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
           {left(false)}
           {right(false)}
@@ -142,7 +152,12 @@ export function Arena({ left, right, board, below }: {
       )}
       <div className="flex min-w-0 flex-col items-center gap-3">
         <div className="w-full" style={{ maxWidth: boardWidth }}>{board}</div>
-        <div className="flex w-full flex-col items-center gap-3" style={{ maxWidth: wide ? boardWidth : undefined }}>{below}</div>
+        {(below || (!side && controls)) && (
+          <div className="flex w-full flex-col items-center gap-3" style={{ maxWidth: wide ? boardWidth : undefined }}>
+            {below}
+            {!side && controls}
+          </div>
+        )}
       </div>
       {wide && right(true)}
     </div>

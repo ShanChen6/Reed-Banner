@@ -670,9 +670,10 @@ export default function DestinyScreen() {
           );
         })}
       </ul>
-      {roster.length < DESTINY_ROSTER_MIN && (
-        <p className="text-sm text-danger">Cần chọn thêm {DESTINY_ROSTER_MIN - roster.length} tướng nữa.</p>
-      )}
+      {/* Dòng nhắc luôn giữ chỗ, chỉ đổi chữ, để chọn đủ tướng thì nút khóa không nhảy (Shan 14/12/2026). */}
+      <p className={cn("text-sm", roster.length < DESTINY_ROSTER_MIN ? "text-danger" : "text-on-wood-soft")}>
+        {roster.length < DESTINY_ROSTER_MIN ? `Cần chọn thêm ${DESTINY_ROSTER_MIN - roster.length} tướng nữa.` : "Đội hình đã đủ, khóa để bắt đầu leo."}
+      </p>
       {!phoneSteps && lockButton}
     </OrnateFrame>
   );

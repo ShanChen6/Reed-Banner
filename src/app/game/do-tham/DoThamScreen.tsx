@@ -457,11 +457,12 @@ export default function DoThamScreen() {
                     aria-pressed={armed === it.element}
                     title={`${ITEM_INFO[it.element].name} (${ELEMENT_NAME[it.element]}): ${ITEM_INFO[it.element].text}`}
                     onClick={() => onItem(it.element)}
-                    className="gap-1.5"
+                    // Cột trái (Shan 14/12/2026: đạo cụ tràn khung): mỗi đạo cụ một hàng trọn bề ngang, tên cắt bớt nếu chật.
+                    className={sideControls ? "col-span-2 min-w-0 justify-start gap-1.5" : "gap-1.5"}
                   >
                     <ElementIcon element={it.element} className="size-5" />
-                    {ITEM_INFO[it.element].name}
-                    {it.used && <span className="text-caption font-normal">(đã dùng)</span>}
+                    <span className={sideControls ? "min-w-0 truncate" : undefined}>{ITEM_INFO[it.element].name}</span>
+                    {it.used && <span className={sideControls ? "ml-auto shrink-0 text-caption font-normal" : "text-caption font-normal"}>(đã dùng)</span>}
                   </Button>
                 ))
               )}

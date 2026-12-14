@@ -4,6 +4,7 @@
 // ảnh theo loại đường (Shan, 26/11/2026): đường thủy hiện thuyền, đường bộ hiện xe ngựa, sức chở như nhau. Tranh ở
 // public/art/trade/boat.webp, cart.webp (28/11/2026).
 
+import { useEffect, useRef, useState } from "react";
 import { TRADE_EDGES, TRADE_NODE_KIND_NAME, TRADE_NODES, tradeEdge, tradeNode, type TradeLeg, type TradeNodeId } from "@/core/trade";
 
 const W = 1536;
@@ -12,6 +13,36 @@ const ART = "/art/campaign/world-map.webp";
 const HALO = { paintOrder: "stroke", stroke: "#1b1411", strokeWidth: 6, strokeLinejoin: "round" } as const;
 
 const KIND_COLOR = { sea: "#7fd0e6", river: "#9fc4e8", plain: "#f0d77f", mountain: "#c9a27a" } as const;
+
+type ViewBox = readonly [number, number, number, number];
+const FULL_VIEW: ViewBox = [0, 0, W, H];
+
+/** Hộp chứa mọi điểm kèm nhãn tên bên dưới: khung cắt tranh không được cắt vào đây. */
+const CONTENT_BOX = (() => {
+  const xs = TRADE_NODES.map((n) => n.at[0]);
+  const ys = TRADE_NODES.map((n) => n.at[1]);
+  return [Math.min(...xs) - 140, Math.min(...ys) - 50, Math.max(...xs) + 140, Math.max(...ys) + 90] as const;
+})();
+
+/**
+ * Tranh tràn kín khung (như bản đồ Bình Loạn): cắt theo tỉ lệ khung như object-fit: cover, dời phần cắt để mọi điểm còn
+ * trong khung; khung quá dẹt hay quá hẹp so với các điểm thì nới ra ngoài tranh (nền gỗ).
+ */
+function coverView(aspect: number): ViewBox {
+  if (!Number.isFinite(aspect) || aspect <= 0) return FULL_VIEW;
+  const [cx0, cy0, cx1, cy1] = CONTENT_BOX;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  if (aspect >= W / H) {
+    const vh = Math.max(W / aspect, cy1 - cy0);
+    const vw = vh * aspect;
+    const y = vh <= H ? clamp((cy0 + cy1) / 2 - vh / 2, Math.max(0, cy1 - vh), Math.min(H - vh, cy0)) : (H - vh) / 2;
+    return [(W - vw) / 2, y, vw, vh];
+  }
+  const vw = Math.max(H * aspect, cx1 - cx0);
+  const vh = vw / aspect;
+  const x = vw <= W ? clamp((cx0 + cx1) / 2 - vw / 2, Math.max(0, cx1 - vw), Math.min(W - vw, cx0)) : (W - vw) / 2;
+  return [x, (H - vh) / 2, vw, vh];
+}
 
 /** Thuyền buôn hoặc xe ngựa (tranh Shan vẽ, quay sang phải), tâm ở (0, 0). */
 function Vehicle({ boat }: { boat: boolean }) {
@@ -30,6 +61,7 @@ export function TradeMap({
   selected,
   reachable,
   onSelect,
+  fill = false,
 }: {
   here: TradeNodeId;
   leg: TradeLeg | null;
@@ -38,7 +70,23 @@ export function TradeMap({
   selected: TradeNodeId | null;
   reachable: readonly TradeNodeId[];
   onSelect: (id: TradeNodeId) => void;
+  /** Từ 1280px: bản đồ lấp kín khung cha (cao theo khung), cắt tranh như cover. */
+  fill?: boolean;
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<ViewBox>(FULL_VIEW);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!fill || !el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect();
+      const v = r.height > 0 ? coverView(r.width / r.height) : FULL_VIEW;
+      setView((old) => (old.every((n, i) => Math.abs(n - (v[i] ?? 0)) < 0.5) ? old : v));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fill]);
+  const [vx, vy, vw, vh] = fill ? view : FULL_VIEW;
   const moving = traveling && leg ? leg : null;
   const t = moving ? Math.min(1, Math.max(0, (now - moving.departAt) / (moving.arriveAt - moving.departAt))) : 0;
   const pos = (() => {
@@ -47,8 +95,13 @@ export function TradeMap({
     const [bx, by] = tradeNode(moving.to).at;
     return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t, flip: bx < ax, boat: tradeEdge(moving.from, moving.to)?.route !== "land" };
   })();
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-hidden rounded-lg border border-frame-line bg-wood-lo" role="group" aria-label="Bản đồ giao thương">
+  const svg = (
+    <svg
+      viewBox={`${vx} ${vy} ${vw} ${vh}`}
+      className={fill ? "absolute inset-0 size-full" : "w-full overflow-hidden rounded-lg border border-frame-line bg-wood-lo"}
+      role="group"
+      aria-label="Bản đồ giao thương"
+    >
       <image href={ART} x={0} y={0} width={W} height={H} preserveAspectRatio="none" />
       <rect width={W} height={H} fill="#1b1411" opacity={0.18} />
       {TRADE_EDGES.map((e) => {
@@ -107,5 +160,11 @@ export function TradeMap({
         </g>
       )}
     </svg>
+  );
+  if (!fill) return svg;
+  return (
+    <div ref={boxRef} className="relative min-h-0 w-full flex-1 overflow-hidden rounded-lg border border-frame-line bg-wood-lo">
+      {svg}
+    </div>
   );
 }

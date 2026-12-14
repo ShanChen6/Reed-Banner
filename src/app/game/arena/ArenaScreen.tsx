@@ -1,8 +1,9 @@
 "use client";
 
 import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
-import { Alert, Button, XIcon } from "@/components/ui";
-import { FlagIcon, SwordsIcon, TrophyIcon } from "@/components/ui/icons";
+import { Alert, Button, Tabs, XIcon } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { CheckIcon, FlagIcon, RefreshIcon, SwordsIcon, TrophyIcon } from "@/components/ui/icons";
 
 // Quần Hùng: điểm và thành tích, đội phòng thủ (bản chụp đội 3vs3 đang chọn), 3 đối thủ đang bày.
 // Đánh dùng đội 3vs3 đang chọn ở hồ sơ; đối thủ do AI điều khiển.
@@ -22,7 +23,7 @@ import {
   type ArenaResponse,
 } from "../battle/online";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
-import { SeasonBoardPanel } from "../leaderboard/boards";
+import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
 import { ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
 import PvpPanel, { probePvp } from "./PvpPanel";
@@ -79,6 +80,13 @@ export default function ArenaScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [boardMode, setBoardMode] = useState<"ghost" | "pvp">("ghost");
+  // Dấu tích "đã cập nhật" trên nút đội phòng thủ tự trở lại icon làm mới sau vài giây.
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [notice]);
   const [tierNote, setTierNote] = useState<string | null>(null);
 
   /** Thư Hùng (PvP) chỉ hiện khi máy chủ bật cờ; đang có trận dở hoặc đang chờ ghép thì mở sẵn. */
@@ -249,36 +257,57 @@ export default function ArenaScreen() {
             label: "Công trạng",
             icon: TrophyIcon,
             content: (
-              <>
-                <section aria-labelledby="arena-board-ghost" className="flex flex-col gap-4">
-                  <h2 id="arena-board-ghost" className="ui-title-on-wood text-title">{ARENA_MODE_NAME.ghost}</h2>
-                  <OrnateFrame>
-                    <TierLadder
-                      tiers={TIERS}
-                      score={data.rating}
-                      label="Bậc hạng Quần Hùng"
-                      rewards={tierRewards((id) => (data.tierClaims ?? []).includes(id))}
-                      onClaim={(i) => void claimTier(CORE_ARENA_TIERS[i]!.id)}
-                      busy={busy !== null}
-                    />
-                    {tierNote && <p role="status" className="mt-2 text-sm text-jade">{tierNote}</p>}
-                    <p className="mt-2 text-caption text-on-wood-soft">Lần đầu đạt mỗi bậc nhận vàng và một món trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận.</p>
-                  </OrnateFrame>
-                  <RankRewardsPanel mode="arena" />
-                  <SeasonBoardPanel
-                    board="arena"
-                    myExtra={<TierBadge tier={TIERS[tierIndex(TIERS, data.rating)]!} index={tierIndex(TIERS, data.rating)} size="sm" />}
-                  />
-                </section>
-                {pvpOpen && (
-                  <section aria-labelledby="arena-board-pvp" className="flex flex-col gap-4">
-                    <h2 id="arena-board-pvp" className="ui-title-on-wood text-title">{ARENA_MODE_NAME.pvp}</h2>
-                    <PvpTierPanel />
-                    <RankRewardsPanel mode="pvp" />
-                    <SeasonBoardPanel board="pvp" />
-                  </section>
-                )}
-              </>
+              // Hai cột như Chiến tích Trận Đồ (Shan chọn 14/12/2026): trái thang bậc, phải thưởng hạng và bảng mùa, mỗi cột chạm
+              // đáy khung. Có Thư Hùng thì thẻ con chọn cách đấu, mỗi lần một thang bậc để cột không phải cuộn.
+              <BoardColumns
+                left={
+                  <>
+                    {pvpOpen && (
+                      <Tabs
+                        label="Cách đấu"
+                        value={boardMode}
+                        onChange={setBoardMode}
+                        size="sm"
+                        items={[{ value: "ghost", label: ARENA_MODE_NAME.ghost }, { value: "pvp", label: ARENA_MODE_NAME.pvp }]}
+                      />
+                    )}
+                    {boardMode === "pvp" && pvpOpen ? (
+                      <PvpTierPanel />
+                    ) : (
+                      <OrnateFrame className="flex flex-col gap-2">
+                        <h2 className="font-bold text-frame-gold">Bậc {ARENA_MODE_NAME.ghost}</h2>
+                        <TierLadder
+                          tiers={TIERS}
+                          score={data.rating}
+                          label="Bậc hạng Quần Hùng"
+                          rewards={tierRewards((id) => (data.tierClaims ?? []).includes(id))}
+                          onClaim={(i) => void claimTier(CORE_ARENA_TIERS[i]!.id)}
+                          busy={busy !== null}
+                        />
+                        {tierNote && <p role="status" className="text-sm text-jade">{tierNote}</p>}
+                        <p className="text-caption text-on-wood-soft">Lần đầu đạt mỗi bậc nhận vàng và một món trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận.</p>
+                      </OrnateFrame>
+                    )}
+                  </>
+                }
+                right={
+                  boardMode === "pvp" && pvpOpen ? (
+                    <>
+                      <RankRewardsPanel mode="pvp" />
+                      <SeasonBoardPanel board="pvp" title={`Công trạng mùa ${ARENA_MODE_NAME.pvp}`} />
+                    </>
+                  ) : (
+                    <>
+                      <RankRewardsPanel mode="arena" />
+                      <SeasonBoardPanel
+                        board="arena"
+                        title={pvpOpen ? `Công trạng mùa ${ARENA_MODE_NAME.ghost}` : undefined}
+                        myExtra={<TierBadge tier={TIERS[tierIndex(TIERS, data.rating)]!} index={tierIndex(TIERS, data.rating)} size="sm" />}
+                      />
+                    </>
+                  )
+                }
+              />
             ),
           },
         ]}
@@ -380,11 +409,13 @@ export default function ArenaScreen() {
               </SectionTitle>
               <div className="flex flex-wrap items-center gap-3">
                 {data.defense && <MemberIcons list={data.defense.members} />}
-                <Button variant="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => void command("defend")} className="ml-auto">
-                  {busy === "defend" ? "Đang lưu…" : "Cập nhật theo Doanh Trại"}
+                {/* Nút icon (Shan 14/12/2026): cập nhật xong icon đổi thành dấu tích, không thêm dòng báo làm đẩy thẻ. */}
+                <Button variant="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => void command("defend")}
+                  className="ml-auto min-w-11 px-0" aria-label="Cập nhật đội phòng thủ theo Doanh Trại" title={notice ?? "Cập nhật đội phòng thủ theo Doanh Trại"}>
+                  {notice ? <CheckIcon className="size-5 text-jade" /> : <RefreshIcon className={cn("size-5", busy === "defend" && "animate-spin")} />}
                 </Button>
+                <span role="status" className="sr-only">{notice}</span>
               </div>
-              {notice && <p role="status" className="text-sm text-jade">{notice}</p>}
               <dl className="grid grid-cols-3 gap-2 text-center">
                 <Stat label="Đánh" value={`${data.wins ?? 0} thắng, ${data.losses ?? 0} thua`} />
                 <Stat label="Bị đánh" value={`${data.defenseWins ?? 0} giữ, ${data.defenseLosses ?? 0} mất`} />
