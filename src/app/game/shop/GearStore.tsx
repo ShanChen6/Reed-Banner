@@ -1,7 +1,7 @@
 "use client";
 
-// Tab Trang bị của Cửa Hàng: chọn bộ, phẩm, hệ (và nghề cho vũ khí) bằng hình, rồi mua từ lưới 9 món, mỗi ô
-// trang bị một thẻ. Giá, chỉ số và luật mua nằm trong @/core (SHOP_GEAR_PRICE, itemStat, buyGear); ở đây chỉ hiển thị.
+// Tab Trang bị của Cửa Hàng (Shan chọn 14/12/2026): cột trái chọn bộ, phẩm, hệ, nghề; giữa lưới 3×3 icon chín ô trang bị;
+// phải ô chi tiết món đang chọn (chỉ số, đang có, thưởng bộ, nút mua). Dưới 1280px ba phần xếp dọc. Giá, chỉ số và luật mua nằm trong @/core (SHOP_GEAR_PRICE, itemStat, buyGear); ở đây chỉ hiển thị.
 
 import { useState } from "react";
 import {
@@ -23,6 +23,7 @@ import {
   type Tier,
 } from "@/core";
 import { Button, ChoiceChip } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { GearIcon, SetEmblem } from "../art/gear";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { ELEMENT_NAME, PROFESSION_NAME, SLOT_NAME, TIER_CLASS, TIER_COLOR_NAME } from "../battle/labels";
@@ -59,51 +60,31 @@ export default function GearStore({
   const [tier, setTier] = useState<Tier>(SHOP_TIERS[0]!);
   const [element, setElement] = useState<Element>(profile.element);
   const [profession, setProfession] = useState<Profession>(profile.profession);
+  const [slot, setSlot] = useState<GearSlot>(GEAR_SLOTS[0]!);
   const price = SHOP_GEAR_PRICE[tier] ?? 0;
   const bagFull = profile.bag.length >= BAG_LIMIT;
   const def = getGearSet(set);
 
-  const card = (slot: GearSlot) => {
-    const weapon = slot === "vuKhi";
-    const stat = SLOT_STAT[slot];
-    const value = itemStat({ id: "", slot, element, tier, set, ...(weapon ? { profession } : {}) }, profile.element);
-    const owned = profile.bag.filter(
-      (i) => i.slot === slot && i.element === element && i.tier === tier && i.set === set && (!weapon || i.profession === profession),
+  const ownedOf = (s: GearSlot) =>
+    profile.bag.filter(
+      (i) => i.slot === s && i.element === element && i.tier === tier && i.set === set && (s !== "vuKhi" || i.profession === profession),
     ).length;
-    const short = profile.gold < price;
-    return (
-      <li key={slot} className="ui-frame-inset flex min-w-0 items-center gap-3 p-3">
-        <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-black/40 sm:size-20">
-          <GearIcon slot={slot} element={element} tier={tier} set={set} profession={weapon ? profession : undefined} className="size-14 sm:size-[4.5rem]" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate font-serif font-bold text-title-on-wood">
-            {SLOT_NAME[slot]}
-            {weapon && <span className="text-caption font-normal text-on-wood-soft">, {PROFESSION_NAME[profession]}</span>}
-          </span>
-          <span className="text-sm tabular-nums text-on-wood">
-            <span className={TIER_CLASS[tier]}>{TIER_COLOR_NAME[tier]}</span>, +{value} {STAT_NAME[stat]}
-          </span>
-          <span className="text-caption text-on-wood-soft tabular-nums">{owned > 0 ? `Đang có ${owned}` : "Chưa có"}</span>
-        <Button
-          type="button"
-          size="sm"
-          className="mt-1 w-full px-1 text-caption tabular-nums"
-          disabled={disabled || short || bagFull}
-          title={bagFull ? "Kho đồ đã đầy" : short ? `Cần ${price} vàng` : undefined}
-          aria-label={`Mua ${SLOT_NAME[slot]}${weapon ? ` ${PROFESSION_NAME[profession]}` : ""} ${TIER_COLOR_NAME[tier]} hệ ${ELEMENT_NAME[element]}, ${price} vàng`}
-          onClick={() => onBuy({ type: "buyGear", slot, element, set, tier, ...(weapon ? { profession } : {}) })}
-        >
-          Mua – {price} vàng
-        </Button>
-        </span>
-      </li>
-    );
-  };
+  const icon = (s: GearSlot, className: string) => (
+    <GearIcon slot={s} element={element} tier={tier} set={set} profession={s === "vuKhi" ? profession : undefined} className={className} />
+  );
+
+  const weapon = slot === "vuKhi";
+  const value = itemStat({ id: "", slot, element, tier, set, ...(weapon ? { profession } : {}) }, profile.element);
+  const owned = ownedOf(slot);
+  const short = profile.gold < price;
+  const itemName = `${SLOT_NAME[slot]}${weapon ? ` ${PROFESSION_NAME[profession]}` : ""}`;
 
   return (
-    <section aria-label="Cửa hàng trang bị" className="grid grid-cols-1 gap-4 text-sm xl:grid-cols-[17rem_minmax(0,1fr)]">
-      <div className="ui-frame-inset flex min-w-0 flex-col gap-4 self-start p-3">
+    <section
+      aria-label="Cửa hàng trang bị"
+      className="grid grid-cols-1 gap-4 text-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[15rem_minmax(0,1fr)_18rem]"
+    >
+      <div className="ui-frame-inset flex min-w-0 flex-col gap-3 p-3 md:col-span-2 xl:col-span-1 xl:self-start">
         <h2 className="ui-title-on-wood font-serif text-lg font-bold">Chọn hàng</h2>
         <Row label="Bộ">
           {GEAR_SETS.map((g) => (
@@ -123,45 +104,88 @@ export default function GearStore({
         </Row>
         <Row label="Hệ">
           {ELEMENTS.map((e) => (
-            <ChoiceChip key={e} selected={element === e} onClick={() => setElement(e)} title={ELEMENT_NAME[e]} className="px-2">
+            <ChoiceChip key={e} selected={element === e} onClick={() => setElement(e)} title={ELEMENT_NAME[e]} aria-label={ELEMENT_NAME[e]} className="px-2">
               <ElementIcon element={e} className="size-5" />
-              <span className="max-sm:sr-only">{ELEMENT_NAME[e]}</span>
             </ChoiceChip>
           ))}
         </Row>
-        <Row label="Nghề">
+        <Row label="Nghề (vũ khí)">
           {PROFESSIONS.map((p) => (
-            <ChoiceChip key={p} selected={profession === p} onClick={() => setProfession(p)} title={PROFESSION_NAME[p]} className="px-2">
+            <ChoiceChip key={p} selected={profession === p} onClick={() => setProfession(p)} title={PROFESSION_NAME[p]} aria-label={PROFESSION_NAME[p]} className="px-2">
               <ProfessionIcon profession={p} className="size-5" />
-              <span className="sr-only">{PROFESSION_NAME[p]}</span>
             </ChoiceChip>
           ))}
-          <span className="text-caption text-on-wood-soft">Vũ khí cho nghề {PROFESSION_NAME[profession]}</span>
         </Row>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3">
+      {/* Lưới 3×3 chín ô trang bị, chỉ icon; bấm một ô để xem chi tiết bên phải. */}
+      <ul aria-label="Chín ô trang bị" className="grid grid-cols-3 content-start gap-2 max-md:order-2 xl:content-center">
+        {GEAR_SLOTS.map((s) => {
+          const on = s === slot;
+          const n = ownedOf(s);
+          return (
+            <li key={s} className="min-w-0">
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => setSlot(s)}
+                title={SLOT_NAME[s]}
+                className={cn(
+                  "relative flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-lg border p-2 transition-colors xl:max-h-36",
+                  on ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
+                )}
+              >
+                {icon(s, "size-3/5 max-h-20")}
+                <span className={cn("max-w-full truncate text-caption", on ? "font-bold text-title-on-wood" : "text-on-wood-soft")}>{SLOT_NAME[s]}</span>
+                {n > 0 && (
+                  <span className="absolute top-1 right-1 rounded bg-black/70 px-1 text-caption tabular-nums text-on-wood" aria-label={`Đang có ${n}`}>
+                    ×{n}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <aside aria-label="Chi tiết món hàng" className="ui-frame-inset flex min-w-0 flex-col gap-3 p-3 max-md:order-1 xl:self-start">
+        <div className="flex items-center gap-3">
+          <span className="grid size-20 shrink-0 place-items-center rounded-lg bg-black/40">{icon(slot, "size-[4.5rem]")}</span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="truncate font-serif text-base font-bold text-title-on-wood">{itemName}</p>
+            <p className="tabular-nums text-on-wood">
+              <span className={TIER_CLASS[tier]}>{TIER_COLOR_NAME[tier]}</span>, hệ {ELEMENT_NAME[element]}
+            </p>
+            <p className="tabular-nums text-on-wood">+{value} {STAT_NAME[SLOT_STAT[slot]]}</p>
+            <p className="text-caption text-on-wood-soft tabular-nums">{owned > 0 ? `Đang có ${owned}` : "Chưa có"}</p>
+          </div>
+        </div>
         {def && (
-          <div className="flex items-center gap-3 rounded-lg border border-frame-gold/50 bg-frame-gold/15 p-3">
-            <SetEmblem set={def.id} className="size-10 shrink-0" />
-            <div className="min-w-0 text-caption text-on-wood-soft">
-              <p className="font-serif text-base font-bold text-title-on-wood">Bộ {def.name}</p>
-              <p>
-                Mặc 6 món: <span className="text-on-wood">{bonusText(def.six)}</span>, đủ 9 món: thêm <span className="text-on-wood">{bonusText(def.nine)}</span>.
-              </p>
-              <p>Chỉ số trên thẻ tính cho Đinh Bộ Lĩnh hệ {ELEMENT_NAME[profile.element]}; trang bị cùng hệ người mặc mạnh nhất.</p>
-            </div>
+          <div className="flex items-start gap-2 rounded-lg border border-frame-gold/50 bg-frame-gold/15 p-2 text-caption text-on-wood-soft">
+            <SetEmblem set={def.id} className="size-8 shrink-0" />
+            <p className="min-w-0">
+              <span className="font-serif font-bold text-title-on-wood">Bộ {def.name}</span>: 6 món <span className="text-on-wood">{bonusText(def.six)}</span>, đủ 9 món thêm{" "}
+              <span className="text-on-wood">{bonusText(def.nine)}</span>.
+            </p>
           </div>
         )}
-
-        <ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">{GEAR_SLOTS.map(card)}</ul>
-
+        <p className="text-caption text-on-wood-soft">Chỉ số tính cho Đinh Bộ Lĩnh hệ {ELEMENT_NAME[profile.element]}; cùng hệ người mặc mạnh nhất.</p>
+        <Button
+          type="button"
+          className="w-full tabular-nums"
+          disabled={disabled || short || bagFull}
+          title={bagFull ? "Kho đồ đã đầy" : short ? `Cần ${price} vàng` : undefined}
+          aria-label={`Mua ${itemName} ${TIER_COLOR_NAME[tier]} hệ ${ELEMENT_NAME[element]}, ${price} vàng`}
+          onClick={() => onBuy({ type: "buyGear", slot, element, set, tier, ...(weapon ? { profession } : {}) })}
+        >
+          Mua – {price} vàng
+        </Button>
         <p className="text-caption text-on-wood-soft">
           Kho đồ <span className="tabular-nums">{profile.bag.length}/{BAG_LIMIT}</span>
-          {bagFull && " (đã đầy, bán bớt để mua thêm)"}. Món mới vào kho; mặc và ghép ở{" "}
+          {bagFull && " (đã đầy, bán bớt để mua thêm)"}. Mặc và ghép ở{" "}
           <SceneLink scene="PROFILE" className="ui-link text-frame-gold underline underline-offset-2">Doanh Trại</SceneLink>.
         </p>
-      </div>
+      </aside>
     </section>
   );
 }

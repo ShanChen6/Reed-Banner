@@ -2067,6 +2067,20 @@ html {
   }
 }
 
+/* Trận Đồ ván đang chơi vừa một màn từ 1280px (Shan 14/12/2026: màn chơi bị cuộn): thẻ chơi cao bằng phần còn lại của
+   khung, hai cột cao bằng nhau; ô sa bàn co theo cả bề ngang lẫn bề cao cột bàn (container query), tối đa 128px. Cột hỗ
+   trợ không cuộn: tranh kèm thơ (ColumnFill) co lại hoặc ẩn khi chật. */
+@media (min-width: 1280px) {
+  .fm-fit:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .fm-fit:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .fm-fit:not(:fullscreen):not(.play-card--overlay) .fm-play { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .fm-fit:not(:fullscreen):not(.play-card--overlay) .fm-play > * { min-height: 0; overflow: hidden; }
+  .fm-fit:not(:fullscreen):not(.play-card--overlay) .fm-board-col { container-type: size; justify-content: center; }
+  .fm-fit:not(:fullscreen):not(.play-card--overlay) .fm-board {
+    --fm-cell: min(128px, calc((100cqw - 20px) / var(--fm-cols)), calc((100cqh - 4.5rem) / var(--fm-rows)));
+  }
+}
+
 /* Sử Lộ vừa một màn từ 1280px (Shan 13/12/2026): sảnh chọn mê cung và màn chơi cao bằng phần còn lại của khung. Màn chơi
    theo bố cục phóng to đã duyệt (20/11): sa bàn cả cột trái co theo bề ngang lẫn bề cao, câu hỏi đầu cột phải. */
 @media (min-width: 1280px) {
