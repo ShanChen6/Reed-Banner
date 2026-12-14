@@ -25,7 +25,7 @@ import {
 } from "@/core";
 import { FrameDialog } from "@/components/game-ui";
 import { Button, Select } from "@/components/ui";
-import { GearIcon, SetEmblem } from "../art/gear";
+import { GearIcon, SetEmblem, gearArtSrc, tierFrameSrc } from "../art/gear";
 import { ELEMENT_NAME, PROFESSION_NAME, SLOT_NAME, TIER_CLASS, TIER_COLOR_NAME } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
 import { ShopCell, ShopGrid } from "./ShopGrid";
@@ -60,6 +60,12 @@ const WARES: readonly Ware[] = GEAR_SETS.flatMap((g) =>
     ),
   ),
 );
+
+/** Tranh một ô hàng (món, khung phẩm, huy hiệu hệ), để ShopGrid nạp trước. */
+function wareImages(w: Ware): readonly string[] {
+  const art = gearArtSrc(w.slot, w.set, w.profession);
+  return art ? [art, tierFrameSrc(w.tier), `/art/elements/${w.element}.webp`] : [tierFrameSrc(w.tier)];
+}
 
 const wareName = (w: Ware) => `${SLOT_NAME[w.slot]}${w.profession ? ` ${PROFESSION_NAME[w.profession]}` : ""}`;
 
@@ -149,6 +155,7 @@ export default function GearStore({
         <ShopGrid
           items={wares}
           keyOf={(w) => w.key}
+          imagesOf={wareImages}
           label="Trang bị bày bán"
           pageLabel="Trang hàng trang bị"
           renderCell={(w) => {

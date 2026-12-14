@@ -4,7 +4,7 @@
 // quân thành quả cầu nguyên tố, đất quanh quân đổi nền theo hệ (theme.tsx). Đấu máy (một trong 12 sứ quân) hoặc hai người cùng
 // máy; ván dở lưu ở trình duyệt. Đấu sứ quân có thưởng và đấu người bằng mã phòng do server làm trọng tài nằm ở OnlinePlay.tsx.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Element } from "@/core";
 import { BLACK, KOMI, PASS, WHITE, groupAt, isLegal, opponent, play, replay, scoreArea, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
 import { Button } from "@/components/ui";
@@ -22,6 +22,7 @@ import { Board } from "./Board";
 import { OnlinePlay } from "./OnlinePlay";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
 import { useVtkEngine } from "./useEngine";
+import { NET_STYLES, rankLabel, type Brain } from "./engine";
 import { savedOnline } from "./useOnlineMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_AFTER_SCORE_MS, goMoveSounds, goResultCue, playInTurn } from "./sounds";
@@ -64,6 +65,26 @@ function readSaved(): Saved | null {
   }
 }
 
+/** Mạng KataGo kiểu người (27 MB, public/vay-thanh-ky/net/, xem README ở đó). Đổi nơi chứa bằng NEXT_PUBLIC_VTK_NET_URL. */
+const NET_URL = process.env.NEXT_PUBLIC_VTK_NET_URL || "/vay-thanh-ky/net/tianwu-human-b18c384.svgo";
+const NET_SIZE_MB = 26;
+
+/** Máy tính đủ mạnh để tải mạng: màn từ 1024px, có chuột, có worker và WebAssembly (như Shanverse). */
+function canUseNet(): boolean {
+  try {
+    return typeof Worker !== "undefined" && typeof WebAssembly === "object" && window.matchMedia("(min-width: 1024px) and (pointer: fine)").matches;
+  } catch {
+    return false;
+  }
+}
+
+/** canUseNet() khi vẽ: false ở server và lần vẽ đầu (HTML khớp), sau khi hydrate mới là kết quả thật. */
+function useCanUseNet(): boolean {
+  return useSyncExternalStore(() => () => {}, canUseNet, () => false);
+}
+
+type NetState = { status: "idle" | "loading" | "ready" | "failed"; loaded: number; total: number };
+
 export default function VayThanhKyScreen() {
   const { play: playSound } = useAudio();
   const [mode, setMode] = useState<PlayMode>("ai");
@@ -89,7 +110,13 @@ export default function VayThanhKyScreen() {
   const [scoreOpen, setScoreOpen] = useState(true);
   const loaded = useRef(false);
   const gameToken = useRef(0);
-  const callEngine = useVtkEngine();
+  const engine = useVtkEngine();
+  const callEngine = engine.call;
+  const netAvailable = useCanUseNet();
+  const [net, setNet] = useState<NetState>({ status: "idle", loaded: 0, total: 0 });
+  // Đấu sứ quân, luật đủ, trên máy tính: sứ quân đánh theo trình người thật (mạng KataGo); còn lại dùng MCTS.
+  const brain: Brain = mode === "ai" && rule === "full" && netAvailable && net.status !== "failed" ? "net" : "mcts";
+  const levelLabel = (v: Level) => (mode === "ai" && rule === "full" && netAvailable ? `${LEVEL_NAME[v]}, trình ${rankLabel(NET_STYLES[v].rank)}` : LEVEL_NAME[v]);
 
   const rival = rivalById(rivalId);
   const position = useMemo<Position>(() => replay(size, rule, moves) ?? replay(size, rule, [])!, [size, rule, moves]);
@@ -168,12 +195,13 @@ export default function VayThanhKyScreen() {
   // ---- lượt máy ----
   useEffect(() => {
     if (phase !== "playing" || thinking || !machine || position.toPlay !== machine) return;
+    if (brain === "net" && net.status !== "ready") return;
     const token = gameToken.current;
     const snapshot = moves;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- bật chữ "đang tính" khi tới lượt máy
     setThinking(true);
     const started = performance.now();
-    void callEngine({ kind: "move", size, mode: rule, moves: snapshot, level, seed: freshSeed() }).then((res) => {
+    void callEngine({ kind: "move", size, mode: rule, moves: snapshot, level, seed: freshSeed(), brain }).then((res) => {
       const wait = Math.max(0, MIN_THINK_MS - (performance.now() - started));
       window.setTimeout(() => {
         if (token !== gameToken.current) return;
@@ -183,18 +211,32 @@ export default function VayThanhKyScreen() {
         else apply(res.move, snapshot);
       }, wait);
     });
-  }, [phase, thinking, machine, position.toPlay, moves, callEngine, size, rule, level, apply, finish, human]);
+  }, [phase, thinking, machine, position.toPlay, moves, callEngine, size, rule, level, apply, finish, human, brain, net.status]);
+
+  // ---- tải mạng KataGo khi vào ván (lần đầu ~26 MB, sau đó lấy từ Cache API) ----
+  useEffect(() => {
+    if (brain !== "net" || phase === "setup" || net.status !== "idle") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- bật thanh tải khi bắt đầu tải mạng
+    setNet({ status: "loading", loaded: 0, total: 0 });
+    void engine.loadNet(NET_URL, (loaded, total) => setNet({ status: "loading", loaded, total })).then((res) => {
+      if (res.kind === "net-ready") setNet((cur) => ({ ...cur, status: "ready" }));
+      else {
+        setNet((cur) => ({ ...cur, status: "failed" }));
+        setNotice(`Chưa tải được bộ não của ${rival.name}, ván này sứ quân dùng cách nghĩ nhẹ hơn.`);
+      }
+    });
+  }, [brain, phase, net.status, engine, rival.name]);
 
   // ---- đếm điểm: máy đoán quân chết, người chơi bấm để sửa ----
   useEffect(() => {
     if (phase !== "scoring" || deadReady) return;
     const token = gameToken.current;
-    void callEngine({ kind: "dead", size, mode: rule, moves, seed: 7 }).then((res) => {
+    void callEngine({ kind: "dead", size, mode: rule, moves, seed: 7, brain: net.status === "ready" ? brain : "mcts" }).then((res) => {
       if (token !== gameToken.current) return;
       if (res.kind === "dead") setDead(res.dead);
       setDeadReady(true);
     });
-  }, [phase, deadReady, callEngine, size, rule, moves]);
+  }, [phase, deadReady, callEngine, size, rule, moves, brain, net.status]);
 
   const scoring = phase === "scoring" || (phase === "over" && result?.reason === "score");
   const score = useMemo(() => (scoring ? scoreArea(position.board, size, dead) : null), [scoring, position.board, size, dead]);
@@ -297,6 +339,13 @@ export default function VayThanhKyScreen() {
     },
   };
 
+  const netNote = mode === "ai" && rule === "full" && netAvailable ? (
+    <p className="-mt-2 text-caption text-on-wood-soft">
+      Trên máy tính, sứ quân dùng mạng nơ-ron học từ ván cờ người thật để đánh đúng trình đã chọn (kyu thấp hơn dan). Lần đầu cần tải khoảng {NET_SIZE_MB} MB, lần sau mở ngay.
+      Mạng b18c384nbt-humanv0 của KataGo, David J Wu (lightvector), giấy phép kiểu MIT.
+    </p>
+  ) : null;
+
   const setup = (
     <div className="flex flex-col gap-4">
       <Options label="Luật" value={rule} onChange={setRule} options={(["full", "capture"] as const).map((v) => ({ value: v, label: RULE_NAME[v] }))} />
@@ -309,7 +358,8 @@ export default function VayThanhKyScreen() {
           <ElementPicker label={`Nguyên tố của ${rival.name}`} value={elements[opponent(human)]} taken={elements[human]} onChange={(e) => pickElement(opponent(human), e)} />
           <Options label="Bạn đi" value={human} onChange={(v) => { setElements((cur) => ({ [v]: cur[human], [opponent(v)]: cur[opponent(human)] }) as Record<Color, Element>); setHuman(v); }}
             options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: `Đi sau, được cộng điểm` }]} />
-          <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }))} />
+          <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: levelLabel(v) }))} />
+          {netNote}
         </>
       ) : (
         <>
@@ -331,7 +381,7 @@ export default function VayThanhKyScreen() {
       portrait={portrait(c)}
       captures={position.captures[c]}
       active={phase === "playing" && position.toPlay === c}
-      status={phase === "playing" && position.toPlay === c ? (machine === c && thinking ? "đang tính" : "tới lượt") : undefined}
+      status={phase === "playing" && position.toPlay === c ? (machine === c && brain === "net" && net.status === "loading" ? `đang tải bộ não${net.total ? ` ${Math.round((net.loaded / net.total) * 100)}%` : ""}` : machine === c && thinking ? "đang tính" : "tới lượt") : undefined}
     />
   );
 
@@ -380,7 +430,8 @@ export default function VayThanhKyScreen() {
                   <>
                     <Options label="Bạn đi" value={human} onChange={(v) => { setElements((cur) => ({ [v]: cur[human], [opponent(v)]: cur[opponent(human)] }) as Record<Color, Element>); setHuman(v); }}
                       options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
-                    <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }))} />
+                    <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: levelLabel(v) }))} />
+                    {netNote}
                   </>
                 )}
               </>
@@ -451,7 +502,7 @@ export default function VayThanhKyScreen() {
                       )}
                     </div>
                     <p className="text-center text-caption text-on-wood-soft">
-                      {RULE_NAME[rule]}, bàn {size}×{size}{machine ? `, độ khó ${LEVEL_NAME[level]}` : ""}. Bên {sideOrder(WHITE)} được cộng {KOMI} điểm bù.
+                      {RULE_NAME[rule]}, bàn {size}×{size}{machine ? `, độ khó ${brain === "net" ? levelLabel(level) : LEVEL_NAME[level]}` : ""}. Bên {sideOrder(WHITE)} được cộng {KOMI} điểm bù.
                     </p>
                   </>
                 }

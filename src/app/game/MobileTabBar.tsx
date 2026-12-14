@@ -5,8 +5,10 @@
 // văn thoi dưới đáy (.ui-tab-bar trong components.css).
 // Chỉ hiện ở các màn trung tâm (TAB_BAR_SCENES), ẩn trong màn chế độ, màn trận và màn giải đố. Từ 640px không hiện.
 // "Thêm" mở bảng trượt đáy với các tiện ích còn lại của mục Quân vụ ở Chiến trường.
+// Shan 15/12/2026: nền là tranh khung gỗ hoa văn (public/art/ui/nav/bar.webp), năm mục rộng bằng nhau, chữ nhỏ để
+// icon nổi; thanh tự ẩn khi cuộn xuống và hiện lại ngay khi vuốt ngược lên (useHideOnScroll).
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BottomSheet } from "@/components/game-ui";
 import { UtilityGlyph, type UtilityIcon } from "./MenuScene";
 import type { Scene } from "./scene";
@@ -46,15 +48,42 @@ const MORE: readonly { scene: Scene; title: string; icon: UtilityIcon }[] = [
 
 const ITEM = "ui-tab-bar__item";
 
+/** Cuộn xuống quá ngưỡng này (px) mới ẩn, để rung tay không làm thanh chớp. */
+const HIDE_DELTA = 8;
+
+/**
+ * Ẩn khi cuộn xuống, hiện ngay khi cuộn lên một chút, luôn hiện khi ở đầu trang hoặc chạm đáy trang
+ * (cuối trang không còn gì để cuộn tiếp, nếu ẩn thì không có cách gọi lại).
+ */
+function useHideOnScroll(): boolean {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      if (y <= 48 || atEnd) setHidden(false);
+      else if (y - last > HIDE_DELTA) setHidden(true);
+      else if (last - y > 2) setHidden(false);
+      else return;
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return hidden;
+}
+
 export default function MobileTabBar({ scene }: { scene: Scene }) {
   const [more, setMore] = useState(false);
+  const hidden = useHideOnScroll();
   if (!TAB_BAR_SCENES.has(scene)) return null;
   const inMore = MORE.some((m) => m.scene === scene);
   return (
     <>
       {/* Giữ chỗ để nội dung cuối trang không nằm dưới thanh. */}
-      <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] sm:hidden" />
-      <nav aria-label="Điều hướng chính" className="ui-tab-bar fixed inset-x-0 bottom-0 z-40 flex pb-[env(safe-area-inset-bottom)] sm:hidden">
+      <div aria-hidden className="h-[calc(4.75rem+env(safe-area-inset-bottom))] sm:hidden" />
+      <nav aria-label="Điều hướng chính" data-hidden={hidden && !more ? "" : undefined} className="ui-tab-bar fixed inset-x-0 bottom-0 z-40 flex pb-[env(safe-area-inset-bottom)] sm:hidden">
         {TABS.map((t) => (
           <SceneLink key={t.scene} scene={t.scene} aria-current={scene === t.scene ? "page" : undefined} className={ITEM}>
             <NavIcon art={t.art} />
