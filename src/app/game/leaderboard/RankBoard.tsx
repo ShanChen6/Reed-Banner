@@ -303,7 +303,7 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
         </div>
         <span className="shrink-0 tabular-nums">{next ? `${score}/${next.min}, ${next.name}` : `${score}, bậc cao nhất`}</span>
       </div>
-      <ol className="flex flex-col gap-1.5">
+      <ol className="flex flex-col gap-1.5 fit-short:gap-1">
         {tiers.map((t, i) => {
           const reached = score >= t.min;
           const current = i === at && reached;
@@ -311,7 +311,7 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
           return (
             <li key={t.name} aria-current={current ? "step" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg border px-3 py-2",
+                "flex items-center gap-3 rounded-lg border px-3 py-2 fit-short:py-1",
                 folded && !keep(i) && "max-sm:hidden",
                 current ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset",
               )}>

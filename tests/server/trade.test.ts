@@ -112,13 +112,13 @@ for (const [name, make] of stores) {
       assert.deepEqual(await tradeBuy("a", absent, 1, h.deps()), { ok: false, error: "notSold" });
     });
 
-    it("chạy thử nhanh dùng kho riêng, đường đi ngắn hơn, lộ phiếu nhiều hơn", async () => {
+    it("chạy thử nhanh dùng kho riêng, đường đi ngắn hơn, lộ phiếu hồi nhanh hơn", async () => {
       const h = harness(await make());
       const fast = () => ({ ...h.deps(), speed: 10 });
       const v = view(await tradeGet("a", fast()));
       assert.equal(v.speed, 10);
-      assert.equal(v.player.passesLeft, 50);
-      assert.ok(v.nextSlotAt - T0 <= 12 * MIN);
+      assert.equal(v.player.passesLeft, 12);
+      assert.ok(v.nextSlotAt - T0 <= MIN / 2);
       const good = goodAt(v);
       view(await tradeBuy("a", good, 20, fast()));
       const real = view(await tradeGet("b", h.deps()));
@@ -139,7 +139,7 @@ for (const [name, make] of stores) {
       const start = view(await tradeGet("a", h.deps())).player.node;
       const to: TradeNodeId = neighbors(start)[0]!;
       view(await tradeDepart("a", to, h.deps()));
-      h.at(T0 + 2 * MIN);
+      h.at(T0 + 10_000);
       view(await tradeDepart("b", to, h.deps()));
       h.at(T0 + 120 * MIN);
       const a = view(await tradeGet("a", h.deps()));

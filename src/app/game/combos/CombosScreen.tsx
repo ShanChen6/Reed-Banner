@@ -192,10 +192,12 @@ export default function CombosScreen() {
           </OrnateFrame>
         )}
 
-        <OrnateFrame className="flex flex-col gap-3 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain">
+        {/* Khung đứng yên, chỉ phần liên kết bên trong cuộn (Shan 14/12/2026: cả khung cuộn làm góc hoa văn trôi theo). */}
+        <OrnateFrame className="flex flex-col gap-3 xl:min-h-0">
           <SectionTitle description="Chiêu phát tín hiệu khi có tác dụng thực (phá giáp, khống chế, hồi máu…); bị động của đồng đội bắt tín hiệu để truy kích.">
             Liên kết trong đội
           </SectionTitle>
+          <div className="ui-scroll-fade flex flex-col gap-3 xl:-mr-2 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-2">
           {team.length < 2 ? (
             <p className="text-sm text-on-wood-soft">Chọn ít nhất một đồng đội để xem liên kết.</p>
           ) : (
@@ -222,6 +224,7 @@ export default function CombosScreen() {
             Đây là ước lượng theo danh mục chiêu; trong trận cần tác dụng thực mới phát tín hiệu. Đổi đội ra trận ở{" "}
             <SceneLink scene="PROFILE" className="ui-link text-frame-gold underline underline-offset-2">Doanh Trại</SceneLink>.
           </p>
+          </div>
         </OrnateFrame>
       </div>
       {/* Từ 1280px khung đã có lối về Doanh Trại ở chú thích cột liên kết và thanh đầu trang. */}

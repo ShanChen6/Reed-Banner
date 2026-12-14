@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/icons";
 import {
   DESKTOP_FIT_QUERY,
+  LANDSCAPE_PHONE,
   SHORT_FIT_QUERY,
   useMediaQuery,
 } from "@/lib/useMediaQuery";
@@ -1266,7 +1267,7 @@ export default function TrialView(props: TrialViewProps) {
     props.onSelectFloor(next);
     if (
       typeof window === "undefined" ||
-      window.matchMedia("(min-width: 1024px)").matches
+      window.matchMedia(`(min-width: 1024px), ${LANDSCAPE_PHONE}`).matches
     )
       return;
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)")

@@ -781,7 +781,7 @@ export default function SuLoScreen() {
           onAnswer={onAnswer}
         />
       ) : (
-        <p className="ui-frame-inset flex flex-1 items-center justify-center p-4 text-center text-sm text-on-wood-soft">
+        <p className="ui-frame-inset flex flex-1 landscape-short:hidden items-center justify-center p-4 text-center text-sm text-on-wood-soft">
           Câu hỏi của ô bạn dừng chân sẽ hiện ở đây.
         </p>
       )}

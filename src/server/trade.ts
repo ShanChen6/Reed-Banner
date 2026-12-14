@@ -1,4 +1,4 @@
-// Hành Thương Ký trên server (Shan duyệt thiết kế 26/11/2026): kho chung, giá theo khung 2 giờ, đoàn hàng của từng người,
+// Hành Thương Ký trên server (Shan duyệt thiết kế 26/11/2026): kho chung, giá theo phiên 5 phút, đoàn hàng của từng người,
 // giao thương giữa đường và điểm mùa tuần. Luật ở docs/02-game-modes/hanh-thuong-ky/gdd.md, logic thuần ở @/core/trade.
 // Server là nguồn sự thật: mọi lần ghi kèm điều kiện version, đụng nhau thì đọc lại và làm lại (tối đa vài lần).
 // Kim tiền của người khác không bao giờ trả về, trừ điểm lãi trên bảng mùa ở Công Trạng (Shan, 26/11/2026).
@@ -27,6 +27,10 @@ import {
   parseBundle,
   parseTradePlayer,
   presenceAt,
+  claimDaily,
+  dayMilestonesReached,
+  dayProfit,
+  nextPassAt,
   passesLeft,
   quote,
   resolveEncounter,
@@ -63,6 +67,7 @@ import {
 import { vnWeek } from "@/core/vnTime";
 import { PERSONALITIES } from "@/core/ai";
 import { recordSeason, seasonBoardView, type SeasonBoardView, type SeasonStore } from "./seasons";
+import { updateProfile, type ProfileStore } from "./profiles";
 
 export interface StoredPlayer {
   readonly player: TradePlayer;
@@ -225,6 +230,8 @@ export interface TradeDeps {
   readonly speed?: number;
   /** Thương đoàn máy (mặc định bật); test tắt để chỉ thấy đoàn người. */
   readonly bots?: boolean;
+  /** Hồ sơ để cộng vàng thưởng mốc lãi ngày; thiếu thì không nhận được. */
+  readonly profiles?: ProfileStore;
 }
 
 export type TradeServiceError = TradeError | "notSold" | "conflict" | "badRequest" | "notFound" | "noMeeting" | "alreadyTraded" | "offerGone" | "notYours" | "botDeclined";
@@ -351,10 +358,17 @@ export interface TradeView {
     readonly weight: number;
     readonly capacity: number;
     readonly level: number;
+    readonly speedLevel: number;
     readonly node: TradeNodeId;
     readonly leg: TradeLeg | null;
     readonly traveling: boolean;
     readonly passesLeft: number;
+    /** Lãi trong ngày, số mốc lãi ngày đã đạt và đã nhận (TRADE_DAILY_MILESTONES). */
+    readonly dayProfit: number;
+    readonly dayReached: number;
+    readonly dayClaimed: number;
+    /** Lúc hồi lộ phiếu kế tiếp; đầy thì null. */
+    readonly nextPassAt: number | null;
     readonly encounter: { readonly kind: string; readonly seed: number } | null;
     readonly legs: number;
     readonly canOffer: boolean;
@@ -419,10 +433,15 @@ async function buildView(ownerId: string, deps: TradeDeps, preset?: TradePlayer)
       weight: cargoWeight(player.cargo),
       capacity: capacityOf(player),
       level: player.level,
+      speedLevel: player.speedLevel,
       node: player.node,
       leg: player.leg,
       traveling: traveling(player, deps.now),
       passesLeft: passesLeft(player, deps.now, deps.speed),
+      nextPassAt: nextPassAt(player, deps.now, deps.speed),
+      dayProfit: dayProfit(player, deps.now),
+      dayReached: dayMilestonesReached(player, deps.now),
+      dayClaimed: settle(player, deps.now).dayClaimed,
       encounter: player.encounter ? { kind: player.encounter.kind, seed: player.encounter.seed } : null,
       legs: player.legs,
       canOffer: canOfferNow(player, deps.now),
@@ -557,8 +576,26 @@ async function sellCore(ownerId: string, item: unknown, amount: unknown, deps: T
   return { ok: false, error: "conflict" };
 }
 
-export async function tradeUpgrade(ownerId: string, deps: TradeDeps): Promise<TradeServiceResult> {
-  const r = await mutatePlayer(ownerId, deps, (p) => upgrade(p, deps.now));
+/**
+ * Nhận thưởng mốc lãi ngày: ghi số mốc đã nhận vào đoàn hàng trước (có kiểm phiên bản), rồi cộng vàng vào hồ sơ. Cộng
+ * vàng hỏng sau khi đã ghi thì mốc đó mất; hai lần bấm cùng lúc chỉ một lần qua được bước đầu.
+ */
+export async function tradeClaimDaily(ownerId: string, deps: TradeDeps): Promise<TradeServiceResult<{ readonly gold: number }>> {
+  if (!deps.profiles) return { ok: false, error: "badRequest" };
+  let gold = 0;
+  const r = await mutatePlayer(ownerId, deps, (p) => {
+    const c = claimDaily(p, deps.now);
+    if (!c.ok) return c;
+    gold = c.gold;
+    return { ok: true, player: c.player };
+  });
+  if (!r.ok) return r;
+  await updateProfile(deps.profiles, ownerId, (p) => ({ ok: true, profile: { ...p, gold: p.gold + gold } }), deps.now);
+  return { ok: true, gold, view: await buildView(ownerId, deps, r.player) };
+}
+
+export async function tradeUpgrade(ownerId: string, track: unknown, deps: TradeDeps): Promise<TradeServiceResult> {
+  const r = await mutatePlayer(ownerId, deps, (p) => upgrade(p, deps.now, track));
   return r.ok ? { ok: true, view: await buildView(ownerId, deps, r.player) } : r;
 }
 
@@ -811,7 +848,7 @@ async function stepBot(owner: string, c: NonNullable<ReturnType<typeof tradeBotC
   }
   const plan = planTradeBot(p, c, markets, deps.now, normalSpeed(deps.speed), Math.floor(deps.random() * 0x7fffffff));
   if (!plan) return traded;
-  if (plan.upgrade) await mutatePlayer(owner, deps, (x) => upgrade(x, deps.now));
+  if (plan.upgrade) await mutatePlayer(owner, deps, (x) => upgrade(x, deps.now, plan.upgrade));
   for (const b of plan.buys) if ((await buyCore(owner, b.item, b.amount, deps)).ok) traded = true;
   await departCore(owner, plan.to, deps);
   return traded;

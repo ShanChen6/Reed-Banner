@@ -1,6 +1,6 @@
 # Hành Thương Ký: buôn bán khắp mười ba bến chợ
 
-> Cập nhật: 27/11/2026
+> Cập nhật: 14/12/2026 (nhịp nhanh: phiên 5 phút, chặng 1/2/4 phút, lộ phiếu hồi dần)
 > Trạng thái: **IMPLEMENTED (sau cờ `TRADE_ENABLED`, mặc định tắt)** — Shan duyệt thiết kế 25–26/11/2026 ("Đồng ý và triển khai"). Ý tưởng tham khảo cách chơi buôn bán đường biển của một game khác, luật, tên, bản đồ và mã tự làm (clean-room).
 
 ## 1. Định vị
@@ -12,7 +12,7 @@ Mã: lõi thuần `src/core/trade/` (bản đồ, hàng, chợ, đoàn hàng, gi
 ## 2. Bản đồ
 
 - Tranh nền bản đồ Bình Loạn (`public/art/campaign/world-map.webp`). 12 điểm lấy tọa độ cứ điểm của Bình Loạn; thêm **Cửa Đại Ác** chỉ khai báo trong `src/core/trade/map.ts`, Bình Loạn không đổi gì. Bình Kiều không có (chưa có tọa độ).
-- Bốn loại điểm: cửa biển, bến sông, chợ đồng bằng, núi và trung du. 20 chặng nối các điểm; mỗi chặng là đường thủy, đường bộ hoặc cả hai, xa gần ba mức (20, 45, 90 phút ở cấp 1).
+- Bốn loại điểm: cửa biển, bến sông, chợ đồng bằng, núi và trung du. 26 chặng nối các điểm, mỗi điểm ít nhất ba đường (Shan 14/12/2026: Hồi Hồ hết cô lập); mỗi chặng là đường thủy, đường bộ hoặc cả hai, xa gần bốn mức: gần 1, vừa 2, xa 4 phút và **đường dài** 8 phút ở cấp 1 (Shan 14/12/2026, trước là 20, 45, 90 phút). Đường dài: Hồi Hồ–Đỗ Động, Hoa Lư–Tây Phù Liệt, Siêu Loại–Tam Đái.
 - Mỗi người bắt đầu mùa ở một điểm ngẫu nhiên.
 - Thuyền (đường thủy) và xe ngựa (đường bộ) chỉ là hoạt ảnh (tranh `public/art/trade/boat.webp`, `cart.webp`); sức chở như nhau.
 
@@ -31,15 +31,15 @@ Shan chốt 27/11/2026: **40 món**, chia năm nhóm (nông sản, hải sản, 
 
 ### Chợ bày gì
 
-- Mỗi chợ xếp 40 món theo độ hợp: đặc sản, hàng hợp loại đất (cửa biển, bến sông, đồng bằng, núi), hàng của quê gần, hàng thường dụng. 16 món đầu **bày cố định**, 8 món kế **bày theo phiên** (mỗi phiên mỗi món có nửa phần có mặt), số còn lại chợ không bày, chỉ có khi thành món Hiếm. Trung bình mỗi chợ khoảng 20 món mỗi phiên.
+- Mỗi chợ xếp 40 món theo độ hợp: đặc sản, hàng hợp loại đất (cửa biển, bến sông, đồng bằng, núi), hàng của quê gần, hàng thường dụng. 16 món đầu **bày cố định**, 8 món kế **bày theo phiên** (mỗi giờ mỗi món có nửa phần có mặt; hàng bày và món Hiếm đổi theo giờ, không theo phiên 5 phút để thẻ chợ không nhảy), số còn lại chợ không bày, chỉ có khi thành món Hiếm. Trung bình mỗi chợ khoảng 20 món mỗi phiên.
 - Chợ không bày món nào thì không mua, không bán món đó ở đó trong phiên (`notSold`).
 
 ## 4. Giá và kho chung
 
-- Phiên giá 2 giờ, đổi vào giờ chẵn giờ Việt Nam. Server tính, ai cũng thấy như nhau. Xem được giá và tồn của mọi chợ trong phiên hiện tại, không xem phiên sau.
+- Phiên giá **5 phút** (Shan 14/12/2026: chơi nhanh, liên tục như game điện thoại; trước là 2 giờ). Xu hướng giá nội suy giữa các mốc 30 phút. Thẻ Chợ đếm ngược tới phiên sau. Server tính, ai cũng thấy như nhau. Xem được giá và tồn của mọi chợ trong phiên hiện tại, không xem phiên sau.
 - Giá = giá gốc × hệ số vùng × xu hướng (nhiễu trơn theo mùa, điểm, món; biên ±10% thường dụng, ±20% thượng phẩm, ±40% kỳ trân) × sức ép kho (tồn lúc mở phiên so với mức bình thường, từ ×0,7 tới ×1,4) × 1,15 nếu là món Hiếm.
 - Giá thu mua = 90% giá bán ra cùng phiên, nên mua rồi bán tại chỗ luôn lỗ.
-- **Kho chung cho mọi người** (cạnh tranh): ai mua thì tồn giảm, ai bán thì hàng vào kho. Mỗi phiên chợ tự sinh hoặc tiêu thụ 15% phần chênh với mức bình thường. Món Hiếm có 10–30 đơn vị về khi kho dưới 30. Chợ ứ quá 3 lần mức bình thường thì tạm không thu mua món đó.
+- **Kho chung cho mọi người** (cạnh tranh): ai mua thì tồn giảm, ai bán thì hàng vào kho. Mỗi phiên chợ tự sinh hoặc tiêu thụ 1,5% phần chênh với mức bình thường (chừng 17% mỗi giờ). Món Hiếm có 10–30 đơn vị về khi kho dưới 30. Chợ ứ quá 3 lần mức bình thường thì tạm không thu mua món đó.
 - **Mức tồn bình thường** cân cho máy chủ khoảng 1 000 người (Shan 27/11/2026). Ước chừng 300 người vào mỗi ngày, mỗi người 5 lộ phiếu, rải 12 chợ, giờ đông 15–25 đoàn ghé một chợ mỗi phiên, mỗi đoàn chở 100–200 ô:
 
 | Phẩm cấp | Ở quê (đặc sản) | Nơi khác có bày |
@@ -52,17 +52,17 @@ Shan chốt 27/11/2026: **40 món**, chia năm nhóm (nông sản, hải sản, 
 
 ### Chạy thử nhanh
 
-`TRADE_SPEED` (số nguyên 2–120, để trống là giờ thật): phiên giá ngắn đi chừng đó lần, đường đi nhanh chừng đó lần, lộ phiếu mỗi ngày nhân theo. Ví dụ 10: phiên 12 phút, chặng gần 2 phút, 50 lộ phiếu. Chạy thử dùng kho riêng (khóa mùa thêm `~x10`) nên tắt đi kho thật không bị đụng; đoàn hàng và điểm mùa vẫn chung. Màn hiện "chạy thử nhanh ×N" ở đầu trang. Thử xong thì xóa biến để về giờ thật.
+`TRADE_SPEED` (số nguyên 2–120, để trống là giờ thật): phiên giá ngắn đi chừng đó lần, đường đi nhanh chừng đó lần, lộ phiếu hồi nhanh chừng đó lần. Ví dụ 10: phiên 30 giây, chặng gần 6 giây, lộ phiếu hồi mỗi phút. Chạy thử dùng kho riêng (khóa mùa thêm `~x10`) nên tắt đi kho thật không bị đụng; đoàn hàng và điểm mùa vẫn chung. Màn hiện "chạy thử nhanh ×N" ở đầu trang. Thử xong thì xóa biến để về giờ thật.
 
 ## 5. Đi đường và gặp nạn
 
-- Mỗi chặng tốn **1 lộ phiếu**; **5 lộ phiếu mỗi ngày**, không cộng dồn, không mua thêm. Đi theo giờ thật, không cần mở game.
+- Mỗi chặng tốn **1 lộ phiếu**. Lộ phiếu **hồi dần** (Shan 14/12/2026, thay 5 phiếu mỗi ngày): cứ 10 phút hồi 1, giữ tối đa 12, đầy thì thôi hồi; không mua thêm (`TRADE_PASS_MAX`, `TRADE_PASS_RECHARGE_MINUTES`; hồ sơ cũ chuyển sang đầy phiếu). Đi theo giờ thật.
 - Gặp nạn bốc lúc xuất hành, hiện khi tới nơi: giặc sông (đường sông), sóng dữ (chặng vượt biển), thảo khấu (đường bộ). Tỉ lệ 10–15%, +10% khi chở kỳ trân, tối đa 2 nạn mỗi ngày.
 - Xử lý: nộp mãi lộ mất 10% giá trị hàng, hoặc đánh một trận ghép ô rất dễ (bàn giao tranh của Sử Lộ, Thành lực 120, 8 nước; đánh bừa thắng khoảng 99%). Thắng giữ trọn hàng; thua hoặc bỏ chạy mất 30% giá trị hàng, kỳ trân mất trước. Không bao giờ mất đoàn. Server dựng lại trận từ hạt giống và chuỗi nước gửi lên.
 
 ## 6. Giao thương giữa đường
 
-- Hai đoàn đi cùng một chặng (chiều nào cũng được), trùng giờ ít nhất 5 phút là gặp nhau; không cần cùng online.
+- Hai đoàn đi cùng một chặng (chiều nào cũng được), trùng giờ ít nhất 20 giây là gặp nhau (14/12/2026, chặng ngắn đi); không cần cùng online.
 - Tới nơi, một bên ngỏ lời: đưa hàng và/hoặc kim tiền, xin hàng và/hoặc kim tiền. Phần đưa ra bị khóa tới khi bên kia trả lời. Xem được khoang của bên kia trước khi quyết; **kim tiền của người khác không hiện ở đâu**, trừ lãi mùa trên bảng Công trạng.
 - Hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần. Lời ngỏ tự hủy (trả hàng khóa) khi một bên xuất hành chặng mới hoặc khi mùa khép. Không giới hạn số lần giữa một cặp, không chặn chênh giá trị (chênh giá mua bán đã đủ, Shan 26/11/2026). Không có trò chuyện.
 
@@ -93,21 +93,26 @@ Shan chốt 27/11/2026: **40 món**, chia năm nhóm (nông sản, hải sản, 
 
 ## 7. Đoàn hàng
 
-Khoang 100 ở cấp 1. Một đường nâng cấp chung (Shan chọn), trả bằng kim tiền, làm lại mỗi mùa:
+Khoang 100 ở cấp 1. Hai đường nâng cấp riêng (Shan 14/12/2026, thay một đường chung 5 cấp), trả bằng kim tiền, làm lại mỗi mùa (`TRADE_CAPACITY_LEVELS`, `TRADE_SPEED_LEVELS`). Hồ sơ cũ giữ cấp chung cũ cho cả hai đường.
 
-| Cấp | Khoang | Thời gian đi | Giá |
-|---|---|---|---|
-| 1 | 100 | 100% | – |
-| 2 | 125 | 90% | 1.500 |
-| 3 | 150 | 80% | 3.000 |
-| 4 | 175 | 70% | 6.000 |
-| 5 | 200 | 60% | 12.000 |
+| Sức chứa cấp | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Khoang | 100 | 125 | 150 | 175 | 200 | 225 | 250 | 275 | 300 | 325 |
+| Giá | – | 1.000 | 1.800 | 3.000 | 4.500 | 6.500 | 9.000 | 12.000 | 16.000 | 21.000 |
+
+| Tốc độ cấp | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Thời gian đi | 100% | 90% | 80% | 70% | 60% |
+| Giá | – | 1.500 | 3.000 | 6.000 | 12.000 |
+
+Đại thương gia (máy) nâng đường rẻ hơn khi dư gấp ba giá.
 
 ## 8. Mùa, điểm và thưởng
 
 - **Kim tiền** riêng của chế độ, khác vàng chung. Ai cũng bắt đầu 10.000. Mùa một tuần, đổi vào thứ Hai 0 giờ giờ Việt Nam; kim tiền, khoang, cấp đoàn hàng làm lại từ đầu.
 - Điểm mùa = kim tiền − 10.000 (hàng còn trong khoang và tiền nâng cấp không tính). Chỉ người có lãi lên bảng (`SeasonMode` `trade`, bảng ở thẻ Công trạng của chế độ và trang Công Trạng).
 - Hết mùa thưởng theo hạng ở Ban Thưởng hạng (`RankRewardMode` `trade`): vàng như Quần Hùng – Thư Hùng (600/400/240/100/40) kèm **Đá Cường Hóa** 4/3/2/1/0.
+- **Thưởng mốc lãi trong ngày** (Shan 14/12/2026): lãi trong ngày giờ VN = kim tiền hiện có − kim tiền đầu ngày + tiền nâng cấp đã tiêu trong ngày. Đạt 1.000 / 3.000 / 6.000 thì nhận 30 / 50 / 80 vàng ở thẻ Đoàn hàng (nút Nhận thưởng gom mọi mốc đã đạt), 0 giờ đếm lại (`TRADE_DAILY_MILESTONES`, `claimDaily`, POST `claimDaily`). Server ghi mốc đã nhận vào đoàn hàng trước rồi mới cộng vàng vào hồ sơ.
 - Không có nhiệm vụ ngày cho chế độ này.
 
 ## 9. Chưa làm

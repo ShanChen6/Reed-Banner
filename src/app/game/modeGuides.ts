@@ -17,9 +17,10 @@ import { ELEMENT_NAME, TILE_NAME } from "./battle/labels";
 import { DT_ITEM_INFO } from "./do-tham/items";
 import { KL_TOOL_HINT, KL_TOOL_NAME } from "./khai-lo/tools";
 import { EXPEDITION_REST_HEAL, EXPEDITION_SCOUT_SIGHT } from "@/core";
-import { DEFEAT_RATIO, ENCOUNTERS_PER_DAY, TOLL_RATIO, TRADE_LEG_MINUTES, TRADE_PASSES_PER_DAY, TRADE_START_MONEY } from "@/core/trade";
+import { DEFEAT_RATIO, ENCOUNTERS_PER_DAY, TOLL_RATIO, TRADE_CAPACITY_LEVELS, TRADE_CAPACITY_MAX, TRADE_DAILY_MILESTONES, TRADE_LEG_MINUTES, TRADE_PASS_MAX, TRADE_SPEED_MAX, TRADE_PASS_RECHARGE_MINUTES, TRADE_START_MONEY } from "@/core/trade";
 import type { PieceType } from "@/core/tam-quan-ky";
-import { BOAT_FARE, BUYOUT_RATE, DTK_GOLD, DTK_REWARDS_PER_DAY, FAIR_RATE, FESTIVAL_RATE, HOLD3_RATE, HOLD_RATE, JAIL_BAIL, JAIL_TRIES, LEVEL_NAME, MAX_LEVEL_ON_BUY, RENT_RATE, RUIN_MAX, RUIN_MIN, SALARY, SCENIC_PRICE, SCENIC_RENT, SELL_RATE, START_CASH, TRIBUTE_BASE, TRIBUTE_PER_LEVEL } from "@/core/dien-trang-ky";
+import { TTK_BUNDLE_UNITS, TTK_SHOP_PRICE, TTK_SHOP_PRICE_MAX, TTK_SHOP_STEP } from "@/core/tam-tuong-ky";
+import { BOAT_FARE, BUYOUT_RATE, DTK_GOLD, DTK_TURN_MS, DTK_REWARDS_PER_DAY, FAIR_RATE, FESTIVAL_RATE, HOLD3_RATE, HOLD_RATE, JAIL_BAIL, JAIL_TRIES, LEVEL_NAME, MAX_LEVEL_ON_BUY, RENT_RATE, RUIN_MAX, RUIN_MIN, SALARY, SCENIC_PRICE, SCENIC_RENT, SELL_RATE, START_CASH, TRIBUTE_BASE, TRIBUTE_PER_LEVEL } from "@/core/dien-trang-ky";
 import type { Scene } from "./scene";
 import { strongholdLeader, WORLD_STRONGHOLDS, type StrongholdId } from "./campaign/worldAtlas";
 
@@ -169,7 +170,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   DIEN_TRANG_KY: {
     goal: `Làm phú hộ thời mười hai sứ quân: đổ xúc xắc đi vòng bàn 40 ô, tậu đất, dựng nhà, thu tô người khác. Ai cũng khởi đầu ${START_CASH.toLocaleString("vi-VN")} quan; chơi tới khi chỉ còn một người chưa phá sản, hoặc có người thắng ngay.`,
     steps: [
-      "Chọn cách chơi: đấu sứ quân có thưởng (1–3 sứ quân máy), cùng máy (2–4 ghế, người hoặc máy) hoặc phòng mã (mời bạn bè bằng mã 6 ký tự).",
+      "Chọn thẻ: Đoạt bảo đấu 1–3 sứ quân máy có thưởng, Thư hùng chơi cùng máy (2–4 ghế, người hoặc máy), Thương hội mời bạn bè bằng mã phòng 6 ký tự (bấm Mở phòng, gửi mã, người kia nhập mã và bấm Vào phòng).",
       "Chọn hệ (kiểu nhà) và màu nhà của bạn. Mỗi nhà một màu, màu đã có người chọn thì bị khóa; hệ và màu không đổi tô hay luật.",
       "Tới lượt thì bấm Đổ xúc xắc. Quân đi ngược chiều kim đồng hồ, bắt đầu từ Kinh thành Hoa Lư ở góc dưới phải.",
       `Dừng ở đất trống thì được mua, có thể dựng luôn tới ${LEVEL_NAME[MAX_LEVEL_ON_BUY]}. Dừng lại ở đất của mình thì xây thêm bậc.`,
@@ -190,12 +191,12 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       `Góc bàn: Bến Sông Đáy trả ${BOAT_FARE} quan để tới ô bất kỳ; Hội Cờ Lau mở hội trên đất mình; Lao Ngục chỉ là ô ghé qua nếu không bị giam.`,
       `Bị giam khi rút quẻ Bị quan bắt giam. Trong ngục, mỗi lượt đổ thử một lần: ra đôi thì ra và đi luôn; hỏng ${JAIL_TRIES} lần thì mãn hạn, ra và đi theo lần đổ cuối. Nộp ${JAIL_BAIL} quan chuộc thì ra ngay đầu lượt. Bị giam vẫn thu tô bình thường.`,
       `Thiếu tiền thì bán đất lại cho triều đình được ${Math.round(SELL_RATE * 100)}% giá trị. Bán hết vẫn thiếu là phá sản: tiền còn lại về chủ nợ, đất về trống. Không đổi hay bán đất cho nhau.`,
-      "Phòng mã: mỗi quyết định có 30 giây, quá giờ máy đi thay một bước; quá giờ hai lần liền thì máy đi thay luôn tới khi bạn bấm lại. Rời ván tính như phá sản.",
+      `Thương hội và Thư hùng có từ hai người thật: mỗi quyết định có ${DTK_TURN_MS / 1000} giây, quá giờ máy đi thay một bước; quá giờ hai lần liền thì máy đi thay luôn tới khi bạn bấm lại. Rời ván tính như phá sản.`,
     ],
     rewards: [
-      `Đấu sứ quân có thưởng và phòng mã: vàng theo thứ hạng trong ván. Ván 2 người: hạng nhất ${DTK_GOLD[2]![0]} vàng. Ván 3 người: ${DTK_GOLD[3]![0]} và ${DTK_GOLD[3]![1]} vàng cho hai hạng đầu. Ván 4 người: ${DTK_GOLD[4]![0]}, ${DTK_GOLD[4]![1]} và ${DTK_GOLD[4]![2]} vàng cho ba hạng đầu.`,
+      `Đoạt bảo và Thương hội: vàng theo thứ hạng trong ván. Ván 2 người: hạng nhất ${DTK_GOLD[2]![0]} vàng. Ván 3 người: ${DTK_GOLD[3]![0]} và ${DTK_GOLD[3]![1]} vàng cho hai hạng đầu. Ván 4 người: ${DTK_GOLD[4]![0]}, ${DTK_GOLD[4]![1]} và ${DTK_GOLD[4]![2]} vàng cho ba hạng đầu.`,
       `Tối đa ${DTK_REWARDS_PER_DAY} ván có vàng mỗi ngày. Chế độ này không xếp hạng theo mùa.`,
-      "Ván cùng máy là giao hữu, không có vàng, không cần tài khoản.",
+      "Thư hùng là giao hữu, không có vàng, không cần tài khoản.",
     ],
     tips: [
       "Gom đủ một dãy sớm: tô nhân lên và mở được Trang ấp, không ai mua lại được.",
@@ -206,14 +207,15 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   TRADE: {
     goal: `Làm thương nhân thời mười hai sứ quân: mua hàng nơi rẻ, chở tới nơi đắt mà bán. Ai cũng khởi đầu ${TRADE_START_MONEY.toLocaleString("vi-VN")} kim tiền ở một bến chợ ngẫu nhiên; hết tuần, ai lãi nhiều nhất đứng đầu.`,
     steps: [
-      "Xem bảng giá: chọn bất kỳ điểm nào trên bản đồ để xem giá và tồn kho phiên hiện tại của chợ đó.",
-      "Mua hàng ở chợ đang đứng: chạm vào thẻ hàng, nhập số lượng rồi mua. Xem khoang còn bao nhiêu chỗ.",
-      `Chọn một điểm có đường nối rồi xuất hành. Mỗi chặng tốn 1 lộ phiếu, đi ${TRADE_LEG_MINUTES[1]}, ${TRADE_LEG_MINUTES[2]} hoặc ${TRADE_LEG_MINUTES[3]} phút tùy xa gần. Không cần mở game trong lúc đi.`,
-      "Tới nơi thì bán hàng, mua chuyến mới, hoặc giao thương với đoàn đã gặp trên đường.",
+      "Mở thẻ Khởi hành. Bản đồ ở bên trái, bên phải là ba thẻ Chợ, Đoàn hàng và Gặp đoàn.",
+      "Xem bảng giá: bấm bất kỳ bến nào trên bản đồ để xem đường đi và giá bán cao nhất ở đó; thẻ Chợ cho biết giá và tồn kho phiên hiện tại của chợ đang đứng.",
+      "Mua hàng ở thẻ Chợ: chạm vào thẻ hàng để mở hộp mua bán, nhập số lượng rồi mua. Thẻ Đoàn hàng cho biết khoang còn bao nhiêu chỗ.",
+      `Bấm một bến có đường nối rồi bấm Xuất hành trên thẻ nổi. Mỗi chặng tốn 1 lộ phiếu, đi ${TRADE_LEG_MINUTES[1]}, ${TRADE_LEG_MINUTES[2]} hoặc ${TRADE_LEG_MINUTES[3]} phút tùy xa gần; đường dài nối những bến xa nhau đi ${TRADE_LEG_MINUTES[4]} phút. Nâng cấp đoàn hàng thì đi nhanh hơn.`,
+      "Tới nơi thì bán hàng, mua chuyến mới, hoặc mở thẻ Gặp đoàn để giao thương với đoàn đã gặp trên đường.",
     ],
     rules: [
-      `Mỗi ngày ${TRADE_PASSES_PER_DAY} lộ phiếu, không cộng dồn sang hôm sau, không mua thêm được.`,
-      "Giá đổi mỗi hai giờ, ai cũng thấy như nhau. Chỉ xem được phiên hiện tại, không xem trước phiên sau.",
+      `Lộ phiếu hồi dần: cứ ${TRADE_PASS_RECHARGE_MINUTES} phút hồi 1 phiếu, giữ tối đa ${TRADE_PASS_MAX} phiếu, đầy thì thôi hồi. Không mua thêm được.`,
+      "Giá đổi mỗi 5 phút, ai cũng thấy như nhau; thẻ Chợ đếm ngược tới phiên sau. Chỉ xem được phiên hiện tại, không xem trước phiên sau. Hàng bày theo phiên và món Hiếm đổi mỗi giờ.",
       "Có 40 món hàng. Mỗi chợ bày khoảng 20 món: phần lớn bày cố định, vài món chỉ có ở một số phiên. Chợ không bày món nào thì không mua bán món đó ở đó.",
       "Kho chung cho mọi người: ai mua thì kho giảm, ai bán thì hàng vào kho. Kho thiếu thì phiên sau giá lên, kho ứ thì giá xuống; chợ ứ quá thì tạm không thu mua món đó.",
       "Bán lại tại chỗ luôn lỗ: giá thu mua chỉ bằng 90% giá bán ra.",
@@ -221,25 +223,26 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Màu viền ô hình cho biết phẩm cấp: viền nâu là hàng thường dụng, viền ngọc là thượng phẩm, viền vàng là kỳ trân.",
       "Kỳ trân dị bảo lãi lớn nhưng ít hàng, 5 món chung một ô khoang, chở kỳ trân dễ gặp nạn hơn.",
       `Trên đường có thể gặp giặc sông, sóng dữ hay thảo khấu (tối đa ${ENCOUNTERS_PER_DAY} lần mỗi ngày). Nộp mãi lộ mất ${Math.round(TOLL_RATIO * 100)}% giá trị hàng; đánh trận ghép ô dễ, thắng giữ trọn hàng, thua mất ${Math.round(DEFEAT_RATIO * 100)}%. Không bao giờ mất đoàn.`,
-      "Hai đoàn đi cùng chặng, trùng giờ ít nhất 5 phút là gặp nhau. Tới nơi, một bên ngỏ lời đổi hàng hoặc kim tiền, bên kia đồng ý mới đổi; không cần cùng vào game. Mỗi chuyến chỉ giao thương một lần, lời ngỏ tự hủy khi một bên xuất hành chặng mới.",
+      "Hai đoàn đi cùng chặng, trùng giờ ít nhất 20 giây là gặp nhau. Tới nơi, một bên ngỏ lời đổi hàng hoặc kim tiền, bên kia đồng ý mới đổi; không cần cùng vào game. Mỗi chuyến chỉ giao thương một lần, lời ngỏ tự hủy khi một bên xuất hành chặng mới.",
       "Kim tiền của người khác không hiện ở đâu, trừ lãi mùa trên bảng Công trạng.",
     ],
     rewards: [
       "Điểm mùa là kim tiền lãi so với vốn đầu mùa; hàng còn trong khoang và tiền nâng cấp không tính.",
       "Mùa đổi vào thứ Hai 0 giờ: kim tiền, khoang và cấp đoàn hàng làm lại từ đầu. Hạng cuối mùa nhận vàng và Đá Cường Hóa.",
+      `Thưởng lãi hôm nay: lãi trong ngày đạt ${TRADE_DAILY_MILESTONES.map((m) => m.profit.toLocaleString("vi-VN")).join(", ")} kim tiền thì nhận ${TRADE_DAILY_MILESTONES.map((m) => m.gold).join(", ")} vàng ở thẻ Đoàn hàng; 0 giờ đếm lại. Tiền nâng cấp không làm tụt lãi ngày.`,
     ],
     tips: [
       "Bán hết hàng trước khi mùa khép để lãi được tính.",
-      "Đọc cột % đổi giá: chợ vừa bị mua cạn thường lên giá ở khung sau.",
-      "Nâng cấp sớm thì khoang rộng và đi nhanh hơn cho cả tuần.",
+      "Đọc cột % đổi giá: chợ vừa bị mua cạn thường lên giá ở phiên sau.",
+      `Hai đường nâng cấp riêng: Sức chứa ${TRADE_CAPACITY_MAX} cấp (khoang tới ${TRADE_CAPACITY_LEVELS[TRADE_CAPACITY_MAX - 1]!.capacity} ô) để chở nhiều mỗi chuyến, Tốc độ ${TRADE_SPEED_MAX} cấp để đi nhiều chuyến hơn. Nâng sớm thì lợi cả tuần.`,
     ],
   },
   VAY_THANH_KY: {
     goal: "Cờ vây trên bàn đất của bảy hệ: mỗi bên chọn một nguyên tố, quân thành quả cầu của hệ ấy, đất quanh quân đổi sắc theo hệ. Vây được nhiều đất hơn, hoặc bắt quân trước ở ván nhập môn, là thắng.",
     steps: [
-      "Chọn cách chơi: luyện với sứ quân, đấu sứ quân có thưởng, hai người cùng máy hoặc đấu người bằng mã phòng.",
-      "Chọn luật (Vây đất hoặc Bắt quân trước), cỡ bàn 9, 13 hoặc 19 và nguyên tố mỗi bên. Đấu sứ quân thì chọn thêm sứ quân, độ khó và bạn đi trước hay đi sau.",
-      "Đấu người: một người bấm Mở phòng rồi gửi mã 6 ký tự, người kia nhập mã và bấm Vào phòng. Người mở phòng đi trước.",
+      "Chọn thẻ: Luyện kỳ luyện với sứ quân, Đoạt bảo đấu sứ quân có thưởng, Thư hùng hai người cùng máy, Luận kỳ đấu người bằng mã phòng.",
+      "Chọn luật (Vây đất hoặc Bắt quân trước), cỡ bàn 9, 13 hoặc 19 và nguyên tố mỗi bên. Luyện kỳ và Đoạt bảo thì chọn thêm sứ quân, độ khó và bạn đi trước hay đi sau.",
+      "Luận kỳ: một người bấm Mở phòng rồi gửi mã 6 ký tự, người kia nhập mã và bấm Vào phòng. Người mở phòng đi trước.",
       "Hai bên lần lượt đặt một quân lên một giao điểm trống (chỗ hai đường kẻ cắt nhau). Quân đã đặt không di chuyển nữa.",
       "Bấm một giao điểm trống để đặt quân. Trên điện thoại chạm một lần để xem trước, chạm lần nữa để đặt.",
       "Không còn chỗ đáng đi thì bấm Bỏ lượt. Hai bên cùng bỏ lượt thì ván dừng để đếm điểm.",
@@ -252,15 +255,15 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Vây đất: điểm là số quân trên bàn cộng đất trống chỉ quân mình bao quanh. Bên đi sau được cộng 7,5 điểm bù vì đi chậm một nước. Điểm cao hơn là thắng.",
       "Bắt quân trước: ván nhập môn bắt đầu từ thế chéo giữa bàn, ai bắt được quân trước là thắng.",
       "Nguyên tố chỉ đổi hình quân và nền đất, không đổi luật. Đất tô màu trong ván là ước lượng vùng ảnh hưởng, điểm thật chỉ tính lúc đếm.",
-      "Luyện với sứ quân và hai người cùng máy được bấm Đi lại. Đấu sứ quân có thưởng và đấu người không có đi lại. Bấm Đầu hàng là thua ván.",
+      "Luyện kỳ và Thư hùng được bấm Đi lại. Đoạt bảo và Luận kỳ không có đi lại. Bấm Đầu hàng là thua ván.",
     ],
     rewards: [
-      "Đấu sứ quân có thưởng: thắng được 20, 40 hoặc 80 vàng theo độ khó Dễ, Thường, Khó, tối đa 3 ván có vàng mỗi ngày. Ván chạy trên máy chủ, cần trình danh.",
-      "Luyện với sứ quân, hai người cùng máy và đấu người là giao hữu, không có vàng.",
-      "Đấu người cần trình danh; máy chủ làm trọng tài, có đồng hồ, hai bên cùng bỏ lượt thì máy chủ tự đếm điểm.",
+      "Đoạt bảo: thắng được 20, 40 hoặc 80 vàng theo độ khó Dễ, Thường, Khó, tối đa 3 ván có vàng mỗi ngày. Ván chạy trên máy chủ, cần trình danh.",
+      "Luyện kỳ, Thư hùng và Luận kỳ là giao hữu, không có vàng.",
+      "Luận kỳ cần trình danh; máy chủ làm trọng tài, có đồng hồ, hai bên cùng bỏ lượt thì máy chủ tự đếm điểm.",
     ],
     tips: [
-      "Mới chơi thì chọn luật Bắt quân trước trên bàn 9×9, đấu sứ quân độ khó Dễ để quen cách bắt quân.",
+      "Mới chơi thì chọn luật Bắt quân trước trên bàn 9×9, Luyện kỳ độ khó Dễ để quen cách bắt quân.",
       "Góc dễ giữ đất nhất, rồi tới cạnh, giữa bàn khó nhất. Mở ván nên đặt quân gần góc.",
       "Nhóm có hai mắt (hai khoảng trống tách rời bên trong) thì không bao giờ bị bắt.",
       "Nhóm quân của bạn chỉ còn một khí là đang bị dọa bắt: nối thêm quân để thêm khí, hoặc bỏ nhóm ấy đi nơi khác.",
@@ -270,8 +273,8 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   TAM_QUAN_KY: {
     goal: "Cờ tư lệnh trên sa bàn tập trận của Đinh Bộ Lĩnh: ba quân bộ, thủy và thiên mã cùng ra trận. Vây Chủ tướng bên kia đến hết đường thoát, hoặc chiếm giữ Soái trướng của họ, là thắng.",
     steps: [
-      "Chọn cách chơi: luyện với sứ quân, đấu sứ quân có thưởng, hai người cùng máy hoặc đấu người 1vs1. Chọn sứ quân, độ khó, bản đồ và đồng hồ.",
-      "Đấu người: một người bấm Mở phòng rồi gửi mã 6 ký tự, người kia nhập mã và bấm Vào phòng.",
+      "Chọn thẻ: Luyện kỳ luyện với sứ quân, Đoạt bảo đấu sứ quân có thưởng, Thư hùng hai người cùng máy, Luận kỳ đấu người 1vs1. Chọn sứ quân, độ khó, bản đồ và đồng hồ rồi bấm Vào trận.",
+      "Luận kỳ: một người bấm Mở phòng rồi gửi mã 6 ký tự, người kia nhập mã và bấm Vào phòng.",
       "Quân của bạn ở mép dưới sa bàn, thẻ của bạn bên trái, thẻ đối thủ bên phải (điện thoại: đối thủ trên sa bàn, bạn dưới sa bàn). Thẻ có viền vàng là bên đang tới lượt.",
       "Bấm một quân của mình. Sa bàn hiện chỗ đi được: chấm xanh là ô trống đi tới, vòng xanh là lên chung với quân mình, vòng đỏ là quân địch ăn hoặc bắn được, vòng vàng đứt nét là Thiên mã lao vào vùng cấm bay (mất cả hai quân).",
       "Bấm ô đích để đi. Ô nào có hai cách đánh (tiến vào ăn hoặc bắn tại chỗ) thì hàng nút dưới sa bàn hỏi bạn chọn.",
@@ -313,7 +316,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     },
     rewards: [
       `Đấu sứ quân có thưởng: thắng được 20, 40 hoặc 80 vàng theo độ khó, tối đa 3 ván có vàng mỗi ngày. Ván chạy trên máy chủ, cần trình danh.`,
-      "Luyện với sứ quân, hai người cùng máy và đấu người là giao hữu, không có vàng.",
+      "Luyện kỳ, Thư hùng và Luận kỳ là giao hữu, không có vàng.",
       "Viền đỏ là quân Bộ Lĩnh, viền xanh là quân sứ quân. Chấm vàng ở góc quân là dấu anh hùng.",
     ],
     tips: [
@@ -487,12 +490,12 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     steps: [
       "Chọn thẻ Phá Doanh để đánh đội phòng thủ do máy điều khiển, hoặc thẻ Thư Hùng để đánh người thật khi đang mở.",
       "Phá Doanh tự chụp đội 3 đấu 3 đang chọn ở Doanh Trại làm đội phòng thủ của bạn.",
-      "Chọn một trong ba đối thủ được bày, hoặc bấm Đổi đối thủ để bày lại, miễn phí. Thẻ đối thủ ghi mạnh hơn, ngang sức hay yếu hơn bạn.",
+      "Chọn một trong ba đối thủ được bày, hoặc bấm Đổi đối thủ để bày lại, miễn phí. Thẻ đối thủ cho xem tên và đội hình của họ.",
       "Đánh trận. Điểm hạng đổi ngay sau trận.",
     ],
     rules: [
       `Phá Doanh có ${ARENA_ATTACKS_PER_DAY} lượt đánh mỗi ngày, đổi lúc 0 giờ (giờ Việt Nam).`,
-      "Nâng cấp tướng hoặc đổi đội xong thì bấm Cập nhật theo đội hiện tại để đội phòng thủ theo kịp.",
+      "Nâng cấp tướng hoặc đổi đội xong thì bấm nút mũi tên vòng cạnh đội phòng thủ để cập nhật theo Doanh Trại.",
       "Đội phòng thủ của bạn do máy điều khiển ở mức Khó khi người khác đến đánh.",
       "Đối thủ ưu tiên người có điểm và lực chiến gần bạn. Thiếu người thì máy tạo bóng ma luyện tập cùng cấp, 1000 điểm; càng lên cao, đánh bóng ma càng ít điểm.",
       "Trong Quần Hùng, trang bị cộng tối đa 30% Công và máu gốc theo cấp (Thủ tối đa gấp đôi), nên cấp tướng quan trọng hơn đồ.",
@@ -510,7 +513,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     tips: [
       BATTLE_CONTROLS,
       "Thắng đối thủ mạnh hơn bạn được nhiều điểm hơn, thua đối thủ yếu hơn mất nhiều điểm hơn.",
-      "Mới vào thì chọn đối thủ ngang sức hoặc yếu hơn để quen, rồi mới đánh đối thủ mạnh hơn.",
+      "Xem đội hình trên thẻ đối thủ: chọn đội mà hệ của bạn khắc được.",
       "Dùng hết lượt đánh mỗi ngày: lượt không cộng dồn sang hôm sau.",
       "Cần trình danh để chơi và lên bảng.",
     ],
@@ -518,7 +521,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   FORMATION: {
     goal: "Bày quân tướng theo nghề và hệ để khai thông toàn bộ sa bàn. Không đánh nhau: đây là trò xếp quân, mỗi ô khai thông lộ ra một mảnh bản đồ thời Loạn 12 sứ quân.",
     steps: [
-      "Chọn bậc: Hướng dẫn 3×3, Thường 5×5, Khó 6×6, Đại trận (cạnh từ 7 đến 10). Mới chơi nên bắt đầu ở Hướng dẫn.",
+      "Mở thẻ Bày trận để chơi tự do hoặc thẻ Tranh kỳ để thi có thưởng, rồi chọn bậc: Hướng dẫn 3×3, Thường 5×5, Khó 6×6, Đại trận (cạnh từ 7 đến 10). Mới chơi nên bắt đầu ở Hướng dẫn.",
       "Xem lệnh bài: đó là quân tướng bạn phải đặt lúc này, có một nghề và một hệ.",
       "Đặt quân vào một ô trống sát một quân đã có. Sa bàn đang trống thì đặt ở ô nào cũng được. Ô đặt được sẽ sáng lên nếu bạn bật gợi ý.",
       "Lấp kín một hàng hoặc một cột (từ 3 ô chơi được trở lên) thì quân ở đó được dọn đi, ô vẫn giữ vệt khai thông và bạn có thêm chỗ đặt.",
@@ -541,9 +544,9 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       ],
     },
     rewards: [
-      "Bày trận (chơi thường) không thưởng, không xếp hạng, chơi bao nhiêu ván tùy ý.",
-      "Xếp hạng có thưởng ở các bậc Thường, Khó và Đại trận khi chế độ này đang mở. Bậc Hướng dẫn không xếp hạng.",
-      "Bậc Trận Đồ theo số ván xếp hạng đã thắng: Đồng 1, Bạc 5, Vàng 15, Bạch Kim 30, Kim Cương 60, Huyền Thoại 100. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị ở thẻ Chiến tích, mỗi bậc một lần.",
+      "Bày trận không thưởng, không xếp hạng, chơi bao nhiêu ván tùy ý.",
+      "Tranh kỳ có thưởng và lên bảng ở các bậc Thường, Khó và Đại trận khi đang mở. Bậc Hướng dẫn không tính.",
+      "Bậc Trận Đồ theo số ván Tranh kỳ đã thắng: Đồng 1, Bạc 5, Vàng 15, Bạch Kim 30, Kim Cương 60, Huyền Thoại 100. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị ở thẻ Chiến tích, mỗi bậc một lần.",
       "Điểm: đặt quân 10, mỗi quân kề khớp cả nghề lẫn hệ thêm 5, mỗi hàng hoặc cột dọn 50, thắng thêm 500 và thưởng theo bậc lửa còn trống.",
     ],
     tips: [
@@ -676,7 +679,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   TAM_TUONG_KY: {
     goal: "Ghép yếu tố từ bảy hệ để tìm lại chân dung danh tướng. Không đánh nhau: đây là trò dò công thức. Công thức là biểu trưng của trò chơi, không phải diễn giải sử học.",
     steps: [
-      "Chọn thẻ Thường để dò công thức thoải mái, hoặc thẻ Hạng tuần để thi điểm với mọi người.",
+      "Chọn thẻ Hợp nguyên để dò công thức thoải mái, hoặc thẻ Tranh tuần để thi điểm với mọi người.",
       "Bạn khởi đầu với bảy yếu tố gốc là bảy hệ: Kim, Mộc, Thủy, Hỏa, Thổ, Lôi, Phong.",
       "Chọn hai yếu tố đặt lên đài theo thứ tự, rồi bấm ghép.",
       "Ghép đúng thì ra yếu tố mới (vật liệu, tri thức) hoặc ra tướng. Yếu tố mới vào kho để ghép tiếp ở các bước sau.",
@@ -685,21 +688,22 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     rules: [
       "Thứ tự có nghĩa: Lôi rồi Mộc khác Mộc rồi Lôi, hai công thức cho hai kết quả.",
       "Mỗi tướng cần một chuỗi nhiều lần ghép: tướng thường 7 lần, tướng đặc biệt 9 lần, tướng lịch sử 12 lần. Tướng không làm nguyên liệu ghép tiếp.",
-      "Chế độ Thường: mỗi lượt chơi tốn một phiếu, được 15 lần ghép trong 24 giờ, nguyên liệu không mất. Mỗi ngày có 2 gợi ý; gợi ý chỉ lộ nhóm hoặc một nguyên liệu, không lộ đủ công thức.",
-      "Chế độ Hạng tuần: mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất, không hoàn lại. Mỗi tuần có 7 tướng đề cử, mỗi ô chỉ hiện lời dẫn và số điểm, tên và chân dung chỉ hiện khi ghép ra.",
+      "Hợp nguyên: mỗi lượt chơi tốn một phiếu, được 15 lần ghép trong 24 giờ, nguyên liệu không mất. Mỗi ngày có 2 gợi ý; gợi ý chỉ lộ nhóm hoặc một nguyên liệu, không lộ đủ công thức.",
+      "Tranh tuần: mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất, không hoàn lại. Mỗi tuần có 7 tướng đề cử, mỗi ô chỉ hiện lời dẫn và số điểm, tên và chân dung chỉ hiện khi ghép ra.",
+      `Tranh tuần: thiếu nguyên tố thì mua bó ${TTK_BUNDLE_UNITS} đơn vị, không giới hạn số bó. Hai bó đầu tuần ${TTK_SHOP_PRICE} vàng, từ bó thứ ba mỗi bó thêm ${TTK_SHOP_STEP} vàng, tối đa ${TTK_SHOP_PRICE_MAX} vàng một bó; sang tuần giá về lại ${TTK_SHOP_PRICE} vàng.`,
       "Cần trình danh, lữ khách không chơi được.",
       "Tìm thấy chân dung chỉ ghi vào Tướng Lục, không thêm tướng vào đội.",
     ],
     rewards: [
       "Bậc Tầm Tướng Ký theo số tướng đã khám phá: Đồng 10, Bạc 20, Vàng 35, Bạch Kim 50, Kim Cương 65, Huyền Thoại 76. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị ở thẻ Ban thưởng, mỗi bậc một lần.",
       "Mở đủ một bộ tướng thì nhận vàng và huy hiệu. Mở một tướng lẻ không có thành tựu.",
-      "Hạng tuần: tướng đề cử thường 100 điểm, đặc biệt 200, lịch sử 300, mỗi tướng tính một lần. Bằng điểm thì ai tiêu ít nguyên liệu hơn đứng trên. Bảng tuần có thưởng theo hạng.",
+      "Tranh tuần: tướng đề cử thường 100 điểm, đặc biệt 200, lịch sử 300, mỗi tướng tính một lần. Bằng điểm thì ai tiêu ít nguyên liệu hơn đứng trên. Bảng tuần có thưởng theo hạng.",
       "Nguyên liệu thêm kiếm từ thưởng hạng các chế độ và mua ở Cửa Hàng, có giới hạn mỗi tuần. Phiếu cũng đến từ thưởng hạng các chế độ.",
     ],
     tips: [
       "Phiếu phát ít, nên hãy đọc gợi ý trước khi ghép và tận dụng đủ 15 lần ghép của một lượt.",
       "Nghĩ theo nghĩa: hai hệ gặp nhau sinh ra gì (Hỏa gặp Thổ, Thủy gặp Mộc), rồi từ đó dẫn tới nghề và danh hiệu của tướng.",
-      "Dò công thức ở chế độ Thường trước, rồi mới vào Hạng tuần để khỏi phí nguyên liệu vì ghép sai.",
+      "Dò công thức ở Hợp nguyên trước, rồi mới vào Tranh tuần để khỏi phí nguyên liệu vì ghép sai.",
     ],
   },
   EXPEDITION: {

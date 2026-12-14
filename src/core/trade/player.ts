@@ -5,21 +5,62 @@ import { vnDay } from "../vnTime";
 import { newSkirmish, skAct, type SkAction, type SkState } from "../su-lo/skirmish";
 import { cargoWeight, isTradeItem, migrateCargo, TRADE_ITEMS, tradeItem, type TradeItemId } from "./goods";
 import { normalSpeed } from "./market";
-import { isTradeNode, tradeEdge, TRADE_NODE_IDS, type TradeEdge, type TradeNodeId } from "./map";
+import { isTradeNode, tradeEdge, TRADE_NODE_IDS, type TradeDistance, type TradeEdge, type TradeNodeId } from "./map";
 
 export const TRADE_START_MONEY = 10_000;
-export const TRADE_PASSES_PER_DAY = 5;
-/** Phút đi mỗi chặng ở cấp 1 theo độ xa. */
-export const TRADE_LEG_MINUTES: Readonly<Record<1 | 2 | 3, number>> = { 1: 20, 2: 45, 3: 90 };
-/** Cấp đoàn hàng 1–5: khoang, hệ số thời gian và giá nâng lên cấp đó (kim tiền). */
-export const TRADE_LEVELS = [
-  { capacity: 100, time: 1, cost: 0 },
-  { capacity: 125, time: 0.9, cost: 1_500 },
-  { capacity: 150, time: 0.8, cost: 3_000 },
-  { capacity: 175, time: 0.7, cost: 6_000 },
-  { capacity: 200, time: 0.6, cost: 12_000 },
+/**
+ * Lộ phiếu hồi dần (Shan 14/12/2026, thay 5 phiếu mỗi ngày): giữ tối đa 12, cứ 10 phút hồi 1 phiếu, đầy thì thôi hồi.
+ */
+export const TRADE_PASS_MAX = 12;
+export const TRADE_PASS_RECHARGE_MINUTES = 10;
+/** Phút đi mỗi chặng ở cấp 1 theo độ xa (Shan 14/12/2026: 1/2/4 phút, ngắn hơn một phiên giá 5 phút; đường dài 8 phút). */
+export const TRADE_LEG_MINUTES: Readonly<Record<TradeDistance, number>> = { 1: 1, 2: 2, 3: 4, 4: 8 };
+/**
+ * Hai đường nâng cấp riêng (Shan 14/12/2026, thay một đường chung 5 cấp): Sức chứa 10 cấp và Tốc độ 5 cấp, trả bằng kim
+ * tiền, làm lại từ đầu mỗi mùa. `cost` là giá nâng lên cấp đó.
+ */
+export const TRADE_CAPACITY_LEVELS = [
+  { capacity: 100, cost: 0 },
+  { capacity: 125, cost: 1_000 },
+  { capacity: 150, cost: 1_800 },
+  { capacity: 175, cost: 3_000 },
+  { capacity: 200, cost: 4_500 },
+  { capacity: 225, cost: 6_500 },
+  { capacity: 250, cost: 9_000 },
+  { capacity: 275, cost: 12_000 },
+  { capacity: 300, cost: 16_000 },
+  { capacity: 325, cost: 21_000 },
 ] as const;
-export const TRADE_MAX_LEVEL = TRADE_LEVELS.length;
+export const TRADE_SPEED_LEVELS = [
+  { time: 1, cost: 0 },
+  { time: 0.9, cost: 1_500 },
+  { time: 0.8, cost: 3_000 },
+  { time: 0.7, cost: 6_000 },
+  { time: 0.6, cost: 12_000 },
+] as const;
+export const TRADE_CAPACITY_MAX = TRADE_CAPACITY_LEVELS.length;
+export const TRADE_SPEED_MAX = TRADE_SPEED_LEVELS.length;
+export type UpgradeTrack = "capacity" | "speed";
+export const isUpgradeTrack = (v: unknown): v is UpgradeTrack => v === "capacity" || v === "speed";
+
+const clampLevel = (level: number, max: number) => Math.min(max, Math.max(1, Math.floor(level)));
+/** Giá nâng cấp kế của một đường; đã tối đa thì null. */
+export function nextUpgrade(p: Pick<TradePlayer, "level" | "speedLevel">, track: UpgradeTrack): { readonly level: number; readonly cost: number } | null {
+  const table = track === "capacity" ? TRADE_CAPACITY_LEVELS : TRADE_SPEED_LEVELS;
+  const at = clampLevel(track === "capacity" ? p.level : p.speedLevel, table.length);
+  const next = table[at];
+  return next ? { level: at + 1, cost: next.cost } : null;
+}
+
+/**
+ * Thưởng mốc lãi trong ngày (Shan 14/12/2026): lãi kim tiền trong ngày giờ VN đạt mốc thì nhận vàng ở thẻ Đoàn hàng,
+ * 0 giờ đếm lại. Lãi trong ngày = kim tiền hiện có − kim tiền đầu ngày + tiền nâng cấp đã tiêu trong ngày.
+ */
+export const TRADE_DAILY_MILESTONES: readonly { readonly profit: number; readonly gold: number }[] = [
+  { profit: 1_000, gold: 30 },
+  { profit: 3_000, gold: 50 },
+  { profit: 6_000, gold: 80 },
+];
 
 export type EncounterKind = "pirates" | "storm" | "bandits";
 
@@ -64,10 +105,19 @@ export interface TradePlayer {
   readonly node: TradeNodeId;
   /** Chặng gần nhất; đang đi khi giờ hiện tại trước `arriveAt`. */
   readonly leg: TradeLeg | null;
+  /** Cấp Sức chứa 1–10. */
   readonly level: number;
-  /** Ngày (giờ VN) của bộ đếm lộ phiếu và nạn. */
+  /** Cấp Tốc độ 1–5. */
+  readonly speedLevel: number;
+  /** Ngày (giờ VN) của bộ đếm nạn. */
   readonly day: string;
-  readonly passesUsed: number;
+  /** Lộ phiếu còn tại mốc `passesAt`; phiếu hồi tính từ mốc đó (xem passesLeft). */
+  readonly passes: number;
+  readonly passesAt: number;
+  /** Kim tiền lúc bắt đầu ngày `day`, tiền nâng cấp đã tiêu trong ngày và số mốc lãi ngày đã nhận. */
+  readonly dayMoney: number;
+  readonly daySpent: number;
+  readonly dayClaimed: number;
   readonly encountersToday: number;
   readonly encounter: PendingEncounter | null;
   /** Số chặng đã đi trong mùa. */
@@ -86,8 +136,13 @@ export function newTradePlayer(season: string, startIndex: number, now: number):
     node,
     leg: null,
     level: 1,
+    speedLevel: 1,
     day: vnDay(now),
-    passesUsed: 0,
+    passes: TRADE_PASS_MAX,
+    passesAt: now,
+    dayMoney: TRADE_START_MONEY,
+    daySpent: 0,
+    dayClaimed: 0,
     encountersToday: 0,
     encounter: null,
     legs: 0,
@@ -95,31 +150,51 @@ export function newTradePlayer(season: string, startIndex: number, now: number):
   };
 }
 
-export const capacityOf = (p: Pick<TradePlayer, "level">) => TRADE_LEVELS[Math.min(TRADE_MAX_LEVEL, Math.max(1, p.level)) - 1]!.capacity;
+export const capacityOf = (p: Pick<TradePlayer, "level">) => TRADE_CAPACITY_LEVELS[clampLevel(p.level, TRADE_CAPACITY_MAX) - 1]!.capacity;
+/** Hệ số thời gian đi theo cấp Tốc độ (1 là chậm nhất). */
+export const speedTimeOf = (speedLevel: number) => TRADE_SPEED_LEVELS[clampLevel(speedLevel, TRADE_SPEED_MAX) - 1]!.time;
 
 export const traveling = (p: Pick<TradePlayer, "leg">, now: number) => p.leg !== null && now < p.leg.arriveAt;
 
-/** Lộ phiếu mỗi ngày; khi thử nhanh nhân theo tốc độ. */
-export const passesPerDay = (speed = 1) => TRADE_PASSES_PER_DAY * normalSpeed(speed);
+/** Mili giây hồi một lộ phiếu; khi thử nhanh chia theo tốc độ. */
+export const passRechargeMs = (speed = 1) => (TRADE_PASS_RECHARGE_MINUTES * 60_000) / normalSpeed(speed);
 
-export const passesLeft = (p: TradePlayer, now: number, speed = 1) => (p.day === vnDay(now) ? passesPerDay(speed) - p.passesUsed : passesPerDay(speed));
+const rechargedSince = (p: Pick<TradePlayer, "passesAt">, now: number, speed: number) =>
+  Math.max(0, Math.floor((now - p.passesAt) / passRechargeMs(speed)));
+
+/** Lộ phiếu còn lúc `now`: phiếu ở mốc cộng số phiếu đã hồi, không quá TRADE_PASS_MAX. */
+export const passesLeft = (p: Pick<TradePlayer, "passes" | "passesAt">, now: number, speed = 1) =>
+  Math.min(TRADE_PASS_MAX, p.passes + rechargedSince(p, now, speed));
+
+/** Lúc hồi phiếu kế tiếp; đầy thì null. */
+export function nextPassAt(p: Pick<TradePlayer, "passes" | "passesAt">, now: number, speed = 1): number | null {
+  if (passesLeft(p, now, speed) >= TRADE_PASS_MAX) return null;
+  return p.passesAt + (rechargedSince(p, now, speed) + 1) * passRechargeMs(speed);
+}
+
+/** Tiêu một lộ phiếu, giữ phần thời gian hồi đang dở; đang đầy thì đồng hồ hồi bắt đầu từ lúc này. */
+function spendPass(p: TradePlayer, now: number, speed: number): Pick<TradePlayer, "passes" | "passesAt"> {
+  const left = passesLeft(p, now, speed);
+  if (left >= TRADE_PASS_MAX) return { passes: TRADE_PASS_MAX - 1, passesAt: now };
+  return { passes: left - 1, passesAt: p.passesAt + rechargedSince(p, now, speed) * passRechargeMs(speed) };
+}
 
 /** Điểm xếp hạng: lãi so với vốn ban đầu. Hàng trong khoang và tiền đã nâng cấp không tính. */
 export const tradeScore = (p: Pick<TradePlayer, "money">) => p.money - TRADE_START_MONEY;
 
-/** Phút đi một chặng theo cấp đoàn hàng (giờ thật). */
-export function legMinutes(edge: TradeEdge, level: number): number {
-  return Math.round(TRADE_LEG_MINUTES[edge.dist] * TRADE_LEVELS[Math.min(TRADE_MAX_LEVEL, Math.max(1, level)) - 1]!.time);
+/** Phút đi một chặng theo cấp Tốc độ (giờ thật), có phần lẻ (cấp cao đi chặng gần chưa tới 1 phút). */
+export function legMinutes(edge: TradeEdge, speedLevel: number): number {
+  return TRADE_LEG_MINUTES[edge.dist] * speedTimeOf(speedLevel);
 }
 
 /** Mili giây đi một chặng; khi thử nhanh chia theo tốc độ. */
-export const legMs = (edge: TradeEdge, level: number, speed = 1) => Math.round((legMinutes(edge, level) * 60_000) / normalSpeed(speed));
+export const legMs = (edge: TradeEdge, speedLevel: number, speed = 1) => Math.round((legMinutes(edge, speedLevel) * 60_000) / normalSpeed(speed));
 
-/** Chuyển ngày: lộ phiếu về 5, không tích (Shan chốt 26/11/2026); tới nơi thì đặt nạn chờ xử lý. */
+/** Chuyển ngày: đếm lại số lần gặp nạn; tới nơi thì đặt nạn chờ xử lý. Lộ phiếu hồi theo giờ, không theo ngày. */
 export function settle(p: TradePlayer, now: number): TradePlayer {
   let out = p;
   const today = vnDay(now);
-  if (out.day !== today) out = { ...out, day: today, passesUsed: 0, encountersToday: 0 };
+  if (out.day !== today) out = { ...out, day: today, encountersToday: 0, dayMoney: out.money, daySpent: 0, dayClaimed: 0 };
   if (out.leg && now >= out.leg.arriveAt && out.node !== out.leg.to) {
     const enc = out.leg.encounter;
     out = { ...out, node: out.leg.to, encounter: enc ? { kind: enc.kind, seed: enc.seed, legId: out.leg.id } : out.encounter };
@@ -139,6 +214,7 @@ export type TradeError =
   | "noCargo"
   | "marketFull"
   | "maxLevel"
+  | "noReward"
   | "noEncounter"
   | "badActions";
 
@@ -174,12 +250,12 @@ export function depart(p0: TradePlayer, to: unknown, now: number, legId: string,
     from: p.node,
     to,
     departAt: now,
-    arriveAt: now + legMs(edge, p.level, speed),
+    arriveAt: now + legMs(edge, p.speedLevel, speed),
     encounter: hit ? { kind, seed } : null,
   };
   return {
     ok: true,
-    player: { ...p, leg, passesUsed: p.passesUsed + 1, encountersToday: p.encountersToday + (hit ? 1 : 0), legs: p.legs + 1, tradeLegId: null },
+    player: { ...p, leg, ...spendPass(p, now, speed), encountersToday: p.encountersToday + (hit ? 1 : 0), legs: p.legs + 1, tradeLegId: null },
   };
 }
 
@@ -221,13 +297,33 @@ export function sellGoods(p0: TradePlayer, item: TradeItemId, amount: number, pr
   return { ok: true, player: { ...p, money: p.money + amount * price, cargo: addCargo(p.cargo, item, -amount) } };
 }
 
-/** Nâng đoàn hàng lên cấp kế (Shan chọn giữ nâng cấp chung, 26/11/2026). Làm lại từ đầu mỗi mùa. */
-export function upgrade(p0: TradePlayer, now: number): TradeResult {
+/** Nâng một đường (Sức chứa hoặc Tốc độ) lên cấp kế (Shan 14/12/2026: tách hai đường). Làm lại từ đầu mỗi mùa. */
+export function upgrade(p0: TradePlayer, now: number, track: unknown = "capacity"): TradeResult {
   const p = settle(p0, now);
-  if (p.level >= TRADE_MAX_LEVEL) return fail("maxLevel");
-  const cost = TRADE_LEVELS[p.level]!.cost;
-  if (cost > p.money) return fail("noMoney");
-  return { ok: true, player: { ...p, level: p.level + 1, money: p.money - cost } };
+  if (!isUpgradeTrack(track)) return fail("badAmount");
+  const next = nextUpgrade(p, track);
+  if (!next) return fail("maxLevel");
+  if (next.cost > p.money) return fail("noMoney");
+  const lv = track === "capacity" ? { level: next.level } : { speedLevel: next.level };
+  return { ok: true, player: { ...p, ...lv, money: p.money - next.cost, daySpent: p.daySpent + next.cost } };
+}
+
+/** Lãi trong ngày (giờ VN) của đoàn hàng; tiền nâng cấp không làm tụt lãi. */
+export function dayProfit(p0: TradePlayer, now: number): number {
+  const p = settle(p0, now);
+  return p.money + p.daySpent - p.dayMoney;
+}
+
+/** Số mốc lãi ngày đã đạt (chưa trừ mốc đã nhận). */
+export const dayMilestonesReached = (p: TradePlayer, now: number) => TRADE_DAILY_MILESTONES.filter((m) => dayProfit(p, now) >= m.profit).length;
+
+/** Nhận mọi mốc lãi ngày đã đạt mà chưa nhận; trả số vàng để server cộng vào hồ sơ. */
+export function claimDaily(p0: TradePlayer, now: number): { readonly ok: true; readonly player: TradePlayer; readonly gold: number } | { readonly ok: false; readonly error: TradeError } {
+  const p = settle(p0, now);
+  const reached = dayMilestonesReached(p, now);
+  if (reached <= p.dayClaimed) return fail("noReward");
+  const gold = TRADE_DAILY_MILESTONES.slice(p.dayClaimed, reached).reduce((s, m) => s + m.gold, 0);
+  return { ok: true, player: { ...p, dayClaimed: reached }, gold };
 }
 
 /** Giá trị khoang theo giá gốc, để tính phần mất khi nộp mãi lộ hay thua trận. */
@@ -312,5 +408,11 @@ export function parseTradePlayer(v: unknown, season: string): TradePlayer | null
   if (!v || typeof v !== "object") return null;
   const p = v as TradePlayer;
   if (p.v !== 1 || p.season !== season || !isTradeNode(p.node) || typeof p.money !== "number") return null;
-  return { ...p, cargo: migrateCargo(p.cargo ?? {}) };
+  // Hồ sơ trước 14/12/2026 đếm lộ phiếu theo ngày (passesUsed): chuyển sang phiếu hồi dần, cho đầy.
+  const passes = typeof p.passes === "number" && typeof p.passesAt === "number" ? { passes: p.passes, passesAt: p.passesAt } : { passes: TRADE_PASS_MAX, passesAt: 0 };
+  const { passesUsed: _old, ...rest } = p as TradePlayer & { passesUsed?: number };
+  // Trước 14/12/2026 một cấp chung 1–5 vừa khoang vừa tốc độ: giữ cấp đó cho cả hai đường.
+  const speedLevel = typeof p.speedLevel === "number" ? p.speedLevel : clampLevel(p.level ?? 1, TRADE_SPEED_MAX);
+  const day = typeof p.dayMoney === "number" ? { dayMoney: p.dayMoney, daySpent: p.daySpent ?? 0, dayClaimed: p.dayClaimed ?? 0 } : { dayMoney: p.money, daySpent: 0, dayClaimed: 0 };
+  return { ...rest, ...passes, ...day, speedLevel, cargo: migrateCargo(p.cargo ?? {}) };
 }

@@ -29,8 +29,7 @@ import {
   pointsOfSeasonScore,
   rankedSeasonScore,
   TTK_HERO_POINTS,
-  TTK_SHOP_MAX_PER_WEEK,
-  TTK_SHOP_PRICE,
+  ttkShopPrice,
   type DiscoveryState,
   type TtkAccount,
   type TtkError,
@@ -75,7 +74,7 @@ export interface TtkView {
   readonly triedPairs: readonly string[];
 }
 
-export type TtkServiceError = TtkError | "featureDisabled" | "loginRequired" | "conflict" | "noGold" | "shopLimit";
+export type TtkServiceError = TtkError | "featureDisabled" | "loginRequired" | "conflict" | "noGold";
 
 export type TtkServiceResult =
   | { readonly ok: true; readonly view: TtkView; readonly response?: TtkResponse }
@@ -94,7 +93,6 @@ export function ttkHttpStatus(error: TtkServiceError): number {
     case "noHint":
     case "conflict":
     case "noGold":
-    case "shopLimit":
       return 409;
   }
 }
@@ -188,7 +186,8 @@ export interface TtkRankedView {
   readonly unitsSpent: number;
   readonly points: number;
   readonly featured: readonly TtkFeaturedSlot[];
-  readonly shop: { readonly price: number; readonly bought: number; readonly max: number };
+  /** Giá bó kế tiếp (tăng dần trong tuần) và số bó đã mua tuần này; không giới hạn số bó. */
+  readonly shop: { readonly price: number; readonly bought: number };
   readonly gold: number;
   readonly discovery: DiscoveryState;
   readonly triedPairs: readonly string[];
@@ -224,7 +223,7 @@ async function rankedView(deps: TamTuongKyDeps, account: TtkAccount, gold: numbe
     unitsSpent: w?.unitsSpent ?? 0,
     points: w?.points ?? 0,
     featured,
-    shop: { price: TTK_SHOP_PRICE, bought: w?.shopBought ?? 0, max: TTK_SHOP_MAX_PER_WEEK },
+    shop: { price: ttkShopPrice(w?.shopBought ?? 0), bought: w?.shopBought ?? 0 },
     gold,
     discovery: account.discovery,
     triedPairs: triedPairsOf(catalog, account),
@@ -287,7 +286,7 @@ export async function buyTamTuongKyBundle(deps: TamTuongKyDeps, ownerId: string 
   if (blocked) return { ok: false, error: blocked };
   const week = seasonKey(deps.now);
   let response: TtkResponse | undefined;
-  const r = await updateProfile<"badRequest" | "noGold" | "shopLimit">(
+  const r = await updateProfile<"badRequest" | "noGold">(
     deps.profiles,
     ownerId!,
     (p) => {
