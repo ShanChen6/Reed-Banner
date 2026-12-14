@@ -30,7 +30,7 @@ const TABS: readonly { scene: Scene; title: string; art: NavArt }[] = [
 /** Icon mục: hai bản chồng nhau, mục đang mở hiện bản sáng (đổi bằng CSS, không tải lại ảnh). */
 function NavIcon({ art }: { art: NavArt }) {
   return (
-    <span aria-hidden className="ui-tab-bar__icon">
+    <span aria-hidden className="ui-tab-bar__icon" data-art={art}>
       {/* eslint-disable-next-line @next/next/no-img-element -- icon tĩnh nhỏ */}
       <img src={`/art/ui/nav/${art}.webp`} alt="" draggable={false} decoding="async" />
       {/* eslint-disable-next-line @next/next/no-img-element -- icon tĩnh nhỏ */}

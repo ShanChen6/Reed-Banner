@@ -35,6 +35,7 @@ import { FinalCta, MobilePlayBar, PlayButton, SectionTitle, SITE_BG, SITE_FRAME,
 import { OrnateFrame } from "@/components/game-ui";
 import { NumberWords } from "./home/words";
 import ShowMore from "./home/ShowMore";
+import AutoSwipe from "./home/AutoSwipe";
 
 /** Bàn cờ mở đầu: sinh cố định theo seed nên server và client luôn giống nhau. */
 function heroBoard(): (Tile | null)[] {
@@ -221,7 +222,7 @@ export default function Home() {
                   <h3 id={`modes-${group.modes[0]!.slug}`} className="fx-gilt-text font-serif text-2xl font-black">{group.title}</h3>
                   <p className="max-w-xl text-sm text-on-wood-soft max-sm:hidden">{group.sub}</p>
                 </div>
-                <ul className="swipe-row grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <ul data-auto-swipe className="swipe-row grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {group.modes.map((m) => {
                     const open = !m.flag || flags[m.flag];
                     const body = (
@@ -290,7 +291,7 @@ export default function Home() {
               <div className="rounded-xl fx-panel p-5">
                 <h3 className="font-serif text-lg font-bold">Mười hai sứ quân</h3>
                 <p className="mt-1 text-sm text-on-wood-soft">Đánh dẹp hoặc thu phục ở Bình Loạn; sứ quân đã thắng có thể chiêu mộ về đội.</p>
-                <ul className="swipe-row mt-4 grid grid-cols-4 gap-3 [--swipe-item:4.5rem] sm:grid-cols-6 xl:grid-cols-12">
+                <ul data-auto-swipe className="swipe-row mt-4 grid grid-cols-4 gap-3 [--swipe-item:4.5rem] sm:grid-cols-6 xl:grid-cols-12">
                   {WARLORD_COMPANIONS.map(({ fighter: f }) => (
                     <li key={f.id} className="flex flex-col items-center gap-1 text-center">
                       <Portrait id={f.id} element={f.element} profession={f.profession} className="size-14 xl:size-16" />
@@ -302,7 +303,7 @@ export default function Home() {
             </div>
             {/* Nghề: lưới thẻ, mỗi thẻ icon lớn, tên và vai trò. */}
             <h3 className="mt-10 mb-4 font-serif text-xl font-bold">{NumberWords(PROFESSIONS.length)} nghề, mỗi nghề một vai</h3>
-            <ul className="swipe-row grid grid-cols-2 gap-3 [--swipe-item:72%] sm:grid-cols-4">
+            <ul data-auto-swipe className="swipe-row grid grid-cols-2 gap-3 [--swipe-item:72%] sm:grid-cols-4">
               {PROFESSIONS.map((p) => (
                 <li key={p} className="flex items-center gap-3 rounded-xl fx-panel p-4">
                   <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-black/40 ring-1 ring-frame-gold/40">
@@ -322,7 +323,7 @@ export default function Home() {
                 Xem kỹ năng từng hệ ở Cẩm nang ›
               </Link>
             </div>
-            <ul className="swipe-row grid grid-cols-2 gap-3 [--swipe-item:44%] sm:grid-cols-4 lg:grid-cols-7">
+            <ul data-auto-swipe className="swipe-row grid grid-cols-2 gap-3 [--swipe-item:44%] sm:grid-cols-4 lg:grid-cols-7">
               {ELEMENTS.map((e) => {
                 const counters = ELEMENTS.filter((o) => elementRelation(e, o) === "counter");
                 return (
@@ -376,6 +377,7 @@ export default function Home() {
 
       <SiteFooter />
       <MobilePlayBar />
+      <AutoSwipe />
     </div>
   );
 }

@@ -739,6 +739,10 @@
   .ui-tab-bar__icon { position: relative; display: block; width: 2.5rem; height: 2.5rem; }
   .ui-tab-bar__icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--black) 60%, transparent)); }
   .ui-tab-bar__icon img[data-on] { opacity: 0; }
+  /* Cân cỡ nhìn (Shan 15/12/2026: icon Doanh trại trông nhỏ hơn): lều, quầy hàng thấp và bè ngang nên chiếm ít diện tích
+     trong ô vuông; phóng nhẹ cho diện tích nét vẽ ngang các icon khác (đo từ kênh alpha 128px). */
+  .ui-tab-bar__icon[data-art="camp"] img { transform: scale(1.16); }
+  .ui-tab-bar__icon[data-art="shop"] img { transform: scale(1.07); }
   .ui-tab-bar [aria-current="page"] {
     color: var(--frame-gold-hi);
     background:
