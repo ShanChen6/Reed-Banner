@@ -140,10 +140,12 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
 
   const startAi = () => void s.startAi({ level, rival: rivalId, human, size, mode: rule, element, rivalElement }).then((ok) => ok && setSetupOpen(false));
   const codeInput = (
-    <label className="flex flex-col gap-1 text-caption text-on-wood-soft">
-      Mã phòng của bạn bè
+    // Nhãn cùng hàng với ô nhập (như Tam Quân Kỳ) để thanh đáy Luận kỳ cao bằng các thẻ khác, đổi thẻ không nhảy (Shan 14/12/2026).
+    <label className="flex items-center gap-2 text-caption text-on-wood-soft">
+      Mã phòng
       <input
-        className="min-h-11 w-40 rounded-control border border-frame-line bg-wood-inset px-3 uppercase tracking-widest text-on-wood"
+        aria-label="Mã phòng của bạn bè"
+        className="min-h-11 w-32 rounded-control border border-frame-line bg-wood-inset px-3 uppercase tracking-widest text-on-wood"
         value={code}
         maxLength={6}
         autoComplete="off"
@@ -300,7 +302,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
               label={`Bàn cờ vây ${view.size} nhân ${view.size}, ${aiRival ? `đấu ${aiRival.name}` : "đấu người"}.`}
             />
           }
-          below={
+          controls={
             <>
               <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? ""}</p>
               {waiting && (

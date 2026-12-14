@@ -352,6 +352,8 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
               )}
               {result && <Button variant="secondary" size="sm" onClick={s.leave}>Ván mới</Button>}
             </div>
+            {/* Nhật ký sang cột trái, giãn lấp chỗ trống dưới nút (Shan 14/12/2026). */}
+            <MoveList positions={positions} moves={moves} fill />
           </>
         }
         rightExtra={
@@ -360,7 +362,6 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
             <p className="text-caption text-on-wood-soft">
               {online ? "Đấu người, giao hữu." : `Có thưởng, độ khó ${LEVEL_NAME[view.level ?? "medium"]}: thắng được ${GOLD[view.level ?? "medium"]} vàng.`}
             </p>
-            <MoveList positions={positions} moves={moves} />
           </>
         }
         below={

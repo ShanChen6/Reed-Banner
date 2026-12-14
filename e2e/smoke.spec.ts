@@ -414,7 +414,8 @@ test.describe("tài khoản đã đăng nhập", () => {
     }
     await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeEnabled();
     await page.getByRole("tab", { name: "Công trạng" }).click();
-    await expect(page.getByRole("heading", { name: "Phá Doanh" })).toBeVisible();
+    // Hai cột như Trận Đồ (Shan 14/12/2026): bậc bên trái đổi Phá Doanh/Thư Hùng, bảng mùa bên phải theo cách đấu.
+    await expect(page.getByRole("heading", { name: "Công trạng mùa Phá Doanh" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Bậc hạng Quần Hùng" })).toBeVisible();
     await page.getByRole("region", { name: "Bậc hạng Quần Hùng" }).getByRole("button", { name: "Nhận thưởng bậc Đồng" }).click();
     await expect(page.getByText(/Đã nhận 50 vàng thưởng bậc Đồng và .* Lương phẩm hệ .* \(đã vào kho đồ\)\./)).toBeVisible();
@@ -422,10 +423,12 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(page.getByRole("region", { name: "Bậc hạng Quần Hùng" }).getByRole("button", { name: "Bậc Đồng: đã nhận thưởng" })).toBeDisabled();
     await expect(page.getByRole("region", { name: "Bậc hạng Quần Hùng" }).getByRole("button", { name: "Bậc Bạc: chưa đạt mốc" })).toBeDisabled();
     // Thư Hùng: một dải chung 1vs1 và 3vs3, nhận Đồng rồi khóa.
+    await page.getByRole("tablist", { name: "Cách đấu" }).getByRole("tab", { name: "Thư Hùng" }).click();
+    await expect(page.getByRole("heading", { name: "Công trạng mùa Thư Hùng" })).toBeVisible();
     const pvpTiers = page.getByRole("region", { name: "Bậc hạng Thư Hùng" });
     await pvpTiers.getByRole("button", { name: "Nhận thưởng bậc Đồng" }).click();
     await expect(pvpTiers.getByRole("button", { name: "Bậc Đồng: đã nhận thưởng" })).toBeDisabled();
-    await page.getByRole("tab", { name: "Thư Hùng" }).click();
+    await page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab", { name: "Thư Hùng" }).click();
     await page.getByRole("group", { name: "Hệ của Đinh Bộ Lĩnh" }).getByRole("button", { name: "Lôi" }).click();
     await expect(page.getByText("Tướng sĩ, Lôi")).toBeVisible();
     expectClean(problems);

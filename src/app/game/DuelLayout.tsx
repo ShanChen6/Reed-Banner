@@ -42,7 +42,7 @@ export function DuelLayout({
   // Trong khung vừa màn hình (máy tính, ModeScreen fit="scroll") bàn còn co theo phần dưới thẻ (100cqh, chừa viền
   // khung vùng chơi); ngoài khung đó cqh tính theo cửa sổ nên chỉ còn giới hạn theo 100dvh.
   const byWindow = `calc((100dvh - ${reserve}) * ${aspect})`;
-  const style = { "--duel-board-max": expanded ? byWindow : `min(${byWindow}, calc((100cqh - 2.75rem) * ${aspect}))` } as CSSProperties;
+  const style = { "--duel-board-max": expanded ? byWindow : `min(${byWindow}, calc((100cqh - 3.5rem) * ${aspect}))` } as CSSProperties;
   const body = (
     <div
       style={style}
@@ -53,13 +53,13 @@ export function DuelLayout({
       )}
     >
       <div className="min-w-0 [grid-area:lc]">{leftCard}</div>
-      <div className="flex min-w-0 flex-col gap-3 [grid-area:le] empty:hidden">{leftExtra}</div>
+      {leftExtra && <SideExtra area="le">{leftExtra}</SideExtra>}
       <div className="flex min-w-0 flex-col items-center gap-3 [grid-area:b]">
         <div className="w-full max-w-[var(--duel-board-max)]">{children}</div>
         {below}
       </div>
       <div className="min-w-0 [grid-area:rc]">{rightCard}</div>
-      <div className="flex min-w-0 flex-col gap-3 [grid-area:re] empty:hidden">{rightExtra}</div>
+      {rightExtra && <SideExtra area="re">{rightExtra}</SideExtra>}
     </div>
   );
   // Phóng to thì khung toàn cảnh đã có viền, không lồng thêm khung.
@@ -68,6 +68,18 @@ export function DuelLayout({
     <OrnateFrame aria-label="Vùng chơi" flush className="p-2 sm:p-4">
       {body}
     </OrnateFrame>
+  );
+}
+
+/**
+ * Phần thêm một bên. Từ lg phần này không đẩy chiều cao bàn (Shan 14/12/2026: Tam Quân Kỳ cuộn cả khung khi nhật ký dài):
+ * lớp trong phủ đúng chỗ còn lại dưới thẻ bên đó và tự cuộn; khối có `data-fill` (nhật ký trận) giãn lấp phần trống.
+ */
+function SideExtra({ area, children }: { area: "le" | "re"; children: ReactNode }) {
+  return (
+    <div className={cn("min-w-0 lg:relative lg:min-h-0 lg:self-stretch", area === "le" ? "[grid-area:le]" : "[grid-area:re]")}>
+      <div className="flex flex-col gap-3 lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain">{children}</div>
+    </div>
   );
 }
 

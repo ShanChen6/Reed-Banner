@@ -305,14 +305,15 @@ export default function SurvivalScreen() {
           onClick={() => setFocus(focus === index ? null : index)}
           className="block w-full text-left"
         >
-          <span className={cn("mb-1 block text-kicker", index < 2 ? "text-frame-gold" : "text-on-wood-soft")}>
+          {/* Nhãn ô một dòng (cắt bớt nếu chật) và ô trống cao bằng ô có tướng, để chọn tướng không đẩy thẻ (Shan 14/12/2026). */}
+          <span className={cn("mb-1 block truncate pr-7 text-kicker", index < 2 ? "text-frame-gold" : "text-on-wood-soft")}>
             {SURVIVAL_SLOT_LABEL[index]}
             {isTarget && <span className="ml-1 normal-case text-jade">– đang chọn</span>}
           </span>
           {entry ? (
             <FighterSummary fighter={entry.fighter} level={entry.level} />
           ) : (
-            <span className="flex h-11 items-center gap-2 text-caption text-on-wood-soft">
+            <span className="mb-1 flex h-11 items-center gap-2 text-caption text-on-wood-soft">
               <span className="grid size-11 shrink-0 place-items-center rounded-full border border-dashed border-frame-gold/40">+</span>
               {index < 2 ? "Chọn tướng ra trận" : "Không bắt buộc"}
             </span>

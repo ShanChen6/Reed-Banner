@@ -349,14 +349,14 @@
   .ui-pick-card__level { position: absolute; inset-inline: 0; bottom: 0; padding: 1rem 0 0.125rem; text-align: center;
     font-size: 0.8125rem; font-weight: 600; color: var(--title-on-wood); font-variant-numeric: tabular-nums;
     background: linear-gradient(to top, color-mix(in srgb, var(--black) 85%, transparent), transparent); }
-  .ui-pick-card__name { display: flex; min-height: 2.6rem; flex-direction: column; align-items: center; justify-content: center;
+  .ui-pick-card__name { display: flex; min-height: 2.65rem; flex-direction: column; align-items: center; justify-content: center;
     padding: 0.25rem; text-align: center; font-size: 0.875rem; line-height: 1.25; font-weight: 600; color: var(--on-wood); }
-  .ui-pick-card__note { font-size: 0.8125rem; font-weight: 400; color: var(--frame-gold); }
+  .ui-pick-card__note { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; line-height: 1.1; font-weight: 400; color: var(--frame-gold); }
   /* Màn thấp (700–899px): tranh thấp lại (5:4, giữ phần đầu) để khung chọn tướng chứa đủ hai hàng thẻ. */
   @media (min-width: 1280px) and (max-height: 899px) {
     .ui-pick-card__art { aspect-ratio: 5 / 4; }
     .ui-pick-card__art > img { object-position: top; }
-    .ui-pick-card__name { min-height: 2.25rem; }
+    .ui-pick-card__name { min-height: 2.5rem; }
   }
 
   /* Thẻ tướng (cửa hàng, đội hình): ô lõm viền đồng; đang ra trận viền vàng sáng; chưa sở hữu mờ hơn. */

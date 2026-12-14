@@ -4,7 +4,7 @@
 // Server giữ mọi số liệu (kim tiền, khoang, kho chung, giá); màn này chỉ hiện và gửi lệnh. Kim tiền của người khác chỉ
 // có trên bảng Công trạng (lãi mùa), không hiện ở đây.
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   TRADE_CATEGORY_NAME,
   TRADE_ITEM_IDS,
@@ -13,6 +13,7 @@ import {
   TRADE_NODE_KIND_NAME,
   TRADE_TIER_NAME,
   TREASURE_PER_SLOT,
+  ENCOUNTER_NAME,
   legMs,
   passesPerDay,
   neighbors,
@@ -27,11 +28,13 @@ import {
 } from "@/core/trade";
 import type { SkAction } from "@/core/su-lo";
 import type { OtherCaravan, TradeView } from "@/server/trade";
-import { Alert, Badge, Button, ChoiceChip, Input, Tabs } from "@/components/ui";
-import { ModeBanner, ModeScreen, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { Alert, Button, ChoiceChip, Input, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
+import { FrameDialog, ModeBanner, ModeScreen } from "@/components/game-ui";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ModeGuideTabs } from "../ModeGuide";
 import { MODE_TEXT } from "../modeInfo";
-import { SeasonBoardPanel } from "../leaderboard/boards";
+import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { EncounterPanel } from "./Encounter";
 import { TradeMap } from "./TradeMap";
@@ -63,6 +66,10 @@ export default function TradeScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<TradeNodeId | null>(null);
+  const [side, setSide] = useState<SideTab>("market");
+  // Gặp nạn mới thì tự mở hộp (Shan chọn 14/12/2026); đóng hộp thì nhớ hạt giống trận đó, mở lại được từ thẻ Chợ.
+  const [closedEncounter, setClosedEncounter] = useState<number | null>(null);
+  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const [now, setNow] = useState(() => Date.now());
   // Lệch giờ máy so với server, để đếm ngược đúng.
   const [skew, setSkew] = useState(0);
@@ -103,7 +110,7 @@ export default function TradeScreen() {
     return () => window.clearTimeout(id);
   }, [nextEvent, skew, load]);
 
-  const run = async (action: string, payload: Record<string, unknown>, ok?: string) => {
+  const run = async (action: string, payload: Record<string, unknown>, ok?: string): Promise<boolean> => {
     setBusy(true);
     setNote(null);
     const r = await postTrade(action, payload);
@@ -111,6 +118,7 @@ export default function TradeScreen() {
     const cue = r.ok ? actionCue(action) : null;
     if (cue) playSound(cue);
     setBusy(false);
+    return r.ok;
   };
 
   if (!view)
@@ -124,8 +132,9 @@ export default function TradeScreen() {
   const p = view.player;
   const traveling = p.traveling && p.leg !== null && serverNow < p.leg.arriveAt;
   const reachable = neighbors(p.node);
-  const target = selected ?? p.node;
   const nextLevel = p.level < TRADE_MAX_LEVEL ? TRADE_LEVELS[p.level]! : null;
+
+  const status = error ? <span className="text-danger">{error}</span> : note ? <span className="text-success">{note}</span> : null;
 
   return (
     <ModeScreen card fit="scroll" label="Hành Thương Ký">
@@ -144,35 +153,93 @@ export default function TradeScreen() {
       />
       <ModeGuideTabs fit
         scene="TRADE"
+        playLabel="Buôn chuyến"
+        playIcon={ShipIcon}
         extraTabs={[
           {
             value: "board",
             label: "Công trạng",
-            content: (
-              <div className="flex flex-col gap-4">
-                <RankRewardsPanel mode="trade" />
-                <SeasonBoardPanel board="trade" />
-              </div>
-            ),
+            icon: TrophyIcon,
+            content: <BoardColumns left={<RankRewardsPanel mode="trade" />} right={<SeasonBoardPanel board="trade" />} />,
           },
         ]}
       >
-        <div className="flex flex-col gap-4">
-          {error && <Alert>{error}</Alert>}
-          {note && <Alert tone="success">{note}</Alert>}
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <TradeMap here={p.node} leg={p.leg} now={serverNow} traveling={traveling} selected={selected} reachable={reachable} onSelect={setSelected} />
-            <NodePanel
-              view={view}
-              target={target}
+        {/* Từ 1280px (Shan chọn 14/12/2026): bản đồ cả cột trái, cột phải ba thẻ Chợ / Đoàn hàng / Gặp đoàn; không cuộn khung. */}
+        <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(25rem,32%)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+          <div className="relative flex min-w-0 flex-col gap-3 xl:min-h-0">
+            <TradeMap
+              fill={fit}
+              here={p.node}
+              leg={p.leg}
+              now={serverNow}
               traveling={traveling}
-              serverNow={serverNow}
-              busy={busy}
-              onDepart={(to) => void run("depart", { to }, `Đoàn hàng đã lên đường tới ${tradeNode(to).name}.`)}
+              selected={selected}
+              reachable={reachable}
+              onSelect={(id) => setSelected(id === selected ? null : id)}
             />
+            {selected !== null && selected !== p.node && (
+              <NodeCard
+                view={view}
+                target={selected}
+                traveling={traveling}
+                busy={busy}
+                onClose={() => setSelected(null)}
+                onDepart={(to) =>
+                  void run("depart", { to }, `Đoàn hàng đã lên đường tới ${tradeNode(to).name}.`).then(() => {
+                    setSelected(null);
+                    setSide("market");
+                  })
+                }
+              />
+            )}
           </div>
-
-          {p.encounter && !traveling ? (
+          <section className="ui-frame flex min-w-0 flex-col gap-3 p-3 xl:min-h-0" aria-label="Việc của đoàn hàng">
+            <Tabs<SideTab>
+              label="Việc của đoàn hàng"
+              size="sm"
+              fullWidth
+              value={side}
+              onChange={setSide}
+              items={[
+                { value: "market", label: "Chợ" },
+                { value: "caravan", label: "Đoàn hàng" },
+                { value: "meet", label: view.offers.length + view.met.length > 0 ? `Gặp đoàn (${view.offers.length + view.met.length})` : "Gặp đoàn" },
+              ]}
+            />
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              {side === "market" ? (
+                traveling && p.leg ? (
+                  <TravelPanel view={view} serverNow={serverNow} fit={fit} />
+                ) : (
+                  <Market
+                    key={`${p.node}-${view.slot}`}
+                    fit={fit}
+                    node={p.node}
+                    nextSlotAt={view.nextSlotAt}
+                    quotes={view.markets[p.node]}
+                    cargo={p.cargo}
+                    room={p.capacity - p.weight}
+                    money={p.money}
+                    busy={busy}
+                    blocked={p.encounter !== null ? () => setClosedEncounter(null) : null}
+                    onBuy={(item, amount) => run("buy", { item, amount }, `Đã mua ${amount} ${tradeItem(item).name}.`)}
+                    onSell={(item, amount) => run("sell", { item, amount }, `Đã bán ${amount} ${tradeItem(item).name}.`)}
+                  />
+                )
+              ) : side === "caravan" ? (
+                <CaravanPanel view={view} busy={busy} nextLevel={nextLevel} onUpgrade={() => void run("upgrade", {}, `Đoàn hàng lên cấp ${p.level + 1}.`)} />
+              ) : (
+                <Meetings view={view} busy={busy} run={run} />
+              )}
+            </div>
+            {/* Dòng báo luôn giữ chỗ để báo mua bán, lỗi không đẩy thẻ (chống nhảy layout). */}
+            <p role="status" className="min-h-5 truncate text-caption" title={error ?? note ?? undefined}>
+              {status}
+            </p>
+          </section>
+        </div>
+        {p.encounter && !traveling && (
+          <FrameDialog open={closedEncounter !== p.encounter.seed} title={`Gặp nạn: ${ENCOUNTER_NAME[p.encounter.kind as EncounterKind]}`} onClose={() => setClosedEncounter(p.encounter?.seed ?? null)}>
             <EncounterPanel
               key={p.encounter.seed}
               kind={p.encounter.kind as EncounterKind}
@@ -194,91 +261,181 @@ export default function TradeScreen() {
                 })();
               }}
             />
-          ) : (
-            !traveling && (
-              <Market
-                key={`${p.node}-${view.slot}`}
-                node={p.node}
-                quotes={view.markets[p.node]}
-                cargo={p.cargo}
-                room={p.capacity - p.weight}
-                money={p.money}
-                busy={busy}
-                onBuy={(item, amount) => void run("buy", { item, amount }, `Đã mua ${amount} ${tradeItem(item).name}.`)}
-                onSell={(item, amount) => void run("sell", { item, amount }, `Đã bán ${amount} ${tradeItem(item).name}.`)}
-              />
-            )
-          )}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <OrnateFrame className="flex flex-col gap-3">
-              <SectionTitle description="Thuyền hay xe ngựa chỉ là cách đi, sức chở như nhau. Nâng cấp tăng sức chở và đi nhanh hơn, làm lại từ đầu mỗi mùa.">Đoàn hàng</SectionTitle>
-              <p className="text-sm">
-                Cấp {p.level}/{TRADE_MAX_LEVEL}, khoang {p.weight}/{p.capacity}. Đã đi {p.legs} chặng mùa này.
-              </p>
-              <p className="text-sm">{cargoText(p.cargo)}</p>
-              {nextLevel ? (
-                <Button variant="secondary" disabled={busy || p.money < nextLevel.cost} onClick={() => void run("upgrade", {}, `Đoàn hàng lên cấp ${p.level + 1}.`)}>
-                  Nâng cấp ({money(nextLevel.cost)} kim tiền): khoang {nextLevel.capacity}, đi nhanh {Math.round((1 - nextLevel.time) * 100)}%
-                </Button>
-              ) : (
-                <p className="text-caption text-on-wood-soft">Đã ở cấp cao nhất.</p>
-              )}
-            </OrnateFrame>
-            <Meetings view={view} busy={busy} run={run} />
-          </div>
-        </div>
+          </FrameDialog>
+        )}
       </ModeGuideTabs>
     </ModeScreen>
   );
 }
 
-function NodePanel({ view, target, traveling, serverNow, busy, onDepart }: { view: TradeView; target: TradeNodeId; traveling: boolean; serverNow: number; busy: boolean; onDepart: (to: TradeNodeId) => void }) {
+type SideTab = "market" | "caravan" | "meet";
+
+/** Thẻ nổi góc dưới bản đồ khi bấm một bến (Shan chọn 14/12/2026): tên, đường đi, giá bán ra cao nhất, Xuất hành. */
+function NodeCard({ view, target, traveling, busy, onClose, onDepart }: { view: TradeView; target: TradeNodeId; traveling: boolean; busy: boolean; onClose: () => void; onDepart: (to: TradeNodeId) => void }) {
   const p = view.player;
   const n = tradeNode(target);
   const edge = tradeEdge(p.node, target);
-  const quotes = view.markets[target];
-  const top = [...quotes].filter((q) => q.stock > 0).sort((a, b) => b.buy - a.buy);
+  const top = [...view.markets[target]].filter((q) => q.stock > 0).sort((a, b) => b.buy - a.buy).slice(0, 3);
   return (
-    <OrnateFrame className="flex flex-col gap-3">
-      <SectionTitle description={`${TRADE_NODE_KIND_NAME[n.kind]}${n.holder ? `, đất ${n.holder}` : ""}. Phiên giá đổi lúc ${new Date(view.nextSlotAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.`}>
-        {n.name}
-      </SectionTitle>
-      {traveling && p.leg ? (
-        <p className="text-sm">
-          Đang đi {tradeNode(p.leg.from).name} → {tradeNode(p.leg.to).name}, còn <b>{clock(p.leg.arriveAt - serverNow)}</b>. Không cần mở game, tới nơi sẽ tự dừng.
-        </p>
-      ) : target === p.node ? (
-        <p className="text-sm">Đoàn hàng đang ở đây. Chọn một điểm có đường nối trên bản đồ để xuất hành.</p>
-      ) : edge ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm">
-            Đi {edge.route === "land" ? "đường bộ" : edge.route === "water" ? "đường thủy" : "đường thủy và bộ"}, {legText(legMs(edge, p.level, view.speed))}, tốn 1 lộ phiếu.
-            {edge.route === "land" ? " Có thể gặp thảo khấu." : edge.sea ? " Có thể gặp sóng dữ." : " Có thể gặp giặc sông."}
+    <section
+      aria-label={`Bến ${n.name}`}
+      className="flex flex-col gap-2 rounded-control border border-frame-gold ui-surface-wood p-3 text-sm shadow-lg xl:absolute xl:bottom-3 xl:left-3 xl:w-[min(24rem,calc(100%-1.5rem))]"
+    >
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="ui-title-on-wood text-base font-bold">{n.name}</h3>
+          <p className="text-caption text-on-wood-soft">
+            {TRADE_NODE_KIND_NAME[n.kind]}
+            {n.holder ? `, đất ${n.holder}` : ""}
           </p>
-          <Button disabled={busy || p.passesLeft <= 0 || p.encounter !== null || p.weight > p.capacity} onClick={() => onDepart(target)}>
-            Xuất hành tới {n.name}
-          </Button>
-          {p.passesLeft <= 0 && <p className="text-caption text-on-wood-soft">Hết lộ phiếu hôm nay.</p>}
         </div>
+        <Button size="sm" variant="ghost" className="min-w-8 px-0" aria-label="Đóng thẻ bến" onClick={onClose}>
+          <XIcon />
+        </Button>
+      </div>
+      {edge ? (
+        <p>
+          Đi {edge.route === "land" ? "đường bộ" : edge.route === "water" ? "đường thủy" : "đường thủy và bộ"}, {legText(legMs(edge, p.level, view.speed))}, tốn 1 lộ phiếu.
+          {edge.route === "land" ? " Có thể gặp thảo khấu." : edge.sea ? " Có thể gặp sóng dữ." : " Có thể gặp giặc sông."}
+        </p>
       ) : (
-        <p className="text-sm text-on-wood-soft">Không có đường đi thẳng từ chỗ đoàn hàng đang đứng.</p>
+        <p className="text-on-wood-soft">Không có đường đi thẳng từ chỗ đoàn hàng đang đứng.</p>
       )}
-      <div className="flex flex-col gap-1">
-        <p className="text-caption text-on-wood-soft">Giá bán ra phiên này (đắt nhất trước):</p>
-        <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto text-sm">
+      {top.length > 0 && (
+        <ul className="flex flex-col gap-0.5" aria-label={`Giá bán ra ở ${n.name}, đắt nhất trước`}>
           {top.map((q) => (
             <li key={q.item} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate">{tradeItem(q.item).name}</span>
-              {q.specialty && <Badge tone="success">Đặc sản</Badge>}
-              {q.rare && <Badge tone="warning">Hiếm</Badge>}
-              <span className="tabular-nums">{money(q.buy)}</span>
+              <span className="tabular-nums text-frame-gold">{money(q.buy)}</span>
               <Change v={q.change} />
             </li>
           ))}
         </ul>
+      )}
+      {edge && !traveling && (
+        <Button disabled={busy || p.passesLeft <= 0 || p.encounter !== null || p.weight > p.capacity} onClick={() => onDepart(target)}>
+          {p.passesLeft <= 0 ? "Hết lộ phiếu hôm nay" : `Xuất hành tới ${n.name}`}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/** Thẻ Chợ lúc đoàn đang đi: tiến trình và giá ở bến sắp tới để tính trước (Shan chọn 14/12/2026). */
+function TravelPanel({ view, serverNow, fit }: { view: TradeView; serverNow: number; fit: boolean }) {
+  const p = view.player;
+  const leg = p.leg!;
+  const to = tradeNode(leg.to);
+  const done = Math.min(1, Math.max(0, (serverNow - leg.departAt) / (leg.arriveAt - leg.departAt)));
+  const quotes = view.markets[leg.to];
+  const byItem = new Map(quotes.map((q) => [q.item, q]));
+  const mine = (Object.keys(p.cargo) as TradeItemId[]).filter((id) => (p.cargo[id] ?? 0) > 0);
+  const others: PriceRow[] = [...quotes]
+    .filter((q) => q.stock > 0 && !mine.includes(q.item))
+    .sort((a, b) => b.buy - a.buy)
+    .map((q) => ({ id: q.item, price: q.buy, change: q.change, note: `kho ${q.stock}` }));
+  const { areaRef, pageSize } = useFitPageSize(fit, 999);
+  const paged = usePagedItems(others, pageSize);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <p className="text-sm">
+          Đang đi {tradeNode(leg.from).name} → <b>{to.name}</b>, còn <b className="tabular-nums">{clock(leg.arriveAt - serverNow)}</b>.
+        </p>
+        <div className="h-2 overflow-hidden rounded-full bg-wood-lo" role="progressbar" aria-label="Chặng đường" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)}>
+          <div className="h-full rounded-full bg-frame-gold" style={{ width: `${done * 100}%` }} />
+        </div>
+        <p className="text-caption text-on-wood-soft">Không cần mở game, tới nơi sẽ tự dừng. Giá dưới đây là phiên hiện tại ở {to.name}.</p>
       </div>
-    </OrnateFrame>
+      {mine.length > 0 && (
+        <PriceRows
+          title={`Hàng trong khoang, ${to.name} mua vào`}
+          rows={mine.map((id) => {
+            const q = byItem.get(id);
+            return { id, price: q && !q.full ? q.sell : null, change: q?.change ?? 0, note: `có ${p.cargo[id]}` };
+          })}
+        />
+      )}
+      <h3 className="text-caption font-semibold text-on-wood-soft">Chợ {to.name} bán ra</h3>
+      {/* Từ 1280px chia trang theo chiều cao cột, không cuộn (quy tắc danh sách dài 12/12/2026). */}
+      <div ref={areaRef} className="min-h-0 xl:flex-1 xl:overflow-hidden">
+        <PriceList label={`Chợ ${to.name} bán ra`} rows={paged.pageItems} />
+      </div>
+      {fit && <PageControls paged={paged} label="Trang giá" />}
+    </div>
+  );
+}
+
+type PriceRow = { id: TradeItemId; price: number | null; change: number; note: string };
+
+function PriceRows({ title, rows }: { title: string; rows: readonly PriceRow[] }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <h3 className="text-caption font-semibold text-on-wood-soft">{title}</h3>
+      <PriceList label={title} rows={rows} />
+    </div>
+  );
+}
+
+function PriceList({ label, rows }: { label: string; rows: readonly PriceRow[] }) {
+  return (
+      <ul className="grid grid-cols-1 gap-1 text-sm" aria-label={label}>
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-2">
+            <GoodsIcon id={r.id} count={null} small />
+            <span className="min-w-0 flex-1 truncate">{tradeItem(r.id).name}</span>
+            <span className="text-caption text-on-wood-soft tabular-nums">{r.note}</span>
+            {r.price !== null ? <span className="w-14 text-right font-semibold tabular-nums text-frame-gold">{money(r.price)}</span> : <span className="w-14 text-right text-caption text-on-wood-soft">Không thu</span>}
+            <Change v={r.change} />
+          </li>
+        ))}
+      </ul>
+  );
+}
+
+/** Thẻ Đoàn hàng: cấp, khoang, hàng đang chở, nâng cấp. */
+function CaravanPanel({ view, busy, nextLevel, onUpgrade }: { view: TradeView; busy: boolean; nextLevel: (typeof TRADE_LEVELS)[number] | null; onUpgrade: () => void }) {
+  const p = view.player;
+  const ids = (Object.keys(p.cargo) as TradeItemId[]).filter((id) => (p.cargo[id] ?? 0) > 0);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <p className="text-caption text-on-wood-soft">Thuyền hay xe ngựa chỉ là cách đi, sức chở như nhau. Nâng cấp tăng sức chở và đi nhanh hơn, làm lại từ đầu mỗi mùa.</p>
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ["Cấp", `${p.level}/${TRADE_MAX_LEVEL}`],
+          ["Khoang", `${p.weight}/${p.capacity}`],
+          ["Chặng mùa này", String(p.legs)],
+        ].map(([k, v]) => (
+          <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
+            <dt className="text-caption text-on-wood-soft">{k}</dt>
+            <dd className="font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+        <h3 className="text-caption font-semibold text-on-wood-soft">Hàng đang chở</h3>
+        {ids.length === 0 ? (
+          <p className="text-sm text-on-wood-soft">Khoang trống.</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm" aria-label="Hàng trong khoang">
+            {ids.map((id) => (
+              <li key={id} className="flex items-center gap-2">
+                <GoodsIcon id={id} count={null} small />
+                <span className="min-w-0 flex-1 truncate">{tradeItem(id).name}</span>
+                <span className="tabular-nums">×{p.cargo[id]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {nextLevel ? (
+        <Button variant="secondary" disabled={busy || p.money < nextLevel.cost} onClick={onUpgrade}>
+          Nâng cấp ({money(nextLevel.cost)} kim tiền): khoang {nextLevel.capacity}, đi nhanh {Math.round((1 - nextLevel.time) * 100)}%
+        </Button>
+      ) : (
+        <p className="text-caption text-on-wood-soft">Đã ở cấp cao nhất.</p>
+      )}
+    </div>
   );
 }
 
@@ -288,14 +445,18 @@ function Change({ v }: { v: number }) {
 }
 
 function Market(props: {
+  fit: boolean;
   node: TradeNodeId;
+  nextSlotAt: number;
   quotes: readonly MarketQuote[];
   cargo: Cargo;
   room: number;
   money: number;
   busy: boolean;
-  onBuy: (item: TradeItemId, amount: number) => void;
-  onSell: (item: TradeItemId, amount: number) => void;
+  /** Đoàn đang gặp nạn: chợ khóa, bấm để mở lại hộp gặp nạn. */
+  blocked: (() => void) | null;
+  onBuy: (item: TradeItemId, amount: number) => Promise<boolean>;
+  onSell: (item: TradeItemId, amount: number) => Promise<boolean>;
 }) {
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [sort, setSort] = useState<SortKey>("default");
@@ -315,6 +476,9 @@ function Market(props: {
     if (sort === "rise") return (byItem.get(b)?.change ?? -999) - (byItem.get(a)?.change ?? -999);
     return cardRank(byItem.get(a), a) - cardRank(byItem.get(b), b);
   });
+  // Từ 1280px lưới hai cột chia trang theo chiều cao cột (Shan chọn 14/12/2026); màn hẹp hiện hết.
+  const { areaRef, pageSize } = useFitPageSize(props.fit, 999);
+  const paged = usePagedItems(sorted, pageSize);
   const maxOf = (id: TradeItemId) => {
     const q = byItem.get(id);
     if (!q) return 0;
@@ -324,67 +488,82 @@ function Market(props: {
     return Math.max(0, Math.min(q.stock, Math.floor(props.money / q.buy), room));
   };
   const choose = (id: TradeItemId) => {
-    setPicked(picked === id ? null : id);
+    setPicked(id);
     setAmount(1);
   };
+  const pickedQuote = picked ? byItem.get(picked) : undefined;
   return (
-    <OrnateFrame className="flex flex-col gap-3">
-      <SectionTitle description="Kho chung cho mọi người: ai mua thì kho giảm, ai bán thì hàng vào kho. Giá giữ nguyên trong phiên, phiên sau tính theo tồn lúc mở phiên. Chạm vào thẻ để mua bán.">
-        Chợ {tradeNode(props.node).name}
-      </SectionTitle>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs<"buy" | "sell">
-          label="Mua hay bán"
-          value={tab}
-          onChange={(t) => {
-            setTab(t);
-            setPicked(null);
-          }}
-          items={[
-            { value: "buy", label: "Mua" },
-            { value: "sell", label: "Bán" },
-          ]}
-        />
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Xếp thẻ hàng">
-          {SORTS.map((s) => (
-            <ChoiceChip key={s.value} selected={sort === s.value} onClick={() => setSort(s.value)}>
-              {s.label}
-            </ChoiceChip>
-          ))}
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="ui-title-on-wood truncate text-base font-bold">Chợ {tradeNode(props.node).name}</h3>
+        <span className="shrink-0 text-caption text-on-wood-soft">
+          Phiên đổi lúc {new Date(props.nextSlotAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
+        </span>
       </div>
-      {sorted.length === 0 ? (
-        <p className="py-4 text-center text-sm text-on-wood-soft">{tab === "buy" ? "Phiên này chợ chưa bày hàng." : "Khoang chưa có hàng để bán."}</p>
+      {props.blocked ? (
+        <div className="flex flex-col items-start gap-2 rounded-control border border-frame-gold bg-wood-inset p-3 text-sm">
+          <p>Đoàn hàng đang gặp nạn trên đường, xử lý xong mới mua bán được.</p>
+          <Button size="sm" onClick={props.blocked}>
+            Xử lý gặp nạn
+          </Button>
+        </div>
       ) : (
-        <ul className="grid grid-flow-row-dense grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" aria-label={tab === "buy" ? "Hàng chợ bày" : "Hàng trong khoang"}>
-          {sorted.map((id) => {
-            const q = byItem.get(id);
-            const open = picked === id;
-            return (
-              <Fragment key={id}>
-                <li>
-                  <GoodsCard id={id} q={q} tab={tab} have={props.cargo[id] ?? 0} open={open} onClick={() => choose(id)} />
-                </li>
-                {open && q && (
-                  <li className="col-span-full">
-                    <TradeBox
-                      id={id}
-                      q={q}
-                      tab={tab}
-                      max={maxOf(id)}
-                      amount={amount}
-                      setAmount={setAmount}
-                      busy={props.busy}
-                      onGo={() => (tab === "buy" ? props.onBuy : props.onSell)(id, amount)}
-                    />
-                  </li>
-                )}
-              </Fragment>
-            );
-          })}
-        </ul>
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Tabs<"buy" | "sell">
+              label="Mua hay bán"
+              size="sm"
+              value={tab}
+              onChange={(t) => {
+                setTab(t);
+                setPicked(null);
+              }}
+              items={[
+                { value: "buy", label: "Mua" },
+                { value: "sell", label: "Bán" },
+              ]}
+            />
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Xếp thẻ hàng">
+              {SORTS.map((s) => (
+                <ChoiceChip key={s.value} size="sm" selected={sort === s.value} onClick={() => setSort(s.value)}>
+                  {s.label}
+                </ChoiceChip>
+              ))}
+            </div>
+          </div>
+          {sorted.length === 0 ? (
+            <p className="my-auto py-4 text-center text-sm text-on-wood-soft">{tab === "buy" ? "Phiên này chợ chưa bày hàng." : "Khoang chưa có hàng để bán."}</p>
+          ) : (
+            <>
+              <div ref={areaRef} className="min-h-0 xl:flex-1 xl:overflow-hidden">
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-2" aria-label={tab === "buy" ? "Hàng chợ bày" : "Hàng trong khoang"}>
+                  {paged.pageItems.map((id) => (
+                    <li key={id}>
+                      <GoodsCard id={id} q={byItem.get(id)} tab={tab} have={props.cargo[id] ?? 0} open={picked === id} onClick={() => choose(id)} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {props.fit && <PageControls paged={paged} label="Trang hàng" always />}
+            </>
+          )}
+        </>
       )}
-    </OrnateFrame>
+      <FrameDialog narrow open={picked !== null && pickedQuote !== undefined} title={picked ? `${tab === "buy" ? "Mua" : "Bán"} ${tradeItem(picked).name}` : ""} onClose={() => setPicked(null)}>
+        {picked && pickedQuote && (
+          <TradeBox
+            id={picked}
+            q={pickedQuote}
+            tab={tab}
+            max={maxOf(picked)}
+            amount={amount}
+            setAmount={setAmount}
+            busy={props.busy}
+            onGo={() => void (tab === "buy" ? props.onBuy : props.onSell)(picked, amount).then((ok) => ok && setPicked(null))}
+          />
+        )}
+      </FrameDialog>
+    </div>
   );
 }
 
@@ -408,10 +587,10 @@ const TIER_ORDER = { treasure: 0, fine: 1, common: 2 } as const;
 const TIER_FRAME = { common: "border-frame-line", fine: "border-jade", treasure: "border-frame-gold-hi" } as const;
 
 /** Ô hình món hàng: tranh Shan vẽ ở public/art/trade/goods/<id>.webp (160 px nền trong), viền theo phẩm cấp. */
-function GoodsIcon({ id, count }: { id: TradeItemId; count: number | null }) {
+function GoodsIcon({ id, count, small = false }: { id: TradeItemId; count: number | null; small?: boolean }) {
   const it = tradeItem(id);
   return (
-    <span aria-hidden className={`relative grid size-11 shrink-0 place-items-center overflow-hidden sm:size-14 rounded-control border-2 bg-wood-lo ${TIER_FRAME[it.tier]}`}>
+    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-wood-lo ${small ? "size-7 border" : "size-11 border-2 sm:size-14"} ${TIER_FRAME[it.tier]}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng tĩnh 160px, dùng lại ở mọi thẻ */}
       <img src={`/art/trade/goods/${id}.webp`} alt="" className="size-full object-contain p-0.5" draggable={false} loading="lazy" />
       {count !== null && <span className="absolute bottom-0 left-0 rounded-tr-control bg-wood/90 px-1 text-[11px] leading-tight text-on-wood tabular-nums">{count}</span>}
@@ -518,14 +697,14 @@ function TradeBox(props: {
   );
 }
 
-function Meetings({ view, busy, run }: { view: TradeView; busy: boolean; run: (action: string, payload: Record<string, unknown>, ok?: string) => Promise<void> }) {
+function Meetings({ view, busy, run }: { view: TradeView; busy: boolean; run: (action: string, payload: Record<string, unknown>, ok?: string) => Promise<boolean> }) {
   const [composing, setComposing] = useState<OtherCaravan | null>(null);
   const p = view.player;
   return (
-    <OrnateFrame className="flex flex-col gap-3">
-      <SectionTitle description="Đoàn đi cùng chặng (chiều nào cũng được) trùng giờ từ 5 phút là gặp nhau. Không cần cùng vào game, hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần; lời ngỏ tự hủy khi một bên xuất hành chặng mới.">
-        Giao thương giữa đường
-      </SectionTitle>
+    <div className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pr-1">
+      <p className="text-caption text-on-wood-soft">
+        Đoàn đi cùng chặng (chiều nào cũng được) trùng giờ từ 5 phút là gặp nhau. Không cần cùng vào game, hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần; lời ngỏ tự hủy khi một bên xuất hành chặng mới.
+      </p>
       {view.offers.length > 0 && (
         <ul className="flex flex-col gap-2">
           {view.offers.map((o) => (
@@ -595,7 +774,7 @@ function Meetings({ view, busy, run }: { view: TradeView; busy: boolean; run: (a
           ))}
         </ul>
       )}
-    </OrnateFrame>
+    </div>
   );
 }
 
