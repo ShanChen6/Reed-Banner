@@ -8,14 +8,19 @@ import { useCallback, useEffect, useState } from "react";
 import {
   TRADE_CATEGORY_NAME,
   TRADE_ITEM_IDS,
-  TRADE_LEVELS,
-  TRADE_MAX_LEVEL,
+  nextUpgrade,
+  TRADE_DAILY_MILESTONES,
+  TRADE_CAPACITY_LEVELS,
+  TRADE_CAPACITY_MAX,
+  TRADE_SPEED_LEVELS,
+  TRADE_SPEED_MAX,
+  type UpgradeTrack,
   TRADE_NODE_KIND_NAME,
   TRADE_TIER_NAME,
   TREASURE_PER_SLOT,
   ENCOUNTER_NAME,
   legMs,
-  passesPerDay,
+  TRADE_PASS_MAX,
   neighbors,
   tradeEdge,
   tradeItem,
@@ -52,7 +57,13 @@ const clock = (ms: number) => {
   return h > 0 ? `${h} giờ ${m} phút` : `${m}:${String(ss).padStart(2, "0")}`;
 };
 
-const legText = (ms: number) => (ms >= 60_000 ? `${Math.round(ms / 60_000)} phút` : `${Math.max(1, Math.round(ms / 1000))} giây`);
+/** Thời gian một chặng: chặng 1–4 phút nên ghi cả giây lẻ (cấp cao đi 1 phút 48 giây). */
+const legText = (ms: number) => {
+  const s = Math.max(1, Math.round(ms / 1000));
+  const m = Math.floor(s / 60);
+  if (m === 0) return `${s} giây`;
+  return s % 60 === 0 ? `${m} phút` : `${m} phút ${s % 60} giây`;
+};
 
 const cargoText = (c: Cargo) =>
   Object.entries(c)
@@ -105,7 +116,9 @@ export default function TradeScreen() {
 
   const serverNow = now + skew;
   // Tới nơi hoặc sang khung giá mới thì tải lại.
-  const nextEvent = view ? Math.min(view.nextSlotAt, view.player.traveling && view.player.leg ? view.player.leg.arriveAt : Infinity) : Infinity;
+  const nextEvent = view
+    ? Math.min(view.nextSlotAt, view.player.traveling && view.player.leg ? view.player.leg.arriveAt : Infinity, view.player.nextPassAt ?? Infinity)
+    : Infinity;
   useEffect(() => {
     if (!Number.isFinite(nextEvent)) return;
     const id = window.setTimeout(() => void load(), Math.max(500, nextEvent - (Date.now() + skew) + 800));
@@ -140,7 +153,6 @@ export default function TradeScreen() {
   const p = view.player;
   const traveling = p.traveling && p.leg !== null && serverNow < p.leg.arriveAt;
   const reachable = neighbors(p.node);
-  const nextLevel = p.level < TRADE_MAX_LEVEL ? TRADE_LEVELS[p.level]! : null;
 
   const status = error ? <span className="text-danger">{error}</span> : note ? <span className="text-success">{note}</span> : null;
 
@@ -154,7 +166,7 @@ export default function TradeScreen() {
         description={MODE_TEXT.TRADE}
         stats={[
           { label: "Kim tiền", value: money(p.money) },
-          { label: "Lộ phiếu", value: `${p.passesLeft}/${passesPerDay(view.speed)}` },
+          { label: "Lộ phiếu", value: p.nextPassAt ? `${p.passesLeft}/${TRADE_PASS_MAX} · +1 sau ${clock(p.nextPassAt - serverNow)}` : `${p.passesLeft}/${TRADE_PASS_MAX}` },
           { label: "Khoang", value: `${p.weight}/${p.capacity}` },
           { label: "Lãi mùa", value: `${p.score >= 0 ? "+" : ""}${money(p.score)}` },
         ]}
@@ -232,10 +244,11 @@ export default function TradeScreen() {
                   <TravelPanel view={view} serverNow={serverNow} fit={fit} />
                 ) : (
                   <Market
-                    key={`${p.node}-${view.slot}`}
+                    key={p.node}
                     fit={fit}
                     node={p.node}
                     nextSlotAt={view.nextSlotAt}
+                    now={serverNow}
                     quotes={view.markets[p.node]}
                     cargo={p.cargo}
                     room={p.capacity - p.weight}
@@ -247,7 +260,17 @@ export default function TradeScreen() {
                   />
                 )
               ) : side === "caravan" ? (
-                <CaravanPanel view={view} busy={busy} nextLevel={nextLevel} onUpgrade={() => void run("upgrade", {}, `Đoàn hàng lên cấp ${p.level + 1}.`)} />
+                <CaravanPanel
+                  view={view}
+                  busy={busy}
+                  onClaim={() => {
+                    const gold = TRADE_DAILY_MILESTONES.slice(p.dayClaimed, p.dayReached).reduce((s, m) => s + m.gold, 0);
+                    void run("claimDaily", {}, `Nhận ${gold} vàng thưởng lãi hôm nay.`);
+                  }}
+                  onUpgrade={(track) =>
+                    void run("upgrade", { track }, track === "capacity" ? `Sức chứa lên cấp ${p.level + 1}.` : `Tốc độ lên cấp ${p.speedLevel + 1}.`)
+                  }
+                />
               ) : (
                 <Meetings view={view} busy={busy} run={run} />
               )}
@@ -359,7 +382,7 @@ function NodeCard({ view, target, traveling, busy, onClose, onDepart }: { view: 
       </div>
       {edge ? (
         <p>
-          Đi {edge.route === "land" ? "đường bộ" : edge.route === "water" ? "đường thủy" : "đường thủy và bộ"}, {legText(legMs(edge, p.level, view.speed))}, tốn 1 lộ phiếu.
+          Đi {edge.route === "land" ? "đường bộ" : edge.route === "water" ? "đường thủy" : "đường thủy và bộ"}, {legText(legMs(edge, p.speedLevel, view.speed))}, tốn 1 lộ phiếu.
           {edge.route === "land" ? " Có thể gặp thảo khấu." : edge.sea ? " Có thể gặp sóng dữ." : " Có thể gặp giặc sông."}
         </p>
       ) : (
@@ -378,7 +401,7 @@ function NodeCard({ view, target, traveling, busy, onClose, onDepart }: { view: 
       )}
       {edge && !traveling && (
         <Button disabled={busy || p.passesLeft <= 0 || p.encounter !== null || p.weight > p.capacity} onClick={() => onDepart(target)}>
-          {p.passesLeft <= 0 ? "Hết lộ phiếu hôm nay" : `Xuất hành tới ${n.name}`}
+          {p.passesLeft <= 0 ? "Chờ hồi lộ phiếu" : `Xuất hành tới ${n.name}`}
         </Button>
       )}
     </section>
@@ -457,17 +480,56 @@ function PriceList({ label, rows }: { label: string; rows: readonly PriceRow[] }
   );
 }
 
+/** Mốc lãi trong ngày (Shan 14/12/2026): ba mốc, mốc đạt sáng lên, bấm Nhận lấy mọi mốc đạt mà chưa nhận. */
+function DailyMilestones({ view, busy, onClaim }: { view: TradeView; busy: boolean; onClaim: () => void }) {
+  const p = view.player;
+  const ready = p.dayReached > p.dayClaimed;
+  return (
+    <section aria-label="Thưởng lãi hôm nay" className="ui-frame-inset flex flex-col gap-1.5 p-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-caption font-semibold text-on-wood-soft">Lãi hôm nay</h3>
+        <span className={`text-sm font-semibold tabular-nums ${p.dayProfit >= 0 ? "text-success" : "text-danger"}`}>
+          {p.dayProfit >= 0 ? "+" : ""}
+          {money(p.dayProfit)}
+        </span>
+      </div>
+      <ol className="grid grid-cols-3 gap-1.5">
+        {TRADE_DAILY_MILESTONES.map((m, i) => {
+          const claimed = i < p.dayClaimed;
+          const reached = i < p.dayReached;
+          return (
+            <li
+              key={m.profit}
+              className={`flex flex-col items-center rounded-control border px-1 py-1 text-caption tabular-nums ${
+                claimed ? "border-frame-line-soft opacity-60" : reached ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft"
+              }`}
+            >
+              <span className="text-on-wood-soft">{money(m.profit)}</span>
+              <span className="font-semibold">{claimed ? "Đã nhận" : `${m.gold} vàng`}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {ready && (
+        <Button size="sm" disabled={busy} onClick={onClaim}>
+          Nhận thưởng
+        </Button>
+      )}
+    </section>
+  );
+}
+
 /** Thẻ Đoàn hàng: cấp, khoang, hàng đang chở, nâng cấp. */
-function CaravanPanel({ view, busy, nextLevel, onUpgrade }: { view: TradeView; busy: boolean; nextLevel: (typeof TRADE_LEVELS)[number] | null; onUpgrade: () => void }) {
+function CaravanPanel({ view, busy, onClaim, onUpgrade }: { view: TradeView; busy: boolean; onClaim: () => void; onUpgrade: (track: UpgradeTrack) => void }) {
   const p = view.player;
   const ids = (Object.keys(p.cargo) as TradeItemId[]).filter((id) => (p.cargo[id] ?? 0) > 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-caption text-on-wood-soft">Thuyền hay xe ngựa chỉ là cách đi, sức chở như nhau. Nâng cấp tăng sức chở và đi nhanh hơn, làm lại từ đầu mỗi mùa.</p>
+      <p className="text-caption text-on-wood-soft">Thuyền hay xe ngựa chỉ là cách đi, sức chở như nhau. Hai đường nâng cấp riêng: Sức chứa thêm ô khoang, Tốc độ đi nhanh hơn; làm lại từ đầu mỗi mùa.</p>
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[
-          ["Cấp", `${p.level}/${TRADE_MAX_LEVEL}`],
           ["Khoang", `${p.weight}/${p.capacity}`],
+          ["Tốc độ", p.speedLevel > 1 ? `nhanh ${Math.round((1 - TRADE_SPEED_LEVELS[p.speedLevel - 1]!.time) * 100)}%` : "thường"],
           ["Chặng mùa này", String(p.legs)],
         ].map(([k, v]) => (
           <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
@@ -492,13 +554,35 @@ function CaravanPanel({ view, busy, nextLevel, onUpgrade }: { view: TradeView; b
           </ul>
         )}
       </div>
-      {nextLevel ? (
-        <Button variant="secondary" disabled={busy || p.money < nextLevel.cost} onClick={onUpgrade}>
-          Nâng cấp ({money(nextLevel.cost)} kim tiền): khoang {nextLevel.capacity}, đi nhanh {Math.round((1 - nextLevel.time) * 100)}%
-        </Button>
-      ) : (
-        <p className="text-caption text-on-wood-soft">Đã ở cấp cao nhất.</p>
-      )}
+      <DailyMilestones view={view} busy={busy} onClaim={onClaim} />
+      <div className="grid grid-cols-2 gap-2">
+        {(["capacity", "speed"] as const).map((track) => {
+          const next = nextUpgrade(p, track);
+          const at = track === "capacity" ? p.level : p.speedLevel;
+          const max = track === "capacity" ? TRADE_CAPACITY_MAX : TRADE_SPEED_MAX;
+          const name = track === "capacity" ? "Sức chứa" : "Tốc độ";
+          const gain = !next
+            ? "Đã tối đa"
+            : track === "capacity"
+              ? `${TRADE_CAPACITY_LEVELS[next.level - 1]!.capacity} ô`
+              : `nhanh ${Math.round((1 - TRADE_SPEED_LEVELS[next.level - 1]!.time) * 100)}%`;
+          return (
+            <Button
+              key={track}
+              variant="secondary"
+              className="h-auto min-h-11 flex-col gap-0 py-1.5 leading-tight"
+              disabled={busy || !next || p.money < next.cost}
+              aria-label={next ? `Nâng ${name} lên cấp ${next.level}, ${money(next.cost)} kim tiền` : `${name} đã tối đa`}
+              onClick={() => onUpgrade(track)}
+            >
+              <span className="font-semibold">
+                {name} <span className="tabular-nums">{at}/{max}</span>
+              </span>
+              <span className="text-caption tabular-nums opacity-80">{next ? `${gain} · ${money(next.cost)}` : gain}</span>
+            </Button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -512,6 +596,7 @@ function Market(props: {
   fit: boolean;
   node: TradeNodeId;
   nextSlotAt: number;
+  now: number;
   quotes: readonly MarketQuote[];
   cargo: Cargo;
   room: number;
@@ -561,7 +646,7 @@ function Market(props: {
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="ui-title-on-wood truncate text-base font-bold">Chợ {tradeNode(props.node).name}</h3>
         <span className="shrink-0 text-caption text-on-wood-soft">
-          Phiên đổi lúc {new Date(props.nextSlotAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
+          Phiên đổi sau <span className="tabular-nums">{clock(props.nextSlotAt - props.now)}</span>
         </span>
       </div>
       {props.blocked ? (

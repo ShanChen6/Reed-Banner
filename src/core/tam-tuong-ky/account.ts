@@ -152,7 +152,7 @@ function parseRankedWeek(raw: unknown): TtkRankedWeek | null {
     heroesCreated: [...new Set(strings(w.heroesCreated))],
     unitsSpent: isInt(w.unitsSpent, 0, 1_000_000) ? w.unitsSpent : 0,
     points: isInt(w.points, 0, 1_000_000) ? w.points : 0,
-    shopBought: isInt(w.shopBought, 0, 100) ? w.shopBought : 0,
+    shopBought: isInt(w.shopBought, 0, 100_000) ? w.shopBought : 0,
   };
 }
 

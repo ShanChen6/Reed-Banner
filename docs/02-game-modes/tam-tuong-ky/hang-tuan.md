@@ -19,7 +19,7 @@ Luật theo [Design Freeze](design-freeze.md) (A-7, A-8, A-9, A-19, A-23, P-11�
 | Gợi ý | Không có; không tốn phiếu |
 | Điểm (P-18) | Mỗi tướng đề cử tính một lần trong tuần; tướng không đề cử không có điểm (vẫn vào Tướng Lục) |
 | Bảng tuần | `season_scores` chế độ `tamTuongKy`; điểm lưu = điểm × 1000 + (999 − đơn vị đã tiêu), nên bằng điểm thì ai tiêu ít hơn đứng trên, rồi ai đạt trước |
-| Cửa hàng (A-19, P-13) | 300 vàng một bó, tối đa 2 bó mỗi tuần; trừ vàng cùng lần ghi hồ sơ |
+| Cửa hàng (A-19, P-13) | Không giới hạn số bó (Shan 14/12/2026): hai bó đầu tuần 300 vàng, từ bó thứ ba mỗi bó thêm 100 vàng, tối đa 1000 vàng một bó (`ttkShopPrice`); sang tuần về 300. Trừ vàng cùng lần ghi hồ sơ |
 | Thưởng hạng (P-19) | Vàng 500 / 300 / 180 / 80 / 30 + bó theo P-11, qua sổ `rank_reward_claims` |
 
 ## 2. Bó trong thưởng hạng các chế độ
@@ -38,7 +38,7 @@ Cờ tắt: `403 featureDisabled`; khách: `401 loginRequired`; POST cùng Origi
 |---|---|---|
 | `GET /api/tam-tuong-ky/ranked` | Tuần hiện tại: túi, kho tuần, điểm, đơn vị đã tiêu, 7 ô đề cử, cửa hàng, vàng, top 10 bảng tuần và hạng của mình. Vào tuần lần đầu thì ghi cấp nền | |
 | `POST /api/tam-tuong-ky/ranked/combine {requestId, first, second}` | Ghép; tướng đề cử mới thì ghi bảng tuần | `409 conflict` |
-| `POST /api/tam-tuong-ky/ranked/buy {requestId}` | Mua một bó | `409 noGold`, `409 shopLimit` |
+| `POST /api/tam-tuong-ky/ranked/buy {requestId}` | Mua một bó | `409 noGold` |
 | `GET /api/tam-tuong-ky/board[?week=current\|<thứ Hai>]` | Bảng tuần cho trang Xếp hạng: top 50, điểm và số nguyên tố đã tiêu, hạng của mình | `400 badRequest` |
 
 ## 4. Thay đổi kèm ở chế độ Thường

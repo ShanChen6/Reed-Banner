@@ -11,7 +11,7 @@ import { cargoWeight, TREASURE_PER_SLOT, tradeItem, type TradeItemId } from "./g
 import { neighbors, tradeEdge, type TradeNodeId } from "./map";
 import { hashSeed, stockCap, TRADE_SELL_RATIO, type MarketQuote } from "./market";
 import type { Bundle } from "./offers";
-import { capacityOf, legMs, passesLeft, TRADE_LEVELS, TRADE_MAX_LEVEL, tradeScore, type TradePlayer } from "./player";
+import { capacityOf, legMs, nextUpgrade, passesLeft, tradeScore, type TradePlayer, type UpgradeTrack } from "./player";
 
 /** Mã đoàn máy trong kho: `bot:<id nhân vật>`. */
 export const TRADE_BOT_PREFIX = "bot:";
@@ -126,7 +126,7 @@ export const tradeBotCapped = (p: TradePlayer, c: Pick<BotCharacter, "id">, now:
 export interface BotPlan {
   readonly to: TradeNodeId;
   readonly buys: readonly { readonly item: TradeItemId; readonly amount: number }[];
-  readonly upgrade?: boolean;
+  readonly upgrade?: UpgradeTrack;
 }
 
 /**
@@ -210,24 +210,31 @@ const legMinutesOf = (from: TradeNodeId, to: TradeNodeId, level: number, speed: 
 
 /** Đại thương gia: nâng cấp khi dư vốn, chọn điểm tới theo lãi mỗi phút của chuyến này cộng chuyến kế tốt nhất từ đó. */
 function planMaster(p: TradePlayer, markets: Markets, now: number, speed: number): BotPlan {
-  const next = TRADE_LEVELS[p.level];
-  const upgrade = p.level < TRADE_MAX_LEVEL && next !== undefined && p.money >= next.cost * 3;
-  const level = upgrade ? p.level + 1 : p.level;
-  const money = upgrade ? p.money - next!.cost : p.money;
-  const room = TRADE_LEVELS[level - 1]!.capacity - cargoWeight(p.cargo);
+  // Nâng đường rẻ hơn trong hai đường khi dư gấp ba giá.
+  const options = (["capacity", "speed"] as const)
+    .map((track) => ({ track, next: nextUpgrade(p, track) }))
+    .filter((o) => o.next !== null && p.money >= o.next.cost * 3)
+    .sort((a, b) => a.next!.cost - b.next!.cost);
+  const pick = options[0];
+  const upgrade = pick?.track;
+  const level = upgrade === "capacity" ? pick!.next!.level : p.level;
+  const speedLevel = upgrade === "speed" ? pick!.next!.level : p.speedLevel;
+  const money = pick ? p.money - pick.next!.cost : p.money;
+  const capacity = capacityOf({ level });
+  const room = capacity - cargoWeight(p.cargo);
   const twoLegs = passesLeft(p, now, speed) >= 2;
   // Chuyến cuối của ngày cuối mùa thì đi không: hàng còn trong khoang lúc khép mùa không tính lãi.
   const lastLeg = seasonDays(p.season, now) >= 7 && !twoLegs;
   let best: { plan: BotPlan; rate: number } | null = null;
   for (const to of neighbors(p.node)) {
     const first = lastLeg ? { buys: [], profit: 0 } : fillCargo(markets, p.node, to, money, room);
-    const t1 = legMinutesOf(p.node, to, level, speed);
+    const t1 = legMinutesOf(p.node, to, speedLevel, speed);
     let follow = 0;
     let t2 = 0;
     if (twoLegs) {
       for (const after of neighbors(to)) {
-        const second = fillCargo(markets, to, after, money + first.profit, TRADE_LEVELS[level - 1]!.capacity);
-        const t = legMinutesOf(to, after, level, speed);
+        const second = fillCargo(markets, to, after, money + first.profit, capacity);
+        const t = legMinutesOf(to, after, speedLevel, speed);
         if (second.profit / t > follow / Math.max(1, t2)) {
           follow = second.profit;
           t2 = t;
@@ -236,7 +243,7 @@ function planMaster(p: TradePlayer, markets: Markets, now: number, speed: number
     }
     // Chuyến kế tính 80% vì giá khung sau có thể đổi.
     const rate = (first.profit + 0.8 * follow) / (t1 + t2);
-    if (!best || rate > best.rate) best = { plan: { to, buys: first.buys, ...(upgrade ? { upgrade: true } : {}) }, rate };
+    if (!best || rate > best.rate) best = { plan: { to, buys: first.buys, ...(upgrade ? { upgrade } : {}) }, rate };
   }
   return best?.plan ?? { to: neighbors(p.node)[0]!, buys: [] };
 }

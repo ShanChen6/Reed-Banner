@@ -7,7 +7,7 @@ import { edgeKey } from "./map";
 import { addCargo, capacityOf, type Cargo, type TradeLeg, type TradePlayer } from "./player";
 
 /** Hai chặng phải trùng giờ ít nhất chừng này mới tính là gặp nhau. */
-export const MEET_OVERLAP_MS = 5 * 60_000;
+export const MEET_OVERLAP_MS = 20_000;
 /** Mỗi chặng hiện tối đa chừng này đoàn đã gặp. */
 export const MEET_LIMIT = 5;
 

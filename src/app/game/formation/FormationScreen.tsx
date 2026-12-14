@@ -322,7 +322,7 @@ export default function FormationScreen({ rankedEnabled = false }: { rankedEnabl
 
   const hintsOn = hintPref ?? playRules.id === "huong-dan";
   return (
-    <Shell>
+    <Shell fit>
       <PlayView
         state={playState}
         rules={playRules}
@@ -462,14 +462,14 @@ function PlayView({
         </div>
       </div>
 
-      <PlayCard label="Sa bàn Trận Đồ">
+      <PlayCard label="Sa bàn Trận Đồ" className="fm-fit">
       {/* Hai cột bọc thẻ như các chế độ khác (Shan 21/11/2026): cột màn chơi (sa bàn trên nền tranh bậc) và cột hỗ trợ
           (lệnh bài, Bỏ Lệnh, gợi ý, thống kê, tranh kèm thơ lấp chỗ trống). Điện thoại xếp dọc, điều khiển ở thanh đáy. */}
       <div className={`fm-play grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-5 2xl:grid-cols-[minmax(0,1fr)_25rem] ${finished ? "" : "pb-28 lg:pb-0"}`}>
         <OrnateFrame aria-label="Sa bàn" flush className="fm-stage relative isolate flex min-w-0 flex-col items-center justify-center gap-3 overflow-hidden p-2 sm:p-5 lg:self-stretch">
           {/* eslint-disable-next-line @next/next/no-img-element -- tranh nền trang trí co giãn theo khung */}
           <img src={`/art/formation/levels/${levelArt(rules.id)}.webp`} alt="" aria-hidden draggable={false} className="fm-backdrop pointer-events-none absolute inset-0 -z-10 hidden size-full object-cover sm:block" />
-          <div className="fm-board-col flex w-full flex-col items-center gap-3">
+          <div className="fm-board-col flex w-full flex-col items-center gap-3 xl:min-h-0 xl:flex-1">
             <BoardView state={state} map={map} legal={legal} showHints={hintsOn} playing={playing} last={last} focus={focus} setFocus={setFocus} setPeek={setPeek} boardRef={boardRef} sweeps={sweeps} onPlace={(row, col) => onCommand({ kind: "place", row, col })} />
             <p role="status" aria-live="polite" className="fm-message min-h-6 rounded-full px-3 text-center text-[15px] text-title-on-wood">{message}</p>
             {tip && <div className="w-full max-w-xl"><TutorialTip text={tip} onDismiss={onDismissTip} /></div>}

@@ -6,7 +6,7 @@ import {
   TRADE_EDGES,
   TRADE_ITEMS,
   TRADE_NODE_IDS,
-  TRADE_PASSES_PER_DAY,
+  TRADE_PASS_MAX,
   TRADE_START_MONEY,
   MARKET_FIXED,
   advanceRow,
@@ -23,7 +23,12 @@ import {
   marketSeason,
   nextSlotAt,
   normalSpeed,
-  passesPerDay,
+  passesLeft,
+  nextPassAt,
+  capacityOf,
+  claimDaily,
+  dayProfit,
+  TRADE_DAILY_MILESTONES,
   presenceAt,
   stockTarget,
   legsMeet,
@@ -51,6 +56,9 @@ describe("Hành Thương Ký: bản đồ", () => {
     const keys = TRADE_EDGES.map((e) => edgeKey(e.a, e.b));
     assert.equal(new Set(keys).size, keys.length);
     for (const n of TRADE_NODE_IDS) assert.ok(hops("hoaLu", n) >= 0, `${n} không tới được`);
+    // Shan 14/12/2026: không còn bến cụt, mỗi bến ít nhất ba đường; có bậc đường dài.
+    for (const n of TRADE_NODE_IDS) assert.ok(TRADE_EDGES.filter((x) => x.a === n || x.b === n).length >= 3, `${n} thiếu đường`);
+    assert.ok(TRADE_EDGES.some((x) => x.dist === 4));
     const e = TRADE_EDGES[0]!;
     assert.equal(tradeEdge(e.a, e.b), tradeEdge(e.b, e.a));
   });
@@ -122,12 +130,11 @@ describe("Hành Thương Ký: chợ", () => {
   it("chạy thử nhanh: khung giá, đường đi và lộ phiếu theo tốc độ; kho riêng", () => {
     assert.equal(tradeSlot(T0, 1), tradeSlot(T0));
     assert.ok(tradeSlot(T0, 10) >= tradeSlot(T0) * 10);
-    assert.equal(nextSlotAt(T0, 10) - T0 <= 12 * MIN, true);
+    assert.equal(nextSlotAt(T0, 10) - T0 <= MIN / 2, true);
     assert.equal(normalSpeed(0), 1);
     assert.equal(normalSpeed(500), 120);
     assert.equal(marketSeason("2026-11-23", 1), "2026-11-23");
     assert.notEqual(marketSeason("2026-11-23", 10), "2026-11-23");
-    assert.equal(passesPerDay(10), TRADE_PASSES_PER_DAY * 10);
     const p = fresh();
     const next = TRADE_EDGES.find((e) => e.a === p.node || e.b === p.node)!;
     const to = next.a === p.node ? next.b : next.a;
@@ -157,10 +164,10 @@ describe("Hành Thương Ký: đoàn hàng", () => {
     assert.deepEqual(s, { ok: false, error: "marketFull" });
   });
 
-  it("5 lộ phiếu một ngày, không tích sang hôm sau", () => {
+  it("lộ phiếu hồi dần: tối đa 12, cứ 10 phút hồi 1, giữ phần thời gian hồi đang dở", () => {
     let p = fresh();
     let now = T0;
-    for (let i = 0; i < TRADE_PASSES_PER_DAY; i++) {
+    for (let i = 0; i < TRADE_PASS_MAX; i++) {
       const to = TRADE_EDGES.find((e) => e.a === p.node || e.b === p.node)!;
       const next = to.a === p.node ? to.b : to.a;
       const r = depart(p, next, now, `leg${i}`, 0.99, 1);
@@ -169,11 +176,49 @@ describe("Hành Thương Ký: đoàn hàng", () => {
       now = p.leg!.arriveAt;
       p = settle(p, now);
     }
-    const back = depart(p, p.leg!.from, now, "x", 0.99, 1);
-    assert.deepEqual(back, { ok: false, error: "noPasses" });
-    const tomorrow = now + 24 * 60 * MIN;
-    const r = depart(p, p.leg!.from, tomorrow, "y", 0.99, 1);
+    assert.ok(passesLeft(p, now) < TRADE_PASS_MAX, "đi liền nhiều chặng thì phiếu vơi");
+    const empty = { ...p, passes: 0, passesAt: now };
+    assert.deepEqual(depart(empty, p.leg!.from, now, "x", 0.99, 1), { ok: false, error: "noPasses" });
+    assert.equal(nextPassAt(empty, now), now + 10 * MIN);
+    assert.equal(passesLeft(empty, now + 25 * MIN), 2);
+    const r = depart(empty, p.leg!.from, now + 25 * MIN, "y", 0.99, 1);
     assert.ok(r.ok);
+    assert.equal(r.player.passes, 1);
+    assert.equal(r.player.passesAt, now + 20 * MIN, "5 phút đang hồi dở được giữ");
+    assert.equal(passesLeft(empty, now + 24 * 60 * MIN), TRADE_PASS_MAX);
+  });
+
+  it("thưởng mốc lãi ngày: đạt mốc thì nhận vàng một lần, sang ngày đếm lại; tiền nâng cấp không làm tụt lãi", () => {
+    const p = fresh();
+    assert.deepEqual(claimDaily(p, T0), { ok: false, error: "noReward" });
+    const rich = { ...p, money: p.money + 3_200 };
+    const up = upgrade(rich, T0, "capacity");
+    assert.ok(up.ok);
+    assert.equal(dayProfit(up.player, T0), 3_200);
+    const c = claimDaily(up.player, T0);
+    assert.ok(c.ok);
+    assert.equal(c.gold, TRADE_DAILY_MILESTONES[0]!.gold + TRADE_DAILY_MILESTONES[1]!.gold);
+    assert.deepEqual(claimDaily(c.player, T0), { ok: false, error: "noReward" });
+    const tomorrow = T0 + 24 * 60 * MIN;
+    assert.equal(dayProfit(c.player, tomorrow), 0);
+  });
+
+  it("nâng cấp hai đường riêng: Sức chứa 10 cấp, Tốc độ 5 cấp", () => {
+    let p = { ...fresh(), money: 1_000_000 };
+    for (let i = 0; i < 9; i++) {
+      const r = upgrade(p, T0, "capacity");
+      assert.ok(r.ok);
+      p = r.player;
+    }
+    assert.equal(capacityOf(p), 325);
+    assert.deepEqual(upgrade(p, T0, "capacity"), { ok: false, error: "maxLevel" });
+    for (let i = 0; i < 4; i++) {
+      const r = upgrade(p, T0, "speed");
+      assert.ok(r.ok);
+      p = r.player;
+    }
+    assert.equal(p.speedLevel, 5);
+    assert.deepEqual(upgrade(p, T0, "speed"), { ok: false, error: "maxLevel" });
   });
 
   it("đang đi thì không mua bán, tới nơi mới mở chợ; nâng cấp làm nhanh hơn", () => {
@@ -184,7 +229,7 @@ describe("Hành Thương Ký: đoàn hàng", () => {
     assert.ok(r.ok);
     assert.deepEqual(buyGoods(r.player, "rice", 1, 20, 99, T0 + MIN), { ok: false, error: "traveling" });
     assert.equal(settle(r.player, r.player.leg!.arriveAt).node, next);
-    const up = upgrade(p, T0);
+    const up = upgrade(p, T0, "speed");
     assert.ok(up.ok);
     const fast = depart(up.player, next, T0, "l2", 0.99, 1);
     assert.ok(fast.ok);
@@ -233,11 +278,12 @@ describe("Hành Thương Ký: đoàn hàng", () => {
 });
 
 describe("Hành Thương Ký: giao thương giữa đường", () => {
-  it("cùng chặng (chiều nào cũng được) và trùng ít nhất 5 phút mới gặp", () => {
-    const a = { from: "hoaLu" as const, to: "boHai" as const, departAt: T0, arriveAt: T0 + 20 * MIN };
-    assert.ok(legsMeet(a, { from: "boHai", to: "hoaLu", departAt: T0 + 10 * MIN, arriveAt: T0 + 30 * MIN }));
-    assert.ok(!legsMeet(a, { from: "boHai", to: "hoaLu", departAt: T0 + 16 * MIN, arriveAt: T0 + 36 * MIN }));
-    assert.ok(!legsMeet(a, { from: "hoaLu", to: "cuaDaiAc", departAt: T0, arriveAt: T0 + 20 * MIN }));
+  it("cùng chặng (chiều nào cũng được) và trùng ít nhất 20 giây mới gặp", () => {
+    const S = 1000;
+    const a = { from: "hoaLu" as const, to: "boHai" as const, departAt: T0, arriveAt: T0 + 120 * S };
+    assert.ok(legsMeet(a, { from: "boHai", to: "hoaLu", departAt: T0 + 90 * S, arriveAt: T0 + 210 * S }));
+    assert.ok(!legsMeet(a, { from: "boHai", to: "hoaLu", departAt: T0 + 105 * S, arriveAt: T0 + 225 * S }));
+    assert.ok(!legsMeet(a, { from: "hoaLu", to: "cuaDaiAc", departAt: T0, arriveAt: T0 + 120 * S }));
   });
 
   it("đọc gói hàng gửi lên, loại món lạ và số âm", () => {

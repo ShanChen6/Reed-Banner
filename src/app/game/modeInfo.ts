@@ -65,7 +65,7 @@ export const MODE_INFO: Partial<Record<Scene, ModeInfo>> = {
   },
   TRADE: {
     text: MODE_TEXT.TRADE, art: "trade", kicker: "Buôn bán",
-    perks: ["Ai cũng khởi đầu 10.000 kim tiền, mùa một tuần", "Kho chung, giá đổi mỗi hai giờ", "Hết mùa xếp hạng theo lãi, thưởng vàng và Đá Cường Hóa"],
+    perks: ["Ai cũng khởi đầu 10.000 kim tiền, mùa một tuần", "Kho chung, giá đổi mỗi 5 phút", "Hết mùa xếp hạng theo lãi, thưởng vàng và Đá Cường Hóa"],
   },
   DIEN_TRANG_KY: {
     text: MODE_TEXT.DIEN_TRANG_KY, kicker: "Phú hộ",

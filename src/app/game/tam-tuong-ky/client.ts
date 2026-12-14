@@ -51,6 +51,5 @@ export const ERROR_TEXT: Readonly<Record<string, string>> = {
   conflict: "Có lệnh khác đang chạy cùng lúc. Xin thử lại.",
   badRequest: "Lệnh không hợp lệ. Xin tải lại trang rồi thử lại.",
   noGold: "Không đủ vàng để mua bó.",
-  shopLimit: "Tuần này đã mua đủ 2 bó.",
   network: "Tin báo đứt quãng, chưa liên lạc được máy chủ. Xin thử lại.",
 };

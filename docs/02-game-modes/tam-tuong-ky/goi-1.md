@@ -75,7 +75,7 @@ Người mới mô phỏng **đoán mò** (thử cặp chưa thử, không đọ
 
 ## 5. Mô phỏng chế độ Hạng
 
-Giả sử đã biết công thức (học ở chế độ Thường); đề cử xoay vòng, mỗi tuần ít nhất 1 tướng đặc biệt; ghép tướng rẻ trước. Nguồn bó mỗi tuần: cấp nền 3 (P-12); nửa trên ở hai chế độ tuần 2 + 2; top 10 ở hai chế độ 3 + 3; mua tối đa 2 (P-13). Theo A-23 người chơi chỉ thấy lời dẫn; mô phỏng giả sử đã đoán đúng tướng.
+Giả sử đã biết công thức (học ở chế độ Thường); đề cử xoay vòng, mỗi tuần ít nhất 1 tướng đặc biệt; ghép tướng rẻ trước. Nguồn bó mỗi tuần: cấp nền 3 (P-12); nửa trên ở hai chế độ tuần 2 + 2; top 10 ở hai chế độ 3 + 3; mua tối đa 2 (P-13, bản cũ; từ 14/12/2026 không giới hạn, giá tăng dần). Theo A-23 người chơi chỉ thấy lời dẫn; mô phỏng giả sử đã đoán đúng tướng.
 
 | Đề cử | Bó cần để xong (chia đều / tự chọn) | Cấp nền 3 | Nửa trên 2 chế độ (7) | + mua 2 (9) | Top 10 + mua 2 (11) |
 |---|---|---|---|---|---|
