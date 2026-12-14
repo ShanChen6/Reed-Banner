@@ -42,7 +42,7 @@ import {
   type SlState,
 } from "@/core/su-lo";
 import { Button, ChoiceChip } from "@/components/ui";
-import { ModeBanner, ModeScreen, OrnateFrame, SurrenderButton } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, OrnateFrame, PrepBackButton, PrepNextButton, PrepStepBar, PrepStepTrail, SurrenderButton, usePrepSteps } from "@/components/game-ui";
 import { SuLoAidIcon } from "../art/icons";
 import { TileArt } from "../art/tiles";
 import { destroyFrames, swapFrames, type Frame } from "../battle/animation";
@@ -539,9 +539,19 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
     onChange({ ...setup, advisors: on ? setup.advisors.filter((x) => x !== id) : [...setup.advisors, id].slice(-2) });
   };
   const ready = setup.advisors.length === 2;
+  // Điện thoại (Shan 15/12/2026): ba bước mê cung → độ khó → tướng, mỗi bước một màn, Quay lại / Tiếp dính đáy.
+  const prep = usePrepSteps(3);
+  const summary = (
+    <>
+      <span className="font-bold text-title-on-wood">{SL_ERA_NAME[setup.era]}</span>, {LEVEL_NAME[setup.level]}
+      {ready ? `, đi cùng ${setup.advisors.map((id) => SL_ADVISORS.find((x) => x.id === id)?.name).join(" và ")}` : prep.on && prep.index < 2 ? "" : ". Chọn đủ hai tướng đi cùng để lên đường."}
+    </>
+  );
   return (
     // Từ 1280px (Shan 13/12/2026): hai cột vừa khung, trái bốn mê cung 2×2, phải độ khó, tướng đi cùng và nút Lên đường.
     <div className="sl-picker flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
+      <PrepStepTrail prep={prep} labels={["Mê cung", "Độ khó", "Tướng"]} />
+      {prep.at(0) && (
       <OrnateFrame aria-labelledby="sl-pick-era" className="flex flex-col gap-3 xl:min-h-0">
         <h2 id="sl-pick-era" className="ui-title-on-wood text-lg font-bold">
           Chọn mê cung
@@ -593,9 +603,12 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
           })}
         </div>
       </OrnateFrame>
+      )}
 
+      {!(prep.on && prep.index === 0) && (
       <div className="flex flex-col gap-4 xl:min-h-0">
       <div className="grid items-start gap-4 lg:grid-cols-2 xl:flex xl:flex-1 xl:flex-col xl:items-stretch">
+        {prep.at(1) && (
         <OrnateFrame aria-labelledby="sl-pick-level" className="flex flex-col gap-3">
           <h2 id="sl-pick-level" className="ui-title-on-wood text-lg font-bold">
             Độ khó
@@ -625,7 +638,9 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
             })}
           </div>
         </OrnateFrame>
+        )}
 
+        {prep.at(2) && (
         <OrnateFrame aria-labelledby="sl-pick-advisors" className="flex flex-col gap-3 xl:flex-1">
           <h2 id="sl-pick-advisors" className="ui-title-on-wood text-lg font-bold">
             Hai tướng đi cùng <span className="text-sm font-normal text-on-wood-soft">– đã chọn {setup.advisors.length}/2<span className="fit-short:hidden">, dùng cho trợ giúp Hỏi tướng</span></span>
@@ -656,20 +671,28 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
             })}
           </div>
         </OrnateFrame>
+        )}
       </div>
 
       </div>
-      <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">
-        <p className="text-[15px]">
-          <span className="font-bold text-title-on-wood">{SL_ERA_NAME[setup.era]}</span>, {LEVEL_NAME[setup.level]}
-          {ready
-            ? `, đi cùng ${setup.advisors.map((id) => SL_ADVISORS.find((x) => x.id === id)?.name).join(" và ")}`
-            : ". Chọn đủ hai tướng đi cùng để lên đường."}
-        </p>
-        <Button size="lg" disabled={!ready} onClick={onStart}>
-          Lên đường
-        </Button>
-      </div>
+      )}
+      {prep.on ? (
+        <PrepStepBar summary={summary}>
+          {prep.index > 0 && <PrepBackButton onClick={() => prep.go(prep.index - 1)} />}
+          {prep.index < 2 ? (
+            <PrepNextButton onClick={() => prep.go(prep.index + 1)}>{prep.index === 0 ? "Tiếp: độ khó" : "Tiếp: tướng"}</PrepNextButton>
+          ) : (
+            <Button disabled={!ready} onClick={onStart} className="min-h-11">Lên đường</Button>
+          )}
+        </PrepStepBar>
+      ) : (
+        <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">
+          <p className="text-[15px]">{summary}</p>
+          <Button size="lg" disabled={!ready} onClick={onStart}>
+            Lên đường
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

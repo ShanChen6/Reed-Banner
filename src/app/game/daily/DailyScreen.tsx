@@ -1,7 +1,8 @@
 "use client";
 
 import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
-import { Alert, Button, buttonVariants, ScrollTextIcon, SwordsIcon, TrophyIcon } from "@/components/ui";
+import { Alert, Button, buttonVariants, ScrollTextIcon, SwordsIcon, Tabs, TrophyIcon } from "@/components/ui";
+import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 
 // Thử thách hằng ngày: đề chung hôm nay (đội cho sẵn, đối thủ, sân nhà), lượt của mình, bảng xếp hạng, điểm danh và nhiệm vụ ngày.
 // Mỗi người một lượt mỗi ngày; server giữ chỗ lượt trước khi tạo trận.
@@ -101,6 +102,13 @@ function Fighters({ list, foes = [] }: { list: readonly FighterConfig[]; foes?: 
   );
 }
 
+type DailyPart = "setup" | "checkin" | "quests";
+const DAILY_PARTS: readonly { value: DailyPart; label: string }[] = [
+  { value: "setup", label: "Đề hôm nay" },
+  { value: "checkin", label: "Điểm danh" },
+  { value: "quests", label: "Nhiệm vụ" },
+];
+
 export default function DailyScreen() {
   const { go } = useScene();
   const [data, setData] = useState<DailyResponse | null>(null);
@@ -109,6 +117,10 @@ export default function DailyScreen() {
   // Hồ sơ cho điểm danh và nhiệm vụ ngày; nhận thưởng cập nhật cả hai khung.
   const quests = useProfile();
   const [now] = useState(() => Date.now());
+  // Điện thoại (Shan 15/12/2026): ba khối không xếp chồng thành trang dài mà là ba thẻ con, mỗi lúc một khối.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [part, setPart] = useState<DailyPart>("setup");
+  const show = (p: DailyPart) => !phone || part === p;
 
   useEffect(() => {
     void fetchDaily().then(setData);
@@ -226,7 +238,9 @@ export default function DailyScreen() {
 
       {/* Ba cột vừa khung (13/12/2026): đề hôm nay | lịch điểm danh tháng | nhiệm vụ ngày. Luật đề và cách xếp hạng chỉ ở
           thẻ Hướng dẫn. Dưới 1280px xếp chồng (lg hai cột: đề hôm nay chiếm trọn hàng đầu). */}
-      <div className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,0.95fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+      {phone && <Tabs label="Phần Nhật Lệnh" items={DAILY_PARTS} value={part} onChange={setPart} fullWidth panelId="daily-part" />}
+      <div id={phone ? "daily-part" : undefined} role={phone ? "tabpanel" : undefined} className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,0.95fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+        {show("setup") && (
         <OrnateFrame className="flex min-w-0 flex-col gap-3 lg:col-span-2 xl:col-span-1 xl:min-h-0">
           <SectionTitle
             description={`Cấp ${DAILY_LEVEL}, không trang bị, đối thủ mức ${DIFFICULTY_NAME[setup.difficulty]}${
@@ -267,9 +281,10 @@ export default function DailyScreen() {
             </SceneLink>
           </div>
         </OrnateFrame>
+        )}
 
-        {quests.profile && <CheckInPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
-        {quests.profile && <DailyQuestsPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
+        {show("checkin") && quests.profile && <CheckInPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
+        {show("quests") && quests.profile && <DailyQuestsPanel profile={quests.profile} now={now} busy={quests.busy} act={quests.act} />}
       </div>
       </ModeGuideTabs>
     </ModeScreen>
