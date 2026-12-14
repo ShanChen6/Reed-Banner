@@ -45,6 +45,7 @@ function CompanionCard({
   disabled,
   onPick,
   onBuy,
+  shopOnly = false,
 }: {
   c: FighterConfig;
   profile: Profile;
@@ -52,6 +53,8 @@ function CompanionCard({
   disabled: boolean;
   onPick: () => void;
   onBuy: () => void;
+  /** Màn Cửa Hàng (Shan 15/12/2026): tướng đã có vẫn hiện nhưng mờ, không bấm được, ghi "Đã sở hữu". */
+  shopOnly?: boolean;
 }) {
   const owned = ownsCompanion(profile, c.id);
   const price = shopPrice(c.id);
@@ -70,7 +73,7 @@ function CompanionCard({
   return (
     <li
       data-selected={selected || undefined}
-      className={cn("ui-hero-card flex min-w-0 items-center gap-2.5 p-2", !owned && "ui-hero-card--unowned")}
+      className={cn("ui-hero-card flex min-w-0 items-center gap-2.5 p-2", !owned && "ui-hero-card--unowned", shopOnly && owned && "opacity-50")}
     >
       <Portrait id={c.id} element={c.element} profession={c.profession} className="size-10 shrink-0" />
       <div className="min-w-0 flex-1">
@@ -85,7 +88,9 @@ function CompanionCard({
           {warlord && <>, sứ quân</>}
         </div>
       </div>
-      {owned ? (
+      {owned && shopOnly ? (
+        <span className="shrink-0 rounded-full border border-frame-line-soft bg-black/40 px-2 py-0.5 text-caption text-on-wood-soft">Đã sở hữu</span>
+      ) : owned ? (
         <ChoiceChip selected={selected} disabled={disabled} onClick={onPick} className="shrink-0 px-2.5 text-caption">
           {selected ? "Ra trận" : "Chọn"}
         </ChoiceChip>
@@ -111,8 +116,8 @@ function CompanionCard({
 /** Số thẻ mỗi trang của danh sách bán: 4 hàng ở màn rộng (3 cột), tránh phải cuộn dài. */
 export const SHOP_PAGE_SIZE = 12;
 
-type ShopGroup = "regular" | "warlord" | "hero";
-const GROUP_NAME: Record<ShopGroup, string> = { regular: "Tướng thường", warlord: "Sứ quân", hero: "Tướng lịch sử" };
+type ShopGroup = "all" | "regular" | "warlord" | "hero";
+const GROUP_NAME: Record<ShopGroup, string> = { all: "Tất cả", regular: "Tướng thường", warlord: "Sứ quân", hero: "Tướng lịch sử" };
 
 /** Lưới thẻ có phân trang. */
 function PagedGrid({ items, label, className, fit = false }: { items: readonly React.ReactNode[]; label: string; className?: string; fit?: boolean }) {
@@ -153,7 +158,7 @@ export default function ShopPanel({
   const [busy, setBusy] = useState(false);
   const [profFilter, setProfFilter] = useState<Profession | "all">("all");
   const [elemFilter, setElemFilter] = useState<Element | "all">("all");
-  const [shownGroup, setShownGroup] = useState<ShopGroup>("regular");
+  const [shownGroup, setShownGroup] = useState<ShopGroup>("all");
   const shown = (c: FighterConfig) =>
     (profFilter === "all" || c.profession === profFilter) && (elemFilter === "all" || c.element === elemFilter);
 
@@ -170,12 +175,15 @@ export default function ShopPanel({
   };
 
   const owned = ALL_COMPANIONS.filter((c) => ownsCompanion(profile, c.id));
-  const forSale = ALL_COMPANIONS.filter(
-    (c) => !ownsCompanion(profile, c.id) && shopPrice(c.id) !== undefined && !isWarlord(c.id) && shown(c),
-  );
-  const warlordsLeft = WARLORD_COMPANIONS.map((w) => w.fighter).filter((c) => !ownsCompanion(profile, c.id) && shown(c));
-  const heroesLeft = HERO_COMPANIONS.filter((c) => !ownsCompanion(profile, c.id) && shown(c));
+  // Cửa Hàng (sellOnly) hiện cả tướng đã có, đứng sau tướng còn tuyển được; sảnh Giao Tranh chỉ hiện tướng chưa có.
+  const listed = (c: FighterConfig) => (sellOnly || !ownsCompanion(profile, c.id)) && shown(c);
+  const ownedLast = (list: FighterConfig[]) =>
+    sellOnly ? [...list].sort((a, b) => Number(ownsCompanion(profile, a.id)) - Number(ownsCompanion(profile, b.id))) : list;
+  const forSale = ownedLast(ALL_COMPANIONS.filter((c) => shopPrice(c.id) !== undefined && !isWarlord(c.id) && listed(c)));
+  const warlordsLeft = ownedLast(WARLORD_COMPANIONS.map((w) => w.fighter).filter(listed));
+  const heroesLeft = ownedLast(HERO_COMPANIONS.filter(listed));
   const groups: { id: ShopGroup; title: string; label: string; note?: string; items: FighterConfig[] }[] = [
+    ...(sellOnly ? [{ id: "all" as const, title: "Mọi tướng", label: "mọi tướng", items: ownedLast([...forSale, ...warlordsLeft, ...heroesLeft]) }] : []),
     { id: "regular", title: "Cửa hàng tướng thường", label: "tướng thường", items: forSale },
     {
       id: "warlord",
@@ -195,6 +203,7 @@ export default function ShopPanel({
       disabled={locked || busy}
       onPick={() => pick(c.id)}
       onBuy={() => commit({ type: "buyCompanion", character: c.id })}
+      shopOnly={sellOnly}
     />
   );
 
@@ -280,7 +289,7 @@ export default function ShopPanel({
           {g.items.length > 0 ? (
             <PagedGrid key={`${g.id}-${profFilter}-${elemFilter}`} label={g.label} items={g.items.map(card)} className={sellOnly && !g.note ? "mt-3" : undefined} fit={sellOnly} />
           ) : (
-            <p className="mt-4 text-caption text-on-wood-soft">Không còn tướng nào để tuyển theo bộ lọc này.</p>
+            <p className="mt-4 text-caption text-on-wood-soft">{sellOnly ? "Không có tướng nào theo bộ lọc này." : "Không còn tướng nào để tuyển theo bộ lọc này."}</p>
           )}
         </div>
       ))}

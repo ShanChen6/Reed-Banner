@@ -27,7 +27,7 @@ import {
 } from "../battle/online";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { SceneLink, useScene } from "../SceneContext";
-import { ModeGuideTabs } from "../ModeGuide";
+import { ModeGuideTabs, guideFirst } from "../ModeGuide";
 import CheckInPanel from "../quests/CheckInPanel";
 import DailyQuestsPanel from "../quests/DailyQuestsPanel";
 import { RankBoard } from "../leaderboard/RankBoard";
@@ -120,7 +120,7 @@ export default function DailyScreen() {
         {data ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa nhận được Nhật Lệnh hôm nay. Xin tải lại trang.</p>
         ) : (
-          <ModeSkeleton label="Đang tải Nhật Lệnh…" />
+          <ModeSkeleton guide={guideFirst("DAILY")} label="Đang tải Nhật Lệnh…" />
         )}
       </ModeScreen>
     );

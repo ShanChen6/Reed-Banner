@@ -3,12 +3,14 @@
 
 import { useId } from "react";
 
-export type ItemArtId = "food" | "stone" | "xpBook";
+export type ItemArtId = "food" | "stone" | "xpBook" | "ttkBundle";
 
 const ITEM_ART: Readonly<Record<ItemArtId, string>> = {
   food: "/art/items/food.webp",
   stone: "/art/items/stone.webp",
   xpBook: "/art/items/xp-book.webp",
+  // Bó Tầm Tướng Ký (Cửa Hàng, 15/12/2026): tạm dùng icon chế độ tới khi có tranh riêng (prompt art/prompts/icon-bo-tam-tuong-ky.md).
+  ttkBundle: "/art/modes/tam-tuong-ky.webp",
 };
 
 export function ItemIcon({

@@ -191,6 +191,29 @@ test.describe("tài khoản đã đăng nhập", () => {
     }
   });
 
+  test("Cửa Hàng: tướng đã có vẫn hiện mờ; trang bị và vật phẩm là lưới ô, bấm ô mở hộp có nút Mua", async ({ page }) => {
+    const problems = watchProblems(page);
+    await page.goto("/game/shop");
+    // Quầy Tướng: lọc "Tất cả" đứng đầu và được chọn sẵn; tướng đã có đứng sau, ghi "Đã sở hữu".
+    const groups = page.getByRole("group", { name: "Nhóm tướng" }).getByRole("button");
+    await expect(groups.first()).toHaveText(/^Tất cả/);
+    await expect(groups.first()).toHaveAttribute("aria-pressed", "true");
+    const quay = page.getByRole("tablist", { name: "Quầy hàng" });
+    await quay.getByRole("tab", { name: /Trang bị/ }).click();
+    const gear = page.getByRole("list", { name: "Trang bị bày bán" }).getByRole("button");
+    await expect(gear.first()).toBeVisible();
+    await page.getByRole("combobox", { name: "Hệ", exact: true }).selectOption("hoa");
+    await expect(gear.first()).toHaveAccessibleName(/hệ Hỏa/);
+    await gear.first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: /^Mua / })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await quay.getByRole("tab", { name: /Vật phẩm/ }).click();
+    await page.getByRole("list", { name: "Vật phẩm bày bán" }).getByRole("button", { name: /^Lương thực/ }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: /^Mua 1 phần Lương thực/ })).toBeVisible();
+    expectClean(problems);
+  });
+
   test("Giao Tranh online tạo được trận trên máy chủ", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/play");

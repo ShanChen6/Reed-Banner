@@ -64,7 +64,7 @@ import {
   type TtkRankedView,
   type TtkView,
 } from "./client";
-import { ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
+import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
 import { CrownIcon, GemIcon, TrophyIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { PlayCard, usePlayCardExpanded } from "../PlayCard";
@@ -207,7 +207,7 @@ function TtkShell({ banner, playTabs, dock = false, children }: { banner: Partia
 function TtkLoading({ error, label, playTabs }: { error: string | null; label: string; playTabs?: ModePlayTabs }) {
   return (
     <TtkShell banner={{}} playTabs={playTabs}>
-      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <ModeSkeleton label={label} chrome={false} layout="split" />}
+      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <ModeSkeleton guide={guideFirst("TAM_TUONG_KY")} label={label} chrome={false} layout="split" />}
     </TtkShell>
   );
 }
