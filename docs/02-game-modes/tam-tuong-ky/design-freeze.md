@@ -117,7 +117,7 @@ Shan duyệt toàn bộ ngày 03/11/2026; riêng P-5 Shan đổi thành số c�
 |---|---|
 | P-11 | **Túi nguyên tố tự chọn** (Shan chốt L5-2, 04/11/2026): túi theo tài khoản, không reset, chứa **đơn vị nguyên tố dùng cho hệ nào cũng được**; một bó = 7 đơn vị. Thưởng hạng các chế độ theo tuần (Trận Đồ Đại trận, Tháp Thiên Mệnh, Trấn Ải, Quần Hùng, Tầm Tướng Ký): hạng 1 → 5 bó; 2–3 → 4; 4–10 → 3; nửa trên → 2; có tên → 1. Chế độ theo ngày không thưởng bó. Chỉ cộng cho người đã vào Tầm Tướng Ký |
 | P-12 | Cấp nền: lần đầu vào chế độ Hạng mỗi tuần nhận 3 bó, để người mới vẫn chơi được |
-| P-13 | Cửa hàng (A-19): 1 bó = 300 vàng, tối đa 2 bó mỗi tuần, đổi cùng tuần hạng. Trần thấp hơn cấp nền (3 bó) để vàng không quyết định hạng; chốt số sau mô phỏng LT-05 |
+| P-13 | Cửa hàng (A-19). **Đổi 14/12/2026 (Shan):** bỏ trần mỗi tuần, giá tăng dần 300, 300, 400… tối đa 1000 vàng một bó, xem hang-tuan.md. Bản cũ: 1 bó = 300 vàng, tối đa 2 bó mỗi tuần, đổi cùng tuần hạng. Trần thấp hơn cấp nền (3 bó) để vàng không quyết định hạng; chốt số sau mô phỏng LT-05 |
 | P-14 | Node trung gian ghép ở Hạng chỉ sống trong tuần; hết tuần bỏ, nguyên tố còn dư giữ trong túi. Tướng tạo ra không vào túi |
 | P-15 | Mỗi lần ghép tiêu 1 đơn vị mỗi nguyên liệu (`A+A` tiêu 2); thành công cộng 1 đơn vị kết quả; `noRecipe` vẫn tiêu (A-8). Không tốn phiếu |
 | P-16 | Đề cử: server chọn đầu tuần, giống nhau cho mọi người, xoay vòng sao cho mỗi tướng trong gói được đề cử đều nhau. Mỗi tuần có ít nhất 1 tướng đặc biệt. Theo A-23 (04/11/2026): mỗi ô đề cử chỉ hiện **lời dẫn** và số điểm của ô (theo bậc); không hiện tên, chân dung, nghề, hệ cho tới khi ghép ra |

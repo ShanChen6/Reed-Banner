@@ -95,8 +95,9 @@ describe("server chế độ Hạng", () => {
     assert.equal(one.view.units, 21 + 7);
     const two = await buyTamTuongKyBundle(d, OWNER, rid());
     assert.ok(two.ok);
+    assert.equal(two.view.shop.price, 400);
     const three = await buyTamTuongKyBundle(d, OWNER, rid());
-    assert.ok(!three.ok && three.error === "shopLimit");
+    assert.ok(!three.ok && three.error === "noGold");
     assert.equal((await loadProfile(d.profiles, OWNER)).profile.gold, 50);
     const poor = deps();
     const r = await buyTamTuongKyBundle(poor, OWNER, rid());

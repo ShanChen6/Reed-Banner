@@ -10,9 +10,16 @@ import type { HeroTier, NodeId, Pack } from "./types";
 export const TTK_BUNDLE_UNITS = 7;
 /** Cấp nền khi vào chế độ Hạng lần đầu mỗi tuần (P-12). */
 export const TTK_BASE_BUNDLES = 3;
-/** Cửa hàng (P-13): giá một bó và số bó tối đa mỗi tuần. */
+/**
+ * Cửa hàng (P-13): không giới hạn số bó mỗi tuần (Shan chọn 14/12/2026). Hai bó đầu tuần 300 vàng, từ bó thứ ba mỗi bó
+ * thêm 100 vàng, tối đa 1000 vàng một bó; sang tuần giá về lại 300.
+ */
 export const TTK_SHOP_PRICE = 300;
-export const TTK_SHOP_MAX_PER_WEEK = 2;
+export const TTK_SHOP_STEP = 100;
+export const TTK_SHOP_PRICE_MAX = 1000;
+/** Giá bó kế tiếp khi tuần này đã mua `bought` bó. */
+export const ttkShopPrice = (bought: number): number =>
+  Math.min(TTK_SHOP_PRICE_MAX, TTK_SHOP_PRICE + Math.max(0, bought - 1) * TTK_SHOP_STEP);
 /** Số tướng đề cử mỗi tuần (P-17, Shan chốt L5-3). */
 export const TTK_FEATURED_PER_WEEK = 7;
 /** Điểm mỗi tướng đề cử, tính một lần (P-18). */
@@ -144,20 +151,20 @@ export function combineInRanked(
 
 export type BuyResult =
   | { readonly ok: true; readonly account: TtkAccount; readonly response: TtkResponse; readonly replayed: boolean; readonly goldSpent: number }
-  | { readonly ok: false; readonly error: "badRequest" | "noGold" | "shopLimit" };
+  | { readonly ok: false; readonly error: "badRequest" | "noGold" };
 
-/** Mua một bó ở cửa hàng (A-19, P-13): 300 vàng, tối đa 2 bó mỗi tuần. Vàng trừ ở hồ sơ (server). */
+/** Mua một bó ở cửa hàng (A-19, P-13): giá theo ttkShopPrice, không giới hạn số bó. Vàng trừ ở hồ sơ (server). */
 export function buyBundle(account: TtkAccount, requestId: unknown, gold: number, week: string): BuyResult {
   if (!validRequestId(requestId)) return { ok: false, error: "badRequest" };
   const again = replayReceipt(account, requestId);
   if (again?.ok) return { ok: true, account: again.account, response: again.response, replayed: true, goldSpent: 0 };
   const entered = enterRankedWeek(account, week);
   const w = entered.ranked!;
-  if (w.shopBought >= TTK_SHOP_MAX_PER_WEEK) return { ok: false, error: "shopLimit" };
-  if (gold < TTK_SHOP_PRICE) return { ok: false, error: "noGold" };
+  const price = ttkShopPrice(w.shopBought);
+  if (gold < price) return { ok: false, error: "noGold" };
   const response = { kind: "buy", bought: w.shopBought + 1, units: TTK_BUNDLE_UNITS } as const;
   const next: TtkAccount = { ...entered, units: entered.units + TTK_BUNDLE_UNITS, ranked: { ...w, shopBought: w.shopBought + 1 } };
-  return { ok: true, account: withReceipt(next, requestId, response), response, replayed: false, goldSpent: TTK_SHOP_PRICE };
+  return { ok: true, account: withReceipt(next, requestId, response), response, replayed: false, goldSpent: price };
 }
 
 /** Cộng bó thưởng hạng vào túi (P-11). */

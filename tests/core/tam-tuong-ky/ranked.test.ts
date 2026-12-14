@@ -9,6 +9,7 @@ import {
   TTK_FEATURED_PER_WEEK,
   TTK_HERO_POINTS,
   TTK_SHOP_PRICE,
+  ttkShopPrice,
   buildCatalog,
   buyBundle,
   combineInRanked,
@@ -154,17 +155,20 @@ describe("tuần Hạng", () => {
 });
 
 describe("cửa hàng và túi", () => {
-  it("mua bó: 300 vàng, +7 đơn vị, tối đa 2 bó mỗi tuần; thiếu vàng thì noGold", () => {
+  it("mua bó: không giới hạn, hai bó đầu 300 vàng rồi mỗi bó thêm 100, tối đa 1000; thiếu vàng thì noGold", () => {
     let a = enterRankedWeek(newTtkAccount(catalog), WEEK);
-    for (let i = 0; i < 2; i++) {
-      const r = buyBundle(a, rid(), 1000, WEEK);
+    const paid: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const r = buyBundle(a, rid(), 5000, WEEK);
       assert.ok(r.ok);
-      assert.equal(r.goldSpent, TTK_SHOP_PRICE);
       assert.equal(r.account.units, a.units + 7);
+      paid.push(r.goldSpent);
       a = r.account;
     }
-    assert.deepEqual(buyBundle(a, rid(), 1000, WEEK), { ok: false, error: "shopLimit" });
+    assert.deepEqual(paid, [TTK_SHOP_PRICE, 300, 400, 500, 600, 700, 800, 900, 1000, 1000, 1000, 1000]);
+    assert.deepEqual(buyBundle(a, rid(), 999, WEEK), { ok: false, error: "noGold" });
     assert.deepEqual(buyBundle(enterRankedWeek(newTtkAccount(catalog), WEEK), rid(), 299, WEEK), { ok: false, error: "noGold" });
+    assert.equal(ttkShopPrice(0), 300);
   });
 
   it("mua lại bằng cùng requestId không trừ vàng lần hai", () => {

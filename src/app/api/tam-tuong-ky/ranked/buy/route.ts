@@ -1,4 +1,4 @@
-// POST /api/tam-tuong-ky/ranked/buy {requestId}: mua một bó nguyên tố (300 vàng, tối đa 2 bó mỗi tuần).
+// POST /api/tam-tuong-ky/ranked/buy {requestId}: mua một bó nguyên tố (giá tăng dần theo ttkShopPrice, không giới hạn số bó).
 
 import { NextResponse, type NextRequest } from "next/server";
 import { buyTamTuongKyBundle } from "@/server/tamTuongKy";

@@ -485,7 +485,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
     }
   }, [playSound]);
 
-  if (!view) return <TtkLoading error={loadError} label="Đang mở tuần Hạng…" playTabs={playTabs} />;
+  if (!view) return <TtkLoading error={loadError} label="Đang mở Tranh tuần…" playTabs={playTabs} />;
 
   const catalog = catalogForPack(view.packId);
   const ready = !pending && slots[0] !== null && slots[1] !== null;
@@ -515,8 +515,8 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
       dock
       playTabs={playTabs}
       banner={{
-        title: `Tầm Tướng Ký – Hạng tuần ${view.week}`,
-        kicker: `Hạng tuần ${view.week}`,
+        title: `Tầm Tướng Ký – Tranh tuần ${view.week}`,
+        kicker: `Tranh tuần ${view.week}`,
         description: "Không có gợi ý. Mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất.",
         stats: [
           { label: "Túi nguyên tố", value: view.units },
@@ -544,11 +544,11 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             </button>
             {tried && <TriedWarning cost="tiêu nguyên liệu" />}
             <div aria-live="polite" role="status" className={card && notice && notice.tone !== "invalid" ? "sr-only" : "min-h-12 rounded-lg border border-[var(--frame-line-mid)] px-3 py-2 text-sm"}>
-              {notice?.text ?? "Đoán tướng từ lời dẫn, rồi ghép theo công thức đã học ở chế độ Thường."}
+              {notice?.text ?? "Đoán tướng từ lời dẫn, rồi ghép theo công thức đã học ở Hợp nguyên."}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span>Cửa hàng: {view.shop.price} vàng một bó, tuần này {view.shop.bought}/{view.shop.max}, vàng: {view.gold}</span>
-              <button type="button" disabled={pending || view.shop.bought >= view.shop.max || view.gold < view.shop.price} onClick={buy} className="min-h-11 rounded-lg border border-[var(--frame-gold)] px-3 font-semibold disabled:opacity-50">
+              <span title="Hai bó đầu tuần 300 vàng, từ bó thứ ba mỗi bó thêm 100 vàng, tối đa 1000 vàng.">Bó kế tiếp: {view.shop.price} vàng, tuần này đã mua {view.shop.bought}, vàng: {view.gold}</span>
+              <button type="button" disabled={pending || view.gold < view.shop.price} onClick={buy} className="min-h-11 rounded-lg border border-[var(--frame-gold)] px-3 font-semibold disabled:opacity-50">
                 Mua 1 bó
               </button>
             </div>
