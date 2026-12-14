@@ -105,15 +105,15 @@ export default function GuidePage() {
         <section id="how-to-play" aria-labelledby="how-title" className={GUIDE_SECTION}>
           <OrnateFrame level="raised" className={GUIDE_FRAME}>
           <SectionTitle id="how-title" kicker="Cách chơi" title="Ba bước một lượt" sub="Mỗi lượt có ba mươi giây. Đánh sai không bị phạt, nước đổi không ghép được chỉ bị trả lại." />
-          <ol className={`mx-auto grid gap-3 sm:gap-5 lg:grid-cols-3 ${SITE_WIDTH}`}>
+          <ol className={`mx-auto grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-3 ${SITE_WIDTH}`}>
             <li className="flex flex-col gap-4 rounded-xl fx-panel p-4 sm:p-6">
               <StepHead n="I" title="Đổi ô, ghép từ ba" />
-              <div aria-hidden className="flex items-center justify-center gap-1.5 rounded-lg bg-wood-inset p-4">
+              <div aria-hidden className="flex items-center justify-center gap-1 rounded-lg bg-wood-inset p-3 sm:gap-1.5 sm:p-4">
                 {(["kiem", "kiem", "tim", "kiem"] as const).map((k, i) => (
-                  <TileArt key={i} kind={k} className={`size-12 ${i === 2 ? "ring-2 ring-frame-gold-hi rounded-lg" : ""}`} />
+                  <TileArt key={i} kind={k} className={`size-10 sm:size-12 ${i === 2 ? "ring-2 ring-frame-gold-hi rounded-lg" : ""}`} />
                 ))}
                 <span className="mx-1 text-2xl text-frame-gold">⇄</span>
-                <TileArt kind="kiem" special="strong" className="tile-strong size-12" />
+                <TileArt kind="kiem" special="strong" className="tile-strong size-10 sm:size-12" />
               </div>
               <p className="text-sm leading-relaxed text-on-wood-soft">
                 Đổi chỗ hai ô kề nhau để ghép ba ô cùng loại trở lên. Mỗi loại ô cho một thứ:{" "}
@@ -166,7 +166,7 @@ export default function GuidePage() {
         <section id="rules" aria-labelledby="g-rules" className={GUIDE_SECTION}>
           <OrnateFrame level="raised" className={GUIDE_FRAME}>
           <h2 id="g-rules" className="sr-only">Điểm nhấn luật chơi</h2>
-          <ul className={`mx-auto grid gap-2 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 ${SITE_WIDTH}`}>
+          <ul className={`mx-auto grid grid-cols-1 gap-2 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 ${SITE_WIDTH}`}>
             {FEATURES.map((f) => (
               <li key={f.title} className="flex gap-3 rounded-xl fx-panel p-3 sm:gap-4 sm:p-5">
                 <span className="shrink-0">{f.art}</span>
@@ -249,7 +249,7 @@ export default function GuidePage() {
         <section id="professions" aria-labelledby="g-prof" className={GUIDE_SECTION}>
           <OrnateFrame level="raised" className={GUIDE_FRAME}>
           <SectionTitle id="g-prof" kicker="Nghề" title={`${NumberWords(PROFESSIONS.length)} nghề, nội tại riêng`} sub="Nội tại nghề luôn có hiệu lực, cộng thêm sáu kỹ năng và bốn bị động của từng tướng." />
-          <ul className={`mx-auto grid gap-2 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4 ${SITE_WIDTH}`}>
+          <ul className={`mx-auto grid grid-cols-1 gap-2 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4 ${SITE_WIDTH}`}>
             {PROFESSIONS.map((p) => (
               <li key={p} className="flex flex-col gap-1 rounded-xl fx-panel p-3 sm:gap-2 sm:p-5">
                 <span className="flex items-center gap-2 font-serif text-lg font-bold">
