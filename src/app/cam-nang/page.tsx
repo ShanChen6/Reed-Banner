@@ -98,7 +98,7 @@ export default function GuidePage() {
         <section id="how-to-play" aria-labelledby="how-title" className="scroll-mt-20 px-4 py-6 md:py-8">
           <OrnateFrame level="raised" className={SITE_FRAME}>
           <SectionTitle id="how-title" kicker="Cách chơi" title="Ba bước một lượt" sub="Mỗi lượt có ba mươi giây. Đánh sai không bị phạt, nước đổi không ghép được chỉ bị trả lại." />
-          <ol className={`mx-auto grid gap-5 lg:grid-cols-3 ${SITE_WIDTH}`}>
+          <ol className={`swipe-row mx-auto grid gap-5 lg:grid-cols-3 ${SITE_WIDTH}`}>
             <li className="flex flex-col gap-4 rounded-xl fx-panel p-6">
               <StepHead n="I" title="Đổi ô, ghép từ ba" />
               <div aria-hidden className="flex items-center justify-center gap-1.5 rounded-lg bg-wood-inset p-4">
@@ -159,7 +159,7 @@ export default function GuidePage() {
         <section id="rules" aria-labelledby="g-rules" className="scroll-mt-20 px-4 py-6 md:py-8">
           <OrnateFrame level="raised" className={SITE_FRAME}>
           <h2 id="g-rules" className="sr-only">Điểm nhấn luật chơi</h2>
-          <ul className={`mx-auto grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${SITE_WIDTH}`}>
+          <ul className={`swipe-row mx-auto grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${SITE_WIDTH}`}>
             {FEATURES.map((f) => (
               <li key={f.title} className="flex gap-4 rounded-xl fx-panel p-5">
                 <span className="shrink-0">{f.art}</span>
@@ -217,7 +217,7 @@ export default function GuidePage() {
         <section id="professions" aria-labelledby="g-prof" className="scroll-mt-20 px-4 py-6 md:py-8">
           <OrnateFrame level="raised" className={SITE_FRAME}>
           <SectionTitle id="g-prof" kicker="Nghề" title={`${NumberWords(PROFESSIONS.length)} nghề, nội tại riêng`} sub="Nội tại nghề luôn có hiệu lực, cộng thêm sáu kỹ năng và bốn bị động của từng tướng." />
-          <ul className={`mx-auto grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${SITE_WIDTH}`}>
+          <ul className={`swipe-row mx-auto grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${SITE_WIDTH}`}>
             {PROFESSIONS.map((p) => (
               <li key={p} className="flex flex-col gap-2 rounded-xl fx-panel p-5">
                 <span className="flex items-center gap-2 font-serif text-lg font-bold">
@@ -238,7 +238,7 @@ export default function GuidePage() {
           <div className={`mx-auto ${SITE_WIDTH}`}>
             <ElementPicker />
           </div>
-          <ul className={`mx-auto mt-8 grid gap-4 md:grid-cols-3 ${SITE_WIDTH}`}>
+          <ul className={`swipe-row mx-auto mt-8 grid gap-4 md:grid-cols-3 ${SITE_WIDTH}`}>
             {[
               { k: "Khắc", v: pct(ELEMENT_DAMAGE.counter), body: "Đánh vào hệ mình khắc, sát thương tăng một phần tư." },
               { k: "Tương sinh", v: pct(ELEMENT_DAMAGE.generate), body: "Đánh vào hệ mình sinh ra, sát thương nhỉnh hơn một chút." },

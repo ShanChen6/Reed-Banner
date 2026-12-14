@@ -1,0 +1,26 @@
+/*
+ * Dải thẻ vuốt ngang trên điện thoại (Shan 15/12/2026, landing "trượt ngang từng khối"): dưới 640px một danh sách lưới
+ * thành một hàng cuộn ngang có nam châm (scroll-snap), thẻ sau ló ra mép phải để báo còn nữa. Từ 640px giữ nguyên lưới.
+ * Đặt trên phần tử danh sách: `swipe-row` (thẻ rộng 82%), cỡ thẻ đổi bằng biến --swipe-item (ví dụ [--swipe-item:42%]).
+ * `display` để !important vì lớp `grid` của Tailwind cùng tầng utilities và đứng sau.
+ */
+@utility swipe-row {
+  @media (width < 40rem) {
+    display: flex !important;
+    gap: 0.75rem !important;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    & > * {
+      flex: 0 0 var(--swipe-item, 82%);
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+  }
+}

@@ -17,8 +17,27 @@ test("trang chủ mở được", async ({ page }) => {
   expectClean(problems);
 });
 
+test("trang chủ điện thoại: khối chế độ, sứ quân, nghề, hệ vuốt ngang; Hỏi đáp gọn bốn câu", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 640, "chỉ dưới 640px");
+  await page.goto("/");
+  const rows = page.locator("#modes ul.swipe-row, #world ul.swipe-row");
+  expect(await rows.count(), "có dải vuốt").toBeGreaterThan(3);
+  for (const row of await rows.all()) {
+    const { display, scroll, client } = await row.evaluate((el) => ({ display: getComputedStyle(el).display, scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(display, "dải là một hàng").toBe("flex");
+    expect(scroll, "dải cuộn ngang được").toBeGreaterThan(client);
+  }
+  await expect(page.locator("#faq details:visible")).toHaveCount(4);
+  await page.getByRole("button", { name: /Xem thêm câu hỏi/ }).click();
+  expect(await page.locator("#faq details:visible").count()).toBeGreaterThan(4);
+  await expectNoHorizontalOverflow(page);
+});
+
 test("trang chủ: Hỏi đáp một cột, mở một câu không xô câu phía trên hay bên cạnh", async ({ page }) => {
   await page.goto("/");
+  // Điện thoại chỉ hiện bốn câu đầu, mở hết bằng nút Xem thêm.
+  const more = page.getByRole("button", { name: /Xem thêm câu hỏi/ });
+  if (await more.isVisible()) await more.click();
   const items = page.locator("#faq details");
   const count = await items.count();
   expect(count, "có câu hỏi").toBeGreaterThan(1);

@@ -34,6 +34,7 @@ import { Embers, GiltCorners } from "./home/Ornaments";
 import { FinalCta, MobilePlayBar, PlayButton, SectionTitle, SITE_BG, SITE_FRAME, SITE_WIDTH, SiteFooter, SiteHeader } from "./home/SiteChrome";
 import { OrnateFrame } from "@/components/game-ui";
 import { NumberWords } from "./home/words";
+import ShowMore from "./home/ShowMore";
 
 /** Bàn cờ mở đầu: sinh cố định theo seed nên server và client luôn giống nhau. */
 function heroBoard(): (Tile | null)[] {
@@ -213,14 +214,14 @@ export default function Home() {
             title="Mười bốn cách ra trận"
             sub="Chơi ngay với thân phận lữ khách, tiến trình gắn với trình duyệt. Trình danh để giữ tiến trình trên mọi máy."
           />
-          <div className="mx-auto flex max-w-6xl 2xl:max-w-[96rem] flex-col gap-12">
+          <div className="mx-auto flex max-w-6xl 2xl:max-w-[96rem] flex-col gap-8 sm:gap-12">
             {MODE_GROUPS.map((group) => (
               <section key={group.title} aria-labelledby={`modes-${group.modes[0]!.slug}`}>
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-frame-gold/25 pb-3">
                   <h3 id={`modes-${group.modes[0]!.slug}`} className="fx-gilt-text font-serif text-2xl font-black">{group.title}</h3>
-                  <p className="max-w-xl text-sm text-on-wood-soft">{group.sub}</p>
+                  <p className="max-w-xl text-sm text-on-wood-soft max-sm:hidden">{group.sub}</p>
                 </div>
-                <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="swipe-row grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {group.modes.map((m) => {
                     const open = !m.flag || flags[m.flag];
                     const body = (
@@ -289,7 +290,7 @@ export default function Home() {
               <div className="rounded-xl fx-panel p-5">
                 <h3 className="font-serif text-lg font-bold">Mười hai sứ quân</h3>
                 <p className="mt-1 text-sm text-on-wood-soft">Đánh dẹp hoặc thu phục ở Bình Loạn; sứ quân đã thắng có thể chiêu mộ về đội.</p>
-                <ul className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6 xl:grid-cols-12">
+                <ul className="swipe-row mt-4 grid grid-cols-4 gap-3 [--swipe-item:4.5rem] sm:grid-cols-6 xl:grid-cols-12">
                   {WARLORD_COMPANIONS.map(({ fighter: f }) => (
                     <li key={f.id} className="flex flex-col items-center gap-1 text-center">
                       <Portrait id={f.id} element={f.element} profession={f.profession} className="size-14 xl:size-16" />
@@ -301,7 +302,7 @@ export default function Home() {
             </div>
             {/* Nghề: lưới thẻ, mỗi thẻ icon lớn, tên và vai trò. */}
             <h3 className="mt-10 mb-4 font-serif text-xl font-bold">{NumberWords(PROFESSIONS.length)} nghề, mỗi nghề một vai</h3>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ul className="swipe-row grid grid-cols-2 gap-3 [--swipe-item:72%] sm:grid-cols-4">
               {PROFESSIONS.map((p) => (
                 <li key={p} className="flex items-center gap-3 rounded-xl fx-panel p-4">
                   <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-black/40 ring-1 ring-frame-gold/40">
@@ -321,7 +322,7 @@ export default function Home() {
                 Xem kỹ năng từng hệ ở Cẩm nang ›
               </Link>
             </div>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            <ul className="swipe-row grid grid-cols-2 gap-3 [--swipe-item:44%] sm:grid-cols-4 lg:grid-cols-7">
               {ELEMENTS.map((e) => {
                 const counters = ELEMENTS.filter((o) => elementRelation(e, o) === "counter");
                 return (
@@ -349,7 +350,7 @@ export default function Home() {
         <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 px-4 py-6 md:py-8">
           <OrnateFrame level="raised" className={SITE_FRAME}>
           <SectionTitle id="faq-title" kicker="Hỏi đáp" title="Câu hỏi thường gặp" />
-          <div className="mx-auto flex max-w-3xl flex-col gap-3">
+          <ShowMore label="Xem thêm câu hỏi" className="mx-auto flex max-w-3xl flex-col gap-3">
             {FAQ.map((f) => (
               <details key={f.q} className="group rounded-xl fx-panel px-5 py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
@@ -361,7 +362,7 @@ export default function Home() {
                 <p className="mt-3 text-sm leading-relaxed text-on-wood-soft">{f.a}</p>
               </details>
             ))}
-          </div>
+          </ShowMore>
           </OrnateFrame>
         </section>
 
