@@ -2071,9 +2071,11 @@ html {
    theo bố cục phóng to đã duyệt (20/11): sa bàn cả cột trái co theo bề ngang lẫn bề cao, câu hỏi đầu cột phải. */
 @media (min-width: 1280px) {
   .sl-fit:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
-  .sl-fit:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
-  .sl-fit:not(:fullscreen):not(.play-card--overlay) .sl-picker { flex: 1 1 0; min-height: 0; }
-  .sl-fit:not(:fullscreen):not(.play-card--overlay) .sl-play {
+  /* Phóng to toàn màn (Shan 14/12/2026: phóng to bị cuộn): khung toàn màn cũng là cột dẻo, thân khung cao đúng màn hình. */
+  .sl-fit:is(:fullscreen, .play-card--overlay) { display: flex; flex-direction: column; overflow: hidden; }
+  .sl-fit > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+  .sl-fit .sl-picker { flex: 1 1 0; min-height: 0; }
+  .sl-fit .sl-play {
     flex: 1 1 0;
     min-height: 0;
     grid-template-columns: minmax(0, 1fr) 360px;
@@ -2081,12 +2083,16 @@ html {
     grid-template-areas: "board question" "board side";
     align-items: stretch;
   }
-  .sl-fit:not(:fullscreen):not(.play-card--overlay) .sl-board { min-height: 0; container-type: size; }
-  .sl-fit:not(:fullscreen):not(.play-card--overlay) .sl-map { max-width: none; width: min(100cqw - 2.5rem, (100cqh - 2.5rem) * var(--sl-ratio)); }
-  .sl-fit:not(:fullscreen):not(.play-card--overlay) .sl-side { min-height: 0; }
-  .sl-fit:not(:fullscreen):not(.play-card--overlay) .sl-sk-grid {
+  .sl-fit .sl-board { min-height: 0; container-type: size; }
+  .sl-fit .sl-map { max-width: none; width: min(100cqw - 2.5rem, (100cqh - 2.5rem) * var(--sl-ratio)); }
+  .sl-fit .sl-side { min-height: 0; }
+  .sl-fit .sl-sk-grid {
     --sk-cell: max(24px, min(calc((100cqh - 18rem) / var(--sk-rows)), calc((100cqw - 2rem) / var(--sk-cols)), 72px));
-  }
+  }  /* Khi phóng to, các luật phóng to cũ (20/11) đặt chiều cao theo nội dung: ghi đè để sảnh và màn chơi co vừa màn hình. */
+  .sl-fit:is(:fullscreen, .play-card--overlay) .sl-picker { flex: 1 1 0; justify-content: flex-start; }
+  .sl-fit:is(:fullscreen, .play-card--overlay) .sl-play { flex: 1 1 0; grid-template-rows: auto minmax(0, 1fr); }
+  .sl-fit:is(:fullscreen, .play-card--overlay) .sl-board { container-type: size; }
+  .sl-fit:is(:fullscreen, .play-card--overlay) .sl-map { width: min(100cqw - 2.5rem, (100cqh - 2.5rem) * var(--sl-ratio)); }
 }
 
 /* Tầm Tướng Ký vừa một màn từ 1280px (Shan 13/12/2026): như lúc phóng to, ba cột cao bằng phần còn lại của khung, lưới

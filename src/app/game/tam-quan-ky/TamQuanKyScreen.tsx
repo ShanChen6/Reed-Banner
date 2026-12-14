@@ -481,14 +481,11 @@ export default function TamQuanKyScreen() {
                     <SurrenderButton consequence={machine ? `Ván này tính là thua, ${rival.name} thắng.` : `${sideName(position.toMove)} đầu hàng, bên kia thắng.`} onConfirm={resign} />
                   )}
                 </div>
+                {/* Nhật ký sang cột trái, giãn lấp chỗ trống dưới nút; cột phải chỉ còn lời sứ quân (Shan 14/12/2026). */}
+                <MoveList positions={positions} moves={moves} fill />
               </>
             }
-            rightExtra={
-              <>
-                {top === RED && <Speech speech={speech} />}
-                <MoveList positions={positions} moves={moves} />
-              </>
-            }
+            rightExtra={top === RED ? <Speech speech={speech} /> : undefined}
             below={
               <>
                 {choice && (

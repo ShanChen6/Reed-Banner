@@ -3,6 +3,7 @@
 // Phần dùng chung của Tam Quân Kỳ: bản đồ, sứ quân, sa bàn SVG, quân, nhật ký trận, ô chọn. Dùng cho ván ở trình duyệt
 // (TamQuanKyScreen) và ván do server làm trọng tài (ServerPlay).
 
+import { cn } from "@/lib/cn";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { WARLORD_ENCOUNTERS, MAIN_ID } from "@/core";
 import {
@@ -278,16 +279,17 @@ export function SelectedPanel({ stack, unit, onUnit }: { stack: Stack; unit: Mov
   );
 }
 
-export function MoveList({ positions, moves }: { positions: readonly Position[]; moves: readonly Move[] }) {
+/** `fill`: từ lg khối giãn lấp phần còn lại của cột (DuelLayout), danh sách nước cuộn bên trong. */
+export function MoveList({ positions, moves, fill = false }: { positions: readonly Position[]; moves: readonly Move[]; fill?: boolean }) {
   const ref = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [moves.length]);
   return (
-    <div className="ui-frame-inset p-3">
+    <div className={cn("ui-frame-inset p-3", fill && "lg:flex lg:min-h-40 lg:flex-1 lg:flex-col")}>
       <p className="mb-1.5 font-semibold text-on-wood">Nhật ký trận</p>
       {moves.length ? (
-        <ol ref={ref} className="flex max-h-56 flex-col lg:max-h-[45dvh] gap-0.5 overflow-y-auto text-caption text-on-wood-soft">
+        <ol ref={ref} className={cn("flex max-h-56 flex-col gap-0.5 overflow-y-auto text-caption text-on-wood-soft", fill ? "lg:max-h-none lg:min-h-0 lg:flex-1" : "lg:max-h-[45dvh]")}>
           {moves.map((m, i) => (
             <li key={i} className="flex gap-2">
               <span className="w-8 shrink-0 tabular-nums">{Math.floor(i / 2) + 1}{i % 2 ? "b" : "a"}.</span>

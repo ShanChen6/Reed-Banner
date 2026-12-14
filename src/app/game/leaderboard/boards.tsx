@@ -122,11 +122,12 @@ const seasonScore = (board: SeasonBoardId, score: number) =>
   board === "survival" ? `${score} đợt` : board === "trade" ? `+${score.toLocaleString("vi-VN")} kim tiền` : `+${score} điểm`;
 
 /** Bảng mùa tuần hiện tại của Trấn Ải, Quần Hùng hoặc Hành Thương Ký; `myExtra` gắn vào thanh hạng của mình (ví dụ bậc hạng). */
-export function SeasonBoardPanel({ board, myExtra }: { board: SeasonBoardId; myExtra?: ReactNode }) {
+/** `title`: màn có hai bảng mùa (Quần Hùng: Phá Doanh và Thư Hùng) đặt tên riêng cho từng bảng. */
+export function SeasonBoardPanel({ board, myExtra, title = "Công trạng mùa này" }: { board: SeasonBoardId; myExtra?: ReactNode; title?: string }) {
   const data = useJson<SeasonBoardResponse>(board === "pvp" ? "/api/pvp/board" : board === "trade" ? "/api/trade?board=1" : `/api/leaderboard?board=${board}&season=current`);
   return (
     <OrnateFrame className="flex flex-col gap-3">
-      <SectionTitle description={`${SEASON_NOTE[board]}${data?.season ? ` (mùa bắt đầu ${data.season})` : ""}`}>Công trạng mùa này</SectionTitle>
+      <SectionTitle description={`${SEASON_NOTE[board]}${data?.season ? ` (mùa bắt đầu ${data.season})` : ""}`}>{title}</SectionTitle>
       {!data?.top ? (
         data?.error ? <BoardEmpty>Chưa mở được bảng công trạng. Xin tải lại trang.</BoardEmpty> : <BoardLoading />
       ) : data.top.length === 0 ? (

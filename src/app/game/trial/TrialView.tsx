@@ -855,7 +855,9 @@ function FloorDetail(
           </Alert>
         ) : (
           <>
-            <div>
+            {/* Từ 1280px khối chọn tướng chiếm phần còn lại của cột để lưới tự chia trang vừa khung, cột không cuộn
+                (Shan 14/12/2026: cột phải vỡ, còn cuộn). */}
+            <div className={cn(fit && "flex min-h-0 flex-1 flex-col")}>
               <h3 className="ui-title-on-wood mb-1.5 text-base">
                 Chọn 2 tướng kèm{" "}
                 <span className="text-sm font-normal text-on-wood-soft">

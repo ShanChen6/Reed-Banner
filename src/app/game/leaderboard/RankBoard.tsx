@@ -165,10 +165,13 @@ export function RankBoard({
   entries,
   mine,
   myExtra,
+  fill = false,
 }: {
   entries: readonly RankEntry[];
   mine?: { readonly rank: number | null; readonly score: ReactNode; readonly reward?: number | null } | null;
   myExtra?: ReactNode;
+  /** Từ 1280px bảng lấp chiều cao khung cha: bục và dòng "Bạn" đứng yên, chỉ danh sách hạng 4 trở đi cuộn bên trong. */
+  fill?: boolean;
 }) {
   const rest = entries.filter((e) => e.rank > 3);
   const taken = new Set(rest.map((e) => e.rank));
@@ -179,11 +182,15 @@ export function RankBoard({
   const myScore = mine?.score ?? meEntry?.score ?? null;
   const myReward = mine?.reward ?? meEntry?.reward ?? null;
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col gap-3", fill && "xl:min-h-0 xl:flex-1")}>
       {entries.length === 0 && <p className="text-center text-sm text-on-wood-soft">{BOARD_INVITE}</p>}
       <Podium entries={entries.filter((e) => e.rank <= 3)} />
       <ol
-        className={cn("flex flex-col gap-1.5", lines.length > BOARD_SLOTS - 3 && "barracks-scroll max-h-[calc(7*3.5rem)] overflow-y-auto overscroll-contain pr-1")}
+        className={cn(
+          "flex flex-col gap-1.5",
+          lines.length > BOARD_SLOTS - 3 && "barracks-scroll max-h-[calc(7*3.5rem)] overflow-y-auto overscroll-contain pr-1",
+          fill && "ui-scroll-fade xl:max-h-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-1",
+        )}
         aria-label={lines.length > BOARD_SLOTS - 3 ? `Hạng 4 tới ${lines.at(-1)!.rank}, cuộn để xem thêm` : "Hạng 4 tới 10"}
       >
         {lines.map((l) => (l.e ? <RankLine key={l.rank} e={l.e} /> : <EmptyLine key={l.rank} rank={l.rank} />))}

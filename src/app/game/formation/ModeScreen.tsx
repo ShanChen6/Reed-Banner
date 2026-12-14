@@ -255,9 +255,11 @@ export default function ModeScreen({
         items={overview.levels.map((l) => ({ value: l.level, label: RULESETS.find((r) => r.id === l.level)?.name ?? l.level }))}
       />
       {overview.levels.filter((l) => l.level === boardOf).map((l) => (
-        <div key={l.level} className="ui-frame flex flex-col gap-4 p-4 xl:flex-1">
+        // Shan 14/12/2026: khung bảng cố định theo cột, chỉ danh sách hạng cuộn bên trong.
+        <div key={l.level} className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 xl:flex-1">
           <p className="text-sm text-on-wood-soft">{CADENCE[l.cadence]}, còn {now ? formatRemaining(l.endsAt - now) : "…"}, {l.winners} người đã thắng</p>
           <RankBoard
+            fill
             entries={l.top.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, mine: r.mine, score: `${r.score} đ`, detail: `${r.turns} nước`, reward: rewardGold(l.level, r.rank, l.winners)?.gold ?? null }))}
             mine={
               l.mine?.status === "won" && l.mine.rank
