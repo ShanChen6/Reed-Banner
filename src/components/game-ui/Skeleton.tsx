@@ -34,24 +34,74 @@ function FrameSkeleton({ rows }: { rows: number }) {
   );
 }
 
-/**
- * Màn chế độ chơi đang tải (Quần Hùng, Nhật Lệnh, các tháp, Trấn Ải, Viễn Chinh…): banner tranh, dãy thẻ và nội dung.
- * Cùng khổ với banner thật (min-h-36 / sm:min-h-44) để lúc dữ liệu về phần trên không xê dịch.
- */
-export function ModeSkeleton({ label = "Đang tải…", tabs = 3 }: { label?: string; tabs?: number }) {
+/** Bố cục phần chơi của màn chế độ từ 1280px, để khung xương khớp màn thật (Shan 14/12/2026). */
+type ModeSkeletonLayout = "three" | "split" | "wide" | "side" | "map";
+
+const LAYOUT_COLS: Record<ModeSkeletonLayout, string> = {
+  // Ba cột: tháp/đội | giữa | chọn tướng (Thí Luyện, Thiên Mệnh, Trấn Ải, Nhật Lệnh, Viễn Chinh).
+  three: "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)]",
+  // Hai cột đều (Công trạng, sảnh cờ).
+  split: "xl:grid-cols-2",
+  // Trái hẹp, phải rộng (Quần Hùng Phá Doanh 2:3).
+  wide: "xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+  // Cột điều khiển hẹp bên trái, bàn chơi bên phải (Do Thám, Khai Lộ).
+  side: "xl:grid-cols-[16rem_minmax(0,1fr)]",
+  // Bản đồ lớn bên trái, cột việc bên phải (Hành Thương Ký, Bình Loạn).
+  map: "xl:grid-cols-[minmax(0,1fr)_minmax(25rem,32%)]",
+};
+
+/** Một cột trong phần chơi: khung lõm cao hết cột, vài dòng ở đầu. */
+function ColumnSkeleton({ rows, art = false }: { rows: number; art?: boolean }) {
   return (
-    <div role="status" className="flex flex-col gap-4 sm:gap-5">
+    <div className="ui-frame-inset flex min-h-48 flex-col gap-3 p-3.5 xl:min-h-0">
+      {art ? (
+        <Skeleton className="min-h-56 flex-1" />
+      ) : (
+        <>
+          <Skeleton className="h-6 w-40 max-w-[70%]" />
+          {Array.from({ length: rows }, (_, i) => (
+            <Skeleton key={i} className="h-14" />
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Màn chế độ chơi đang tải (Quần Hùng, Nhật Lệnh, các tháp, Trấn Ải, Viễn Chinh, Hành Thương Ký…). Theo giao diện vừa
+ * khung (14/12/2026): banner gọn một hàng (tên, mô tả, chip số liệu), hàng thẻ chia đều bề ngang, rồi phần chơi chia cột
+ * cao hết khung theo `layout`. `chrome={false}` khi màn đã tự vẽ banner và thẻ (Tầm Tướng Ký), chỉ còn phần chơi.
+ */
+export function ModeSkeleton({ label = "Đang tải…", tabs = 3, layout = "three", chrome = true }: { label?: string; tabs?: number; layout?: ModeSkeletonLayout; chrome?: boolean }) {
+  const cols = layout === "three" ? 3 : 2;
+  return (
+    <div role="status" className="flex flex-col gap-3.5 xl:min-h-0 xl:flex-1">
       <Status label={label} />
-      <Skeleton className="h-36 sm:h-44" />
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: tabs }, (_, i) => (
-          <Skeleton key={i} className="h-11 w-24 sm:w-28" />
+      {chrome && (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-2">
+              <Skeleton className="h-7 w-52 max-w-[70vw]" />
+              <Skeleton className="h-4 w-96 max-w-[85vw]" />
+            </div>
+            <div className="flex gap-2 max-sm:hidden">
+              {Array.from({ length: 3 }, (_, i) => (
+                <Skeleton key={i} className="h-8 w-24 rounded-full" />
+              ))}
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {Array.from({ length: tabs }, (_, i) => (
+              <Skeleton key={i} className="h-11 flex-1" />
+            ))}
+          </div>
+        </>
+      )}
+      <div className={cn("grid gap-3.5 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]", LAYOUT_COLS[layout])}>
+        {Array.from({ length: cols }, (_, i) => (
+          <ColumnSkeleton key={i} rows={i === 0 ? 3 : 4} art={layout === "map" ? i === 0 : layout === "side" ? i === 1 : false} />
         ))}
-      </div>
-      <FrameSkeleton rows={2} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
       </div>
     </div>
   );

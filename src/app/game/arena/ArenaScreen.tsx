@@ -8,7 +8,7 @@ import { CheckIcon, FlagIcon, RefreshIcon, SwordsIcon, TrophyIcon } from "@/comp
 // Quần Hùng: điểm và thành tích, đội phòng thủ (bản chụp đội 3vs3 đang chọn), 3 đối thủ đang bày.
 // Đánh dùng đội 3vs3 đang chọn ở hồ sơ; đối thủ do AI điều khiển.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ARENA_DIFFICULTY, ARENA_MODE_NAME, ARENA_TIERS as CORE_ARENA_TIERS, ARENA_WIN_GOLD, MAIN_ID, arenaTeam, companionById, ownsCompanion, progressOf, teamPower, type ArenaMember } from "@/core";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
@@ -150,7 +150,7 @@ export default function ArenaScreen() {
         {data ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được Quần Hùng. Xin tải lại trang.</p>
         ) : (
-          <ModeSkeleton label="Đang tải Quần Hùng…" />
+          <ModeSkeleton label="Đang tải Quần Hùng…" tabs={4} layout="wide" />
         )}
       </ModeScreen>
     );
@@ -271,9 +271,8 @@ export default function ArenaScreen() {
                         items={[{ value: "ghost", label: ARENA_MODE_NAME.ghost }, { value: "pvp", label: ARENA_MODE_NAME.pvp }]}
                       />
                     )}
-                    {boardMode === "pvp" && pvpOpen ? (
-                      <PvpTierPanel />
-                    ) : (
+                    {boardPair(
+                      boardMode === "pvp" && pvpOpen,
                       <OrnateFrame className="flex flex-col gap-2">
                         <h2 className="font-bold text-frame-gold">Bậc {ARENA_MODE_NAME.ghost}</h2>
                         <TierLadder
@@ -286,27 +285,28 @@ export default function ArenaScreen() {
                         />
                         {tierNote && <p role="status" className="text-sm text-jade">{tierNote}</p>}
                         <p className="text-caption text-on-wood-soft">Lần đầu đạt mỗi bậc nhận vàng và một món trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận.</p>
-                      </OrnateFrame>
+                      </OrnateFrame>,
+                      pvpOpen ? <PvpTierPanel /> : null,
                     )}
                   </>
                 }
-                right={
-                  boardMode === "pvp" && pvpOpen ? (
+                right={boardPair(
+                  boardMode === "pvp" && pvpOpen,
+                  <>
+                    <RankRewardsPanel mode="arena" />
+                    <SeasonBoardPanel
+                      board="arena"
+                      title={pvpOpen ? `Công trạng mùa ${ARENA_MODE_NAME.ghost}` : undefined}
+                      myExtra={<TierBadge tier={TIERS[tierIndex(TIERS, data.rating)]!} index={tierIndex(TIERS, data.rating)} size="sm" />}
+                    />
+                  </>,
+                  pvpOpen ? (
                     <>
                       <RankRewardsPanel mode="pvp" />
                       <SeasonBoardPanel board="pvp" title={`Công trạng mùa ${ARENA_MODE_NAME.pvp}`} />
                     </>
-                  ) : (
-                    <>
-                      <RankRewardsPanel mode="arena" />
-                      <SeasonBoardPanel
-                        board="arena"
-                        title={pvpOpen ? `Công trạng mùa ${ARENA_MODE_NAME.ghost}` : undefined}
-                        myExtra={<TierBadge tier={TIERS[tierIndex(TIERS, data.rating)]!} index={tierIndex(TIERS, data.rating)} size="sm" />}
-                      />
-                    </>
-                  )
-                }
+                  ) : null,
+                )}
               />
             ),
           },
@@ -496,4 +496,18 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dd className="text-caption font-bold text-on-wood tabular-nums">{value}</dd>
     </div>
   );
+}
+
+/**
+ * Hai bộ nội dung Công trạng (Phá Doanh, Thư Hùng) cùng dựng sẵn, chỉ ẩn bộ không chọn: đổi thẻ không phải chờ tải bảng nên
+ * không nhảy layout (Shan báo 14/12/2026). Bộ ẩn đặt trước để bộ đang hiện là con cuối, giãn chạm đáy theo `.ui-board-cols`.
+ */
+function boardPair(showPvp: boolean, ghost: ReactNode, pvp: ReactNode): ReactNode {
+  const wrap = (key: string, on: boolean, node: ReactNode) => (
+    <div key={key} className="ui-board-mode" style={on ? undefined : { display: "none" }}>
+      {node}
+    </div>
+  );
+  if (pvp === null) return ghost;
+  return showPvp ? [wrap("ghost", false, ghost), wrap("pvp", true, pvp)] : [wrap("pvp", false, pvp), wrap("ghost", true, ghost)];
 }

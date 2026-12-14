@@ -300,7 +300,7 @@ export default function ExpeditionScreen() {
             <Button variant="secondary" className="mt-3" onClick={() => void load()}>Tải lại</Button>
           </div>
         ) : (
-          <ModeSkeleton label="Đang tải sa bàn…" />
+          <ModeSkeleton label="Đang tải sa bàn…" tabs={2} />
         )}
       </ModeScreen>
     );
