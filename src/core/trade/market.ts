@@ -1,24 +1,33 @@
-// Giá, kho chung và hàng bày của Hành Thương Ký (GDD mục 4). Mỗi ngày 12 khung giá, đổi vào giờ chẵn giờ Việt Nam. Kho chung
+// Giá, kho chung và hàng bày của Hành Thương Ký (GDD mục 4). Phiên giá 5 phút (Shan 14/12/2026, trước là 2 giờ). Kho chung
 // cho mọi người, chạy theo lượng mua bán: người mua thì kho giảm, người bán thì hàng vào kho; mỗi khung chợ chỉ tự sinh
 // hoặc tiêu thụ một ít. Giá trong một khung cố định, tính từ lượng tồn lúc mở khung: kho thiếu thì giá lên, kho ứ thì xuống.
 // Hàm thuần: khung giá và hạt giống mùa do server đưa vào.
 
 import { HOUR_MS, VN_UTC_OFFSET_MS } from "../vnTime";
+
+const MINUTE_MS = 60_000;
 import { createRng } from "../rng";
 import { TRADE_ITEMS, tradeItem, type TradeItem, type TradeItemId, type TradeTier } from "./goods";
 import { hops, tradeNode, TRADE_NODE_IDS, type TradeNodeId } from "./map";
 
-export const TRADE_SLOT_MS = 2 * HOUR_MS;
+/** Một phiên giá (Shan 14/12/2026: chợ đổi giá khoảng 5 phút một lần để chơi nhanh, liên tục). */
+export const TRADE_SLOT_MS = 5 * MINUTE_MS;
+/** Số phiên mỗi giờ; hàng bày theo phiên và món Hiếm đổi theo giờ để thẻ chợ không nhảy mỗi 5 phút. */
+export const SLOTS_PER_HOUR = HOUR_MS / TRADE_SLOT_MS;
+/** Xu hướng giá nội suy giữa các mốc cách nhau chừng này phiên (30 phút). */
+export const TREND_KNOT_SLOTS = 6;
+/** Khung bày hàng: hàng theo phiên và món Hiếm giữ nguyên trong một giờ. */
+export const assortmentWindow = (slot: number): number => Math.floor(slot / SLOTS_PER_HOUR);
 /** Giá thu mua khi người chơi bán = 90% giá bán ra cùng khung, nên mua rồi bán ngay tại chỗ luôn lỗ. */
 export const TRADE_SELL_RATIO = 0.9;
 
 /**
- * Hệ số tăng tốc khi thử (Shan 27/11/2026): `speed` 10 thì khung giá đổi mỗi 12 phút, đường đi ngắn 10 lần, lộ phiếu
+ * Hệ số tăng tốc khi thử (Shan 27/11/2026): `speed` 10 thì khung giá đổi mỗi 30 giây, đường đi ngắn 10 lần, lộ phiếu
  * nhân 10. Chạy thật để 1. Server đọc từ TRADE_SPEED.
  */
 export const normalSpeed = (speed: number | undefined): number => (speed !== undefined && Number.isFinite(speed) && speed >= 1 ? Math.min(120, Math.floor(speed)) : 1);
 
-/** Khung giá tuyệt đối (đếm từ 0 giờ VN 01/01/1970), đổi mỗi 2 giờ (chia `speed` khi thử). */
+/** Khung giá tuyệt đối (đếm từ 0 giờ VN 01/01/1970), đổi mỗi 5 phút (chia `speed` khi thử). */
 export function tradeSlot(now: number, speed = 1): number {
   return Math.floor((now + VN_UTC_OFFSET_MS) / (TRADE_SLOT_MS / normalSpeed(speed)));
 }
@@ -48,12 +57,12 @@ const unit = (...parts: readonly (string | number)[]) => createRng(hashSeed(...p
 export const TRADE_VOLATILITY = { common: 0.1, fine: 0.2, treasure: 0.4 } as const;
 
 /**
- * Xu hướng giá của một món ở một điểm trong một khung: nhiễu trơn nội suy giữa các mốc cách nhau 3 khung, trong
+ * Xu hướng giá của một món ở một điểm trong một khung: nhiễu trơn nội suy giữa các mốc cách nhau TREND_KNOT_SLOTS khung, trong
  * [1 − biên, 1 + biên]. Ai cũng tính ra cùng số vì chỉ phụ thuộc mùa, điểm, món và khung.
  */
 export function trendFactor(season: string, node: TradeNodeId, item: TradeItemId, slot: number): number {
   const vol = TRADE_VOLATILITY[tradeItem(item).tier];
-  const t = slot / 3;
+  const t = slot / TREND_KNOT_SLOTS;
   const k = Math.floor(t);
   const f = t - k;
   const a = unit(season, node, item, k) * 2 - 1;
@@ -66,7 +75,7 @@ export function trendFactor(season: string, node: TradeNodeId, item: TradeItemId
 
 /** Số món bày cố định mỗi chợ (gồm đặc sản). */
 export const MARKET_FIXED = 16;
-/** Số món theo phiên: mỗi khung mỗi món có nửa phần bày. */
+/** Số món theo phiên: mỗi giờ mỗi món có nửa phần bày. */
 export const MARKET_ROTATING = 8;
 export const ROTATE_CHANCE = 0.5;
 /** Món Hiếm nhân giá thêm chừng này, trên sức ép kho. */
@@ -120,25 +129,26 @@ export type Presence = "fixed" | "rotating" | "rare";
 const presenceCache = new Map<string, ReadonlyMap<TradeItemId, Presence>>();
 const PRESENCE_CACHE_MAX = 400;
 
-/** Món chợ bày trong khung `slot`; ai cũng thấy như nhau vì chỉ phụ thuộc mùa, điểm và khung. */
+/** Món chợ bày trong khung `slot` (đổi theo giờ, xem assortmentWindow); ai cũng thấy như nhau vì chỉ phụ thuộc mùa, điểm và giờ. */
 export function presenceAt(season: string, node: TradeNodeId, slot: number): ReadonlyMap<TradeItemId, Presence> {
-  const key = `${season}|${node}|${slot}`;
+  const window = assortmentWindow(slot);
+  const key = `${season}|${node}|${window}`;
   const hit = presenceCache.get(key);
   if (hit) return hit;
-  const out = computePresence(season, node, slot);
+  const out = computePresence(season, node, window);
   if (presenceCache.size >= PRESENCE_CACHE_MAX) presenceCache.delete(presenceCache.keys().next().value!);
   presenceCache.set(key, out);
   return out;
 }
 
-function computePresence(season: string, node: TradeNodeId, slot: number): ReadonlyMap<TradeItemId, Presence> {
+function computePresence(season: string, node: TradeNodeId, window: number): ReadonlyMap<TradeItemId, Presence> {
   const a = assortment(node);
   const out = new Map<TradeItemId, Presence>();
   for (const id of a.fixed) out.set(id, "fixed");
-  for (const id of a.rotating) if (unit(season, "rotate", node, id, slot) < ROTATE_CHANCE) out.set(id, "rotating");
+  for (const id of a.rotating) if (unit(season, "rotate", node, id, window) < ROTATE_CHANCE) out.set(id, "rotating");
   const pool = a.absent.filter((id) => tradeItem(id).tier !== "treasure");
-  const n = unit(season, "rareCount", node, slot) < 0.5 ? 1 : 2;
-  const picked = [...pool].sort((x, y) => unit(season, "rare", node, x, slot) - unit(season, "rare", node, y, slot)).slice(0, n);
+  const n = unit(season, "rareCount", node, window) < 0.5 ? 1 : 2;
+  const picked = [...pool].sort((x, y) => unit(season, "rare", node, x, window) - unit(season, "rare", node, y, window)).slice(0, n);
   for (const id of picked) out.set(id, "rare");
   return out;
 }
@@ -163,8 +173,11 @@ export const STOCK_TARGET: Readonly<Record<TradeTier, { readonly home: number; r
   fine: { home: 800, normal: 250 },
   treasure: { home: 150, normal: 40 },
 };
-/** Mỗi phiên kho dồn chừng này phần về mức bình thường (chợ tự sinh hoặc tiêu thụ). */
-export const STOCK_DRIFT = 0.15;
+/**
+ * Mỗi phiên kho dồn chừng này phần về mức bình thường (chợ tự sinh hoặc tiêu thụ). Phiên 5 phút: 1,5% mỗi phiên, chừng
+ * 17% mỗi giờ (bản phiên 2 giờ là 15% mỗi phiên).
+ */
+export const STOCK_DRIFT = 0.015;
 
 /** Mức tồn bình thường của một món ở một chợ; món chợ không bày là 0 (hàng ai bán vào thì tiêu dần). */
 export function stockTarget(item: TradeItemId, node: TradeNodeId): number {
@@ -225,7 +238,7 @@ function drift(season: string, node: TradeNodeId, item: TradeItemId, slot: numbe
 }
 
 /** Không lặp quá một ngày khung khi chợ lâu không ai ghé: quá đó thì kho đã về gần mức bình thường. */
-const MAX_DRIFT_STEPS = 12;
+const MAX_DRIFT_STEPS = 24 * SLOTS_PER_HOUR;
 
 /** Đưa một dòng kho tới khung `slot`: chạy sinh/tiêu thụ từng khung đã qua, chụp tồn lúc mở khung. */
 export function advanceRow(season: string, node: TradeNodeId, item: TradeItemId, row: MarketRow, slot: number): MarketRow {

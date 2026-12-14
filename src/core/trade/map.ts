@@ -57,8 +57,8 @@ export const TRADE_NODE_IDS: readonly TradeNodeId[] = TRADE_NODES.map((n) => n.i
 /** Đường thủy (thuyền), đường bộ (xe ngựa) hoặc đoạn có cả hai (hiện thuyền). Phương tiện chỉ là hoạt ảnh. */
 export type TradeRoute = "water" | "land" | "both";
 
-/** Gần, vừa, xa: 20, 45, 90 phút ở cấp đoàn hàng 1. */
-export type TradeDistance = 1 | 2 | 3;
+/** Gần, vừa, xa, đường dài: 1, 2, 4, 8 phút ở cấp đoàn hàng 1 (Shan 14/12/2026). */
+export type TradeDistance = 1 | 2 | 3 | 4;
 
 export interface TradeEdge {
   readonly a: TradeNodeId;
@@ -90,6 +90,13 @@ export const TRADE_EDGES: readonly TradeEdge[] = [
   { a: "phongChau", b: "hoiHo", route: "land", dist: 2 },
   { a: "phongChau", b: "duongLam", route: "land", dist: 1 },
   { a: "duongLam", b: "doDong", route: "land", dist: 2 },
+  // Shan 14/12/2026: mỗi bến ít nhất ba đường; thêm bậc đường dài (dist 4) nối những nơi xa nhau.
+  { a: "hoiHo", b: "duongLam", route: "land", dist: 2 },
+  { a: "hoiHo", b: "tamDai", route: "both", dist: 3 },
+  { a: "hoiHo", b: "doDong", route: "land", dist: 4 },
+  { a: "cuaDaiAc", b: "dangChau", route: "water", dist: 2 },
+  { a: "hoaLu", b: "tayPhuLiet", route: "land", dist: 4 },
+  { a: "sieuLoai", b: "tamDai", route: "land", dist: 4 },
 ];
 
 export const isTradeNode = (v: unknown): v is TradeNodeId => typeof v === "string" && (TRADE_NODE_IDS as readonly string[]).includes(v);

@@ -1,17 +1,18 @@
 // Hành Thương Ký (src/server/trade.ts, docs/02-game-modes/hanh-thuong-ky/gdd.md).
 // GET /api/trade: đoàn hàng của mình, giá và tồn mọi chợ trong khung hiện tại, đoàn đã gặp, lời ngỏ đang chờ.
 // GET /api/trade?board=1: bảng công trạng mùa này (lãi kim tiền; nơi duy nhất thấy kim tiền của người khác).
-// POST /api/trade `{ action: "buy" | "sell" | "upgrade" | "depart" | "encounter" | "offer" | "withdraw" | "respond", ... }`.
+// POST /api/trade `{ action: "buy" | "sell" | "upgrade" (kèm track "capacity" | "speed") | "claimDaily" | "depart" | "encounter" | "offer" | "withdraw" | "respond", ... }`.
 // Chỉ tài khoản đăng nhập; mặc định tắt, bật bằng TRADE_ENABLED=true.
 
 import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { tradeFlag, tradeSpeed } from "@/server/featureFlags";
 import { guestOf, isSignedInAccount, loginRequiredResponse, readJson, sameOrigin } from "@/server/http";
-import { accountStore, seasonStore, tradeStore } from "@/server/store";
+import { accountStore, profileStore, seasonStore, tradeStore } from "@/server/store";
 import {
   tradeBoard,
   tradeBuy,
+  tradeClaimDaily,
   tradeDepart,
   tradeEncounter,
   tradeGet,
@@ -35,6 +36,7 @@ function deps(): TradeDeps {
     random: () => randomInt(0, 2 ** 30) / 2 ** 30,
     nameOf: async (id) => (await accountStore().get(id))?.name ?? `Lữ khách ${id.slice(-4)}`,
     speed: tradeSpeed(),
+    profiles: profileStore(),
   };
 }
 
@@ -69,8 +71,10 @@ export async function POST(request: NextRequest) {
       return reply(await tradeBuy(who, body.item, body.amount, d));
     case "sell":
       return reply(await tradeSell(who, body.item, body.amount, d));
+    case "claimDaily":
+      return reply(await tradeClaimDaily(who, d));
     case "upgrade":
-      return reply(await tradeUpgrade(who, d));
+      return reply(await tradeUpgrade(who, body.track ?? "capacity", d));
     case "depart":
       return reply(await tradeDepart(who, body.to, d));
     case "encounter":

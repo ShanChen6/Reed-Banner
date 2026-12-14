@@ -51,12 +51,12 @@ describe("thương đoàn máy Hành Thương Ký", () => {
     const m = markets();
     const master = BOT_CHARACTERS.find(isTradeMaster)!;
     const p = newTradePlayer(SEASON, 0, T0);
-    const plan = planTradeBot({ ...p, money: 4_000 }, master, m, T0, 1, 1)!;
+    const plan = planTradeBot({ ...p, money: 2_500 }, master, m, T0, 1, 1)!;
     assert.ok(plan.buys.length > 0);
     const cost = plan.buys.reduce((s, b) => s + b.amount * m[p.node].find((q) => q.item === b.item)!.buy, 0);
-    assert.ok(cost <= 4_000);
+    assert.ok(cost <= 2_500);
     assert.equal(plan.upgrade, undefined, "vốn chưa gấp ba giá nâng cấp thì chưa nâng");
-    assert.equal(planTradeBot({ ...p, money: 100_000 }, master, m, T0, 1, 1)!.upgrade, true);
+    assert.equal(planTradeBot({ ...p, money: 100_000 }, master, m, T0, 1, 1)!.upgrade, "capacity", "nâng đường rẻ hơn trước");
   });
 
   it("tên theo nhân vật: sứ quân ghi 'Sứ quân <tên>', không ghi máy; mã máy tách khỏi tài khoản", () => {
@@ -102,7 +102,7 @@ describe("thương đoàn máy Hành Thương Ký", () => {
     const m = markets();
     const c = BOT_CHARACTERS.find((x) => !isTradeMaster(x))!;
     const p = newTradePlayer(SEASON, 0, T0);
-    assert.equal(planTradeBot({ ...p, passesUsed: 5 }, c, m, T0, 1, 1), null);
+    assert.equal(planTradeBot({ ...p, passes: 0, passesAt: T0 }, c, m, T0, 1, 1), null);
     const cap = tradeBotDailyCap(c);
     assert.ok(cap >= TRADE_BOT_DAILY_CAP * 0.6 && cap <= TRADE_BOT_DAILY_CAP * 1.2);
     const rich: TradePlayer = { ...p, money: TRADE_START_MONEY + cap };
