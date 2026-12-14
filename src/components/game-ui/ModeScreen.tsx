@@ -101,7 +101,7 @@ export function ModeBanner(props: ModeBannerProps) {
     );
   if (compact)
     return (
-      <header className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-1", className)}>
+      <header data-slot="mode-banner-compact" className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-1", className)}>
         <div className="min-w-0">
           <h1 className="ui-title-on-wood text-2xl leading-tight font-bold tracking-wide uppercase">{title}</h1>
           {tagline && <p className="text-caption text-on-wood-soft [@media(max-height:899px)]:hidden">{tagline}</p>}

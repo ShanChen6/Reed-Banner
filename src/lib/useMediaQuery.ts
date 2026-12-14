@@ -22,10 +22,16 @@ export function useMediaQuery(query: string, fallback = false): boolean {
 }
 
 /**
+ * Điện thoại xoay ngang (Shan chọn 14/12/2026): màn thấp dưới 500px, rộng từ 640px. Màn chế độ dùng bố cục vừa khung như
+ * máy tính (khớp biến thể lg, xl, fit-short trong globals.css); màn trận giữ bố cục ngang riêng.
+ */
+export const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 499px) and (min-width: 640px)";
+
+/**
  * Máy tính đủ rộng để màn chế độ khóa đúng chiều cao cửa sổ (Shan chốt 28/11/2026, làm mẫu ở Bình Loạn): từ 1280px
  * khung chế độ cao bằng màn hình, nội dung dài thì chia trang thay vì kéo dài trang. Hẹp hơn thì trang cuộn như cũ.
  */
-export const DESKTOP_FIT_QUERY = "(min-width: 1280px)";
+export const DESKTOP_FIT_QUERY = `(min-width: 1280px), ${LANDSCAPE_PHONE}`;
 
 /** Máy tính thấp (laptop 1366×768): khung vừa màn hình còn ít chỗ, các màn gọn thêm (chặng lật trang, ẩn chữ phụ). */
-export const SHORT_FIT_QUERY = "(min-width: 1280px) and (max-height: 899px)";
+export const SHORT_FIT_QUERY = `(min-width: 1280px) and (max-height: 899px), ${LANDSCAPE_PHONE}`;

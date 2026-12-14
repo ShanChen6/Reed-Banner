@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { ELEMENTS, type Element } from "@/core";
 import { BLACK, KOMI, WHITE, type Color, type Mode, type Score } from "@/core/co-vay";
 import { ChoiceChip } from "@/components/ui";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { LANDSCAPE_PHONE, useMediaQuery } from "@/lib/useMediaQuery";
 import { usePlayCardExpanded } from "../PlayCard";
 import { ELEMENT_NAME } from "../battle/labels";
 import { formatClock } from "../tam-quan-ky/parts";
@@ -21,7 +21,7 @@ export const RULE_HINT: Record<Mode, string> = {
 };
 export const SIZES = [9, 13, 19] as const;
 /** Từ chừng này trở lên thì hai khung người chơi đứng hai bên bàn. */
-const WIDE_QUERY = "(min-width: 64rem)";
+const WIDE_QUERY = `(min-width: 64rem), ${LANDSCAPE_PHONE}`;
 export const sideOrder = (c: Color) => (c === BLACK ? "đi trước" : "đi sau");
 
 /** Bảy quả cầu nguyên tố để chọn hệ. `taken` là hệ bên kia đã chọn (không chọn trùng). */
@@ -66,14 +66,14 @@ export function PlayerCard({ element, color, name, portrait, captures, active, s
   const t = THEME[element];
   return (
     <div
-      className={`relative isolate overflow-hidden rounded-control border-2 text-white shadow-lg transition-[border-color,box-shadow] ${active ? "border-frame-gold" : "border-[color:var(--frame-line)]"} ${tall ? "flex h-full min-h-80 flex-col items-center justify-start gap-3 px-3 py-5 text-center" : "flex items-center gap-3 p-2.5"}`}
+      className={`relative isolate overflow-hidden rounded-control border-2 text-white shadow-lg transition-[border-color,box-shadow] ${active ? "border-frame-gold" : "border-[color:var(--frame-line)]"} ${tall ? "flex h-full min-h-80 flex-col items-center justify-start gap-3 px-3 py-5 text-center landscape-short:min-h-0 landscape-short:gap-1.5 landscape-short:py-2" : "flex items-center gap-3 p-2.5"}`}
       style={active ? { boxShadow: `0 0 18px -2px ${t.glow}` } : undefined}
       data-element={element}
       data-active={active || undefined}
     >
       <ElementBackdrop element={element} />
       <div aria-hidden className={`absolute inset-0 -z-0 ${tall ? "bg-[linear-gradient(180deg,rgb(0_0_0/0.15)_0%,rgb(0_0_0/0.35)_55%,rgb(0_0_0/0.7)_100%)]" : "bg-[linear-gradient(90deg,rgb(0_0_0/0.55),rgb(0_0_0/0.25))]"}`} />
-      <div className={`relative shrink-0 ${tall ? "mt-1" : ""}`}>
+      <div className={`relative shrink-0 ${tall ? "mt-1 landscape-short:hidden" : ""}`}>
         <div aria-hidden className="absolute inset-[-18%] rounded-full blur-xl" style={{ background: t.glow, opacity: active ? 0.75 : 0.4 }} />
         <OrbIcon element={element} className={`relative ${tall ? "size-28 xl:size-32" : "size-12"}`} />
       </div>
@@ -138,7 +138,7 @@ export function Arena({ left, right, board, below, controls }: {
   const side = wide && controls !== undefined;
   const boardWidth = !wide ? "100%" : expanded ? (side ? "min(100%, calc(100dvh - 8rem))" : "min(100%, calc(100dvh - 14rem))") : side ? "min(100%, calc(100dvh - 9rem), calc(100cqh - 4rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10.5rem))";
   return (
-    <div className={`grid min-w-0 gap-3 ${wide ? "grid-cols-[minmax(11rem,16rem)_minmax(0,1fr)_minmax(11rem,16rem)] items-stretch gap-4" : ""}`}>
+    <div className={`grid min-w-0 gap-3 ${wide ? "grid-cols-[minmax(11rem,16rem)_minmax(0,1fr)_minmax(11rem,16rem)] items-stretch gap-4 landscape-short:grid-cols-[9.5rem_minmax(0,1fr)_9.5rem] landscape-short:gap-2" : ""}`}>
       {side ? (
         <div className="flex min-h-0 flex-col gap-3">
           <div className="min-h-0 flex-1">{left(true)}</div>

@@ -27,7 +27,7 @@ import {
 } from "@/core/do-tham";
 import { Button, ChoiceChip } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
-import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, LANDSCAPE_PHONE, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ElementIcon } from "../art/icons";
 import { TargetIcon } from "@/components/ui/icons";
 import { ELEMENT_NAME } from "../battle/labels";
@@ -187,6 +187,8 @@ export default function DoThamScreen() {
   const [setupOpen, setSetupOpen] = useState(false);
   const phone = useMediaQuery(PHONE_QUERY);
   const fitDesktop = useMediaQuery(DESKTOP_FIT_QUERY);
+  // Điện thoại xoay ngang: chuẩn bị ván mở bằng bảng trượt như điện thoại dọc, cột trái chỉ còn nút thao tác.
+  const landscape = useMediaQuery(LANDSCAPE_PHONE);
   const [expanded, setExpanded] = useState(false);
   const portrait = useMediaQuery("(orientation: portrait)");
   const viewportWidth = useViewportWidth();
@@ -426,7 +428,7 @@ export default function DoThamScreen() {
   const controls = (
     <>
             <div className={`flex w-full flex-wrap items-center gap-2 ${sideControls ? "grid grid-cols-2 [&>*]:w-full [&>*]:whitespace-nowrap [&>*]:px-2" : "justify-center"}`} role="toolbar" aria-label="Thao tác và đạo cụ">
-              <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden">
+              <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className={landscape ? "col-span-2" : "sm:hidden"}>
                 {LEVEL_NAME[level]}, {picks.length} đạo cụ
               </Button>
               <ChoiceChip selected={flagMode} onClick={() => setFlagMode((v) => !v)} size="md" className={sideControls ? "col-span-2" : undefined}>
@@ -495,10 +497,10 @@ export default function DoThamScreen() {
         <div className="flex flex-col xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[16rem_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-4">
         {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (21/11/2026). */}
         <section className="ui-frame flex flex-col gap-4 p-4 max-sm:hidden lg:flex-row lg:items-start lg:gap-10 xl:min-h-0 xl:flex-col xl:items-stretch xl:justify-start xl:gap-5 xl:overflow-y-auto fit-short:gap-3 fit-short:p-3" aria-label="Chuẩn bị ván">
-          {setup}
-          {sideControls && <div className="flex flex-col gap-3 border-t border-frame-line-soft pt-4 fit-short:gap-2 fit-short:pt-3">{controls}</div>}
+          {!landscape && setup}
+          {sideControls && <div className={`flex flex-col gap-3 ${landscape ? "gap-2" : "border-t border-frame-line-soft pt-4 fit-short:gap-2 fit-short:pt-3"}`}>{controls}</div>}
         </section>
-        {phone && (
+        {(phone || landscape) && (
           <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">
             <div className="flex flex-col gap-4">{setup}</div>
           </BottomSheet>

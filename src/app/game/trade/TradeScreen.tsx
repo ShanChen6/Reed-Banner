@@ -658,7 +658,8 @@ function Market(props: {
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Điện thoại xoay ngang: Mua/Bán và cách xếp chung một hàng (cuộn ngang nếu chật) để còn chỗ cho thẻ hàng. */}
+          <div className="flex flex-wrap items-center justify-between gap-2 landscape-short:flex-nowrap landscape-short:overflow-x-auto">
             <Tabs<"buy" | "sell">
               label="Mua hay bán"
               size="sm"
@@ -672,7 +673,7 @@ function Market(props: {
                 { value: "sell", label: "Bán" },
               ]}
             />
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Xếp thẻ hàng">
+            <div className="flex flex-wrap gap-1 landscape-short:shrink-0 landscape-short:flex-nowrap" role="group" aria-label="Xếp thẻ hàng">
               {SORTS.map((s) => (
                 <ChoiceChip key={s.value} size="sm" selected={sort === s.value} onClick={() => setSort(s.value)}>
                   {s.label}

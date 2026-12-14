@@ -44,6 +44,7 @@ import { GemIcon } from "@/components/ui/icons";
 import { KL_TOOL_HINT as TOOL_HINT, KL_TOOL_NAME as TOOL_NAME } from "./tools";
 import { useAudio } from "../audio/AudioProvider";
 import { cuesForEvents, rejectCue, tickDue } from "./sounds";
+import { LANDSCAPE_PHONE } from "@/lib/useMediaQuery";
 
 /** Khóa lưu theo chế độ; khóa của Thường giữ như bản đầu để không mất ván dở cũ. */
 const KEYS: Record<KlMode, { save: string; best: string; clock?: string }> = {
@@ -184,18 +185,21 @@ export default function KhaiLoScreen() {
       // Trừ đệm và viền của ô lõm bao quanh bàn (10px điện thoại, 14px từ 640px).
       const inset = window.matchMedia("(min-width: 640px)").matches ? 14 : 10;
       const byWidth = (el.clientWidth - inset) / (state?.width ?? 10);
-      const wide = window.matchMedia("(min-width: 1024px)").matches;
+      const wide = window.matchMedia(`(min-width: 1024px), ${LANDSCAPE_PHONE}`).matches;
       // Máy tính: bàn cao gần bằng cửa sổ, chỉ chừa header dính (~4,5rem) và dòng thông báo dưới bàn.
       // Trong khung vừa màn hình thì theo chiều cao phần dưới thẻ, chừa viền khung chơi và dòng thông báo.
       const area = el.closest(".play-card[data-expanded]") ? null : fitAreaHeight(el);
-      const avail = area !== null ? area - 64 : window.innerHeight - 160;
-      const byHeight = wide ? Math.max(40, avail / (state?.height ?? 8)) : Infinity;
+      // Điện thoại xoay ngang màn thấp: chỉ chừa viền khung, ô được nhỏ hơn 40px để cả bàn nằm trong khung.
+      const landscape = window.matchMedia(LANDSCAPE_PHONE).matches;
+      const avail = area !== null ? area - (landscape ? 48 : 64) : window.innerHeight - 160;
+      const floor = landscape ? 16 : 40;
+      const byHeight = wide ? Math.max(floor, avail / (state?.height ?? 8)) : Infinity;
       setFit(Math.floor(Math.min(KL_MAX_CELL, byWidth, byHeight)));
     };
     measure();
     // Máy tính: lần đầu vào thẻ Chơi mà đáy bàn khuất thì cuộn để khung chơi nằm ngay dưới header.
     const layout = el.closest(".kl-layout");
-    if (layout && window.matchMedia("(min-width: 1024px)").matches && layout.getBoundingClientRect().bottom > window.innerHeight) {
+    if (layout && window.matchMedia(`(min-width: 1024px), ${LANDSCAPE_PHONE}`).matches && layout.getBoundingClientRect().bottom > window.innerHeight) {
       layout.scrollIntoView({ block: "start", behavior: "smooth" });
     }
     const ro = new ResizeObserver(measure);
