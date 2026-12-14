@@ -9,8 +9,8 @@ const ITEM_ART: Readonly<Record<ItemArtId, string>> = {
   food: "/art/items/food.webp",
   stone: "/art/items/stone.webp",
   xpBook: "/art/items/xp-book.webp",
-  // Bó Tầm Tướng Ký (Cửa Hàng, 15/12/2026): tạm dùng icon chế độ tới khi có tranh riêng (prompt art/prompts/icon-bo-tam-tuong-ky.md).
-  ttkBundle: "/art/modes/tam-tuong-ky.webp",
+  // Bó Tầm Tướng Ký (Cửa Hàng): túi lụa đỏ đựng bảy viên ngọc bảy hệ, Shan vẽ 15/12/2026.
+  ttkBundle: "/art/items/ttk-bundle.webp",
 };
 
 export function ItemIcon({
