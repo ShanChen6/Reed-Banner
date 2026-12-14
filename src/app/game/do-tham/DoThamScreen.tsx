@@ -473,11 +473,7 @@ export default function DoThamScreen() {
                 <ChoiceChip selected={axis === "col"} size="sm" onClick={() => setAxis("col")}>Cột</ChoiceChip>
               </div>
             )}
-            {(armed || game.shield === "active") && (
-              <p className="text-center text-sm text-on-wood-soft">
-                {armed ? `${ITEM_INFO[armed].name}: ${ITEM_INFO[armed].text}` : "Khiên đất đang giữ: lần sa bẫy kế tiếp được đỡ."}
-              </p>
-            )}
+            {/* Mô tả đạo cụ ở thẻ Hướng dẫn (Shan 14/12/2026: dòng mô tả trong màn làm vỡ khung); nút đạo cụ đang cầm tự sáng. */}
     </>
   );
 

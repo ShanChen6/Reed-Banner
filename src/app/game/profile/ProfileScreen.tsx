@@ -17,7 +17,7 @@ export default function ProfileScreen({ playerName }: { playerName: string | nul
           {loadError ? (
             <p role="alert" className="py-24 text-center text-[var(--on-wood-soft)]">Chưa mở được Doanh Trại. Xin tải lại trang.</p>
           ) : (
-            <ModeSkeleton label="Đang mở Doanh Trại…" tabs={4} />
+            <ModeSkeleton label="Đang mở Doanh Trại…" tabs={4} layout="split" />
           )}
         </div>
       </main>

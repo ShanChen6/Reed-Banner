@@ -275,7 +275,7 @@ export default function SetupLobby({
             </section>
           )}
 
-          <SkillDetails paper fighter={{ profession, element }} skills={characterSkills(profession, element)} passive={PROFESSION_COMBO[profession]} />
+          <SkillDetails fighter={{ profession, element }} skills={characterSkills(profession, element)} passive={PROFESSION_COMBO[profession]} />
         </div>
 
         {/* Thẻ ra trận: dính bên phải trên máy tính để nút Vào trận luôn trong tầm mắt. */}

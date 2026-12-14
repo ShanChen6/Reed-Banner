@@ -30,7 +30,7 @@ export default function CampaignScreen() {
         {loadError ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được hồ sơ. Xin tải lại trang.</p>
         ) : (
-          <ModeSkeleton label="Đang mở Bình Loạn…" />
+          <ModeSkeleton label="Đang mở Bình Loạn…" tabs={5} />
         )}
       </Shell>
     );

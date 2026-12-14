@@ -248,9 +248,13 @@
     font-weight: 700; border: 1px solid var(--ash); color: var(--ash); cursor: default; }
   .ui-reward-status[data-state="claimed"] { border-color: var(--jade); color: var(--jade); }
   .ui-reward-status[data-state="ready"] { border-color: var(--frame-gold-hi); color: var(--frame-gold-hi); }
+  /* Vỏ trong suốt của một bộ nội dung Công trạng đổi bằng thẻ (Quần Hùng). */
+  .ui-board-cols .ui-board-mode { display: contents; }
   /* Thẻ Công trạng hai cột (Shan chọn 12/12/2026): khung cuối mỗi cột giãn chạm đáy khung màn. */
   @media (min-width: 1280px) {
     .ui-board-cols > div > :last-child { flex: 1 0 auto; }
+    /* Bộ nội dung đổi bằng thẻ (Quần Hùng): con cuối của bộ đang hiện giãn chạm đáy. */
+    .ui-board-cols > div > .ui-board-mode:last-child > :last-child { flex: 1 0 auto; }
   }
   /* Lưới đội hình 9 ô (Tháp Thiên Mệnh, Shan chọn 12/12/2026): ô đầu thủ lĩnh, ô tướng bấm để bỏ, ô trống viền đứt. */
   .ui-lineup { grid-auto-rows: minmax(6.5rem, 1fr); }

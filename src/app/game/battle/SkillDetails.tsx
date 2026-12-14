@@ -148,12 +148,10 @@ export default function SkillDetails({
   skills,
   passive,
   fighter,
-  paper = false,
   open = false,
   flat = false,
   extra,
 }: {
-  paper?: boolean;
   skills: readonly SkillDef[];
   passive?: ComboPassiveId;
   fighter?: Pick<FighterConfig, "profession" | "element" | "chasePassives" | "special" | "comboPassive">;
@@ -166,8 +164,8 @@ export default function SkillDetails({
 }) {
   const fusion = fighter ? isFusion(fighter) : false;
   const passives = fighter ? fighterPassives(fighter, passive) : passive ? [{ passive: { kind: "combo", id: passive } as const }] : [];
-  // Luật chi tiết là nội dung đọc dài: ở sảnh dùng giấy dó chữ mực, nơi khác giữ nền hiện có (docs/05-ui-ux/design-system/theme.md).
-  const box = paper ? "ui-frame--paper col-span-full w-full rounded-lg border border-frame-bronze p-3 text-sm" : "col-span-full w-full rounded-lg border border-current/15 p-3 text-sm";
+  // Cùng nền gỗ tối với cả màn (Shan 14/12/2026 bỏ nền giấy dó ở sảnh Giao Tranh vì lệch màu).
+  const box = "col-span-full w-full rounded-lg border border-current/15 p-3 text-sm";
   const body = (
     <>
       <h4 className="mt-3 mb-1.5 text-caption font-semibold tracking-[0.12em] uppercase opacity-80">Chủ động</h4>
