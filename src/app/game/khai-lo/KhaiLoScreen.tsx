@@ -447,7 +447,7 @@ export default function KhaiLoScreen() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="sr-only">Khai Lộ</h1>
-          <p className="text-kicker text-frame-gold">Giải đố – {MODE_NAME[state.mode]}, Màn {state.level}</p>
+          <p className="text-kicker text-frame-gold"><span className="max-sm:hidden">Giải đố – </span>{MODE_NAME[state.mode]}, Màn {state.level}</p>
           <p className="hidden text-caption text-on-wood-soft sm:block">Chạm để xóa cả khối quân cùng hệ. Dọn sạch bàn để qua màn.</p>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
@@ -464,8 +464,8 @@ export default function KhaiLoScreen() {
 
       <PlayCard className="kl-play">
       {/* Điện thoại: thanh số liệu → bàn → đạo cụ ngay dưới bàn. Máy tính: bàn bên trái, số liệu và đạo cụ ở cột phải. */}
-      <div className="kl-layout grid items-start gap-3 sm:gap-4 lg:gap-6">
-        <div className="flex flex-col gap-2 [grid-area:head] lg:gap-3 xl:min-h-0 xl:self-stretch">
+      <div className="kl-layout grid items-start gap-2 sm:gap-4 lg:gap-6">
+        <div className="flex flex-col gap-1.5 [grid-area:head] sm:gap-2 lg:gap-3 xl:min-h-0 xl:self-stretch">
           <div role="tablist" aria-label="Chế độ chơi" className="grid grid-cols-2 gap-2 xl:grid-cols-1">
             {(["classic", "timed"] as const).map((m) => (
               <button
@@ -598,7 +598,8 @@ export default function KhaiLoScreen() {
           {active && (
             <div className="ui-frame flex flex-col gap-2 p-2 sm:gap-3 sm:p-4">
               <p className="ui-title-on-wood hidden font-bold lg:block fit-short:hidden">Đạo cụ</p>
-              <div className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:grid-cols-3 xl:grid-cols-4">
+              {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): đạo cụ một hàng. */}
+              <div className="grid grid-cols-4 gap-1.5 max-sm:grid-cols-7 max-sm:gap-1 sm:gap-2 lg:grid-cols-3 xl:grid-cols-4">
                 {shownTools.map((t) => (
                   <button
                     key={t}
@@ -691,7 +692,7 @@ function Stats({ state, best, left, msLeft }: { state: KlState; best: number; le
   return (
     <dl className="grid w-full grid-cols-4 gap-1.5 text-center sm:gap-2 lg:grid-cols-2">
       {items.map(([k, v, warn]) => (
-        <div key={k} className="ui-frame-inset px-1 py-1 sm:py-1.5">
+        <div key={k} className="ui-frame-inset px-1 py-1 max-sm:flex max-sm:px-0.5 max-sm:whitespace-nowrap max-sm:items-baseline max-sm:justify-center max-sm:gap-1 max-sm:py-0.5 sm:py-1.5">
           <dt className="text-caption text-on-wood-soft">{k}</dt>
           <dd className={`text-base font-bold tabular-nums sm:text-lg ${warn ? "text-warning" : "text-title-on-wood"}`}>{v}</dd>
         </div>

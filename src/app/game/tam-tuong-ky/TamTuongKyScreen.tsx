@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -66,7 +66,7 @@ import {
 } from "./client";
 import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
 import { CrownIcon, GemIcon, TrophyIcon } from "@/components/ui/icons";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { PlayCard, usePlayCardExpanded } from "../PlayCard";
 import { useAudio } from "../audio/AudioProvider";
 import { combineCue, slotCue } from "./sounds";
@@ -223,6 +223,10 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
   const [notice, setNotice] = useState<Notice | null>(null);
   const [recent, setRecent] = useState<readonly HistoryEntry[]>([]);
   const [tab, setTab] = useState<Tab>("library");
+  // Điện thoại (Shan 16/12/2026, "gọn bớt cho vừa một màn"): màn đầu chỉ còn Đài Hợp Nguyên; Vạn Vật Lục và Tướng Lục
+  // mở thành bảng trượt từ hai nút dưới đài.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [bookOpen, setBookOpen] = useState(false);
   const [card, setCard] = useState<AltarCardState>(null);
   const [flash, setFlash] = useState<Focus | null>(null);
   const [hintId, setHintId] = useState<NodeId | null>(null);
@@ -327,12 +331,32 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
 
   const tip = tutorialTip(state);
 
+  const booksEl = (
+    <>
+          {/* Bấm yếu tố ở Vạn Vật Lục chỉ mở sổ công thức của nó, không đặt vào ô: đặt nguyên liệu bằng hộp thoại của
+              từng ô ở Đài Hợp Nguyên (Shan 20/11/2026). */}
+          <Library
+            nodes={discoveredNodes(catalog, state)}
+            badges={openIngredients(catalog, state)}
+            onPick={(id) => setCard({ kind: "info", id })}
+            viewing={card?.kind === "info" ? card.id : null}
+            detail={card?.kind === "info" ? <InfoCard key={card.id} id={card.id} state={state} /> : null}
+            help="Bấm một yếu tố để xem công thức của nó. Đặt nguyên liệu bằng cách bấm Ô trước hoặc Ô sau ở Đài Hợp Nguyên."
+            hidden={tab !== "library"}
+            flash={flash}
+            hintId={hintId}
+            filter={filter}
+            showHelp={tip !== null}
+          />
+          <Ledger entries={entries} found={found} hidden={tab !== "ledger"} group={ledgerTab} onGroup={setLedgerTab} focus={ledgerFocus} />
+    </>
+  );
   return (
     <CatalogContext.Provider value={catalog}>
     <TtkShell dock playTabs={playTabs} banner={{ stats: [{ label: "Phiếu", value: `${view.tickets}/${view.maxTickets}` }] }}>
 
         <PlayCard label="Đài Hợp Nguyên" className="ttk-play">
-        <div className="ttk-board grid gap-4 lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
+        <div data-phone-fit={phone || undefined} className="ttk-board grid gap-4 lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
           <Altar
             view={view}
             slots={slots}
@@ -375,7 +399,8 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
                 size="md"
                 selected={tab === t}
                 aria-controls={`ttk-${t}`}
-                onClick={() => setTab(t)}
+                aria-haspopup={phone ? "dialog" : undefined}
+                onClick={() => { setTab(t); if (phone) setBookOpen(true); }}
                 className="flex-1"
               >
                 {t === "library" ? "Vạn Vật Lục" : `Tướng Lục ${found}/${entries.length}`}
@@ -383,22 +408,12 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             ))}
           </div>
 
-          {/* Bấm yếu tố ở Vạn Vật Lục chỉ mở sổ công thức của nó, không đặt vào ô: đặt nguyên liệu bằng hộp thoại của
-              từng ô ở Đài Hợp Nguyên (Shan 20/11/2026). */}
-          <Library
-            nodes={discoveredNodes(catalog, state)}
-            badges={openIngredients(catalog, state)}
-            onPick={(id) => setCard({ kind: "info", id })}
-            viewing={card?.kind === "info" ? card.id : null}
-            detail={card?.kind === "info" ? <InfoCard key={card.id} id={card.id} state={state} /> : null}
-            help="Bấm một yếu tố để xem công thức của nó. Đặt nguyên liệu bằng cách bấm Ô trước hoặc Ô sau ở Đài Hợp Nguyên."
-            hidden={tab !== "library"}
-            flash={flash}
-            hintId={hintId}
-            filter={filter}
-            showHelp={tip !== null}
-          />
-          <Ledger entries={entries} found={found} hidden={tab !== "ledger"} group={ledgerTab} onGroup={setLedgerTab} focus={ledgerFocus} />
+          {phone ? (
+            <BottomSheet open={bookOpen} onClose={() => setBookOpen(false)} title={tab === "library" ? "Vạn Vật Lục" : `Tướng Lục ${found}/${entries.length}`}>
+              {/* Tên sổ đã ở đầu bảng trượt: tiêu đề trong khung chỉ còn cho trình đọc màn hình. */}
+              <div className="[&_.atlas-title]:sr-only">{booksEl}</div>
+            </BottomSheet>
+          ) : booksEl}
         </div>
         <MobileBar slots={slots} ready={ready} tried={tried} onCombine={combine} />
         </PlayCard>
@@ -1107,7 +1122,7 @@ function Altar(props: {
           {notice?.text ?? (session ? "Chọn hai yếu tố rồi bấm Hợp Nguyên." : view.tickets > 0 ? "Mở lượt để bắt đầu ghép." : ERROR_TEXT.noTicket)}
         </div>
       </div>
-      <p className={`text-sm ${session ? "" : "fit-short:hidden"}`}>
+      <p className={`text-sm ${session ? "" : "fit-short:hidden max-sm:hidden"}`}>
         {session ? (
           <>
             Lượt này còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
@@ -1229,7 +1244,7 @@ const CARD_BOX = "relative flex h-28 items-center gap-3 rounded-lg border px-3 t
  * công thức đã tự ghép ra), hoặc gợi ý vừa xin. Chữ cho người đọc màn hình của kết quả, gợi ý vẫn ở ô `aria-live`.
  */
 function AltarCard({ card, state, onUse, onFilterGroup }: { card: AltarCardState; state?: DiscoveryState; onUse: (id: NodeId) => void; onFilterGroup?: (group: string) => void }) {
-  if (!card) return <div className={`${CARD_BOX} border-dashed border-[var(--frame-line-mid)] text-sm text-[var(--ash)]`}>Bấm một yếu tố ở Vạn Vật Lục để xem công thức đã biết; thứ ghép ra cũng hiện ở đây.</div>;
+  if (!card) return <div className={`${CARD_BOX} max-sm:hidden border-dashed border-[var(--frame-line-mid)] text-sm text-[var(--ash)]`}>Bấm một yếu tố ở Vạn Vật Lục để xem công thức đã biết; thứ ghép ra cũng hiện ở đây.</div>;
   if (card.kind === "result") return <ResultCard result={card.result} onUse={onUse} />;
   if (card.kind === "info") return state ? <InfoCard key={card.id} id={card.id} state={state} /> : null;
   return <HintCard key={card.seq} hint={card.hint} onUse={onUse} onFilterGroup={onFilterGroup} />;
@@ -1414,9 +1429,10 @@ function History({ entries, onReplay }: { entries: readonly HistoryEntry[]; onRe
     <section aria-label="Lần ghép gần đây" className="flex flex-col gap-1">
       <h3 className="text-caption text-[var(--ash)]">Lần ghép gần đây{entries.length > 0 && ", bấm để ghép lại"}</h3>
       {/* Màn thấp (gọn, Shan 13/12/2026): giữ 3 dòng gần nhất để khung không cuộn. */}
-      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden fit-short:h-[calc(3*1.625rem+2*0.25rem)]">
+      {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): giữ 2 dòng gần nhất. */}
+      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden fit-short:h-[calc(3*1.625rem+2*0.25rem)] max-sm:h-[calc(2*1.625rem+0.25rem)]">
         {entries.slice(0, HISTORY_MAX).map((e, i) => (
-          <li key={i} className={i >= 3 ? "fit-short:hidden" : undefined}>
+          <li key={i} className={i >= 3 ? "fit-short:hidden" : i >= 2 ? "max-sm:hidden" : undefined}>
             <button type="button" onClick={() => onReplay(e)} aria-label={`${e.text} Đặt lại cặp này`} title={e.text} className="flex h-[1.625rem] w-full items-center gap-1.5 rounded-lg border border-transparent px-1.5 text-left text-caption hover:border-[var(--frame-line-mid)]">
               <MiniGlyph id={e.first} />
               <span aria-hidden>+</span>

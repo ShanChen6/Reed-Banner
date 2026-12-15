@@ -356,9 +356,15 @@ test.describe("tài khoản đã đăng nhập", () => {
     const problems = watchProblems(page);
     await page.goto("/game/tam-tuong-ky");
     await playMode(page);
+    // Điện thoại (Shan 16/12/2026): hai sổ mở bằng bảng trượt từ thẻ chọn sổ.
+    if (isPhone()) await page.getByRole("group", { name: "Chọn sổ" }).getByRole("button", { name: "Vạn Vật Lục" }).click();
     // Bấm yếu tố ở Vạn Vật Lục chỉ mở sổ công thức, không đặt vào ô (Shan 20/11/2026).
     await page.locator("#ttk-library").getByRole("button", { name: /^Mộc/ }).click();
     await expect(page.locator("#ttk-library").getByRole("button", { name: /^Mộc/ })).toHaveAttribute("aria-current", "true");
+    if (isPhone()) {
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#ttk-library")).toBeHidden();
+    }
     await expect(page.getByRole("button", { name: "Chọn nguyên liệu cho ô trước" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Bỏ Mộc khỏi/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Chọn nguyên liệu cho ô sau" }).click();
