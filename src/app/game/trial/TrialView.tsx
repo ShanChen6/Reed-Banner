@@ -6,7 +6,6 @@ import {
   FrameInset,
   ModeBanner,
   OrnateFrame,
-  PrepStepBar,
   StepScreen,
   SurrenderButton,
   usePrepSteps,
@@ -1179,7 +1178,8 @@ function FloorDetail(
       {/* Điện thoại, màn tháp: Quét tháp dính đáy (Shan 15/12/2026: quét áp cả tháp, không cần chọn đội) và nút mở
           bảng chi tiết tầng đang chọn. */}
       {prep.on && prep.index === 0 && (
-        <PrepStepBar summary={<>Tầng <strong className="text-title-on-wood">{f.floor}</strong>, {DIFFICULTY_NAME[f.difficulty].toLowerCase()}</>}>
+        // Không lặp tầng ở đáy: thân tháp đã ghi "Đang ở tầng" (Shan 15/12/2026). Hai nút chia đều bề ngang.
+        <div className="ui-action-bar flex items-center gap-3 [&>*]:flex-1">
           <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setDialog("sweep")} className="relative min-h-11 px-4">
             Quét tháp
             {sweepReady && <span aria-label="Có đá chờ nhận" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-jade" />}
@@ -1187,7 +1187,7 @@ function FloorDetail(
           <Button type="button" aria-haspopup="dialog" onClick={() => props.onSheet(true)} className="min-h-11 px-4">
             {hasActiveHere ? "Trận dở" : "Xem tầng"}
           </Button>
-        </PrepStepBar>
+        </div>
       )}
 
       <FrameDialog
@@ -1535,18 +1535,13 @@ export default function TrialView(props: TrialViewProps) {
           tagline={`${total} tầng, mỗi tầng một luật chọn đội riêng`}
           stats={stats}
         />
-      ) : (
+      ) : prep.on ? null /* Điện thoại: bỏ banner để thân tháp dài hơn (Shan 15/12/2026); tên chế độ đã ở header. */ : (
         <ModeBanner
           title="Tháp Thí Luyện"
           kicker="Leo tháp"
           art="/art/home/trial.webp"
           artPosition="center 42%"
-          description={
-            // Điện thoại: banner gọn một dòng để thân tháp có chỗ (luật đầy đủ ở Hướng dẫn).
-            prep.on
-              ? `${total} tầng, mỗi tầng một luật chọn đội riêng.`
-              : `${total} tầng, mỗi tầng một luật chọn đội riêng. Đánh lại tùy ý; Đá Cường Hóa lần đầu của mỗi tầng chỉ nhận một lần.`
-          }
+          description={`${total} tầng, mỗi tầng một luật chọn đội riêng. Đánh lại tùy ý; Đá Cường Hóa lần đầu của mỗi tầng chỉ nhận một lần.`}
           stats={stats}
         />
       )}
@@ -1598,6 +1593,7 @@ export default function TrialView(props: TrialViewProps) {
                     {overview.cleared >= total
                       ? "Đã chinh phục cả tháp"
                       : `Đang ở tầng ${overview.cleared + 1}`}
+                    {prep.on && `, đã qua ${overview.cleared}/${total}`}
                   </p>
                 </div>
                 <FloorNavigator
