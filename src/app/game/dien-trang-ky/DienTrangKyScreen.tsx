@@ -6,11 +6,11 @@
 // - Phòng mã: 2–4 người qua mã 6 ký tự, chủ phòng thêm sứ quân máy vào ghế trống.
 
 import { useMatchMusic } from "../audio/AudioProvider";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { ELEMENTS, type Element } from "@/core";
 import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, concludeByAssets, freeColor, newDtk, resign, seatOrder, styleOf, timeoutAction, DTK_TURN_MS, type BotStyle, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
 import { Button, ChoiceChip, Input } from "@/components/ui";
-import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton, usePhoneFill } from "@/components/game-ui";
 import { Portrait } from "../art/portraits";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
@@ -63,11 +63,19 @@ function readLocal(): DtkState | null {
   }
 }
 
-function RivalsPicker({ value, onChange, max, label = "Sứ quân cùng chơi" }: { value: readonly string[]; onChange: (v: string[]) => void; max: number; label?: string }) {
+function RivalsPicker({ value, onChange, max, label = "Sứ quân cùng chơi", listRef }: {
+  value: readonly string[];
+  onChange: (v: string[]) => void;
+  max: number;
+  label?: string;
+  /** Điện thoại: danh sách tự cuộn vừa màn (usePhoneFill), mỗi sứ quân một dòng tính cách. */
+  listRef?: Ref<HTMLDivElement>;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <h2 className="ui-title-on-wood font-bold">{label} <span className="text-caption font-normal text-on-wood-soft">({value.length}/{max})</span></h2>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label={label}>
+      <div ref={listRef} className="ui-scroll-fade grid grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
+        role="group" aria-label={label}>
         {DTK_RIVALS.map((r) => {
           const on = value.includes(r.id);
           return (
@@ -82,7 +90,7 @@ function RivalsPicker({ value, onChange, max, label = "Sứ quân cùng chơi" }
               <Portrait id={r.id} element={r.element} profession={r.profession} className="size-9 shrink-0" />
               <span className="flex flex-col">
                 <span>{r.name}</span>
-                <span className="text-caption font-normal opacity-80">{r.style}: {r.summary}</span>
+                <span className="text-caption font-normal opacity-80 max-sm:line-clamp-1">{r.style}: {r.summary}</span>
               </span>
             </ChoiceChip>
           );
@@ -419,6 +427,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
   // một bảng trượt gộp hệ, màu nhà và nút Vào ván.
   const phone = useMediaQuery(PHONE_QUERY) && kind === "reward";
   const [sheet, setSheet] = useState(false);
+  const rivalsRef = usePhoneFill<HTMLDivElement>(phone && (!v || v.you < 0));
   useMatchMusic("dien_trang_ky", !!v && v.you >= 0 && v.status !== "waiting" && !!v.state && v.state.phase.k !== "ended");
   const err = m.error ? (SERVER_ERROR[m.error] ?? SERVER_ERROR.network) : null;
   const errorLine = err && <p role="alert" className="text-caption text-[var(--danger,#e57373)]">{err}</p>;
@@ -491,8 +500,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
     return (
       <div className="flex flex-col gap-4">
         <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Sứ quân cùng chơi">
-          <RivalsPicker value={rivals} onChange={setRivals} max={MAX_PLAYERS - 1} />
-          {goldNote}
+          <RivalsPicker value={rivals} onChange={setRivals} max={MAX_PLAYERS - 1} listRef={rivalsRef} />
           {errorLine}
         </section>
         <div className="ui-action-bar flex items-center gap-3">
@@ -513,6 +521,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
           <div className="flex flex-col gap-4">
             <ElementPicker label="Hệ của bạn (kiểu nhà)" value={element} onChange={setElement} />
             <ColorPicker label="Màu nhà của bạn" value={color} onChange={setColor} />
+            {goldNote}
           </div>
         </BottomSheet>
       </div>

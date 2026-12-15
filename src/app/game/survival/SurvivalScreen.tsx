@@ -372,7 +372,7 @@ export default function SurvivalScreen() {
   // Điện thoại chia bước: bước 1 hai cột đầu, bước 2 dải đội + Lượt mới.
   const colClass = "ui-scroll-fade flex min-w-0 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto fit-short:gap-2";
   const newRunPanel = !openRun && (
-    <div className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,0.75fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+    <div data-phone-fit={phone || undefined} className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,0.75fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
       {(
       <OrnateFrame className={cn(colClass, "max-sm:hidden")}>
         <SectionTitle description="Hai phó tướng ra trận, tối đa hai dự bị."

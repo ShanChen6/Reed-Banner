@@ -615,7 +615,7 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
   );
   return (
     // Từ 1280px (Shan 13/12/2026): hai cột vừa khung, trái bốn mê cung 2×2, phải độ khó, tướng đi cùng và nút Lên đường.
-    <div className="sl-picker flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
+    <div data-phone-fit={phone || undefined} className="sl-picker flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
       <OrnateFrame aria-labelledby="sl-pick-era" className="flex flex-col gap-3 xl:min-h-0">
         <h2 id="sl-pick-era" className="ui-title-on-wood text-lg font-bold">
           Chọn mê cung
@@ -655,9 +655,9 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
                 </span>
                 <span className="flex flex-1 flex-col gap-1 bg-wood-lo/80 p-2 sm:p-3 xl:flex-none">
                   <span className="font-bold text-title-on-wood">{SL_ERA_NAME[era]}</span>
-                  <span className="text-sm text-on-wood-soft">Trấn cổng: {SL_BOSSES[era].name}</span>
+                  <span className="text-sm text-on-wood-soft max-sm:hidden">Trấn cổng: {SL_BOSSES[era].name}</span>
                   {open && (
-                    <span className="text-caption text-on-wood-soft">
+                    <span className="text-caption text-on-wood-soft max-sm:hidden">
                       Tốt nhất ({LEVEL_NAME[setup.level]}): <span className="text-frame-gold">{bestText(best[`${era}:${setup.level}`])}</span>
                     </span>
                   )}

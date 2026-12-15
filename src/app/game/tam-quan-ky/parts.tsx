@@ -4,7 +4,7 @@
 // (TamQuanKyScreen) và ván do server làm trọng tài (ServerPlay).
 
 import { cn } from "@/lib/cn";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { WARLORD_ENCOUNTERS, MAIN_ID } from "@/core";
 import {
   BRIDGE_FILES,
@@ -87,11 +87,17 @@ export function moveText(pos: Position, move: Move): string {
 
 
 /** Ô chọn một trong 12 sứ quân làm đối thủ (bên Xanh). */
-export function RivalPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+export function RivalPicker({ value, onChange, listRef }: {
+  value: string;
+  onChange: (id: string) => void;
+  /** Điện thoại: danh sách tự cuộn vừa màn (usePhoneFill). */
+  listRef?: Ref<HTMLDivElement>;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <h2 className="ui-title-on-wood font-bold">Sứ quân đối địch</h2>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Chọn sứ quân">
+      <div ref={listRef} className="ui-scroll-fade grid grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
+        role="group" aria-label="Chọn sứ quân">
         {RIVALS.map((r) => (
           <ChoiceChip key={r.id} selected={r.id === value} size="md" onClick={() => onChange(r.id)} className="justify-start text-left">
             <Portrait id={r.id} element={r.element} profession={r.profession} className="size-9 shrink-0" />

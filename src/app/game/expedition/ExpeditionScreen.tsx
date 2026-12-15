@@ -607,7 +607,7 @@ function SetupView(props: {
 
   return (
     <>
-      <section className="ui-frame p-4 sm:p-5">
+      <section data-phone-fit={phone || undefined} className="ui-frame p-4 sm:p-5">
         <h2 className="font-serif text-xl font-bold">{phone ? "Chọn sa bàn" : "1. Chọn sa bàn"}</h2>
         {/* Điện thoại: sa bàn là một dải vuốt ngang, mỗi thẻ gần hết bề ngang, để phần chia đạo quân lên gần (21/11/2026). */}
         <div className="relative mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:thin] md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
@@ -621,15 +621,15 @@ function SetupView(props: {
                 onClick={() => props.setMapId(m.id)}
                 className={choiceVariants({ className: "w-[78%] shrink-0 snap-start flex-col items-stretch justify-start overflow-hidden p-0 text-left font-normal md:w-auto" })}
               >
-                <span aria-hidden className="block aspect-[5/2] w-full bg-no-repeat opacity-90" style={mapArtStyle(m)} />
+                <span aria-hidden className="block aspect-[5/2] w-full bg-no-repeat opacity-90 max-sm:aspect-[3/1]" style={mapArtStyle(m)} />
                 <span className="block p-3">
                 <span className="flex items-center gap-2">
                   <MapGlyph className="size-5 shrink-0 text-[var(--frame-gold)]" />
                   <strong className="font-serif text-lg">{m.name}</strong>
                   {best > 0 && <span className="ml-auto text-caption font-semibold">Đã thắng bậc {best}</span>}
                 </span>
-                <span className="mt-1 block text-sm opacity-80">{m.blurb}</span>
-                <span className="mt-2 block text-caption opacity-80">
+                <span className="mt-1 block text-sm opacity-80 max-sm:hidden">{m.blurb}</span>
+                <span className="mt-2 block text-caption opacity-80 max-sm:mt-1">
                   Chiến địa hệ {ELEMENT_NAME[m.element]}, {m.days} ngày, chuẩn {m.parDays} ngày
                 </span>
                 </span>
@@ -649,13 +649,16 @@ function SetupView(props: {
               className={choiceVariants({ className: "flex-col items-start gap-0.5 text-left text-sm" })}
             >
               <span><strong>{t.name}</strong> <Stars n={t.stars} className="ml-1" /></span>
-              <span className="block text-caption font-normal opacity-80">
+              <span className="block text-caption font-normal opacity-80 max-sm:hidden">
                 {t.unlocked ? `Cấp gợi ý ${t.level}, lần đầu ${t.firstGold} vàng + món ${TIER_COLOR_NAME[(t.tier + 2) as 3 | 4 | 5]}` : "Thắng bậc trước để mở"}
               </span>
-              {t.bestDays !== null && <span className="block text-caption font-normal">Nhanh nhất {t.bestDays} ngày</span>}
+              {t.bestDays !== null && <span className="block text-caption font-normal max-sm:hidden">Nhanh nhất {t.bestDays} ngày</span>}
             </button>
           ))}
         </div>
+        <p className="mt-2 text-caption text-on-wood-soft sm:hidden">
+          {info.unlocked ? `Cấp gợi ý ${info.level}, lần đầu ${info.firstGold} vàng + món ${TIER_COLOR_NAME[(info.tier + 2) as 3 | 4 | 5]}${info.bestDays !== null ? `, nhanh nhất ${info.bestDays} ngày` : ""}.` : "Thắng bậc trước để mở."}
+        </p>
       </section>
       {(
         <div className="flex flex-col gap-4 sm:hidden">

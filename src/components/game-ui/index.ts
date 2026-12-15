@@ -12,3 +12,4 @@ export * from "./StickyTabBar";
 export * from "./FixedStage";
 export * from "./PrepSteps";
 export * from "./StepScreen";
+export * from "./PhoneFill";

@@ -1,6 +1,6 @@
 "use client";
 
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen } from "@/components/game-ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
 import { Alert, Button, Tabs, XIcon, choiceVariants } from "@/components/ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
@@ -9,7 +9,7 @@ import { CheckIcon, FlagIcon, RefreshIcon, SwordsIcon, TrophyIcon } from "@/comp
 // Quần Hùng: điểm và thành tích, đội phòng thủ (bản chụp đội 3vs3 đang chọn), 3 đối thủ đang bày.
 // Đánh dùng đội 3vs3 đang chọn ở hồ sơ; đối thủ do AI điều khiển.
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ARENA_DIFFICULTY, ARENA_MODE_NAME, ARENA_TIERS as CORE_ARENA_TIERS, ARENA_WIN_GOLD, MAIN_ID, arenaTeam, companionById, ownsCompanion, progressOf, teamPower, type ArenaMember, type Element } from "@/core";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
@@ -140,6 +140,14 @@ export default function ArenaScreen() {
   const phone = useMediaQuery(PHONE_QUERY);
   const [teamOpen, setTeamOpen] = useState(false);
   const [heroElement, setHeroElement] = useState<Element | null>(null);
+  const [defenseOpen, setDefenseOpen] = useState(false);
+  const offersRef = useRef<HTMLUListElement>(null);
+  const offersReady = data?.offers !== undefined;
+  useLayoutEffect(() => {
+    const ul = offersRef.current;
+    if (!ul || !phone || !offersReady) return;
+    return fillPhoneHeight(ul, 160);
+  }, [phone, offersReady]);
 
   useEffect(() => {
     void fetchArena().then(setData);
@@ -235,6 +243,24 @@ export default function ArenaScreen() {
     },
   };
 
+  const defenseBody = (
+    <>
+              <div className="flex flex-wrap items-center gap-3">
+                {data.defense && <MemberIcons list={data.defense.members} />}
+                {/* Nút icon (Shan 14/12/2026): cập nhật xong icon đổi thành dấu tích, không thêm dòng báo làm đẩy thẻ. */}
+                <Button variant="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => void command("defend")}
+                  className="ml-auto min-w-11 px-0" aria-label="Cập nhật đội phòng thủ theo Doanh Trại" title={notice ?? "Cập nhật đội phòng thủ theo Doanh Trại"}>
+                  {notice ? <CheckIcon className="size-5 text-jade" /> : <RefreshIcon className={cn("size-5", busy === "defend" && "animate-spin")} />}
+                </Button>
+                <span role="status" className="sr-only">{notice}</span>
+              </div>
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                <Stat label="Đánh" value={`${data.wins ?? 0} thắng, ${data.losses ?? 0} thua`} />
+                <Stat label="Bị đánh" value={`${data.defenseWins ?? 0} giữ, ${data.defenseLosses ?? 0} mất`} />
+                <Stat label="Thắng được" value={`+${ARENA_WIN_GOLD} vàng`} />
+              </dl>
+    </>
+  );
   return (
     <ModeScreen card fit="scroll" label="Quần Hùng">
       <ModeBanner fit
@@ -393,36 +419,33 @@ export default function ArenaScreen() {
               })} /></div>
           )}
 
+          {profile && (
+            <button type="button" aria-haspopup="dialog" onClick={() => setDefenseOpen(true)}
+              className="ui-frame-inset flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm sm:hidden">
+              <span className="font-semibold text-title-on-wood">Đội phòng thủ</span>
+              <span className="text-on-wood-soft">
+                {data.defense ? <>Lực chiến <strong className="tabular-nums text-title-on-wood">{data.defense.power}</strong>, </> : null}
+                {data.wins ?? 0} thắng, {data.losses ?? 0} thua
+              </span>
+            </button>
+          )}
           {(
-            <OrnateFrame className="flex flex-col gap-3">
+            <OrnateFrame className="flex flex-col gap-3 max-sm:hidden">
               <SectionTitle
                 description="Người khác đánh với bản chụp đội này."
                 action={data.defense ? <span className="text-sm text-on-wood-soft">Lực chiến <strong className="text-title-on-wood tabular-nums">{data.defense.power}</strong></span> : undefined}
               >
                 Đội phòng thủ
               </SectionTitle>
-              <div className="flex flex-wrap items-center gap-3">
-                {data.defense && <MemberIcons list={data.defense.members} />}
-                {/* Nút icon (Shan 14/12/2026): cập nhật xong icon đổi thành dấu tích, không thêm dòng báo làm đẩy thẻ. */}
-                <Button variant="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => void command("defend")}
-                  className="ml-auto min-w-11 px-0" aria-label="Cập nhật đội phòng thủ theo Doanh Trại" title={notice ?? "Cập nhật đội phòng thủ theo Doanh Trại"}>
-                  {notice ? <CheckIcon className="size-5 text-jade" /> : <RefreshIcon className={cn("size-5", busy === "defend" && "animate-spin")} />}
-                </Button>
-                <span role="status" className="sr-only">{notice}</span>
-              </div>
-              <dl className="grid grid-cols-3 gap-2 text-center">
-                <Stat label="Đánh" value={`${data.wins ?? 0} thắng, ${data.losses ?? 0} thua`} />
-                <Stat label="Bị đánh" value={`${data.defenseWins ?? 0} giữ, ${data.defenseLosses ?? 0} mất`} />
-                <Stat label="Thắng được" value={`+${ARENA_WIN_GOLD} vàng`} />
-              </dl>
+              {defenseBody}
             </OrnateFrame>
           )}
         </div>
 
         {(
-        <OrnateFrame className="flex min-w-0 flex-col gap-3 xl:min-h-0">
+        <OrnateFrame className="flex min-w-0 flex-col gap-3 xl:min-h-0" data-phone-fit={phone || undefined}>
           <SectionTitle
-            description="Đối thủ gần điểm và lực chiến của bạn. Điểm càng cao, thắng càng nhiều điểm."
+            description={phone ? undefined : "Đối thủ gần điểm và lực chiến của bạn. Điểm càng cao, thắng càng nhiều điểm."}
             action={
               <Button variant="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => void command("refresh")}>
                 {busy === "refresh" ? "Đang tìm…" : "Đổi đối thủ"}
@@ -441,17 +464,21 @@ export default function ArenaScreen() {
               Hôm nay đã hết lượt. Lượt mới lúc 0 giờ.
             </Alert>
           )}
-          <ul aria-label="Đối thủ" className="grid gap-3 md:grid-cols-3 xl:min-h-0 xl:flex-1">
+          {/* Điện thoại (Shan 16/12/2026, "danh sách tự cuộn + gọn bớt"): mỗi đối thủ một hàng (tên, đội, nút Đánh),
+              danh sách cuộn trong khung vừa phần còn lại của màn. */}
+          <ul ref={offersRef} aria-label="Đối thủ" className="ui-scroll-fade grid gap-3 max-sm:gap-2 max-sm:overflow-y-auto max-sm:overscroll-contain md:grid-cols-3 xl:min-h-0 xl:flex-1">
             {offers.map((o, i) => (
-              <li key={`${o.name}-${i}`} className="ui-frame-inset flex min-w-0 flex-col gap-2 p-3">
+              <li key={`${o.name}-${i}`} className="ui-frame-inset flex min-w-0 flex-col gap-2 p-3 max-sm:flex-row max-sm:items-center max-sm:p-2">
                 {/* Gọn (Shan 13/12/2026): chỉ tên và đội hình; điểm, lực chiến đọc ở title. Bỏ nhãn so sức (làm lệch thẻ). */}
-                <p className="truncate text-base font-bold text-on-wood" title={`${o.name}: ${o.rating} điểm, lực chiến ${o.power}`}>{o.name}</p>
-                <Members list={o.members} />
+                <div className="flex min-w-0 flex-col gap-2 max-sm:flex-1 max-sm:gap-1">
+                  <p className="truncate text-base font-bold text-on-wood max-sm:text-sm" title={`${o.name}: ${o.rating} điểm, lực chiến ${o.power}`}>{o.name}</p>
+                  <Members list={o.members} />
+                </div>
                 <Button
                   type="button"
                   disabled={busy !== null || left <= 0 || lineup.length < 2}
                   onClick={() => void attack(i)}
-                  className="mt-auto min-h-11"
+                  className="mt-auto min-h-11 max-sm:mt-0 max-sm:shrink-0 max-sm:px-4"
                 >
                   {busy === `attack${i}` ? "Đang vào trận…" : "Đánh"}
                 </Button>
@@ -461,6 +488,15 @@ export default function ArenaScreen() {
         </OrnateFrame>
         )}
       </div>
+      {phone && (
+        <BottomSheet open={defenseOpen} onClose={() => setDefenseOpen(false)}
+          title={data.defense ? `Đội phòng thủ, lực chiến ${data.defense.power}` : "Đội phòng thủ"}>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-on-wood-soft">Người khác đánh với bản chụp đội này.</p>
+            {defenseBody}
+          </div>
+        </BottomSheet>
+      )}
       {profile && phone && teamOpen && (
         <StepScreen title="Quần Hùng" subtitle={`Đội ra trận, lực chiến ${attackPower || "chưa đủ"}`} onBack={() => setTeamOpen(false)}
           backLabel="Về chọn đối thủ"

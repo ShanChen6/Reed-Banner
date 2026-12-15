@@ -18,6 +18,8 @@ const PHONE_FILL_MIN_PX = 220;
  * cách nới hết cỡ rồi trừ phần trang tràn. Trả hàm dọn để dùng trong `useLayoutEffect`.
  */
 export function fillPhoneHeight(el: HTMLElement, min = PHONE_FILL_MIN_PX): () => void {
+  // Đánh dấu để `.ui-tab-body` bỏ cao tối thiểu (màn đã tự vừa một màn hình).
+  el.dataset.phoneFit = "";
   const size = () => {
     el.style.maxHeight = `${window.innerHeight}px`;
     const over = document.documentElement.scrollHeight - window.innerHeight;
@@ -28,5 +30,6 @@ export function fillPhoneHeight(el: HTMLElement, min = PHONE_FILL_MIN_PX): () =>
   return () => {
     window.removeEventListener("resize", size);
     el.style.maxHeight = "";
+    delete el.dataset.phoneFit;
   };
 }

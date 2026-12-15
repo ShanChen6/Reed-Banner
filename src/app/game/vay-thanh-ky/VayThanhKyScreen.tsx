@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { Element } from "@/core";
 import { BLACK, KOMI, PASS, WHITE, groupAt, isLegal, opponent, play, replay, scoreArea, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
 import { Button } from "@/components/ui";
-import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton, usePhoneFill } from "@/components/game-ui";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { GemIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
 import { Portrait } from "../art/portraits";
@@ -110,6 +110,7 @@ export default function VayThanhKyScreen() {
   // nút Chuẩn bị mở một bảng trượt gộp nguyên tố, luật, cỡ bàn, lượt đi, độ khó và nút Vào trận.
   const phoneSetup = phone && phase === "setup" && (mode === "ai" || mode === "two");
   const [prepSheet, setPrepSheet] = useState(false);
+  const rivalsRef = usePhoneFill<HTMLDivElement>(phoneSetup && mode === "ai", mode);
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const [scoreOpen, setScoreOpen] = useState(true);
   const loaded = useRef(false);
@@ -461,7 +462,7 @@ export default function VayThanhKyScreen() {
           <div className="flex flex-col gap-4">
             <section className="ui-frame flex flex-col gap-4 p-4" aria-label={mode === "ai" ? "Đối thủ" : "Nguyên tố"}>
               {mode === "ai" ? (
-                <RivalPicker value={rivalId} onChange={(id) => { pickRival(id); setPrepSheet(true); }} />
+                <RivalPicker value={rivalId} listRef={rivalsRef} onChange={(id) => { pickRival(id); setPrepSheet(true); }} />
               ) : (
                 <>
                   <ElementPicker label="Nguyên tố bên đi trước" value={elements[BLACK]} taken={elements[WHITE]} onChange={(e) => pickElement(BLACK, e)} />
