@@ -9,6 +9,7 @@ import {
   StepScreen,
   SurrenderButton,
   usePrepSteps,
+  fillPhoneHeight,
 } from "@/components/game-ui";
 import {
   Alert,
@@ -131,9 +132,6 @@ function plateTag(entry: TrialFloorEntry, active: boolean): string {
   return isBossFloor(entry) ? "Ải trùm" : "Đang mở";
 }
 
-/** Điện thoại: thân tháp không thấp hơn chừng này dù màn rất thấp (khi đó trang cuộn). */
-const MIN_FILL_PX = 220;
-
 /**
  * Thân tháp (Shan chọn 28/11/2026, phong cách leo tháp): các tầng xếp chồng liền mạch từ dưới lên trên nền tranh tháp,
  * tầng đang chọn là tấm lớn có đối thủ và thưởng lần đầu, tầng khác là bậc mỏng (đã qua đóng dấu, chưa mở có khóa và
@@ -162,18 +160,7 @@ function FloorNavigator({
   useLayoutEffect(() => {
     const ul = listRef.current;
     if (!ul || !fill) return;
-    // Cho tháp cao bằng cửa sổ rồi trừ đúng phần trang bị tràn, để cả màn vừa khít một màn hình.
-    const size = () => {
-      ul.style.maxHeight = `${window.innerHeight}px`;
-      const over = document.documentElement.scrollHeight - window.innerHeight;
-      ul.style.maxHeight = `${Math.max(MIN_FILL_PX, ul.clientHeight - over)}px`;
-    };
-    size();
-    window.addEventListener("resize", size);
-    return () => {
-      window.removeEventListener("resize", size);
-      ul.style.maxHeight = "";
-    };
+    return fillPhoneHeight(ul);
   }, [fill]);
   const selIndex = floors.findIndex((f) => f.floor.floor === selected);
   const anchor =

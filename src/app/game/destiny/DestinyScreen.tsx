@@ -1,7 +1,7 @@
 "use client";
 import { requestJson, postJson } from "../api";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
-import { FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
+import { BottomSheet, FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
 import { CheckIcon, SlidersIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, SHORT_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Alert, Button, ChoiceChip, choiceVariants } from "@/components/ui";
@@ -38,6 +38,7 @@ import { CounterStar, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { fold } from "../profile/roster";
 import { Portrait } from "../art/portraits";
+import { PhoneBuildIcons, PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import { BoardColumns, DestinyBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
 import { describeRules, RULE_TAG } from "../trial/trial-ui";
@@ -61,7 +62,7 @@ import {
   rewardCandidates,
   rewardTargetLimit,
 } from "./destiny-ui";
-import { ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs, guideFirst } from "../ModeGuide";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
 import { useAudio } from "../audio/AudioProvider";
 
@@ -197,7 +198,7 @@ function BuildRow<T extends string>({ label, values, value, names, icon, allowed
  * Tầng có mốc Đá Cường Hóa mang dấu ◆ (vàng là chưa nhận, ngọc là đã nhận). Bấm một tầng thì tấm tầng mở ra, ghi độ khó,
  * cấp đối thủ, trạng thái và mốc đá; dùng được cả trên điện thoại, nơi không rê chuột được.
  */
-function DestinyTower({ floorCount, version, cleared, current, best, milestones, claimed, short }: {
+function DestinyTower({ floorCount, version, cleared, current, best, milestones, claimed, short, fill }: {
   floorCount: number;
   version: DestinyRulesVersion;
   /** Tầng cao nhất đã vượt trong lượt leo đang chạy (0 khi không có lượt leo). */
@@ -209,6 +210,8 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
   claimed: readonly string[];
   /** Máy tính thấp: tầng thấp hơn. */
   short?: boolean;
+  /** Điện thoại: thân tháp cao vừa phần còn lại của màn, trang không cuộn. */
+  fill?: boolean;
 }) {
   const spans = destinyTierSpans(floorCount, version);
   const here = current ?? (cleared > 0 ? Math.min(cleared, floorCount) : 1);
@@ -223,6 +226,11 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
     const span = spans.find((s) => floor >= s.from && floor <= s.to);
     return { milestone, got, state, status, level: destinyFloorFoeLevel(floor, floorCount), difficulty: difficultyName(span?.difficulty) } as const;
   };
+  useLayoutEffect(() => {
+    const ul = listRef.current;
+    if (!ul || !fill) return;
+    return fillPhoneHeight(ul);
+  }, [fill]);
   // Đổi tầng thì cuộn trong cột để tầng đó nằm gần đáy, còn thấy một hai tầng bên dưới (như Tháp Thí Luyện).
   useLayoutEffect(() => {
     const ul = listRef.current;
@@ -244,10 +252,10 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
   }, [shown, short]);
   const rows = Array.from({ length: floorCount }, (_, i) => floorCount - i);
   return (
-    <OrnateFrame aria-labelledby="destiny-tower-title"
+    <OrnateFrame aria-labelledby="destiny-tower-title" data-phone-fit={fill || undefined}
       className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 fit-short:gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="destiny-tower-title" className="ui-title-on-wood text-title">Hành trình {floorCount} tầng</h2>
+        <h2 id="destiny-tower-title" className={cn("ui-title-on-wood text-title", fill && "sr-only")}>Hành trình {floorCount} tầng</h2>
         <p className="text-caption text-on-wood-soft">
           {current !== null ? `Sắp đánh tầng ${current}`
             : cleared >= floorCount ? "Đã chinh phục trọn tháp"
@@ -313,7 +321,7 @@ function DestinyTower({ floorCount, version, cleared, current, best, milestones,
         </ul>
       </div>
       {milestones.length > 0 && (
-        <p className="flex flex-wrap gap-x-3 text-caption text-on-wood-soft fit-short:sr-only">
+        <p className={cn("flex flex-wrap gap-x-3 text-caption text-on-wood-soft fit-short:sr-only", fill && "sr-only")}>
           <span><span className="text-frame-gold">◆</span> mốc Đá Cường Hóa</span>
           <span><CheckIcon className="inline size-3.5 text-frame-gold" /> vượt ở lượt trước</span>
         </p>
@@ -340,10 +348,12 @@ export default function DestinyScreen() {
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const short = useMediaQuery(SHORT_FIT_QUERY);
-  // Điện thoại (Shan chọn 12/12/2026): màn chuẩn bị chia bước, mỗi bước một màn. Bước 1 chọn đội hình, bấm Tiếp
-  // sang bước 2 xem tháp và khóa đội; đội đã chọn thu thành một dải chân dung có nút Sửa.
-  const prep = usePrepSteps(2);
+  // Điện thoại (Shan chọn 16/12/2026, "nội dung chính + dải đội" theo mẫu Tháp Thí Luyện): màn đầu là thân tháp vừa
+  // một màn, trên có dải chân dung đội; bấm dải mở màn chọn đội toàn phần (StepScreen). Thông tin tầng sắp đánh ở bảng
+  // trượt. Nút chính dính đáy.
   const phone = useMediaQuery(PHONE_QUERY);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [floorSheet, setFloorSheet] = useState(false);
   const [dialog, setDialog] = useState<"filter" | "leader" | "bench" | null>(null);
   // Danh sách tướng chọn vào đội, cấp cao trước, qua bộ lọc: cắt trang 12 (chọn giữ nguyên khi sang trang).
   // Hook đặt trước các return sớm.
@@ -482,9 +492,8 @@ export default function DestinyScreen() {
 
   const fighterName = (id: string) => run?.fighters?.[id]?.config.name ?? (id === MAIN_ID ? "Đinh Bộ Lĩnh" : companionById(id)?.name ?? id);
   const noActiveRun = !run?.active && run?.phase !== "reward";
-  const phoneSteps = prep.on && noActiveRun;
-  const step = prep.index === 0 ? "team" : "tower";
-  const goStep = (next: "team" | "tower") => prep.go(next === "team" ? 0 : 1);
+  /** Điện thoại ở màn chuẩn bị (khóa đội hình hoặc chọn hai tướng trước một tầng): tháp + dải đội + nút dính đáy. */
+  const phoneMain = phone && (noActiveRun || (run?.phase === "prepare" && !!rules));
   const floorCount = overview.floorCount ?? 10;
   const version: DestinyRulesVersion = overview.rulesVersion ?? (floorCount > 10 ? 2 : 1);
   const best = overview.progress?.cycleBest ?? 0;
@@ -611,8 +620,8 @@ export default function DestinyScreen() {
         </Alert>
       )}
       <SectionTitle id="destiny-lock-title" description={!run?.completed && run?.phase === "done"
-        ? `${phoneSteps ? "Bước 1/2. " : ""}Lượt leo trước dừng ở tầng ${run.floor}. Khóa đội hình mới để leo lại từ tầng 1.`
-        : phoneSteps ? "Bước 1/2: chọn tướng, xong thì sang xem tháp." : undefined}>
+        ? `Lượt leo trước dừng ở tầng ${run.floor}. Khóa đội hình mới để leo lại từ tầng 1.`
+        : undefined}>
         Khóa đội hình
       </SectionTitle>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -674,42 +683,8 @@ export default function DestinyScreen() {
       <p className={cn("text-sm", roster.length < DESTINY_ROSTER_MIN ? "text-danger" : "text-on-wood-soft")}>
         {roster.length < DESTINY_ROSTER_MIN ? `Cần chọn thêm ${DESTINY_ROSTER_MIN - roster.length} tướng nữa.` : "Đội hình đã đủ, khóa để bắt đầu leo."}
       </p>
-      {!phoneSteps && lockButton}
+      {lockButton}
     </OrnateFrame>
-  );
-
-  // Bước 2 trên điện thoại: đội đã chọn thu thành dải chân dung, nút Sửa quay lại bước 1.
-  const lineupStrip = phoneSteps && (
-    <PrepTeamStrip description="Bước 2/2: xem tháp rồi khóa đội hình." onEdit={() => goStep("team")}>
-      {roster.map((id) => {
-        const c = id === MAIN_ID ? null : companionById(id);
-        const element = c?.element ?? profile?.element;
-        const profession = c?.profession ?? profile?.profession;
-        if (!element || !profession) return null;
-        const name = c?.name ?? "Đinh Bộ Lĩnh";
-        return (
-          <span key={id} title={name}>
-            <Portrait id={id} element={element} profession={profession} className="size-11" />
-            <span className="sr-only">{name}</span>
-          </span>
-        );
-      })}
-    </PrepTeamStrip>
-  );
-  // Nút chính của từng bước dính đáy trong tầm ngón cái (.ui-action-bar), kèm một dòng tóm tắt.
-  const stepBar = phoneSteps && (
-    <PrepStepBar summary={<>Đã chọn <strong className="text-title-on-wood tabular-nums">{Math.max(0, roster.length - 1)}/{companionMax}</strong> tướng</>}>
-      {step === "team" ? (
-        <PrepNextButton disabled={roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX} onClick={() => goStep("tower")}>
-          Tiếp: xem tháp
-        </PrepNextButton>
-      ) : (
-        <Button disabled={busy || roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
-          onClick={() => void startRun()} className="min-h-11">
-          {busy ? "Đang khóa…" : "Khóa đội và leo"}
-        </Button>
-      )}
-    </PrepStepBar>
   );
 
   const pickPanel = noActiveRun && (
@@ -1017,6 +992,247 @@ export default function DestinyScreen() {
     </OrnateFrame>
   );
 
+  // ----- Điện thoại: dải đội, màn chọn đội toàn phần, bảng trượt tầng -----
+  const memberOf = (id: string) => {
+    if (id === MAIN_ID) {
+      const element = run?.phase === "prepare" ? chosenBuild?.element ?? profile.element : profile.element;
+      const profession = run?.phase === "prepare" ? chosenBuild?.profession ?? profile.profession : profile.profession;
+      return element && profession ? { id, name: "Đinh Bộ Lĩnh", element, profession } : null;
+    }
+    const f = run?.fighters?.[id];
+    if (f) return { id, name: f.config.name, element: f.config.element, profession: f.config.profession };
+    const c = companionById(id);
+    return c ? { id, name: c.name, element: c.element, profession: c.profession } : null;
+  };
+  const stripMembers = (ids: readonly string[]) => ids.map(memberOf).filter((m) => m !== null);
+  const preparing = run?.phase === "prepare" && !!rules;
+  const phoneStrip = phoneMain && (
+    preparing ? (
+      <PhoneTeamStrip label={`Ra trận tầng ${run!.floor}`} members={stripMembers(active)} slots={3} action="Đổi đội"
+        onOpen={() => setTeamOpen(true)} disabled={busy} />
+    ) : (
+      <PhoneTeamStrip label="Đội hình khóa" members={stripMembers(roster)} slots={DESTINY_ROSTER_MAX} action="Chọn đội"
+        onOpen={() => setTeamOpen(true)} disabled={busy} />
+    )
+  );
+  const fightButton = run && (
+    <Button disabled={busy || !lineupOk} onClick={() => void startBattle()} className="min-h-11">
+      {busy ? "Đang mở trận…" : `Đánh tầng ${run.floor}`}
+    </Button>
+  );
+  const lockPhoneButton = (
+    <Button disabled={busy || roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
+      onClick={() => void startRun()} className="min-h-11">
+      {busy ? "Đang khóa…" : "Khóa đội và leo"}
+    </Button>
+  );
+  const phoneBar = phoneMain && (
+    <div className="ui-action-bar flex items-center gap-3 [&>*]:flex-1">
+      {preparing ? (
+        <>
+          <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setFloorSheet(true)} className="min-h-11">
+            Xem tầng {run!.floor}
+          </Button>
+          {fightButton}
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-on-wood-soft">
+            Đã chọn <strong className="text-title-on-wood tabular-nums">{Math.max(0, roster.length - 1)}/{companionMax}</strong> tướng
+          </p>
+          {lockPhoneButton}
+        </>
+      )}
+    </div>
+  );
+  const foeList = (
+    <ul className="grid gap-2 sm:grid-cols-3">
+      {(overview.floor?.foes ?? []).map((foe) => (
+        <li key={foe.id} className="ui-frame-inset flex min-w-0 items-center gap-2 p-2">
+          {foe.element && foe.profession && (
+            <Portrait id={foe.id} element={foe.element} profession={foe.profession} className="size-10 shrink-0" />
+          )}
+          <span className="flex min-w-0 flex-col text-on-wood-soft">
+            <strong className="truncate text-sm text-on-wood">{foe.name}</strong>
+            {foe.element && foe.profession && (
+              <FighterMeta element={foe.element} profession={foe.profession} level={foeLevel} />
+            )}
+            {foe.maxHp !== undefined && <span className="text-caption">Máu {foe.maxHp}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  const ruleList = rules && (describeRules(rules).length > 0 ? (
+    <ul className="flex flex-col gap-1.5 text-sm text-on-wood">
+      {describeRules(rules).map((line) => (
+        <li key={line.text} className="flex items-start gap-2">
+          <span className="ui-rule-tag shrink-0" data-kind={line.kind}>{RULE_TAG[line.kind]}</span>
+          <span>{line.text}</span>
+        </li>
+      ))}
+    </ul>
+  ) : <p className="text-sm text-on-wood-soft">Tầng này không giới hạn nghề hay hệ.</p>);
+  const boonList = run?.boons?.length ? (
+    <ul className="space-y-1.5">
+      {run.boons.map((b) => (
+        <li key={b.id} className="text-sm text-on-wood">
+          <strong>{DESTINY_BOON_TEXT[b.id].name}</strong> <span className="text-frame-gold">×{b.stacks}</span>
+          <span className="block text-caption text-on-wood-soft">{DESTINY_BOON_TEXT[b.id].body}</span>
+        </li>
+      ))}
+    </ul>
+  ) : <p className="text-sm text-on-wood-soft">Chưa có Phúc. Thắng một tầng để chọn Phúc hoặc hồi phục.</p>;
+  const floorSheetEl = phone && preparing && run && (
+    <BottomSheet open={floorSheet} onClose={() => { setFloorSheet(false); setConfirmStop(false); }}
+      title={`Tầng ${run.floor}/${floorCount}, ${difficultyName(overview.floor?.difficulty)}`}
+      footer={!confirmStop && (
+        <div className="flex items-center gap-2 [&>*]:flex-1">
+          <Button variant="secondary" disabled={busy} onClick={() => setConfirmStop(true)} className="min-h-11">Dừng lượt leo</Button>
+          <Button disabled={busy} onClick={() => { setFloorSheet(false); setTeamOpen(true); }} className="min-h-11">Chọn đội</Button>
+        </div>
+      )}>
+      <div className="flex flex-col gap-4">
+        <section aria-label="Đối thủ">{foeList}</section>
+        <section aria-labelledby="destiny-sheet-rules">
+          <h3 id="destiny-sheet-rules" className="ui-title-on-wood mb-1.5 text-base">Luật tầng</h3>
+          {ruleList}
+        </section>
+        <section aria-labelledby="destiny-sheet-boons">
+          <h3 id="destiny-sheet-boons" className="ui-title-on-wood mb-1.5 text-base">
+            Phúc đang có <span className="text-sm font-normal text-on-wood-soft">(lương {run.food}/{DESTINY_FOOD_MAX})</span>
+          </h3>
+          {boonList}
+        </section>
+        {stopConfirm}
+      </div>
+    </BottomSheet>
+  );
+  const guideButton = <GuideSheetButton scene="DESTINY" className="flex size-11 items-center justify-center rounded-lg text-on-wood hover:text-title-on-wood" />;
+  const slotClass = "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg";
+  const lockStep = phone && teamOpen && noActiveRun && (
+    <StepScreen title="Tháp Thiên Mệnh" subtitle={`Khóa đội hình, đã chọn ${Math.max(0, roster.length - 1)}/${companionMax} tướng`}
+      onBack={() => setTeamOpen(false)} backLabel="Về thân tháp" aside={guideButton}
+      toolbar={
+        <>
+          <ul aria-label="Đội hình đang chọn" className="grid grid-cols-9 gap-1">
+            {Array.from({ length: DESTINY_ROSTER_MAX }, (_, i) => {
+              const id = roster[i];
+              const m = id ? memberOf(id) : null;
+              if (!id || !m) return <li key={`empty-${i}`}><span aria-hidden className={cn(slotClass, "border border-dashed border-frame-line")} /></li>;
+              return (
+                <li key={id}>
+                  {id === MAIN_ID ? (
+                    <span className={cn(slotClass, "outline outline-1 outline-frame-gold")} title="Đinh Bộ Lĩnh, thủ lĩnh">
+                      <Portrait id={id} element={m.element} profession={m.profession} className="size-full" />
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => setRoster(roster.filter((x) => x !== id))} aria-label={`Bỏ ${m.name} khỏi đội hình`}
+                      title={`Bỏ ${m.name}`} className={slotClass}>
+                      <Portrait id={id} element={m.element} profession={m.profession} className="size-full" />
+                      <XIcon aria-hidden className="absolute right-0 top-0 size-3.5 rounded-full bg-black/70 text-on-wood" />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <PhoneElementFilter element={rosterFilter.element} onElement={(element) => changeFilter({ element })}
+            moreCount={(rosterFilter.profession ? 1 : 0) + (rosterFilter.query.trim() ? 1 : 0)} onMore={() => setDialog("filter")} />
+        </>
+      }
+      footer={
+        <>
+          <p aria-live="polite" data-testid="lineup-status"
+            className={cn("min-w-0 flex-1 text-sm", roster.length < DESTINY_ROSTER_MIN ? "text-danger" : "text-on-wood-soft")}>
+            {roster.length < DESTINY_ROSTER_MIN ? `Cần thêm ${DESTINY_ROSTER_MIN - roster.length} tướng.` : "Đội hình đã đủ."}
+          </p>
+          {lockPhoneButton}
+        </>
+      }>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-caption text-on-wood-soft" role="status">
+          {shownRosterIds.length === 0 ? "" : `${shownRosterIds.length} tướng chưa chọn`}
+        </p>
+        <ChoiceChip selected={false} onClick={() => setRoster([MAIN_ID, ...rosterIds.slice(0, DESTINY_ROSTER_MAX - 1)])}>
+          {rosterIds.length > companionMax ? `${companionMax} tướng cấp cao nhất` : "Chọn tất cả"}
+        </ChoiceChip>
+      </div>
+      <PhoneHeroGrid label="Tướng chưa chọn"
+        empty={shownRosterIds.length === 0 && (rosterFilterActive(rosterFilter) ? "Không có tướng chưa chọn nào khớp bộ lọc." : "Đã chọn hết tướng đang có.")}>
+        {shownRosterIds.map((id) => {
+          const c = companionById(id);
+          if (!c) return null;
+          return (
+            <PhoneHeroTile key={id} id={id} name={c.name} element={c.element} profession={c.profession}
+              meta={`Cấp ${progressOf(profile, id).level}`} disabled={rosterFull}
+              reason={rosterFull ? `Đã đủ ${DESTINY_ROSTER_MAX - 1} tướng` : null}
+              onClick={() => setRoster([...roster, id])} />
+          );
+        })}
+      </PhoneHeroGrid>
+    </StepScreen>
+  );
+  const prepareStep = phone && teamOpen && preparing && run && (
+    <StepScreen title="Tháp Thiên Mệnh" subtitle={`Tầng ${run.floor}, chọn 2 tướng ra trận`}
+      onBack={() => setTeamOpen(false)} backLabel="Về thân tháp" aside={guideButton}
+      toolbar={
+        <ul aria-label="Đội ra trận" className="grid grid-cols-3 gap-2">
+          <li>
+            <button type="button" aria-haspopup="dialog" disabled={busy || !chosenBuild || builds.length === 0} onClick={() => setDialog("leader")}
+              aria-label={chosenBuild ? `Đinh Bộ Lĩnh, ${ELEMENT_NAME[chosenBuild.element]}, ${PROFESSION_NAME[chosenBuild.profession]}. Đổi hệ, nghề` : "Đinh Bộ Lĩnh"}
+              className={choiceVariants({ className: "relative h-full min-h-20 w-full flex-col gap-0.5 p-1.5 font-normal" })}>
+              {chosenBuild && <Portrait id={MAIN_ID} element={chosenBuild.element} profession={chosenBuild.profession} className="size-11" />}
+              <span className="text-caption font-semibold">Thủ lĩnh</span>
+              {chosenBuild && <PhoneBuildIcons element={chosenBuild.element} profession={chosenBuild.profession} />}
+            </button>
+          </li>
+          {[0, 1].map((slot) => {
+            const c = picked[slot];
+            return (
+              <li key={c?.id ?? `empty-${slot}`}>
+                {c ? (
+                  <button type="button" aria-label={`Bỏ chọn ${c.name}`} disabled={busy}
+                    onClick={() => { setActive(active.filter((x) => x !== c.id)); setBuild(null); }}
+                    className={choiceVariants({ className: "relative h-full min-h-20 w-full flex-col gap-0.5 p-1.5 font-normal" })}>
+                    <Portrait id={c.id} element={c.element} profession={c.profession} className="size-11" />
+                    <span className="w-full truncate text-caption font-semibold">{c.name}</span>
+                    <span className="w-full"><HpBar hp={c.hp} maxHp={c.maxHp} /></span>
+                    <XIcon aria-hidden className="absolute right-1 top-1 size-4 opacity-70" />
+                  </button>
+                ) : (
+                  <div className="flex h-full min-h-20 items-center justify-center rounded-lg border border-dashed border-frame-line p-1.5 text-center text-caption text-on-wood-soft">
+                    Tướng {slot + 1}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      }
+      footer={
+        <>
+          <p aria-live="polite" data-testid="lineup-status" className={cn("min-w-0 flex-1 text-sm", lineupHint ? "text-danger" : "text-on-wood-soft")}>
+            {lineupHint ?? "Đội ra trận đã hợp luật tầng."}
+          </p>
+          {fightButton}
+        </>
+      }>
+      <p className="mb-2 text-caption text-on-wood-soft" role="status">
+        {bench.length} tướng dự bị, <span className="font-bold text-jade">★</span> khắc đối thủ tầng này
+      </p>
+      <PhoneHeroGrid label="Tướng có thể chọn" empty={bench.length === 0 && "Không còn tướng dự bị."}>
+        {bench.map((c) => (
+          <PhoneHeroTile key={c.id} id={c.id} name={c.name} element={c.element} profession={c.profession}
+            meta={c.hp > 0 ? `Máu ${Math.round((c.hp / c.maxHp) * 100)}%` : "Đã gục"}
+            badge={<CounterStar element={c.element} foes={floorFoes} />}
+            disabled={c.disabled || busy} reason={c.reason}
+            onClick={() => { setActive([...active, c.id]); setBuild(null); }} />
+        ))}
+      </PhoneHeroGrid>
+    </StepScreen>
+  );
+
   const stats = [
     { label: "Kỷ lục chu kỳ", value: `Tầng ${best}/${floorCount}` },
   ];
@@ -1042,24 +1258,45 @@ export default function DestinyScreen() {
       }]}>
         {message && <Alert className="p-3 text-sm" role="alert">{message}</Alert>}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(320px,0.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
-          <div className={cn("flex min-w-0 flex-col gap-4 xl:min-h-0", phoneSteps && step === "team" && "hidden")}>
-            {phoneSteps && step === "tower" && lineupStrip}
+          <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
+            {phoneStrip}
             <DestinyTower floorCount={floorCount} version={version} cleared={clearedInRun} current={currentFloor} best={best}
-              milestones={overview.milestones ?? []} claimed={overview.progress?.claimedMilestones ?? []} short={short} />
+              milestones={overview.milestones ?? []} claimed={overview.progress?.claimedMilestones ?? []} short={short}
+              fill={!!phoneMain} />
           </div>
           {/* Màn hẹp: hai khung xếp chồng ở cột phải; từ 1280px mỗi khung là một cột (contents). */}
-          <div className="flex min-w-0 flex-col gap-4 xl:contents">
-            {(!phoneSteps || step === "team") && lockPanel}
-            {(!phoneSteps || step === "team") && pickPanel}
-            {stagePanel}
-            {squadPanel}
-          </div>
-          {stepBar}
+          {!phoneMain && (
+            <div className="flex min-w-0 flex-col gap-4 xl:contents">
+              {lockPanel}
+              {pickPanel}
+              {stagePanel}
+              {squadPanel}
+            </div>
+          )}
+          {phoneBar}
         </div>
       </ModeGuideTabs>
+      {lockStep}
+      {prepareStep}
+      {floorSheetEl}
       {(fit || phone) && (
         <FrameDialog open={dialog === "filter"} title="Lọc tướng" onClose={() => setDialog(null)}>
-          <div className="flex flex-col gap-2">{rosterFilterRows}</div>
+          <div className="flex flex-col gap-2">
+            {phone && (
+              <input type="search" value={rosterFilter.query} onChange={(e) => changeFilter({ query: e.target.value })}
+                placeholder="Tìm tên…" aria-label="Tìm tướng theo tên"
+                className="min-h-11 rounded-control border border-frame-line bg-wood-inset px-2 text-sm text-on-wood placeholder:text-on-wood-soft" />
+            )}
+            {rosterFilterRows}
+          </div>
+        </FrameDialog>
+      )}
+      {phone && (
+        <FrameDialog open={dialog === "leader"} title="Hệ, nghề của Đinh Bộ Lĩnh" onClose={() => setDialog(null)}>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-on-wood-soft">Đổi miễn phí trước mỗi tầng. Lựa chọn bị mờ là không hợp luật tầng với hai tướng đang chọn.</p>
+            {leaderRows}
+          </div>
         </FrameDialog>
       )}
       {fit && (

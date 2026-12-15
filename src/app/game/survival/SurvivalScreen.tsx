@@ -1,9 +1,9 @@
 "use client";
 
-import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ShieldIcon, TrophyIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
@@ -54,7 +54,8 @@ import {
   validateSurvivalRosterSelection,
   type SurvivalSlots,
 } from "./roster-selection";
-import { ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import SurvivalBreakScreen from "./SurvivalBreakScreen";
 import { TierLadder } from "../leaderboard/RankBoard";
 import { SURVIVAL_LADDER, tierClaimNote, tierErrorNote, tierRewards } from "../arena/tiers";
@@ -174,8 +175,10 @@ export default function SurvivalScreen() {
   // Từ 1280px danh sách tướng chia trang theo chiều cao cột (không cuộn).
   const { areaRef, pageSize } = useFitPageSize(fit, 12);
   const paged = usePagedItems(shown, pageSize);
-  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn đội phòng thủ, bước 2 xem đợt đầu rồi Bắt đầu.
-  const prep = usePrepSteps(2, !openRun);
+  // Điện thoại (Shan 16/12/2026, "nội dung chính + dải đội"): màn đầu là Lượt chơi mới và dải đội; bấm dải mở màn chọn
+  // đội toàn phần (StepScreen).
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [teamOpen, setTeamOpen] = useState(false);
 
   if (!profile) {
     return (
@@ -369,10 +372,10 @@ export default function SurvivalScreen() {
   // Điện thoại chia bước: bước 1 hai cột đầu, bước 2 dải đội + Lượt mới.
   const colClass = "ui-scroll-fade flex min-w-0 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto fit-short:gap-2";
   const newRunPanel = !openRun && (
-    <div className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,0.75fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
-      {prep.at(0) && (
-      <OrnateFrame className={colClass}>
-        <SectionTitle description={prep.on ? "Bước 1/2: chọn đội, xong thì sang lượt mới." : "Hai phó tướng ra trận, tối đa hai dự bị."}
+    <div data-phone-fit={phone || undefined} className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,0.75fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+      {(
+      <OrnateFrame className={cn(colClass, "max-sm:hidden")}>
+        <SectionTitle description="Hai phó tướng ra trận, tối đa hai dự bị."
           action={
         <div className="flex flex-wrap gap-2">
           <ChoiceChip
@@ -415,8 +418,8 @@ export default function SurvivalScreen() {
       </OrnateFrame>
       )}
 
-      {prep.at(0) && (
-      <OrnateFrame aria-labelledby="survival-roster-title" className={colClass}>
+      {(
+      <OrnateFrame aria-labelledby="survival-roster-title" className={cn(colClass, "max-sm:hidden")}>
         <SectionTitle id="survival-roster-title">Chọn tướng ({ownedFighters.length})</SectionTitle>
         <p className="text-caption text-on-wood-soft" role="status">
           {target !== null
@@ -464,21 +467,13 @@ export default function SurvivalScreen() {
       </OrnateFrame>
       )}
 
-      {prep.at(1) && (
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 xl:col-span-1 xl:min-h-0">
-        {prep.on && (
-          <PrepTeamStrip description="Bước 2/2: xem lượt mới rồi bắt đầu." onEdit={() => prep.go(0)}>
-            {[leader.id, ...slots].map((id, i) => {
+        {(
+          <div className="sm:hidden"><PhoneTeamStrip label="Đội phòng thủ" slots={5} onOpen={() => setTeamOpen(true)} disabled={busy}
+            members={[leader.id, ...slots].flatMap((id) => {
               const f = id === leader.id ? leader : fighterById.get(id)?.fighter;
-              if (!f) return null;
-              return (
-                <span key={`${id}-${i}`} title={`${f.name}${i > 2 ? " (dự bị)" : ""}`} className={cn(i > 2 && "opacity-70")}>
-                  <Portrait id={f.id} element={f.element} profession={f.profession} className="size-11" />
-                  <span className="sr-only">{f.name}{i > 2 ? ", dự bị" : ""}</span>
-                </span>
-              );
-            })}
-          </PrepTeamStrip>
+              return f ? [{ id: f.id, name: f.name, element: f.element, profession: f.profession }] : [];
+            })} /></div>
         )}
         <OrnateFrame className={cn(colClass, "xl:flex-1")}>
           {/* Luật lượt chơi nằm ở Hướng dẫn (quy tắc 20/11/2026); khung này chỉ còn số liệu của lượt sắp mở. Đối thủ mỗi
@@ -508,18 +503,70 @@ export default function SurvivalScreen() {
               <Button variant="link" size="sm" onClick={() => void load()}>Tải lại</Button>
             </Alert>
           )}
-          {!prep.on && <div className="flex flex-col xl:mt-auto">{startButton}</div>}
+          <div className="flex flex-col max-sm:hidden xl:mt-auto">{startButton}</div>
         </OrnateFrame>
       </div>
-      )}
-      {prep.on && (
-        <PrepStepBar summary={<>Ra trận <strong className="text-title-on-wood tabular-nums">{activeIds.filter(Boolean).length}/2</strong>, dự bị <strong className="text-title-on-wood tabular-nums">{reserveIds.filter(Boolean).length}/2</strong></>}>
-          {prep.index === 0 ? (
-            <PrepNextButton disabled={selectionError !== null} onClick={() => prep.go(1)}>Tiếp</PrepNextButton>
-          ) : startButton}
-        </PrepStepBar>
-      )}
+      <div className="ui-action-bar flex sm:hidden [&>*]:flex-1">{startButton}</div>
     </div>
+  );
+  const pickHero = (id: string) => {
+    const r = toggleSurvivalSlot(slots, id, focus);
+    changeSlots(r.slots, r.focus);
+  };
+  const teamStep = phone && teamOpen && !openRun && (
+    <StepScreen title="Trấn Ải" subtitle="Chọn đội phòng thủ" onBack={() => setTeamOpen(false)} backLabel="Về lượt chơi mới"
+      aside={<GuideSheetButton scene="SURVIVAL" className="flex size-11 items-center justify-center rounded-lg text-on-wood hover:text-title-on-wood" />}
+      toolbar={
+        <>
+          <ul aria-label="Đội phòng thủ" className="grid grid-cols-5 gap-1.5">
+            {[-1, 0, 1, 2, 3].map((index) => {
+              const f = index < 0 ? leader : fighterById.get(slots[index] ?? "")?.fighter;
+              const label = index < 0 ? "Thủ lĩnh" : index < 2 ? `Ra trận ${index + 1}` : `Dự bị ${index - 1}`;
+              const isTarget = index >= 0 && target === index;
+              return (
+                <li key={index} className="flex flex-col items-center gap-0.5">
+                  <button type="button" disabled={busy || index < 0} aria-pressed={index >= 0 ? focus === index : undefined}
+                    aria-label={`${label}: ${f ? f.name : "trống"}${index >= 0 ? ". Bấm để chọn ô này" : ""}`}
+                    onClick={() => setFocus(focus === index ? null : index)}
+                    className={cn("relative grid aspect-square w-full place-items-center overflow-hidden rounded-lg border",
+                      isTarget ? "border-frame-gold ring-1 ring-frame-gold/60" : f ? "border-transparent" : "border-dashed border-frame-line",
+                      index >= 2 && f && "opacity-80")}>
+                    {f ? <Portrait id={f.id} element={f.element} profession={f.profession} className="size-full" /> : <span aria-hidden className="text-on-wood-soft">+</span>}
+                  </button>
+                  <span className={cn("w-full truncate text-center text-caption", index < 2 ? "text-frame-gold" : "text-on-wood-soft")}>{label}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <PhoneElementFilter element={filter === "all" ? null : filter} onElement={(e) => setFilter(e ?? "all")} />
+        </>
+      }
+      footer={
+        <>
+          <div aria-live="polite" data-testid="lineup-status" className="flex min-w-0 flex-1 flex-col items-start gap-1 text-sm text-on-wood-soft">
+            <span>
+              {target !== null ? `Bấm tướng để đặt vào ô ${SURVIVAL_SLOT_LABEL[target]}.` : "Đội đã đủ. Bấm một ô để thay người."}
+            </span>
+            <button type="button" disabled={busy || ownedFighters.length < 2} onClick={() => changeSlots(suggestSurvivalSlots(ownedFighters), null)}
+              className="text-caption text-frame-gold underline underline-offset-2">
+              Tự chọn đội mạnh
+            </button>
+          </div>
+          <Button type="button" disabled={selectionError !== null} onClick={() => setTeamOpen(false)} className="min-h-11 shrink-0 px-5">Xong</Button>
+        </>
+      }>
+      <p className="mb-2 text-caption text-on-wood-soft" role="status">{shown.length} tướng, bấm tướng đã chọn để rút ra</p>
+      <PhoneHeroGrid label="Tướng có thể chọn" empty={shown.length === 0 && "Chưa có tướng hệ này."}>
+        {shown.map(({ fighter, level }) => {
+          const at = slots.indexOf(fighter.id);
+          return (
+            <PhoneHeroTile key={fighter.id} id={fighter.id} name={fighter.name} element={fighter.element} profession={fighter.profession}
+              meta={at >= 0 ? SURVIVAL_SLOT_LABEL[at] : `Cấp ${level}`} selected={at >= 0}
+              disabled={busy || (at < 0 && target === null)} onClick={() => pickHero(fighter.id)} />
+          );
+        })}
+      </PhoneHeroGrid>
+    </StepScreen>
   );
 
   return (
@@ -595,6 +642,7 @@ export default function SurvivalScreen() {
         )}
         {runPanel}
         {newRunPanel}
+        {teamStep}
       </ModeGuideTabs>
     </ModeScreen>
   );

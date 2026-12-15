@@ -123,8 +123,24 @@ export function ModeBanner(props: ModeBannerProps) {
         )}
       </header>
     );
+  // Điện thoại (Shan chọn 16/12/2026, kiểu app): bỏ banner tranh ở mọi chế độ, tên chế độ đã ở header. Chỉ số và nút
+  // của banner thu thành một dải chip nhỏ để không mất thông tin. Nút của banner (như Doanh Trại) bỏ, vì thanh tab dưới
+  // đã có lối đi (Shan 16/12/2026, gọn bớt cho vừa một màn).
+  const phoneStrip = (
+    <div data-slot="mode-banner-phone" className={cn("flex flex-wrap items-center justify-end gap-1.5 empty:hidden sm:hidden", className)}>
+      {stats?.map((s) => (
+        <div key={s.label} className="ui-frame-inset flex items-baseline gap-1.5 rounded-full px-3 py-1 text-sm">
+          <span className="text-on-wood-soft">{s.label}</span>
+          <span className="font-bold text-title-on-wood">{s.value}</span>
+        </div>
+      ))}
+    </div>
+  );
   return (
-    <OrnateFrame level="hero" flush className={cn(art && "min-h-36 sm:min-h-44", className)}>
+    <>
+    <h1 className="sr-only sm:hidden">{title}</h1>
+    {stats?.length ? phoneStrip : null}
+    <OrnateFrame level="hero" flush className={cn(art && "min-h-36 sm:min-h-44", "max-sm:hidden", className)}>
       {art && (
         <>
           <Image src={art} alt="" fill priority sizes="(min-width: 1280px) 1280px, 100vw" className="-z-10 object-cover"
@@ -152,6 +168,7 @@ export function ModeBanner(props: ModeBannerProps) {
         )}
       </div>
     </OrnateFrame>
+    </>
   );
 }
 

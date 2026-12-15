@@ -5,6 +5,7 @@
 // Luật ở src/core/su-lo, thiết kế ở docs/02-game-modes/su-lo/gdd.md.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { destroyCells, STANDARD_WEIGHTS, swap as boardSwap, type Pos } from "@/core/board";
 import { createRng } from "@/core/rng";
 import {
@@ -42,7 +43,7 @@ import {
   type SlState,
 } from "@/core/su-lo";
 import { Button, ChoiceChip } from "@/components/ui";
-import { ModeBanner, ModeScreen, OrnateFrame, PrepBackButton, PrepNextButton, PrepStepBar, PrepStepTrail, SurrenderButton, usePrepSteps } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, SurrenderButton } from "@/components/game-ui";
 import { SuLoAidIcon } from "../art/icons";
 import { TileArt } from "../art/tiles";
 import { destroyFrames, swapFrames, type Frame } from "../battle/animation";
@@ -539,76 +540,17 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
     onChange({ ...setup, advisors: on ? setup.advisors.filter((x) => x !== id) : [...setup.advisors, id].slice(-2) });
   };
   const ready = setup.advisors.length === 2;
-  // Điện thoại (Shan 15/12/2026): ba bước mê cung → độ khó → tướng, mỗi bước một màn, Quay lại / Tiếp dính đáy.
-  const prep = usePrepSteps(3);
+  // Điện thoại (Shan 16/12/2026, "bảng trượt gộp một lần"): màn đầu là bốn mê cung; bấm một mê cung mở một bảng trượt
+  // gộp độ khó, hai tướng đi cùng và nút Lên đường.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [sheet, setSheet] = useState(false);
   const summary = (
     <>
       <span className="font-bold text-title-on-wood">{SL_ERA_NAME[setup.era]}</span>, {LEVEL_NAME[setup.level]}
-      {ready ? `, đi cùng ${setup.advisors.map((id) => SL_ADVISORS.find((x) => x.id === id)?.name).join(" và ")}` : prep.on && prep.index < 2 ? "" : ". Chọn đủ hai tướng đi cùng để lên đường."}
+      {ready ? `, đi cùng ${setup.advisors.map((id) => SL_ADVISORS.find((x) => x.id === id)?.name).join(" và ")}` : ". Chọn đủ hai tướng đi cùng để lên đường."}
     </>
   );
-  return (
-    // Từ 1280px (Shan 13/12/2026): hai cột vừa khung, trái bốn mê cung 2×2, phải độ khó, tướng đi cùng và nút Lên đường.
-    <div className="sl-picker flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
-      <PrepStepTrail prep={prep} labels={["Mê cung", "Độ khó", "Tướng"]} />
-      {prep.at(0) && (
-      <OrnateFrame aria-labelledby="sl-pick-era" className="flex flex-col gap-3 xl:min-h-0">
-        <h2 id="sl-pick-era" className="ui-title-on-wood text-lg font-bold">
-          Chọn mê cung
-        </h2>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:min-h-0 xl:flex-1 xl:grid-rows-2" role="radiogroup" aria-label="Mê cung">
-          {SL_ERAS.map((era) => {
-            const open = eraPlayable(era);
-            const on = setup.era === era;
-            return (
-              <button
-                key={era}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={!open}
-                onClick={() => onChange({ ...setup, era })}
-                className={`group relative flex flex-col overflow-hidden rounded-lg border-2 text-left transition ${
-                  on ? "border-frame-gold-hi shadow-[0_0_0_3px_color-mix(in_srgb,var(--frame-gold)_35%,transparent)]" : "border-frame-line hover:border-frame-gold"
-                } disabled:cursor-not-allowed disabled:opacity-60`}
-              >
-                <span className="relative block aspect-[16/9] w-full overflow-hidden bg-wood-inset xl:aspect-auto xl:min-h-0 xl:flex-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- tranh bản đồ tĩnh, cùng tệp với nền sa bàn */}
-                  <img
-                    src={ERA_MAP[era].src}
-                    alt=""
-                    draggable={false}
-                    className={`size-full object-cover transition-transform duration-300 ${open ? "group-hover:scale-105" : "grayscale"}`}
-                  />
-                  {!open && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/70 font-bold text-paper-hi">Chờ nguồn sử</span>
-                  )}
-                  {on && (
-                    <span className="absolute top-2 right-2 rounded-full bg-lacquer px-2 py-0.5 text-caption font-bold text-paper-hi ring-1 ring-frame-gold-hi">
-                      Đã chọn
-                    </span>
-                  )}
-                </span>
-                <span className="flex flex-1 flex-col gap-1 bg-wood-lo/80 p-2 sm:p-3 xl:flex-none">
-                  <span className="font-bold text-title-on-wood">{SL_ERA_NAME[era]}</span>
-                  <span className="text-sm text-on-wood-soft">Trấn cổng: {SL_BOSSES[era].name}</span>
-                  {open && (
-                    <span className="text-caption text-on-wood-soft">
-                      Tốt nhất ({LEVEL_NAME[setup.level]}): <span className="text-frame-gold">{bestText(best[`${era}:${setup.level}`])}</span>
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </OrnateFrame>
-      )}
-
-      {!(prep.on && prep.index === 0) && (
-      <div className="flex flex-col gap-4 xl:min-h-0">
-      <div className="grid items-start gap-4 lg:grid-cols-2 xl:flex xl:flex-1 xl:flex-col xl:items-stretch">
-        {prep.at(1) && (
+  const levelFrame = (
         <OrnateFrame aria-labelledby="sl-pick-level" className="flex flex-col gap-3">
           <h2 id="sl-pick-level" className="ui-title-on-wood text-lg font-bold">
             Độ khó
@@ -638,9 +580,8 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
             })}
           </div>
         </OrnateFrame>
-        )}
-
-        {prep.at(2) && (
+  );
+  const advisorFrame = (
         <OrnateFrame aria-labelledby="sl-pick-advisors" className="flex flex-col gap-3 xl:flex-1">
           <h2 id="sl-pick-advisors" className="ui-title-on-wood text-lg font-bold">
             Hai tướng đi cùng <span className="text-sm font-normal text-on-wood-soft">– đã chọn {setup.advisors.length}/2<span className="fit-short:hidden">, dùng cho trợ giúp Hỏi tướng</span></span>
@@ -671,27 +612,96 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
             })}
           </div>
         </OrnateFrame>
-        )}
-      </div>
-
-      </div>
-      )}
-      {prep.on ? (
-        <PrepStepBar summary={summary}>
-          {prep.index > 0 && <PrepBackButton onClick={() => prep.go(prep.index - 1)} />}
-          {prep.index < 2 ? (
-            <PrepNextButton onClick={() => prep.go(prep.index + 1)}>{prep.index === 0 ? "Tiếp: độ khó" : "Tiếp: tướng"}</PrepNextButton>
-          ) : (
-            <Button disabled={!ready} onClick={onStart} className="min-h-11">Lên đường</Button>
-          )}
-        </PrepStepBar>
-      ) : (
-        <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">
-          <p className="text-[15px]">{summary}</p>
-          <Button size="lg" disabled={!ready} onClick={onStart}>
-            Lên đường
-          </Button>
+  );
+  return (
+    // Từ 1280px (Shan 13/12/2026): hai cột vừa khung, trái bốn mê cung 2×2, phải độ khó, tướng đi cùng và nút Lên đường.
+    <div data-phone-fit={phone || undefined} className="sl-picker flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
+      <OrnateFrame aria-labelledby="sl-pick-era" className="flex flex-col gap-3 xl:min-h-0">
+        <h2 id="sl-pick-era" className="ui-title-on-wood text-lg font-bold">
+          Chọn mê cung
+        </h2>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:min-h-0 xl:flex-1 xl:grid-rows-2" role="radiogroup" aria-label="Mê cung">
+          {SL_ERAS.map((era) => {
+            const open = eraPlayable(era);
+            const on = setup.era === era;
+            return (
+              <button
+                key={era}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={!open}
+                onClick={() => { onChange({ ...setup, era }); if (phone) setSheet(true); }}
+                className={`group relative flex flex-col overflow-hidden rounded-lg border-2 text-left transition ${
+                  on ? "border-frame-gold-hi shadow-[0_0_0_3px_color-mix(in_srgb,var(--frame-gold)_35%,transparent)]" : "border-frame-line hover:border-frame-gold"
+                } disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                <span className="relative block aspect-[16/9] w-full overflow-hidden bg-wood-inset xl:aspect-auto xl:min-h-0 xl:flex-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- tranh bản đồ tĩnh, cùng tệp với nền sa bàn */}
+                  <img
+                    src={ERA_MAP[era].src}
+                    alt=""
+                    draggable={false}
+                    className={`size-full object-cover transition-transform duration-300 ${open ? "group-hover:scale-105" : "grayscale"}`}
+                  />
+                  {!open && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/70 font-bold text-paper-hi">Chờ nguồn sử</span>
+                  )}
+                  {on && (
+                    <span className="absolute top-2 right-2 rounded-full bg-lacquer px-2 py-0.5 text-caption font-bold text-paper-hi ring-1 ring-frame-gold-hi">
+                      Đã chọn
+                    </span>
+                  )}
+                </span>
+                <span className="flex flex-1 flex-col gap-1 bg-wood-lo/80 p-2 sm:p-3 xl:flex-none">
+                  <span className="font-bold text-title-on-wood">{SL_ERA_NAME[era]}</span>
+                  <span className="text-sm text-on-wood-soft max-sm:hidden">Trấn cổng: {SL_BOSSES[era].name}</span>
+                  {open && (
+                    <span className="text-caption text-on-wood-soft max-sm:hidden">
+                      Tốt nhất ({LEVEL_NAME[setup.level]}): <span className="text-frame-gold">{bestText(best[`${era}:${setup.level}`])}</span>
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
         </div>
+      </OrnateFrame>
+
+      {phone ? (
+        <>
+          <div className="ui-action-bar flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm"><span className="font-bold text-title-on-wood">{SL_ERA_NAME[setup.era]}</span>, {LEVEL_NAME[setup.level]}</p>
+            <Button className="min-h-11 shrink-0" aria-haspopup="dialog" onClick={() => setSheet(true)}>Chuẩn bị</Button>
+          </div>
+          <BottomSheet open={sheet} onClose={() => setSheet(false)} title={`Mê cung ${SL_ERA_NAME[setup.era]}`}
+            footer={
+              <div className="flex items-center gap-3">
+                <p className="min-w-0 flex-1 text-sm text-on-wood-soft">{ready ? "Đã đủ hai tướng đi cùng." : `Chọn thêm ${2 - setup.advisors.length} tướng đi cùng.`}</p>
+                <Button disabled={!ready} onClick={() => { setSheet(false); onStart(); }} className="min-h-11 shrink-0">Lên đường</Button>
+              </div>
+            }>
+            <div className="flex flex-col gap-4">
+              {levelFrame}
+              {advisorFrame}
+            </div>
+          </BottomSheet>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-col gap-4 xl:min-h-0">
+            <div className="grid items-start gap-4 lg:grid-cols-2 xl:flex xl:flex-1 xl:flex-col xl:items-stretch">
+              {levelFrame}
+              {advisorFrame}
+            </div>
+          </div>
+          <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">
+            <p className="text-[15px]">{summary}</p>
+            <Button size="lg" disabled={!ready} onClick={onStart}>
+              Lên đường
+            </Button>
+          </div>
+        </>
       )}
     </div>
   );

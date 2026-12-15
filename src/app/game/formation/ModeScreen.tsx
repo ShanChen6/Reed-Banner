@@ -5,10 +5,10 @@
 // thumbnail cố định (V2-02). Thẻ xếp hạng gọn: đồng hồ kỳ, số người thắng, ván của mình và thưởng dự kiến. Chiến tích gộp
 // thưởng chờ nhận, bảng xếp hạng từng bậc (kiểu bục vinh danh) kèm thang thưởng, bảng thưởng theo hạng và bộ sưu tập địa danh.
 
-import { ModeBanner } from "@/components/game-ui";
+import { ModeBanner, usePhoneFill } from "@/components/game-ui";
 import { Tabs, buttonVariants } from "@/components/ui";
 import { CrownIcon, MapIcon, SlidersIcon, TrophyIcon } from "@/components/ui/icons";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { useEffect, useRef, useState } from "react";
 import { useAudio } from "../audio/AudioProvider";
 import { REWARD_GOLD, REWARD_TIERS, RULESETS, rewardGold, type Ruleset } from "@/core/binh-phap";
@@ -127,9 +127,9 @@ function PracticeCard({ rules, best, onStart }: { rules: Ruleset; best: number; 
     <li className="h-full xl:min-h-0">
       <button type="button" aria-label={`${rules.name}: chơi thường. ${rules.blurb}`} onClick={() => onStart(rules)} className="home-mode ui-frame flex h-full w-full flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frame-gold">
         <LevelCard level={rules.id} name={rules.name} caption="Bản đồ đổi mỗi ván" fill />
-        <span className="flex shrink-0 flex-col gap-1 p-4">
+        <span className="flex shrink-0 flex-col gap-1 p-4 max-sm:p-3">
           {/* Mô tả và thông số giữ cao cố định từ 1280px để tên bậc trên ảnh thẳng hàng giữa bốn thẻ (Shan 13/12/2026). */}
-          <span className="text-[15px] leading-snug text-on-wood/90 xl:line-clamp-3 xl:min-h-[3lh]">{rules.blurb}</span>
+          <span className="text-[15px] leading-snug text-on-wood/90 max-sm:line-clamp-2 max-sm:text-sm xl:line-clamp-3 xl:min-h-[3lh]">{rules.blurb}</span>
           <span className="text-sm text-on-wood-soft xl:line-clamp-2 xl:min-h-[2lh]">
             {rules.randomSize ? `cỡ ngẫu nhiên ${rules.randomSize.min}–${rules.randomSize.max}` : `${rules.width}×${rules.height}`}, {rules.professions.length} nghề × {rules.elements.length} hệ{rules.obstaclePercent > 0 ? ", có chướng ngại" : ""}
             {best ? `, điểm cao nhất ${best}` : ""}
@@ -180,6 +180,8 @@ export default function ModeScreen({
   const [tab, setTab] = useState<PlayTab>("practice");
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const [customOpen, setCustomOpen] = useState(false);
+  const phone = useMediaQuery(PHONE_QUERY);
+  const practiceRef = usePhoneFill<HTMLUListElement>(phone && tab === "practice");
   const [boardLevel, setBoardLevel] = useState<string | null>(null);
   // Vào Trận Đồ mặc định ở Bày trận; xếp hạng tắt thì chỉ còn Bày trận, Chiến tích (bộ sưu tập) và Hướng dẫn. Thẻ Hướng
   // dẫn (và bảng trượt trên điện thoại) do ModeGuideTabs lo.
@@ -333,18 +335,19 @@ export default function ModeScreen({
           {/* Vừa khung (Shan 13/12/2026): bốn bậc một hàng cao hết khung, Tùy chỉnh là nút mở hộp cạnh dòng mô tả. */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="max-w-2xl text-sm text-on-wood-soft">Chơi bao nhiêu ván tùy thích. Bản đồ và chướng ngại ngẫu nhiên mỗi ván.</p>
-            {fit && (
+            {(fit || phone) && (
               <button type="button" aria-haspopup="dialog" onClick={() => setCustomOpen(true)} className={buttonVariants({ variant: "secondary", size: "sm", className: "gap-2" })}>
                 <SlidersIcon className="size-4" />Tùy chỉnh
               </button>
             )}
           </div>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-4">
+          {/* Điện thoại (Shan 16/12/2026): bốn thẻ gọn, danh sách tự cuộn vừa phần còn lại của màn. */}
+          <ul ref={practiceRef} className="ui-scroll-fade grid gap-4 max-sm:gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain sm:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-4">
             {RULESETS.map((r) => (
               <PracticeCard key={r.id} rules={r} best={best[r.id] ?? 0} onStart={onStart} />
             ))}
           </ul>
-          <CustomForm onStart={onStart} dialog={fit ? { open: customOpen, onClose: () => setCustomOpen(false) } : undefined} />
+          <CustomForm onStart={onStart} dialog={fit || phone ? { open: customOpen, onClose: () => setCustomOpen(false) } : undefined} />
         </section>
       )}
 
