@@ -14,7 +14,8 @@ export function SurvivalWaveResult({ survival, state }: { survival: SurvivalView
   const next = survival.next;
   const team = state.sides[PLAYER].fighters;
   return (
-    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto rounded-lg bg-wood-lo/90 p-3 text-on-wood">
+    // Điện thoại (Shan 16/12/2026): bàn cờ thấp nên thẻ bị cắt phải cuộn; phủ cả màn để thẻ hiện đủ.
+    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto rounded-lg bg-wood-lo/90 p-3 text-on-wood max-sm:fixed max-sm:z-50 max-sm:rounded-none max-sm:bg-black/70">
       <section aria-labelledby="survival-wave-title" className="ui-frame flex w-full max-w-md flex-col gap-3 border-frame-gold/70 p-4 text-center sm:p-5">
         <div>
           <p className="text-kicker text-frame-gold">Trấn Ải – đã vượt {survival.cleared} đợt</p>

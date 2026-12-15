@@ -58,6 +58,8 @@ export function ModeCard({ children, className }: { children: ReactNode; classNa
 export interface ModeStat {
   readonly label: string;
   readonly value: ReactNode;
+  /** Icon thay chữ nhãn (nhãn vẫn đọc qua chữ ẩn), ví dụ đồng hồ cho "Thời gian". */
+  readonly icon?: ReactNode;
 }
 
 export interface ModeBannerProps {
@@ -112,7 +114,7 @@ export function ModeBanner(props: ModeBannerProps) {
               <dl className="flex flex-wrap items-center gap-1.5 text-sm">
                 {stats.map((s) => (
                   <div key={s.label} className="ui-frame-inset flex items-baseline gap-1.5 rounded-full px-3 py-1">
-                    <dt className="text-on-wood-soft">{s.label}</dt>
+                    <dt className="text-on-wood-soft">{s.icon ? <><span aria-hidden className="inline-flex self-center">{s.icon}</span><span className="sr-only">{s.label}</span></> : s.label}</dt>
                     <dd className="font-bold text-title-on-wood">{s.value}</dd>
                   </div>
                 ))}
@@ -131,7 +133,7 @@ export function ModeBanner(props: ModeBannerProps) {
     <div data-slot="mode-banner-phone" className={cn("fade-x flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] empty:hidden sm:hidden [&>*]:shrink-0 [&>:first-child]:ml-auto", className)}>
       {stats?.map((s) => (
         <div key={s.label} className="ui-frame-inset flex items-baseline gap-1 rounded-full px-2.5 py-0.5 text-caption whitespace-nowrap">
-          <span className="text-on-wood-soft">{s.label}</span>
+          <span className="text-on-wood-soft">{s.icon ? <><span aria-hidden className="inline-flex self-center">{s.icon}</span><span className="sr-only">{s.label}</span></> : s.label}</span>
           <span className="font-bold text-title-on-wood">{s.value}</span>
         </div>
       ))}
@@ -160,7 +162,7 @@ export function ModeBanner(props: ModeBannerProps) {
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             {stats?.map((s) => (
               <div key={s.label} className="ui-frame-inset min-w-20 px-3 py-1.5 text-center backdrop-blur-sm">
-                <div className="text-caption text-on-wood-soft">{s.label}</div>
+                <div className="flex justify-center text-caption text-on-wood-soft">{s.icon ? <><span aria-hidden>{s.icon}</span><span className="sr-only">{s.label}</span></> : s.label}</div>
                 <div className="font-bold text-title-on-wood">{s.value}</div>
               </div>
             ))}

@@ -413,12 +413,7 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
             {Array.from({ length: RANKS }, (_, r) => <text key={`lr${r}`} x={0.38} y={y(r)}>{r + 1}</text>)}
           </g>
 
-          {lastMove && (
-            <g fill="none" stroke="var(--frame-gold)" strokeWidth={0.06}>
-              <circle {...at(lastMove.from)} r={0.2} strokeDasharray="0.08 0.08" />
-              <circle {...at(lastMove.to)} r={0.5} />
-            </g>
-          )}
+          {lastMove && <LastMoveMark key={`${lastMove.from}-${lastMove.to}`} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
           {position.board.map((stack, s) => (stack ? <Token key={s} stack={stack} {...at(s)} selected={selected === s} /> : null))}
 
@@ -438,6 +433,37 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
         </svg>
       </div>
     </div>
+  );
+}
+
+/**
+ * Nước vừa đi (Shan 16/12/2026: phải biết ngay đối thủ vừa đi nước nào): hai ô đi và tới tô sáng, mũi tên từ ô đi sang
+ * ô tới, vòng ở ô tới lan ra ba nhịp mỗi khi có nước mới (lớp `.tqk-last-pulse`, tắt khi máy giảm chuyển động).
+ */
+function LastMoveMark({ from, to }: { from: { cx: number; cy: number }; to: { cx: number; cy: number } }) {
+  const dx = to.cx - from.cx;
+  const dy = to.cy - from.cy;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  // Mũi tên dừng trước mép quân ở ô tới; đầu mũi tên là tam giác nhỏ.
+  const tip = { x: to.cx - ux * 0.5, y: to.cy - uy * 0.5 };
+  const base = { x: tip.x - ux * 0.22, y: tip.y - uy * 0.22 };
+  const head = `${tip.x},${tip.y} ${base.x - uy * 0.13},${base.y + ux * 0.13} ${base.x + uy * 0.13},${base.y - ux * 0.13}`;
+  return (
+    <g aria-hidden pointerEvents="none">
+      <rect x={from.cx - 0.5} y={from.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold)" opacity={0.22} />
+      <rect x={to.cx - 0.5} y={to.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold)" opacity={0.32} />
+      {len > 0.9 && (
+        <g fill="var(--frame-gold)" stroke="var(--frame-gold)" opacity={0.85}>
+          <line x1={from.cx + ux * 0.22} y1={from.cy + uy * 0.22} x2={base.x} y2={base.y} strokeWidth={0.09} strokeLinecap="round" />
+          <polygon points={head} strokeWidth={0.02} />
+        </g>
+      )}
+      <circle cx={from.cx} cy={from.cy} r={0.2} fill="none" stroke="var(--frame-gold)" strokeWidth={0.06} strokeDasharray="0.08 0.08" />
+      <circle cx={to.cx} cy={to.cy} r={0.5} fill="none" stroke="var(--frame-gold)" strokeWidth={0.07} />
+      <circle className="tqk-last-pulse" cx={to.cx} cy={to.cy} r={0.5} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.08} />
+    </g>
   );
 }
 

@@ -521,7 +521,6 @@ export default function ArenaScreen() {
                           className={choiceVariants({ className: "relative h-full min-h-20 w-full flex-col gap-0.5 p-1.5 font-normal" })}>
                           <Portrait id={id} element={c.element} profession={c.profession} className="size-11" />
                           <span className="w-full truncate text-caption font-semibold">{c.name}</span>
-                          <XIcon aria-hidden className="absolute right-1 top-1 size-4 opacity-70" />
                         </button>
                       ) : (
                         <div className="flex h-full min-h-20 items-center justify-center rounded-lg border border-dashed border-frame-line p-1.5 text-center text-caption text-on-wood-soft">

@@ -1130,7 +1130,6 @@ export default function DestinyScreen() {
                     <button type="button" onClick={() => setRoster(roster.filter((x) => x !== id))} aria-label={`Bỏ ${m.name} khỏi đội hình`}
                       title={`Bỏ ${m.name}`} className={slotClass}>
                       <Portrait id={id} element={m.element} profession={m.profession} className="size-full" />
-                      <XIcon aria-hidden className="absolute right-0 top-0 size-3.5 rounded-full bg-black/70 text-on-wood" />
                     </button>
                   )}
                 </li>
@@ -1198,7 +1197,6 @@ export default function DestinyScreen() {
                     <Portrait id={c.id} element={c.element} profession={c.profession} className="size-11" />
                     <span className="w-full truncate text-caption font-semibold">{c.name}</span>
                     <span className="w-full"><HpBar hp={c.hp} maxHp={c.maxHp} /></span>
-                    <XIcon aria-hidden className="absolute right-1 top-1 size-4 opacity-70" />
                   </button>
                 ) : (
                   <div className="flex h-full min-h-20 items-center justify-center rounded-lg border border-dashed border-frame-line p-1.5 text-center text-caption text-on-wood-soft">

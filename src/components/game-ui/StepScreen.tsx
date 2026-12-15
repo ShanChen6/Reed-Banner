@@ -25,12 +25,26 @@ export interface StepScreenProps {
   /** Thanh nút dính đáy. */
   readonly footer?: ReactNode;
   readonly children: ReactNode;
+  /**
+   * Bọc phần cố định và thân trong một khung (Shan chọn 16/12/2026 cho màn chọn đội): chỉ thân cuộn bên trong khung,
+   * tướng không trôi qua mép màn. Mặc định bật.
+   */
+  readonly card?: boolean;
   readonly className?: string;
 }
 
-export function StepScreen({ title, subtitle, onBack, backLabel = "Quay lại", aside, toolbar, footer, children, className }: StepScreenProps) {
+export function StepScreen({ title, subtitle, onBack, backLabel = "Quay lại", aside, toolbar, footer, children, card = true, className }: StepScreenProps) {
   const id = useId();
   const [host, setHost] = useState<HTMLElement | null>(null);
+  // Esc như nút quay lại (bàn phím, nút lùi của trình đọc màn hình); hộp thoại mở trên màn bước tự giữ Esc của nó.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- cổng chỉ có sau khi gắn vào trang
     setHost(document.body);
@@ -57,8 +71,19 @@ export function StepScreen({ title, subtitle, onBack, backLabel = "Quay lại", 
         </div>
         {aside && <div className="flex shrink-0 items-center gap-1">{aside}</div>}
       </header>
-      {toolbar && <div className="flex shrink-0 flex-col gap-2.5 border-b border-frame-line-soft px-3 py-2.5">{toolbar}</div>}
-      <div className="ui-scroll-fade min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">{children}</div>
+      {card ? (
+        <div className="flex min-h-0 flex-1 flex-col px-3 py-3">
+          <div data-slot="step-card" className="ui-frame flex min-h-0 flex-1 flex-col overflow-hidden">
+            {toolbar && <div className="flex shrink-0 flex-col gap-2.5 border-b border-frame-line-soft p-2.5">{toolbar}</div>}
+            <div className="ui-scroll-fade min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain p-2.5">{children}</div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {toolbar && <div className="flex shrink-0 flex-col gap-2.5 border-b border-frame-line-soft px-3 py-2.5">{toolbar}</div>}
+          <div className="ui-scroll-fade min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-3 py-3">{children}</div>
+        </>
+      )}
       {footer && (
         <div className="flex shrink-0 items-center gap-3 border-t border-frame-line-soft px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {footer}
