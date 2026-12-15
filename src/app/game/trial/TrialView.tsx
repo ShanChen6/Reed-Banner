@@ -1,13 +1,13 @@
 "use client";
 
 import {
+  BottomSheet,
   FrameDialog,
   FrameInset,
   ModeBanner,
   OrnateFrame,
-  PrepNextButton,
   PrepStepBar,
-  PrepTeamStrip,
+  StepScreen,
   SurrenderButton,
   usePrepSteps,
 } from "@/components/game-ui";
@@ -16,9 +16,11 @@ import {
   Button,
   ChoiceChip,
   Input,
+  XIcon,
   choiceVariants,
 } from "@/components/ui";
 import {
+  ArrowRightIcon,
   CheckIcon,
   GemIcon,
   ScrollTextIcon,
@@ -47,6 +49,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { MAIN_ID, progressOf, type Element, type Profession, type Profile } from "@/core";
 import { CounterStar, counteredFoes, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
+import { ELEMENTS } from "@/core";
 import { ItemIcon, type ItemArtId } from "../art/items";
 import { Portrait } from "../art/portraits";
 import {
@@ -77,7 +80,7 @@ import {
   type TrialFloorEntry,
   type TrialOverview,
 } from "./trial-ui";
-import { ModeGuideTabs } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
 import {
   HeroFilterBar,
   filterHeroes,
@@ -129,6 +132,9 @@ function plateTag(entry: TrialFloorEntry, active: boolean): string {
   return isBossFloor(entry) ? "Ải trùm" : "Đang mở";
 }
 
+/** Điện thoại: thân tháp không thấp hơn chừng này dù màn rất thấp (khi đó trang cuộn). */
+const MIN_FILL_PX = 220;
+
 /**
  * Thân tháp (Shan chọn 28/11/2026, phong cách leo tháp): các tầng xếp chồng liền mạch từ dưới lên trên nền tranh tháp,
  * tầng đang chọn là tấm lớn có đối thủ và thưởng lần đầu, tầng khác là bậc mỏng (đã qua đóng dấu, chưa mở có khóa và
@@ -140,6 +146,7 @@ function FloorNavigator({
   active,
   onSelect,
   short,
+  fill,
 }: {
   floors: readonly TrialFloorEntry[];
   selected: number | null;
@@ -147,9 +154,28 @@ function FloorNavigator({
   onSelect: (floor: number) => void;
   /** Máy tính thấp: khúc tháp ngắn hơn. */
   short?: boolean;
+  /** Điện thoại (Shan 15/12/2026, màn gói trong một màn hình): thân tháp cao vừa phần còn lại của màn, chừa chỗ cho
+   *  thanh nút dính đáy và thanh tab dưới; tháp tự cuộn, trang không cuộn. */
+  fill?: boolean;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const listRef = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    const ul = listRef.current;
+    if (!ul || !fill) return;
+    // Cho tháp cao bằng cửa sổ rồi trừ đúng phần trang bị tràn, để cả màn vừa khít một màn hình.
+    const size = () => {
+      ul.style.maxHeight = `${window.innerHeight}px`;
+      const over = document.documentElement.scrollHeight - window.innerHeight;
+      ul.style.maxHeight = `${Math.max(MIN_FILL_PX, ul.clientHeight - over)}px`;
+    };
+    size();
+    window.addEventListener("resize", size);
+    return () => {
+      window.removeEventListener("resize", size);
+      ul.style.maxHeight = "";
+    };
+  }, [fill]);
   const selIndex = floors.findIndex((f) => f.floor.floor === selected);
   const anchor =
     selIndex >= 0
@@ -171,7 +197,7 @@ function FloorNavigator({
       0,
       li.offsetTop + li.offsetHeight + rowPx * below - ul.clientHeight,
     );
-  }, [anchorFloor, short]);
+  }, [anchorFloor, short, fill]);
   if (floors.length === 0) return null;
   // Trên xuống: tầng cao ở trên như thân tháp.
   const rows = [...floors].reverse();
@@ -525,6 +551,9 @@ function FloorDetail(
     fit: boolean;
     short: boolean;
     prep: ReturnType<typeof usePrepSteps>;
+    /** Điện thoại: bảng trượt chi tiết tầng đang mở. */
+    sheetOpen: boolean;
+    onSheet: (open: boolean) => void;
   },
 ) {
   const { entry, profile, companions, busy, message, fit, prep } = props;
@@ -673,11 +702,10 @@ function FloorDetail(
   const frameClass =
     "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3";
 
-  return (
+  // Chi tiết tầng: máy tính là một khung (cột giữa), điện thoại là bảng trượt trên màn tháp (Shan 15/12/2026).
+  const floorInfo = (
     <>
-      {prep.at(0) && (
-      <OrnateFrame aria-labelledby="trial-floor-title" className={frameClass}>
-        <header>
+        <header className={cn(prep.on && "sr-only")}>
           <p className="text-kicker text-frame-gold">
             {FLOOR_STATE_TEXT[entry.state]}, độ khó{" "}
             {DIFFICULTY_NAME[f.difficulty]}
@@ -724,7 +752,10 @@ function FloorDetail(
                 <span className="w-full truncate font-semibold text-on-wood">
                   {foe.name}
                 </span>
-                {foe.element && foe.profession && (
+                {foe.element && foe.profession && prep.on && (
+                  <BuildIcons element={foe.element} profession={foe.profession} className="mt-0 justify-center" />
+                )}
+                {foe.element && foe.profession && !prep.on && (
                   <span className="ui-foes__meta items-center gap-1 text-caption text-on-wood-soft">
                     <ElementIcon element={foe.element} className="size-4" />
                     {ELEMENT_NAME[foe.element]}
@@ -828,23 +859,93 @@ function FloorDetail(
           </div>
         </FloorSection>
 
+    </>
+  );
+
+  const statusText = message ? (
+    <span role="alert" className="text-danger">{message}</span>
+  ) : preview.status === "valid" ? (
+    <span className="text-jade">Đội hợp luật</span>
+  ) : preview.status === "incomplete" ? (
+    `Cần thêm ${preview.missing} tướng`
+  ) : (
+    <span className="text-danger">Chưa hợp luật</span>
+  );
+
+  return (
+    <>
+      {!prep.on && (
+      <OrnateFrame aria-labelledby="trial-floor-title" className={frameClass}>
+        {floorInfo}
         {(fit || hasActiveHere) && actions}
       </OrnateFrame>
       )}
 
-      {prep.on && prep.index === 1 && (
-        <PrepTeamStrip title={`Tầng ${f.floor}: ${f.narrative.title}`} description="Bước 2/2: chọn đội rồi Khiêu chiến."
-          editLabel="Đổi tầng" onEdit={() => prep.go(0)}>
-          {foes.map((foe, i) => (
-            <span key={i} title={foe.name}>
-              {foe.element && foe.profession && <Portrait id={foe.id} element={foe.element} profession={foe.profession} className="size-11" />}
-              <span className="sr-only">{foe.name}</span>
-            </span>
-          ))}
-        </PrepTeamStrip>
+      {prep.on && (
+        <BottomSheet
+          open={props.sheetOpen && prep.index === 0}
+          onClose={() => props.onSheet(false)}
+          title={`Tầng ${f.floor}: ${f.narrative.title}`}
+          footer={
+            <div className="flex flex-wrap items-center gap-2">
+              {hasActiveHere ? (
+                <>
+                  <Button type="button" disabled={!canStart} onClick={props.onStart} className="min-h-11 flex-1">
+                    {busy ? "Đang vào tầng…" : "Tiếp tục trận"}
+                  </Button>
+                  <SurrenderButton
+                    size="md"
+                    disabled={busy}
+                    consequence={`Trận dở ở tầng ${f.floor} tính là thua, tầng chưa được vượt. Bạn có thể đổi đội rồi vào lại tầng này.`}
+                    onConfirm={props.onAbandon}
+                  />
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  disabled={locked || !win.supported || activeElsewhere}
+                  onClick={() => {
+                    props.onSheet(false);
+                    prep.go(1);
+                  }}
+                  className="min-h-11 flex-1"
+                >
+                  Chọn đội <ArrowRightIcon className="size-5" />
+                </Button>
+              )}
+              {activeElsewhere && (
+                <p role="status" className="w-full text-sm text-frame-gold">
+                  Đang có trận dở ở tầng {props.overview.active!.floor}; chọn tầng đó để tiếp tục hoặc bỏ.
+                </p>
+              )}
+              {message && <p role="alert" className="w-full text-sm text-danger">{message}</p>}
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-3">{floorInfo}</div>
+        </BottomSheet>
       )}
 
-      {prep.at(1) && (
+      {prep.on && prep.index === 1 && (
+        <PhoneTeamStep
+          {...props}
+          entry={entry}
+          foes={foes}
+          picked={picked}
+          shown={shown}
+          build={build}
+          picker={picker}
+          filter={filter}
+          setFilter={setFilter}
+          statusText={statusText}
+          canStart={canStart}
+          hasActiveHere={hasActiveHere}
+          onBack={() => prep.go(0)}
+          onDialog={setDialog}
+        />
+      )}
+
+      {!prep.on && (
       <OrnateFrame aria-labelledby="trial-team-title" className={frameClass}>
         <h2 id="trial-team-title" className="ui-title-on-wood text-title">
           Đội hình
@@ -1075,21 +1176,17 @@ function FloorDetail(
       </OrnateFrame>
       )}
 
-      {prep.on && !hasActiveHere && (
-        <PrepStepBar summary={prep.index === 0 ? <>Tầng <strong className="text-title-on-wood">{f.floor}</strong>, {DIFFICULTY_NAME[f.difficulty].toLowerCase()}</> : message ? <span role="alert" className="text-danger">{message}</span> : preview.status === "valid" ? <span className="text-jade">Đội hợp luật</span> : preview.status === "incomplete" ? `Cần thêm ${preview.missing} tướng` : <span className="text-danger">Chưa hợp luật</span>}>
-          {prep.index === 0 ? (
-            <PrepNextButton disabled={locked} onClick={() => prep.go(1)}>Tiếp: chọn đội</PrepNextButton>
-          ) : (
-            <>
-              <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setDialog("sweep")} className="relative min-h-11 px-3">
-                Quét
-                {sweepReady && <span aria-label="Có đá chờ nhận" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-jade" />}
-              </Button>
-              <Button type="button" disabled={!canStart} onClick={props.onStart} className="min-h-11 px-4">
-                {busy ? "Đang vào…" : entry.state === "cleared" ? "Đánh lại" : "Khiêu chiến"}
-              </Button>
-            </>
-          )}
+      {/* Điện thoại, màn tháp: Quét tháp dính đáy (Shan 15/12/2026: quét áp cả tháp, không cần chọn đội) và nút mở
+          bảng chi tiết tầng đang chọn. */}
+      {prep.on && prep.index === 0 && (
+        <PrepStepBar summary={<>Tầng <strong className="text-title-on-wood">{f.floor}</strong>, {DIFFICULTY_NAME[f.difficulty].toLowerCase()}</>}>
+          <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setDialog("sweep")} className="relative min-h-11 px-4">
+            Quét tháp
+            {sweepReady && <span aria-label="Có đá chờ nhận" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-jade" />}
+          </Button>
+          <Button type="button" aria-haspopup="dialog" onClick={() => props.onSheet(true)} className="min-h-11 px-4">
+            {hasActiveHere ? "Trận dở" : "Xem tầng"}
+          </Button>
         </PrepStepBar>
       )}
 
@@ -1127,6 +1224,147 @@ function FloorDetail(
         </>
       )}
     </>
+  );
+}
+
+/**
+ * Điện thoại, bước chọn đội (Shan chọn 15/12/2026): màn toàn phần như app. Trên cố định ba ô đội (thủ lĩnh bấm để
+ * đổi hệ, nghề; hai tướng kèm bấm để bỏ) và hàng chip hệ + nút lọc; giữa là lưới bốn cột chân dung tự cuộn; đáy là
+ * trạng thái đội và nút Khiêu chiến.
+ */
+function PhoneTeamStep(
+  props: TrialViewProps & {
+    entry: TrialFloorEntry;
+    foes: readonly CounterFoe[];
+    picked: readonly CompanionOption[];
+    shown: readonly CompanionOption[];
+    build: LeaderBuild;
+    picker: ReturnType<typeof leaderPicker>;
+    filter: ReturnType<typeof useHeroFilter>[0];
+    setFilter: ReturnType<typeof useHeroFilter>[1];
+    statusText: React.ReactNode;
+    canStart: boolean;
+    hasActiveHere: boolean;
+    onBack: () => void;
+    onDialog: (d: "filter" | "leader") => void;
+  },
+) {
+  const { entry, foes, picked, shown, build, picker, filter, setFilter, busy, profile } = props;
+  const f = entry.floor;
+  const moreFilters = Number(filter.profession !== "all") + Number(filter.query.trim() !== "");
+  return (
+    <StepScreen
+      title="Tháp Thí Luyện"
+      subtitle={`Tầng ${f.floor}: ${f.narrative.title}, chọn đội`}
+      onBack={props.onBack}
+      backLabel="Về thân tháp"
+      aside={<GuideSheetButton scene="TRIAL" className="flex size-11 items-center justify-center rounded-lg text-on-wood hover:text-title-on-wood" />}
+      toolbar={
+        <>
+          <ul aria-label="Đội ra trận" className="grid grid-cols-3 gap-2">
+            <li>
+              <button type="button" aria-haspopup="dialog" disabled={busy} onClick={() => props.onDialog("leader")}
+                aria-label={`Đinh Bộ Lĩnh, ${ELEMENT_NAME[build.element]}, ${PROFESSION_NAME[build.profession]}. Đổi hệ, nghề`}
+                className={choiceVariants({ className: "relative h-full min-h-20 w-full flex-col gap-0.5 p-1.5 font-normal" })}>
+                <Portrait id={MAIN_ID} element={build.element} profession={build.profession} className="size-11" />
+                <span className="text-caption font-semibold">Thủ lĩnh</span>
+                <BuildIcons element={build.element} profession={build.profession} className="mt-0" />
+              </button>
+            </li>
+            {[0, 1].map((slot) => {
+              const o = picked[slot];
+              return (
+                <li key={o?.id ?? `empty-${slot}`}>
+                  {o ? (
+                    <button type="button" aria-label={`Bỏ chọn ${o.name}`} disabled={busy}
+                      onClick={() => props.onToggleCompanion(o.id)}
+                      className={choiceVariants({ className: "relative h-full min-h-20 w-full flex-col gap-0.5 p-1.5 font-normal" })}>
+                      <Portrait id={o.id} element={o.element} profession={o.profession} className="size-11" />
+                      <span className="w-full truncate text-caption font-semibold">{o.name}</span>
+                      <BuildIcons element={o.element} profession={o.profession} className="mt-0" />
+                      <XIcon aria-hidden className="absolute right-1 top-1 size-4 opacity-70" />
+                    </button>
+                  ) : (
+                    <div className="flex h-full min-h-20 items-center justify-center rounded-lg border border-dashed border-frame-line p-1.5 text-center text-caption text-on-wood-soft">
+                      Tướng kèm {slot + 1}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex items-center gap-2">
+            <div role="group" aria-label="Lọc theo hệ" className="fade-x flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
+              <ChoiceChip selected={filter.element === "all"} className="min-h-11" onClick={() => setFilter({ element: "all" })}>Tất cả</ChoiceChip>
+              {ELEMENTS.map((e) => (
+                <ChoiceChip key={e} selected={filter.element === e} className="min-h-11 min-w-11 px-2" aria-label={`Hệ ${ELEMENT_NAME[e]}`} title={`Hệ ${ELEMENT_NAME[e]}`}
+                  onClick={() => setFilter({ element: e })}>
+                  <ElementIcon element={e} className="size-5" />
+                </ChoiceChip>
+              ))}
+            </div>
+            <Button variant="secondary" type="button" className="relative min-h-11 min-w-11 shrink-0 px-0" aria-haspopup="dialog"
+              aria-label={`Tìm tên, lọc nghề${moreFilters > 0 ? `, đang lọc ${moreFilters}` : ""}`} title="Tìm tên, lọc nghề"
+              onClick={() => props.onDialog("filter")}>
+              <SlidersIcon className="size-5" />
+              {moreFilters > 0 && (
+                <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-lacquer text-caption font-bold leading-none text-title-on-wood">
+                  {moreFilters}
+                </span>
+              )}
+            </Button>
+          </div>
+        </>
+      }
+      footer={
+        props.hasActiveHere ? (
+          <Button type="button" disabled={!props.canStart} onClick={props.onStart} className="min-h-11 flex-1">
+            {busy ? "Đang vào tầng…" : "Tiếp tục trận"}
+          </Button>
+        ) : (
+          <>
+            <div aria-live="polite" data-testid="lineup-status" className="flex min-w-0 flex-1 flex-col items-start gap-1 text-sm text-on-wood-soft">
+              {props.statusText}
+              {picker.suggestion && picked.length >= 2 && (
+                <button type="button" disabled={busy} onClick={() => props.onBuild(picker.suggestion!)}
+                  className="text-caption text-frame-gold underline underline-offset-2">
+                  Đổi thủ lĩnh sang {ELEMENT_NAME[picker.suggestion.element]}, {PROFESSION_NAME[picker.suggestion.profession]}
+                </button>
+              )}
+            </div>
+            <Button type="button" disabled={!props.canStart} onClick={props.onStart} className="min-h-11 shrink-0 px-5">
+              {busy ? "Đang vào…" : entry.state === "cleared" ? "Đánh lại" : "Khiêu chiến"}
+            </Button>
+          </>
+        )
+      }
+    >
+      <p className="mb-2 text-caption text-on-wood-soft" role="status">
+        {shown.length} tướng <span className="font-bold text-jade">★</span> khắc đối thủ tầng này
+      </p>
+      {shown.length === 0 ? (
+        <p className="py-6 text-center text-sm text-on-wood-soft">Không có tướng khớp bộ lọc.</p>
+      ) : (
+        <ul aria-label="Tướng kèm có thể chọn" className="grid grid-cols-4 gap-1.5">
+          {shown.map((o) => (
+            <li key={o.id}>
+              <button type="button" disabled={o.disabled || busy} title={o.reason ?? o.name}
+                aria-label={`${o.name}, ${ELEMENT_NAME[o.element]}, ${PROFESSION_NAME[o.profession]}, cấp ${progressOf(profile, o.id).level}${o.reason ? `, ${o.reason.toLowerCase()}` : ""}`}
+                onClick={() => props.onToggleCompanion(o.id)}
+                className="relative flex w-full flex-col items-center gap-0.5 rounded-lg border border-transparent p-1 text-center transition hover:border-frame-line disabled:opacity-40">
+                <Portrait id={o.id} element={o.element} profession={o.profession} className="size-14" />
+                {counteredFoes(o.element, foes).length > 0 && (
+                  <span className="absolute right-0.5 top-0.5"><CounterStar element={o.element} foes={foes} /></span>
+                )}
+                {o.reason && <LockIcon aria-hidden className="absolute left-1 top-1 size-4 text-on-wood-soft" />}
+                <span className="w-full truncate text-caption font-semibold">{o.name}</span>
+                <BuildIcons element={o.element} profession={o.profession} className="mt-0" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </StepScreen>
   );
 }
 
@@ -1262,9 +1500,15 @@ export default function TrialView(props: TrialViewProps) {
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const short = useMediaQuery(SHORT_FIT_QUERY);
   const prep = usePrepSteps(2, overview.available);
-  // Bố cục một cột (dưới lg): chọn tầng xong cuộn tới khung chi tiết, khỏi phải tự kéo qua lưới tầng.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // Bố cục một cột (dưới lg): chọn tầng xong cuộn tới khung chi tiết, khỏi phải tự kéo qua lưới tầng. Điện thoại chia
+  // bước thì mở bảng trượt chi tiết tầng ngay trên màn tháp (Shan 15/12/2026).
   const selectFloor = (next: number) => {
     props.onSelectFloor(next);
+    if (prep.on) {
+      setSheetOpen(true);
+      return;
+    }
     if (
       typeof window === "undefined" ||
       window.matchMedia(`(min-width: 1024px), ${LANDSCAPE_PHONE}`).matches
@@ -1297,7 +1541,12 @@ export default function TrialView(props: TrialViewProps) {
           kicker="Leo tháp"
           art="/art/home/trial.webp"
           artPosition="center 42%"
-          description={`${total} tầng, mỗi tầng một luật chọn đội riêng. Đánh lại tùy ý; Đá Cường Hóa lần đầu của mỗi tầng chỉ nhận một lần.`}
+          description={
+            // Điện thoại: banner gọn một dòng để thân tháp có chỗ (luật đầy đủ ở Hướng dẫn).
+            prep.on
+              ? `${total} tầng, mỗi tầng một luật chọn đội riêng.`
+              : `${total} tầng, mỗi tầng một luật chọn đội riêng. Đánh lại tùy ý; Đá Cường Hóa lần đầu của mỗi tầng chỉ nhận một lần.`
+          }
           stats={stats}
         />
       )}
@@ -1335,6 +1584,7 @@ export default function TrialView(props: TrialViewProps) {
             <div className={cn("flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3", !prep.at(0) && "hidden")}>
               <OrnateFrame
                 aria-labelledby="trial-floors-title"
+                data-phone-fit={prep.on && prep.index === 0 ? "" : undefined}
                 className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 fit-short:gap-2"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1356,6 +1606,7 @@ export default function TrialView(props: TrialViewProps) {
                   active={overview.active?.floor ?? null}
                   onSelect={selectFloor}
                   short={short}
+                  fill={prep.on && prep.index === 0}
                 />
               </OrnateFrame>
             </div>
@@ -1365,7 +1616,7 @@ export default function TrialView(props: TrialViewProps) {
               className="flex min-w-0 scroll-mt-20 flex-col gap-4 xl:contents"
             >
               {entry ? (
-                <FloorDetail {...props} entry={entry} fit={fit} short={short} prep={prep} />
+                <FloorDetail {...props} entry={entry} fit={fit} short={short} prep={prep} sheetOpen={sheetOpen} onSheet={setSheetOpen} />
               ) : (
                 <OrnateFrame
                   as="div"

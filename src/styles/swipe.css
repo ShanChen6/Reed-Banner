@@ -45,3 +45,8 @@
   94% { --fade-end: 2rem; }
   100% { --fade-start: 2rem; --fade-end: 0px; }
 }
+
+/* Bản chép thẻ của băng chuyền khép vòng (AutoSwipe) chỉ dùng trên điện thoại; lưới từ 640px không hiện. */
+@media (width >= 40rem) {
+  [data-swipe-clone] { display: none; }
+}
