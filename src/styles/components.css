@@ -655,6 +655,12 @@
     /* Màn đã tự gói vừa một màn hình (điện thoại chia bước, ví dụ thân tháp) thì không giữ cao tối thiểu. */
     .ui-tab-body:has([data-phone-fit]) { min-height: 0; }
   }
+  /* Điện thoại không còn banner (Shan 16/12/2026): hàng thẻ đứng ngay dưới header, nên phần thân chỉ cần cao bằng phần
+     còn lại sau hàng thẻ và lề màn; màn ngắn không còn bị đẩy dài hơn cửa sổ. */
+  @media (max-width: 639.98px) {
+    .ui-tab-body { min-height: calc(100dvh - var(--game-header-h) - 8.875rem); }
+    .ui-tab-body:has([data-phone-fit]) { min-height: 0; }
+  }
   /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, kể cả thẻ đang chọn (chỉ sáng lên, như app Facebook; Shan chốt 12/12/2026); thanh
      điều hướng dưới không dùng lớp này nên giữ chữ. Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
   @media (max-width: 767.98px) {
