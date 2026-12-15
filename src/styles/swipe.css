@@ -1,0 +1,47 @@
+/*
+ * Dải thẻ vuốt ngang trên điện thoại (Shan 15/12/2026, landing "trượt ngang từng khối"): dưới 640px một danh sách lưới
+ * thành một hàng cuộn ngang có nam châm (scroll-snap), thẻ đang xem nằm giữa, thẻ hai bên ló ra để báo còn nữa. Từ 640px giữ nguyên lưới.
+ * Đặt trên phần tử danh sách: `swipe-row` (thẻ rộng 82% khung, nằm giữa), cỡ thẻ đổi bằng biến --swipe-item (ví dụ [--swipe-item:42%]).
+ * `display` để !important vì lớp `grid` của Tailwind cùng tầng utilities và đứng sau.
+ * Dải nằm gọn trong lề của khung chứa (không tràn qua viền, Shan 15/12/2026); mép trái/phải mờ dần khi còn thẻ khuất ở
+ * phía đó (lớp `fade-x`, dùng chung cho hàng chip cuộn ngang).
+ */
+@utility swipe-row {
+  @media (width < 40rem) {
+    display: flex !important;
+    gap: 0.75rem !important;
+    /* Thẻ dừng ở giữa khung (Shan 15/12/2026); lề hai đầu nửa phần dư để thẻ đầu và cuối cũng vào giữa được. Lề tính
+       theo bề rộng khung chứa nên phần nội dung còn đúng bằng một thẻ, vì vậy thẻ con rộng 100%. */
+    padding-inline: calc((100% - var(--swipe-item, 82%)) / 2);
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    & > * {
+      flex: 0 0 100%;
+      min-width: 0;
+      scroll-snap-align: center;
+    }
+  }
+}
+
+/* Hàng cuộn ngang mờ dần ở mép còn nội dung khuất (theo vị trí cuộn, như .ui-scroll-fade theo chiều dọc). Hàng không
+   cuộn được thì không mờ; trình duyệt chưa hỗ trợ thì bỏ qua. */
+@utility fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(to right, transparent 0, black var(--fade-start), black calc(100% - var(--fade-end)), transparent 100%);
+    animation: fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes fade-x {
+  0% { --fade-start: 0px; --fade-end: 2rem; }
+  6% { --fade-start: 2rem; }
+  94% { --fade-end: 2rem; }
+  100% { --fade-start: 2rem; --fade-end: 0px; }
+}

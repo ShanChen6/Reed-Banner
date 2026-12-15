@@ -19,7 +19,7 @@ import { useProfile } from "../profile/useProfile";
 type Tab = "heroes" | "gear" | "items";
 
 export default function ShopScreen() {
-  const { profile, loadError, busy, message, act } = useProfile();
+  const { profile, setProfile, loadError, busy, message, act } = useProfile();
   const [tab, setTab] = useState<Tab>("heroes");
 
   if (!profile)
@@ -38,7 +38,7 @@ export default function ShopScreen() {
   const stalls: readonly { value: Tab; label: string; note: string; icon: React.ReactNode }[] = [
     { value: "heroes", label: "Tướng", note: "Tuyển tướng quân về trại", icon: stallIcon("heroes") },
     { value: "gear", label: "Trang bị", note: `${GEAR_SETS.length} bộ, chín ô trang bị`, icon: stallIcon("gear") },
-    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách", icon: stallIcon("items") },
+    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách, bó Tầm Tướng Ký", icon: stallIcon("items") },
   ];
 
   // Mũi tên đổi quầy như một nhóm thẻ (lên/xuống trên máy tính, trái/phải trên điện thoại).
@@ -107,7 +107,7 @@ export default function ShopScreen() {
         <div id="shop-panel" role="tabpanel" aria-label={stalls.find((s) => s.value === tab)!.label} className="ui-tab-body ui-scroll-fade min-w-0 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:overflow-y-auto xl:overscroll-contain xl:pr-1">
           {tab === "heroes" && <ShopPanel sellOnly profile={profile} locked={busy} onAction={act} />}
           {tab === "gear" && <GearStore profile={profile} disabled={busy} onBuy={(a) => void act(a)} />}
-          {tab === "items" && <ItemsStore profile={profile} busy={busy} onAction={(a) => void act(a)} />}
+          {tab === "items" && <ItemsStore profile={profile} busy={busy} onAction={(a) => void act(a)} onGold={(gold) => setProfile((p) => (p ? { ...p, gold } : p))} />}
         </div>
         </OrnateFrame>
       </div>

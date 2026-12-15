@@ -61,7 +61,7 @@ import {
   rewardCandidates,
   rewardTargetLimit,
 } from "./destiny-ui";
-import { ModeGuideTabs } from "../ModeGuide";
+import { ModeGuideTabs, guideFirst } from "../ModeGuide";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
 import { useAudio } from "../audio/AudioProvider";
 
@@ -476,7 +476,7 @@ export default function DestinyScreen() {
           <p role="alert">Chưa mở được cửa Tháp Thiên Mệnh. Xin tải lại trang.</p>
           <Button variant="secondary" className="mt-3 min-h-11" onClick={() => void load()}>Tải lại</Button>
         </div>
-      ) : <ModeSkeleton label="Đang tải Tháp Thiên Mệnh…" />}
+      ) : <ModeSkeleton guide={guideFirst("DESTINY")} label="Đang tải Tháp Thiên Mệnh…" />}
     </ModeScreen>
   );
 

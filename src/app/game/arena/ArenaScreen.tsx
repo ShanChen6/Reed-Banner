@@ -25,7 +25,7 @@ import {
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
-import { ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
+import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
 import PvpPanel, { probePvp } from "./PvpPanel";
 import HeroGrid from "./HeroGrid";
 import { TierBadge, TierLadder, tierIndex } from "../leaderboard/RankBoard";
@@ -150,7 +150,7 @@ export default function ArenaScreen() {
         {data ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được Quần Hùng. Xin tải lại trang.</p>
         ) : (
-          <ModeSkeleton label="Đang tải Quần Hùng…" tabs={4} layout="wide" />
+          <ModeSkeleton guide={guideFirst("ARENA")} label="Đang tải Quần Hùng…" tabs={4} layout="wide" />
         )}
       </ModeScreen>
     );

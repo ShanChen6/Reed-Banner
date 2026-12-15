@@ -3,6 +3,7 @@
 // Màn chiến dịch: Campaign V2 (6 chương, 24 nhiệm vụ) và khu Đánh trùm bên dưới. Chiến dịch 13 màn cũ đã gỡ ở
 // CAMP-08.04. Mọi luật ở @/core, server kiểm tra lại.
 
+import { guideFirst } from "../ModeGuide";
 import { Alert } from "@/components/ui";
 import {
   raidBossById,
@@ -30,7 +31,7 @@ export default function CampaignScreen() {
         {loadError ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được hồ sơ. Xin tải lại trang.</p>
         ) : (
-          <ModeSkeleton label="Đang mở Bình Loạn…" tabs={5} />
+          <ModeSkeleton guide={guideFirst("CAMPAIGN")} label="Đang mở Bình Loạn…" tabs={5} />
         )}
       </Shell>
     );

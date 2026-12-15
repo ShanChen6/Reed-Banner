@@ -4,6 +4,7 @@
 @import "../styles/typography.css";
 @import "../styles/base.css";
 @import "../styles/components.css";
+@import "../styles/swipe.css";
 
 /* Màn ngang thấp (điện thoại xoay ngang, quy tắc 21/11/2026): bố cục trận riêng. Dùng `landscape-short:` trong lớp Tailwind. */
 @custom-variant landscape-short (@media (orientation: landscape) and (max-height: 499px));

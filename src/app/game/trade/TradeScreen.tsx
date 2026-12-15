@@ -39,7 +39,7 @@ import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, Section
 import { RANK_REWARD_GOLD, RANK_REWARD_STONES, REWARD_TIERS } from "@/core";
 import { ItemIcon } from "../art/items";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { ModeGuideTabs } from "../ModeGuide";
+import { ModeGuideTabs, guideFirst } from "../ModeGuide";
 import { MODE_TEXT } from "../modeInfo";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
@@ -145,7 +145,7 @@ export default function TradeScreen() {
             <Alert>{error}</Alert>
           </>
         ) : (
-          <ModeSkeleton label="Đang mở sổ buôn…" layout="map" />
+          <ModeSkeleton guide={guideFirst("TRADE")} label="Đang mở sổ buôn…" layout="map" />
         )}
       </ModeScreen>
     );

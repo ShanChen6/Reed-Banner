@@ -3,12 +3,14 @@
 
 import { useId } from "react";
 
-export type ItemArtId = "food" | "stone" | "xpBook";
+export type ItemArtId = "food" | "stone" | "xpBook" | "ttkBundle";
 
 const ITEM_ART: Readonly<Record<ItemArtId, string>> = {
   food: "/art/items/food.webp",
   stone: "/art/items/stone.webp",
   xpBook: "/art/items/xp-book.webp",
+  // Bó Tầm Tướng Ký (Cửa Hàng): túi lụa đỏ đựng bảy viên ngọc bảy hệ, Shan vẽ 15/12/2026.
+  ttkBundle: "/art/items/ttk-bundle.webp",
 };
 
 export function ItemIcon({

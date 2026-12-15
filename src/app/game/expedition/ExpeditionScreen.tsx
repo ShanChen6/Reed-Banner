@@ -39,7 +39,7 @@ import { Portrait } from "../art/portraits";
 import { ONLINE_BATTLE_KEY } from "../battle/online";
 import { DIFFICULTY_NAME, ELEMENT_NAME, SLOT_NAME, TIER_COLOR_NAME } from "../battle/labels";
 import { useScene } from "../SceneContext";
-import { ModeGuideTabs } from "../ModeGuide";
+import { ModeGuideTabs, guideFirst } from "../ModeGuide";
 import { PlayCard } from "../PlayCard";
 import HeroGrid from "../arena/HeroGrid";
 
@@ -300,7 +300,7 @@ export default function ExpeditionScreen() {
             <Button variant="secondary" className="mt-3" onClick={() => void load()}>Tải lại</Button>
           </div>
         ) : (
-          <ModeSkeleton label="Đang tải sa bàn…" tabs={2} />
+          <ModeSkeleton guide={guideFirst("EXPEDITION")} label="Đang tải sa bàn…" tabs={2} />
         )}
       </ModeScreen>
     );

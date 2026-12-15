@@ -1,14 +1,20 @@
 "use client";
 
-// Quầy Vật phẩm của Cửa Hàng (Shan 19/11/2026): lưới thẻ nhỏ, mỗi vật phẩm một thẻ (biểu tượng riêng, tên, giá, số đang
-// có, mô tả ngắn, nút mua theo gói) để thêm vật phẩm mới vẫn gọn. Danh mục ở ../items/catalog.ts; lương còn ghi tinh
-// thần theo mức lương (moraleOf, MORALE_DAMAGE của @/core).
+// Quầy Vật phẩm của Cửa Hàng (Shan 15/12/2026): lưới ô như Kho đồ, bấm một ô mở hộp chi tiết (mô tả, đang có, nút mua
+// theo gói). Danh mục ở ../items/catalog.ts; lương còn ghi tinh thần theo mức lương (moraleOf, MORALE_DAMAGE của @/core).
+// Bó Tầm Tướng Ký (7 đơn vị nguyên tố, giá tăng dần trong tuần) mua qua API Tầm Tướng Ký, chỉ hiện khi chế độ đang mở.
 
+import { useEffect, useState } from "react";
 import { MORALE_DAMAGE, moraleOf, type Morale, type Profile, type ProfileAction } from "@/core";
-import { Button } from "@/components/ui";
+import { TTK_BUNDLE_UNITS, TTK_SHOP_PRICE_MAX, TTK_SHOP_STEP } from "@/core/tam-tuong-ky";
+import { FrameDialog } from "@/components/game-ui";
+import { Button, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { ItemIcon } from "../art/items";
+import { ItemIcon, type ItemArtId } from "../art/items";
 import { ITEMS, type ItemDef } from "../items/catalog";
+import { buyBundleApi, ERROR_TEXT as TTK_ERROR, fetchRanked, newRequestId, type TtkRankedView } from "../tam-tuong-ky/client";
+import { SceneLink } from "../SceneContext";
+import { ShopCell, ShopGrid } from "./ShopGrid";
 
 const MORALE_NAME: Record<Morale, string> = { eager: "Hăng hái", normal: "Bình thường", hungry: "Đói", starving: "Cạn lương" };
 
@@ -17,7 +23,96 @@ const damageText = (m: Morale) => {
   return pct === 0 ? "sát thương giữ nguyên" : `sát thương ${pct > 0 ? "+" : ""}${pct}%`;
 };
 
-function ItemCard({ item, profile, busy, onAction }: { item: ItemDef; profile: Profile; busy: boolean; onAction: (a: ProfileAction) => void }) {
+/** Loại hàng cho ô lọc: hàng dùng ngoài trận (lương, đá, sách) và hàng chế độ (bó Tầm Tướng Ký). */
+type Kind = "all" | "camp" | "mode";
+
+type Entry = { readonly kind: "item"; readonly id: ItemArtId; readonly item: ItemDef } | { readonly kind: "ttk"; readonly id: "ttkBundle" };
+
+export default function ItemsStore({
+  profile,
+  busy,
+  onAction,
+  onGold,
+}: {
+  profile: Profile;
+  busy: boolean;
+  onAction: (a: ProfileAction) => void;
+  /** Bó Tầm Tướng Ký trừ vàng ở server: báo số vàng mới để thanh vàng cập nhật. */
+  onGold: (gold: number) => void;
+}) {
+  const [kind, setKind] = useState<Kind>("all");
+  const [open, setOpen] = useState<ItemArtId | null>(null);
+  const [ttk, setTtk] = useState<TtkRankedView | null>(null);
+
+  // Chế độ tắt hoặc chưa đăng nhập thì API trả lỗi: ô bó không hiện.
+  useEffect(() => {
+    let live = true;
+    void fetchRanked().then((r) => {
+      if (live && r.ok) setTtk(r.view);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const entries: Entry[] = [
+    ...ITEMS.map((item): Entry => ({ kind: "item", id: item.id, item })),
+    ...(ttk ? [{ kind: "ttk", id: "ttkBundle" } as const] : []),
+  ].filter((e) => kind === "all" || (kind === "mode") === (e.kind === "ttk"));
+  const current = entries.find((e) => e.id === open) ?? null;
+
+  return (
+    <section aria-label="Vật phẩm" className="flex flex-col gap-3 text-sm xl:min-h-0 xl:flex-1">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc hàng">
+        <span className="text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Lọc</span>
+        <Select uiSize="sm" aria-label="Loại vật phẩm" active={kind !== "all"} value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
+          <option value="all">Mọi vật phẩm</option>
+          <option value="camp">Quân nhu (lương, đá, sách)</option>
+          <option value="mode">Hàng chế độ</option>
+        </Select>
+      </div>
+      <ShopGrid
+        items={entries}
+        keyOf={(e) => e.id}
+        label="Vật phẩm bày bán"
+        pageLabel="Trang vật phẩm"
+        renderCell={(e) => {
+          if (e.kind === "ttk")
+            return (
+              <ShopCell
+                label={`Bó Tầm Tướng Ký, ${ttk?.shop.price ?? 0} vàng, đang có ${ttk?.units ?? 0} đơn vị`}
+                selected={open === e.id}
+                onClick={() => setOpen(e.id)}
+                icon={<ItemIcon id="ttkBundle" className="size-full" />}
+                count={`×${ttk?.units ?? 0}`}
+              />
+            );
+          const n = e.item.have(profile);
+          return (
+            <ShopCell
+              label={`${e.item.name}, ${e.item.price} vàng một ${e.item.unit}, đang có ${n}`}
+              selected={open === e.id}
+              onClick={() => setOpen(e.id)}
+              icon={<ItemIcon id={e.id} className="size-full" />}
+              count={`×${n}`}
+            />
+          );
+        }}
+      />
+      <FrameDialog
+        narrow
+        open={current !== null}
+        title={current?.kind === "ttk" ? "Bó Tầm Tướng Ký" : (current?.item.name ?? "")}
+        onClose={() => setOpen(null)}
+      >
+        {current?.kind === "item" && <ItemDetail item={current.item} profile={profile} busy={busy} onAction={onAction} />}
+        {current?.kind === "ttk" && ttk && <BundleDetail view={ttk} gold={profile.gold} onView={(v) => { setTtk(v); onGold(v.gold); }} />}
+      </FrameDialog>
+    </section>
+  );
+}
+
+function ItemDetail({ item, profile, busy, onAction }: { item: ItemDef; profile: Profile; busy: boolean; onAction: (a: ProfileAction) => void }) {
   const have = item.have(profile);
   const room = item.max - have;
   const affordable = Math.floor(profile.gold / item.price);
@@ -25,32 +120,33 @@ function ItemCard({ item, profile, busy, onAction }: { item: ItemDef; profile: P
   const packs = [1, 10, ...(item.id === "food" ? [room] : [])].filter((n, i, a) => n > 0 && n <= room && a.indexOf(n) === i);
   const morale = item.id === "food" ? moraleOf(have) : null;
   return (
-    <li className="ui-frame-inset flex flex-col gap-2 p-3">
+    <div className="flex flex-col gap-3 text-sm">
       <div className="flex items-center gap-3">
-        <ItemIcon id={item.id} className="size-12 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <h2 className="ui-title-on-wood truncate font-serif text-base font-bold">{item.name}</h2>
-          <p className="text-caption text-on-wood-soft tabular-nums">
-            {item.price} vàng / {item.unit}, đang có <b className="text-on-wood">{have}</b>
+        <ItemIcon id={item.id} className="size-20 shrink-0" />
+        <p className="text-on-wood tabular-nums">
+          {item.price} vàng / {item.unit}
+          <br />
+          <span className="text-caption text-on-wood-soft">
+            Đang có <b className="text-on-wood">{have}</b>
             {item.id === "food" && `/${item.max}`}
-          </p>
-        </div>
+          </span>
+        </p>
       </div>
-      <p className="text-caption text-on-wood-soft">{item.text}</p>
+      <p className="text-on-wood-soft">{item.text}</p>
+      <p className="text-caption text-on-wood-soft">Dùng ở: {item.use}</p>
       {morale && (
         <p className={cn("text-caption", morale === "eager" ? "text-frame-gold" : morale === "normal" ? "text-on-wood-soft" : "text-danger")}>
           {MORALE_NAME[morale]}, {damageText(morale)}
         </p>
       )}
-      <div className="mt-auto flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-2 gap-2">
         {room <= 0 ? (
-          <span className="text-caption text-on-wood-soft">Đã đầy.</span>
+          <span className="col-span-2 text-caption text-on-wood-soft">Đã đầy.</span>
         ) : (
           packs.map((n) => (
             <Button
               key={n}
               type="button"
-              size="sm"
               variant={n === 1 ? "primary" : "secondary"}
               disabled={busy || affordable < n}
               title={affordable < n ? `Cần ${n * item.price} vàng` : undefined}
@@ -58,23 +154,51 @@ function ItemCard({ item, profile, busy, onAction }: { item: ItemDef; profile: P
               onClick={() => onAction(item.buy(n))}
               className="tabular-nums"
             >
-              {item.id === "food" && n === room && n > 10 ? "Đầy" : `+${n}`}, {n * item.price}
+              {item.id === "food" && n === room && n > 10 ? "Đầy" : `Mua ${n}`} – {n * item.price}
             </Button>
           ))
         )}
       </div>
-    </li>
+    </div>
   );
 }
 
-export default function ItemsStore({ profile, busy, onAction }: { profile: Profile; busy: boolean; onAction: (a: ProfileAction) => void }) {
+function BundleDetail({ view, gold, onView }: { view: TtkRankedView; gold: number; onView: (v: TtkRankedView) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const price = view.shop.price;
+  const buy = () => {
+    setBusy(true);
+    setNote(null);
+    void buyBundleApi(newRequestId()).then((r) => {
+      setBusy(false);
+      if (r.view) onView(r.view);
+      setNote(r.ok ? `Đã mua 1 bó: +${TTK_BUNDLE_UNITS} đơn vị nguyên tố.` : (TTK_ERROR[r.error] ?? TTK_ERROR.network ?? "Chưa mua được."));
+    });
+  };
   return (
-    <section aria-label="Vật phẩm">
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {ITEMS.map((it) => (
-          <ItemCard key={it.id} item={it} profile={profile} busy={busy} onAction={onAction} />
-        ))}
-      </ul>
-    </section>
+    <div className="flex flex-col gap-3 text-sm">
+      <div className="flex items-center gap-3">
+        <ItemIcon id="ttkBundle" className="size-20 shrink-0" />
+        <p className="text-on-wood tabular-nums">
+          {price} vàng / bó
+          <br />
+          <span className="text-caption text-on-wood-soft">
+            Đang có <b className="text-on-wood">{view.units}</b> đơn vị, tuần này đã mua {view.shop.bought} bó
+          </span>
+        </p>
+      </div>
+      <p className="text-on-wood-soft">
+        Mỗi bó {TTK_BUNDLE_UNITS} đơn vị nguyên tố tự chọn để ghép ở Tầm Tướng Ký, Tranh tuần. Không giới hạn số bó; giá tăng {TTK_SHOP_STEP} vàng mỗi bó, tối đa{" "}
+        {TTK_SHOP_PRICE_MAX}, sang tuần về giá đầu.
+      </p>
+      <Button type="button" className="w-full tabular-nums" disabled={busy || gold < price} title={gold < price ? `Cần ${price} vàng` : undefined} onClick={buy}>
+        Mua 1 bó – {price} vàng
+      </Button>
+      {note && <p role="status" className="text-caption text-on-wood-soft">{note}</p>}
+      <p className="text-caption text-on-wood-soft">
+        Dùng ở <SceneLink scene="TAM_TUONG_KY" className="ui-link text-frame-gold underline underline-offset-2">Tầm Tướng Ký</SceneLink>.
+      </p>
+    </div>
   );
 }
