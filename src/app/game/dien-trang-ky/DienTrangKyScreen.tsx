@@ -10,14 +10,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ELEMENTS, type Element } from "@/core";
 import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, concludeByAssets, freeColor, newDtk, resign, seatOrder, styleOf, timeoutAction, DTK_TURN_MS, type BotStyle, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
 import { Button, ChoiceChip, Input } from "@/components/ui";
-import { ModeBanner, ModeScreen, OrnateFrame, PrepBackButton, PrepNextButton, PrepStepBar, PrepStepTrail, ResultModal, SurrenderButton, usePrepSteps } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { Portrait } from "../art/portraits";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
 import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
 import { Options, TqkLobby, freshSeed } from "../tam-quan-ky/parts";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { FlagIcon, GemIcon, UsersIcon } from "@/components/ui/icons";
 import { ElementPicker } from "../vay-thanh-ky/parts";
 import { OrbIcon } from "../vay-thanh-ky/Board";
@@ -415,8 +415,10 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
   const [code, setCode] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const v = m.view;
-  // Điện thoại, Đoạt bảo (Shan 15/12/2026): hai bước nhà (hệ, màu) → sứ quân cùng chơi, Quay lại / Tiếp dính đáy.
-  const prep = usePrepSteps(2, kind === "reward" && (!v || v.you < 0));
+  // Điện thoại, Đoạt bảo (Shan 16/12/2026, "bảng trượt gộp một lần"): màn đầu là sứ quân cùng chơi; nút Chuẩn bị mở
+  // một bảng trượt gộp hệ, màu nhà và nút Vào ván.
+  const phone = useMediaQuery(PHONE_QUERY) && kind === "reward";
+  const [sheet, setSheet] = useState(false);
   useMatchMusic("dien_trang_ky", !!v && v.you >= 0 && v.status !== "waiting" && !!v.state && v.state.phase.k !== "ended");
   const err = m.error ? (SERVER_ERROR[m.error] ?? SERVER_ERROR.network) : null;
   const errorLine = err && <p role="alert" className="text-caption text-[var(--danger,#e57373)]">{err}</p>;
@@ -485,34 +487,34 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
     );
   }
 
-  if ((!v || v.you < 0) && prep.on) {
+  if ((!v || v.you < 0) && phone) {
     return (
       <div className="flex flex-col gap-4">
-        <PrepStepTrail prep={prep} labels={["Nhà của bạn", "Sứ quân"]} />
-        <section className="ui-frame flex flex-col gap-4 p-4" aria-label={prep.index === 0 ? "Nhà của bạn" : "Sứ quân cùng chơi"}>
-          {prep.index === 0 ? (
-            <>
-              <ElementPicker label="Hệ của bạn (kiểu nhà)" value={element} onChange={setElement} />
-              <ColorPicker label="Màu nhà của bạn" value={color} onChange={setColor} />
-            </>
-          ) : (
-            <>
-              <RivalsPicker value={rivals} onChange={setRivals} max={MAX_PLAYERS - 1} />
-              {goldNote}
-            </>
-          )}
+        <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Sứ quân cùng chơi">
+          <RivalsPicker value={rivals} onChange={setRivals} max={MAX_PLAYERS - 1} />
+          {goldNote}
           {errorLine}
         </section>
-        <PrepStepBar summary={<>Hệ {ELEMENT_NAME[element]}{prep.index === 1 ? `, ${rivals.length} sứ quân` : ""}</>}>
-          {prep.index > 0 && <PrepBackButton onClick={() => prep.go(0)} />}
-          {prep.index === 0 ? (
-            <PrepNextButton onClick={() => prep.go(1)}>Tiếp: sứ quân</PrepNextButton>
-          ) : (
-            <Button className="min-h-11" disabled={m.busy || rivals.length < 1} onClick={startAi}>
-              {rivals.length < 1 ? "Chọn sứ quân" : "Vào ván"}
-            </Button>
-          )}
-        </PrepStepBar>
+        <div className="ui-action-bar flex items-center gap-3">
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-bold text-title-on-wood">{rivals.length} sứ quân</span>, hệ {ELEMENT_NAME[element]}
+          </p>
+          <Button className="min-h-11 shrink-0" aria-haspopup="dialog" disabled={rivals.length < 1} onClick={() => setSheet(true)}>
+            {rivals.length < 1 ? "Chọn sứ quân" : "Chuẩn bị"}
+          </Button>
+        </div>
+        <BottomSheet open={sheet} onClose={() => setSheet(false)} title="Nhà của bạn"
+          footer={
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm text-on-wood-soft">Đấu {rivals.length} sứ quân</p>
+              <Button className="min-h-11 shrink-0" disabled={m.busy || rivals.length < 1} onClick={() => { setSheet(false); startAi(); }}>Vào ván</Button>
+            </div>
+          }>
+          <div className="flex flex-col gap-4">
+            <ElementPicker label="Hệ của bạn (kiểu nhà)" value={element} onChange={setElement} />
+            <ColorPicker label="Màu nhà của bạn" value={color} onChange={setColor} />
+          </div>
+        </BottomSheet>
       </div>
     );
   }

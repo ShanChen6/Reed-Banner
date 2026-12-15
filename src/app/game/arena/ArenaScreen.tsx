@@ -1,7 +1,8 @@
 "use client";
 
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, PrepNextButton, PrepStepBar, PrepTeamStrip, SectionTitle, usePrepSteps } from "@/components/game-ui";
-import { Alert, Button, Tabs, XIcon } from "@/components/ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen } from "@/components/game-ui";
+import { Alert, Button, Tabs, XIcon, choiceVariants } from "@/components/ui";
+import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { CheckIcon, FlagIcon, RefreshIcon, SwordsIcon, TrophyIcon } from "@/components/ui/icons";
 
@@ -9,7 +10,7 @@ import { CheckIcon, FlagIcon, RefreshIcon, SwordsIcon, TrophyIcon } from "@/comp
 // Đánh dùng đội 3vs3 đang chọn ở hồ sơ; đối thủ do AI điều khiển.
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ARENA_DIFFICULTY, ARENA_MODE_NAME, ARENA_TIERS as CORE_ARENA_TIERS, ARENA_WIN_GOLD, MAIN_ID, arenaTeam, companionById, ownsCompanion, progressOf, teamPower, type ArenaMember } from "@/core";
+import { ARENA_DIFFICULTY, ARENA_MODE_NAME, ARENA_TIERS as CORE_ARENA_TIERS, ARENA_WIN_GOLD, MAIN_ID, arenaTeam, companionById, ownsCompanion, progressOf, teamPower, type ArenaMember, type Element } from "@/core";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
 import { Portrait } from "../art/portraits";
@@ -25,7 +26,8 @@ import {
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
-import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
+import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import PvpPanel, { probePvp } from "./PvpPanel";
 import HeroGrid from "./HeroGrid";
 import { TierBadge, TierLadder, tierIndex } from "../leaderboard/RankBoard";
@@ -133,8 +135,11 @@ export default function ArenaScreen() {
     [owned, profile],
   );
 
-  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn đội ra trận, bước 2 chọn đối thủ (kèm thành tích, đội phòng thủ).
-  const prep = usePrepSteps(2, (pvpOpen ? mode : "ghost") !== "pvp" && profile !== null);
+  // Điện thoại (Shan 16/12/2026, "nội dung chính + dải đội"): màn đầu là đối thủ và đội phòng thủ, trên có dải đội ra
+  // trận; bấm dải mở màn chọn đội toàn phần (StepScreen).
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [heroElement, setHeroElement] = useState<Element | null>(null);
 
   useEffect(() => {
     void fetchArena().then(setData);
@@ -319,10 +324,10 @@ export default function ArenaScreen() {
       {/* Phá Doanh vừa một màn (Shan 13/12/2026): trái đội ta (thẻ tranh, đổi tướng mở hộp) và đội phòng thủ, phải ba đối thủ. */}
       <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
-          {profile && prep.at(0) && (
-            <OrnateFrame className="flex flex-col gap-3 xl:min-h-0 xl:flex-1">
+          {profile && (
+            <OrnateFrame className="flex flex-col gap-3 max-sm:hidden xl:min-h-0 xl:flex-1">
               <SectionTitle
-                description={prep.on ? "Bước 1/2: chọn hai tướng đi cùng Đinh Bộ Lĩnh." : "Bấm ô trống để chọn tướng, bấm tướng để bỏ."}
+                description="Bấm ô trống để chọn tướng, bấm tướng để bỏ."
                 action={<span className="text-sm text-on-wood-soft">Lực chiến <strong className="text-title-on-wood tabular-nums">{attackPower || "–"}</strong></span>}
               >
                 Đội ra trận
@@ -379,27 +384,16 @@ export default function ArenaScreen() {
               </div>
             </OrnateFrame>
           )}
-          {profile && prep.on && prep.index === 0 && (
-            <PrepStepBar summary={<>Lực chiến <strong className="text-title-on-wood tabular-nums">{attackPower || "–"}</strong></>}>
-              <PrepNextButton disabled={lineup.length < 2} onClick={() => prep.go(1)}>Tiếp: chọn đối thủ</PrepNextButton>
-            </PrepStepBar>
-          )}
-          {profile && prep.on && prep.index === 1 && (
-            <PrepTeamStrip title="Đội ra trận" description={`Bước 2/2: chọn đối thủ. Lực chiến ${attackPower || "–"}.`} onEdit={() => prep.go(0)}>
-              {[MAIN_ID, ...lineup].map((id) => {
+          {profile && (
+            <div className="sm:hidden"><PhoneTeamStrip label={`Đội ra trận, lực chiến ${attackPower || "chưa đủ"}`} slots={3} action="Đổi đội"
+              onOpen={() => setTeamOpen(true)}
+              members={[MAIN_ID, ...lineup].flatMap((id) => {
                 const c = id !== MAIN_ID ? companionById(id) : null;
-                const name = c?.name ?? "Đinh Bộ Lĩnh";
-                return (
-                  <span key={id} title={name}>
-                    <Portrait id={id} element={c?.element ?? profile.element} profession={c?.profession ?? profile.profession} className="size-11" />
-                    <span className="sr-only">{name}</span>
-                  </span>
-                );
-              })}
-            </PrepTeamStrip>
+                return [{ id, name: c?.name ?? "Đinh Bộ Lĩnh", element: c?.element ?? profile.element, profession: c?.profession ?? profile.profession }];
+              })} /></div>
           )}
 
-          {prep.at(1) && (
+          {(
             <OrnateFrame className="flex flex-col gap-3">
               <SectionTitle
                 description="Người khác đánh với bản chụp đội này."
@@ -425,7 +419,7 @@ export default function ArenaScreen() {
           )}
         </div>
 
-        {prep.at(1) && (
+        {(
         <OrnateFrame className="flex min-w-0 flex-col gap-3 xl:min-h-0">
           <SectionTitle
             description="Đối thủ gần điểm và lực chiến của bạn. Điểm càng cao, thắng càng nhiều điểm."
@@ -467,6 +461,69 @@ export default function ArenaScreen() {
         </OrnateFrame>
         )}
       </div>
+      {profile && phone && teamOpen && (
+        <StepScreen title="Quần Hùng" subtitle={`Đội ra trận, lực chiến ${attackPower || "chưa đủ"}`} onBack={() => setTeamOpen(false)}
+          backLabel="Về chọn đối thủ"
+          aside={<GuideSheetButton scene="ARENA" className="flex size-11 items-center justify-center rounded-lg text-on-wood hover:text-title-on-wood" />}
+          toolbar={
+            <>
+              <ul aria-label="Đội ra trận" className="grid grid-cols-3 gap-2">
+                {[MAIN_ID, lineup[0], lineup[1]].map((id, slot) => {
+                  const c = id && id !== MAIN_ID ? companionById(id) : null;
+                  if (slot === 0) {
+                    return (
+                      <li key="leader" className={choiceVariants({ className: "pointer-events-none h-full min-h-20 w-full flex-col gap-0.5 p-1.5 font-normal" })}>
+                        <Portrait id={MAIN_ID} element={profile.element} profession={profile.profession} className="size-11" />
+                        <span className="text-caption font-semibold">Thủ lĩnh</span>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={id ?? `empty-${slot}`}>
+                      {id && c ? (
+                        <button type="button" aria-label={`Bỏ ${c.name} khỏi đội ra trận`} onClick={() => choosePicks(lineup.filter((x) => x !== id))}
+                          className={choiceVariants({ className: "relative h-full min-h-20 w-full flex-col gap-0.5 p-1.5 font-normal" })}>
+                          <Portrait id={id} element={c.element} profession={c.profession} className="size-11" />
+                          <span className="w-full truncate text-caption font-semibold">{c.name}</span>
+                          <XIcon aria-hidden className="absolute right-1 top-1 size-4 opacity-70" />
+                        </button>
+                      ) : (
+                        <div className="flex h-full min-h-20 items-center justify-center rounded-lg border border-dashed border-frame-line p-1.5 text-center text-caption text-on-wood-soft">
+                          Tướng {slot}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <PhoneElementFilter element={heroElement} onElement={setHeroElement} />
+            </>
+          }
+          footer={
+            <>
+              <div aria-live="polite" data-testid="lineup-status" className="flex min-w-0 flex-1 flex-col items-start gap-1 text-sm text-on-wood-soft">
+                <span>Đã chọn {lineup.length}/2 tướng</span>
+                <button type="button" disabled={heroes.length < 2} onClick={() => choosePicks(heroes.slice(0, 2).map((h) => h.id))}
+                  className="text-caption text-frame-gold underline underline-offset-2">
+                  Cấp cao nhất
+                </button>
+              </div>
+              <Button type="button" disabled={lineup.length < 2} onClick={() => setTeamOpen(false)} className="min-h-11 shrink-0 px-5">Xong</Button>
+            </>
+          }>
+          <PhoneHeroGrid label="Tướng ra trận" empty={heroes.length === 0 && "Chưa có tướng nào."}>
+            {heroes.filter((h) => !heroElement || h.element === heroElement).map((h) => {
+              const on = lineup.includes(h.id);
+              const full = lineup.length >= 2 && !on;
+              return (
+                <PhoneHeroTile key={h.id} id={h.id} name={h.name} element={h.element} profession={h.profession} meta={`Cấp ${h.level}`}
+                  selected={on} disabled={full} reason={full ? "Bỏ bớt một tướng để đổi" : null}
+                  onClick={() => choosePicks(on ? lineup.filter((x) => x !== h.id) : [...lineup, h.id].slice(0, 2))} />
+              );
+            })}
+          </PhoneHeroGrid>
+        </StepScreen>
+      )}
       {profile && (
         <FrameDialog open={picking} title={`Chọn tướng ra trận (${lineup.length}/2)`} onClose={() => setPicking(false)}>
           <HeroGrid

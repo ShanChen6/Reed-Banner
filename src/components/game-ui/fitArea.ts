@@ -8,3 +8,25 @@ export function fitAreaHeight(el: Element): number | null {
   if (!body || getComputedStyle(body).overflowY !== "auto") return null;
   return body.clientHeight;
 }
+
+/** Điện thoại: phần tự cuộn không thấp hơn chừng này dù màn rất thấp (khi đó trang cuộn). */
+const PHONE_FILL_MIN_PX = 220;
+
+/**
+ * Điện thoại (Shan 15/12/2026, màn gói trong một màn hình): đặt `max-height` cho phần tự cuộn (thân tháp, danh sách
+ * chính) bằng phần còn lại của cửa sổ, chừa header, thanh nút dính đáy và thanh tab dưới; trang không cuộn. Đo bằng
+ * cách nới hết cỡ rồi trừ phần trang tràn. Trả hàm dọn để dùng trong `useLayoutEffect`.
+ */
+export function fillPhoneHeight(el: HTMLElement, min = PHONE_FILL_MIN_PX): () => void {
+  const size = () => {
+    el.style.maxHeight = `${window.innerHeight}px`;
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    el.style.maxHeight = `${Math.max(min, el.clientHeight - over)}px`;
+  };
+  size();
+  window.addEventListener("resize", size);
+  return () => {
+    window.removeEventListener("resize", size);
+    el.style.maxHeight = "";
+  };
+}
