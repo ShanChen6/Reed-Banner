@@ -5,6 +5,7 @@ import FighterKindIcons from "./FighterKindIcons";
 import { fusionPassiveLines, fusionSummary, isFusion } from "./special-labels";
 
 import { useEffect, useRef } from "react";
+import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import {
   isAlive,
   PASSIVES,
@@ -97,6 +98,7 @@ export function FighterCard({
   onClick?: () => void;
 }) {
   const alive = isAlive(fighter);
+  const phone = useMediaQuery(PHONE_QUERY);
   const comboBlocked = fighter.effects.some(e => e.kind === "silence" || e.kind === "freeze");
   const ref = useRef<HTMLButtonElement>(null);
   const lastFloat = floats.at(-1)?.id;
@@ -206,15 +208,17 @@ export function FighterCard({
           <Bar label="Nộ" value={rage} max={100} color="bg-stat-rage" />
         )}
       </div>
-      {(fighter.effects.length > 0 || fighter.comboReady || rageTurns > 0) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 lg:mt-1 lg:gap-1">
+      {/* Điện thoại: hàng hiệu ứng luôn giữ chỗ một dòng icon (không chữ) để hiệu ứng hiện, mất không đẩy bàn cờ và
+          màn trận không phải cuộn (Shan 16/12/2026). */}
+      {(fighter.effects.length > 0 || fighter.comboReady || rageTurns > 0 || phone) && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 max-sm:mt-1 max-sm:h-6 max-sm:flex-nowrap max-sm:gap-1 max-sm:overflow-hidden lg:mt-1 lg:gap-1">
           {rageTurns > 0 && (
             <span
               className="inline-flex items-center gap-1 rounded-lg bg-stat-rage/40 px-1 py-0.5 text-caption"
               title={`Bị động khi đầy Nộ, ${passiveText(fighter.element)}, còn ${rageTurns} lượt`}
             >
               <PassiveIcon id={ragePassiveId(fighter.element)} name={PASSIVES[fighter.element].name} className="size-3.5" />
-              <span className="lg:sr-only">{PASSIVES[fighter.element].name}, {rageTurns}</span>
+              <span className="max-sm:sr-only lg:sr-only">{PASSIVES[fighter.element].name}, {rageTurns}</span>
             </span>
           )}
           {fighter.comboReady && fighter.comboPassive && (
@@ -223,14 +227,14 @@ export function FighterCard({
               title={`Do ${comboSource} mở${comboTarget ? `, mục tiêu ${comboTarget}` : ""}, ${comboTurns ? `${comboTurns} lượt thường kế tiếp` : "lượt hiện tại"}. Chọn hành động để tận dụng.`}
             >
               <PassiveIcon id={fighter.comboPassive} name={COMBO_PASSIVES[fighter.comboPassive].name} className="size-3.5" />
-              <span className="lg:sr-only">
+              <span className="max-sm:sr-only lg:sr-only">
                 {COMBO_PASSIVES[fighter.comboPassive].name}
                 {comboBlocked ? ", bị chặn" : ""}
               </span>
             </span>
           )}
           {fighter.effects.map((e) => (
-            <EffectBadge key={e.kind} kind={e.kind} value={e.value} turns={e.turns} className="size-7 lg:size-5" />
+            <EffectBadge key={e.kind} kind={e.kind} value={e.value} turns={e.turns} className="size-7 max-sm:size-5 lg:size-5" />
           ))}
         </div>
       )}

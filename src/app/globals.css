@@ -2430,7 +2430,11 @@ html {
     container-type: size;
     margin-top: 0.75rem;
     /* Máy rất thấp: bàn không nhỏ hơn chừng này, trang cuộn thay vì ô quá bé. */
-    min-height: 13rem;
+    min-height: 11rem;
+  }
+  /* Màn đã vừa một màn hình: bỏ nút toàn màn hình nổi (đè lên kỹ năng thứ sáu). */
+  .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .play-card-toggle {
+    display: none;
   }
   .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .battle-board {
     flex: none;
