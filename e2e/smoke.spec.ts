@@ -509,12 +509,20 @@ test.describe("tài khoản đã đăng nhập", () => {
     const problems = watchProblems(page);
     await page.goto("/game/trial");
     await playMode(page);
-    // Điện thoại chia bước (12/12/2026): bước 1 chọn tầng, bước 2 chọn đội và Khiêu chiến; Đổi tầng quay lại.
+    // Điện thoại kiểu app (Shan 15/12/2026): màn tháp vừa một màn hình, Quét tháp dính đáy; Xem tầng mở bảng trượt
+    // chi tiết, Chọn đội sang màn đội toàn phần có nút quay về thân tháp.
     if (isPhone()) {
-      await page.getByRole("button", { name: "Tiếp: chọn đội" }).click();
-      await expect(page.getByRole("button", { name: "Đổi tầng" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Quét tháp" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+      await page.getByRole("button", { name: "Xem tầng" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: /Chọn đội/ }).click();
+      await expect(page.getByRole("button", { name: "Về thân tháp" })).toBeVisible();
     }
     await expect(page.getByRole("button", { name: "Khiêu chiến" })).toBeVisible();
+    if (isPhone()) {
+      await page.getByRole("button", { name: "Về thân tháp" }).click();
+      await expect(page.getByRole("button", { name: "Xem tầng" })).toBeVisible();
+    }
     expectClean(problems);
   });
 });
