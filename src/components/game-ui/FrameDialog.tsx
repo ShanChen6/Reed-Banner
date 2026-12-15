@@ -42,11 +42,13 @@ export function FrameDialog({ open, title, onClose, children, className, narrow 
       className={cn("m-auto max-h-[calc(100dvh-2rem)]", narrow ? "w-[min(28rem,calc(100vw-2rem))]" : "w-[min(44rem,calc(100vw-2rem))]", "overflow-visible bg-transparent p-0 text-on-wood backdrop:bg-black/70 backdrop:backdrop-blur-[2px]")}
     >
       {open && (
-        <section className={cn("ui-frame ui-frame--raised relative flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto p-5 sm:p-6", className)}>
+        // Khung đứng yên, chỉ thân cuộn (Shan 15/12/2026: nội dung dài cuộn tràn qua viền và góc khung): tiêu đề và nút
+        // Xong cố định, viền vàng trong và bốn góc luôn bám mép hộp.
+        <section className={cn("ui-frame ui-frame--raised relative flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-5 sm:p-6", className)}>
           <FrameCorners size="size-6" />
-          <h2 id={`${id}-title`} className="ui-title-on-wood text-title">{title}</h2>
-          {children}
-          <Button className="min-h-11 self-end px-8" onClick={onClose}>
+          <h2 id={`${id}-title`} className="ui-title-on-wood shrink-0 pb-4 text-title">{title}</h2>
+          <div className="ui-scroll-fade -mx-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2">{children}</div>
+          <Button className="mt-4 min-h-11 shrink-0 self-end px-8" onClick={onClose}>
             Xong
           </Button>
         </section>

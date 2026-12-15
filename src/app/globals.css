@@ -2400,3 +2400,42 @@ html {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
 }
+
+/* Điện thoại cầm dọc, đang đánh (Shan 15/12/2026: "bàn cờ đang bị scroll"): cả màn trận gói trong một màn hình, không
+   cuộn trang. Khung trận cao bằng phần dưới header; đối thủ, phe mình, kỹ năng giữ cỡ thật, bàn cờ lấy phần còn lại và
+   co theo chiều cao khi màn thấp (giữ tỉ lệ ô vuông, nằm giữa). */
+@media (max-width: 639.98px) and (orientation: portrait) {
+  .battle-live .battle-shell {
+    height: calc(100dvh - var(--game-header-h) - 2.25rem);
+  }
+  .battle-live .battle-shell > .play-card:not(:fullscreen):not(.play-card--overlay) {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) :is(.play-card-body, .battle-fill) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .battle-center {
+    min-height: 0;
+  }
+  .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .battle-board-box {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    justify-content: center;
+    align-items: center;
+    container-type: size;
+    margin-top: 0.75rem;
+    /* Máy rất thấp: bàn không nhỏ hơn chừng này, trang cuộn thay vì ô quá bé. */
+    min-height: 13rem;
+  }
+  .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .battle-board {
+    flex: none;
+    margin: 0;
+    width: min(calc(100cqw + 0.5rem), calc((100cqh - 14px) * var(--board-ratio) + 14px));
+    max-width: none;
+  }
+}
