@@ -127,9 +127,10 @@ export function ModeBanner(props: ModeBannerProps) {
   // của banner thu thành một dải chip nhỏ để không mất thông tin. Nút của banner (như Doanh Trại) bỏ, vì thanh tab dưới
   // đã có lối đi (Shan 16/12/2026, gọn bớt cho vừa một màn).
   const phoneStrip = (
-    <div data-slot="mode-banner-phone" className={cn("flex flex-wrap items-center justify-end gap-1.5 empty:hidden sm:hidden", className)}>
+    // Một hàng (gọn cho vừa một màn): chip nhỏ, không xuống dòng; nhiều chip thì cuộn ngang trong lề.
+    <div data-slot="mode-banner-phone" className={cn("fade-x flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] empty:hidden sm:hidden [&>*]:shrink-0 [&>:first-child]:ml-auto", className)}>
       {stats?.map((s) => (
-        <div key={s.label} className="ui-frame-inset flex items-baseline gap-1.5 rounded-full px-3 py-1 text-sm">
+        <div key={s.label} className="ui-frame-inset flex items-baseline gap-1 rounded-full px-2.5 py-0.5 text-caption whitespace-nowrap">
           <span className="text-on-wood-soft">{s.label}</span>
           <span className="font-bold text-title-on-wood">{s.value}</span>
         </div>

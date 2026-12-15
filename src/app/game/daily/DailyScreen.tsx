@@ -1,6 +1,6 @@
 "use client";
 
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, usePhoneFill } from "@/components/game-ui";
 import { Alert, Button, buttonVariants, ScrollTextIcon, SwordsIcon, Tabs, TrophyIcon } from "@/components/ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 
@@ -121,6 +121,8 @@ export default function DailyScreen() {
   const phone = useMediaQuery(PHONE_QUERY);
   const [part, setPart] = useState<DailyPart>("setup");
   const show = (p: DailyPart) => !phone || part === p;
+  // Thẻ Đề hôm nay: hai đội cuộn trong khung vừa phần còn lại của màn, nút Đánh dính đáy (Shan 16/12/2026).
+  const setupRef = usePhoneFill<HTMLDivElement>(phone && part === "setup" && !!data?.setup);
 
   useEffect(() => {
     void fetchDaily().then(setData);
@@ -249,7 +251,7 @@ export default function DailyScreen() {
           >
             Đề hôm nay
           </SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:items-stretch xl:justify-center xl:gap-2">
+          <div ref={setupRef} className="ui-scroll-fade grid gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:items-stretch xl:justify-center xl:gap-2">
             <div>
               <h3 className="mb-1 text-sm font-semibold text-frame-gold">Đội của bạn</h3>
               <Fighters list={setup.team} foes={setup.foes} />

@@ -429,7 +429,9 @@ export default function DoThamScreen() {
     <>
             <div className={`flex w-full flex-wrap items-center gap-2 ${sideControls ? "grid grid-cols-2 [&>*]:w-full [&>*]:whitespace-nowrap [&>*]:px-2" : "justify-center"}`} role="toolbar" aria-label="Thao tác và đạo cụ">
               <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className={landscape ? "col-span-2" : "sm:hidden"}>
-                {LEVEL_NAME[level]}, {picks.length} đạo cụ
+                {LEVEL_NAME[level]}
+                {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): ba nút một hàng, số đạo cụ đọc ở nhãn. */}
+                <span className="max-sm:sr-only">, {picks.length} đạo cụ</span>
               </Button>
               <ChoiceChip selected={flagMode} onClick={() => setFlagMode((v) => !v)} size="md" className={sideControls ? "col-span-2" : undefined}>
                 <span aria-hidden className="grid size-6 place-items-center text-on-wood [&>svg]:size-full">

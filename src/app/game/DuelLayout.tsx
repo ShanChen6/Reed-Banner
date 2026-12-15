@@ -111,7 +111,7 @@ export function DuelSideCard({
       style={{ "--side": accent } as CSSProperties}
       aria-current={active ? "step" : undefined}
       className={cn(
-        "relative flex flex-col gap-2 overflow-hidden rounded-[var(--radius-card,0.75rem)] border p-3 transition-colors",
+        "relative flex flex-col gap-2 overflow-hidden rounded-[var(--radius-card,0.75rem)] border p-3 transition-colors max-sm:p-2",
         "bg-[linear-gradient(135deg,color-mix(in_srgb,var(--side)_38%,transparent),color-mix(in_srgb,var(--side)_12%,transparent)_70%)]",
         active ? "border-frame-gold shadow-[0_0_0_1px_var(--frame-gold),0_0_18px_-4px_var(--frame-gold)]" : "border-frame-line",
       )}
@@ -119,9 +119,9 @@ export function DuelSideCard({
       <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:text-center">
         <div className="shrink-0 lg:self-center">{portrait}</div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-lg font-bold text-title-on-wood">{name}</p>
+          <p className="truncate text-lg font-bold text-title-on-wood max-sm:text-base">{name}</p>
           {sub && <p className="text-caption text-on-wood-soft">{sub}</p>}
-          <p className={cn("min-h-5 text-caption font-semibold text-frame-gold", !active && "invisible")} aria-live="polite">
+          <p className={cn("min-h-5 text-caption font-semibold text-frame-gold max-sm:sr-only", !active && "invisible")} aria-live="polite">
             {active ? status : " "}
           </p>
         </div>

@@ -20,7 +20,7 @@ import {
 import { AtlasCorners } from "./AtlasFrame";
 import { FACTION_MARKS, FLAG_ART, flagPath } from "./factionMarks";
 import RotateHint from "./RotateHint";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import {
   PLACED_STRONGHOLDS,
   MIN_LABEL_PX,
@@ -387,6 +387,8 @@ export default function WorldMap({
   // Chữ nhãn phải ≥ 13px thật; bản đồ nhỏ hơn mức đó thì ẩn nhãn (danh sách cứ điểm bên dưới thay thế).
   const showLabels = pxPerUnit * PLACE_FONT >= MIN_LABEL_PX - 0.2;
   const [artFailed, setArtFailed] = useState(false);
+  // Điện thoại (Shan 16/12/2026, gọn bớt): danh sách cứ điểm thu lại, bấm tiêu đề để mở; chọn trên bản đồ vẫn được.
+  const phone = useMediaQuery(PHONE_QUERY);
   const { play: playSound } = useAudio();
   const pick = (id: StrongholdId) => {
     playSound("atlas.select");
@@ -646,7 +648,7 @@ export default function WorldMap({
               {STATE_TEXT[st]}
             </span>
           ))}
-          <span className="basis-full opacity-75 xl:hidden">
+          <span className="basis-full opacity-75 max-sm:hidden xl:hidden">
             Màu cờ theo thế cục đã ghi trong hồ sơ của bạn. Vị trí là bố cục
             minh họa để định hướng, không phải tọa độ chiến trường.
           </span>
@@ -656,7 +658,7 @@ export default function WorldMap({
       {/* Màn hẹp (dưới 1280px): bản đồ nhỏ nên chọn cứ điểm từ danh sách, không cần chạm trúng lá cờ (cờ chỉ rộng 30–60px). Máy tính rộng thì bỏ danh sách, danh sách 13 cứ điểm nằm trong Hướng dẫn (Shan 28/11/2026).
           Mở sẵn vì đây là cách chọn chính khi màn hẹp; cứ điểm của chương đang xem lên đầu, cứ điểm có nhiệm vụ đang mở có chấm. */}
       <details
-        open
+        open={!phone}
         className="world-strip border-t px-3 py-2 text-sm xl:hidden"
       >
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
