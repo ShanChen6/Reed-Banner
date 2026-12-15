@@ -4,7 +4,7 @@
 // (TamQuanKyScreen) và ván do server làm trọng tài (ServerPlay).
 
 import { cn } from "@/lib/cn";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { WARLORD_ENCOUNTERS, MAIN_ID } from "@/core";
 import {
   BRIDGE_FILES,
@@ -87,11 +87,17 @@ export function moveText(pos: Position, move: Move): string {
 
 
 /** Ô chọn một trong 12 sứ quân làm đối thủ (bên Xanh). */
-export function RivalPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+export function RivalPicker({ value, onChange, listRef }: {
+  value: string;
+  onChange: (id: string) => void;
+  /** Điện thoại: danh sách tự cuộn vừa màn (usePhoneFill). */
+  listRef?: Ref<HTMLDivElement>;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <h2 className="ui-title-on-wood font-bold">Sứ quân đối địch</h2>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Chọn sứ quân">
+      <div ref={listRef} className="ui-scroll-fade grid grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
+        role="group" aria-label="Chọn sứ quân">
         {RIVALS.map((r) => (
           <ChoiceChip key={r.id} selected={r.id === value} size="md" onClick={() => onChange(r.id)} className="justify-start text-left">
             <Portrait id={r.id} element={r.element} profession={r.profession} className="size-9 shrink-0" />
@@ -206,9 +212,9 @@ export function TqkSide({ color, name, sub, rival, clock, active, status, check,
       accent={color === RED ? "var(--tqk-red)" : "var(--tqk-blue)"}
       portrait={
         color === RED ? (
-          <Portrait id={MAIN_ID} element="hoa" profession="tuongSi" className="size-14 lg:size-20" />
+          <Portrait id={MAIN_ID} element="hoa" profession="tuongSi" className="size-14 max-sm:size-10 lg:size-20" />
         ) : (
-          <Portrait id={rival.id} element={rival.element} profession={rival.profession} className="size-14 lg:size-20" />
+          <Portrait id={rival.id} element={rival.element} profession={rival.profession} className="size-14 max-sm:size-10 lg:size-20" />
         )
       }
       name={name}
@@ -286,7 +292,7 @@ export function MoveList({ positions, moves, fill = false }: { positions: readon
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [moves.length]);
   return (
-    <div className={cn("ui-frame-inset p-3", fill && "lg:flex lg:min-h-40 lg:flex-1 lg:flex-col")}>
+    <div className={cn("ui-frame-inset p-3 max-sm:hidden", fill && "lg:flex lg:min-h-40 lg:flex-1 lg:flex-col")}>
       <p className="mb-1.5 font-semibold text-on-wood">Nhật ký trận</p>
       {moves.length ? (
         <ol ref={ref} className={cn("flex max-h-56 flex-col gap-0.5 overflow-y-auto text-caption text-on-wood-soft", fill ? "lg:max-h-none lg:min-h-0 lg:flex-1" : "lg:max-h-[45dvh]")}>

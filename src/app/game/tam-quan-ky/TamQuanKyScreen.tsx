@@ -467,14 +467,16 @@ export default function TamQuanKyScreen() {
             rightCard={side(top)}
             leftExtra={
               <>
-                {!started && (
-                  <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden">
-                    Chuẩn bị ván: {machine ? `đấu ${rival.name}, ${LEVEL_NAME[level]}` : "hai người"}
-                  </Button>
-                )}
                 {bottom === RED && <Speech speech={speech} />}
                 {selectedStack && <SelectedPanel stack={selectedStack} unit={unit} onUnit={(u) => { setUnit(u); setChoice(null); }} />}
                 <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">
+                  {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): nút chuẩn bị ván chung hàng với các thao tác. */}
+                  {!started && (
+                    <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden"
+                      aria-label={`Chuẩn bị ván: ${machine ? `đấu ${rival.name}, ${LEVEL_NAME[level]}` : "hai người"}`}>
+                      Chuẩn bị ván
+                    </Button>
+                  )}
                   <Button variant="secondary" size="sm" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}>Xoay sa bàn</Button>
                   <Button variant="secondary" size="sm" onClick={restart}>Ván mới</Button>
                   {started && !result && (

@@ -5,11 +5,11 @@
 
 import { requestJson, postJson } from "../api";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ModeBanner, ModeScreen, ModeSkeleton, PrepNextButton, PrepStepBar, PrepTeamStrip, SurrenderButton, usePrepSteps } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, ModeSkeleton, StepScreen, SurrenderButton } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, choiceVariants, XIcon } from "@/components/ui";
 import { LockIcon, MapIcon } from "@/components/ui/icons";
 import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import {
   EXPEDITION_PINCER_HP,
   EXPEDITION_REINFORCE_PER_DAY,
@@ -39,7 +39,8 @@ import { Portrait } from "../art/portraits";
 import { ONLINE_BATTLE_KEY } from "../battle/online";
 import { DIFFICULTY_NAME, ELEMENT_NAME, SLOT_NAME, TIER_COLOR_NAME } from "../battle/labels";
 import { useScene } from "../SceneContext";
-import { ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import { PlayCard } from "../PlayCard";
 import HeroGrid from "../arena/HeroGrid";
 
@@ -405,8 +406,11 @@ function SetupView(props: {
   const map = maps.find((m) => m.id === mapId) ?? maps[0]!;
   const info = map.tiers.find((t) => t.tier === tier)!;
   const ready = main.length === 2 && second.length === 3 && info.unlocked && props.runsLeft > 0;
-  // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn sa bàn và bậc, bước 2 chia hai đạo quân rồi xuất quân.
-  const prep = usePrepSteps(2);
+  // Điện thoại (Shan 16/12/2026, "nội dung chính + dải đội"): màn đầu là sa bàn và bậc, dưới có dải hai đạo quân; bấm
+  // dải mở màn chia quân toàn phần (StepScreen). Nút Xuất quân dính đáy.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [heroElement, setHeroElement] = useState<Element | null>(null);
 
   const [armyFilter, setArmyFilter] = useState<ArmyFilter>("all");
   // Lưới tướng: cấp cao trước, rồi theo tên.
@@ -603,9 +607,8 @@ function SetupView(props: {
 
   return (
     <>
-      {prep.at(0) && (
-      <section className="ui-frame p-4 sm:p-5">
-        <h2 className="font-serif text-xl font-bold">1. Chọn sa bàn</h2>
+      <section data-phone-fit={phone || undefined} className="ui-frame p-4 sm:p-5">
+        <h2 className="font-serif text-xl font-bold">{phone ? "Chọn sa bàn" : "1. Chọn sa bàn"}</h2>
         {/* Điện thoại: sa bàn là một dải vuốt ngang, mỗi thẻ gần hết bề ngang, để phần chia đạo quân lên gần (21/11/2026). */}
         <div className="relative mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:thin] md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
           {maps.map((m) => {
@@ -618,15 +621,15 @@ function SetupView(props: {
                 onClick={() => props.setMapId(m.id)}
                 className={choiceVariants({ className: "w-[78%] shrink-0 snap-start flex-col items-stretch justify-start overflow-hidden p-0 text-left font-normal md:w-auto" })}
               >
-                <span aria-hidden className="block aspect-[5/2] w-full bg-no-repeat opacity-90" style={mapArtStyle(m)} />
+                <span aria-hidden className="block aspect-[5/2] w-full bg-no-repeat opacity-90 max-sm:aspect-[3/1]" style={mapArtStyle(m)} />
                 <span className="block p-3">
                 <span className="flex items-center gap-2">
                   <MapGlyph className="size-5 shrink-0 text-[var(--frame-gold)]" />
                   <strong className="font-serif text-lg">{m.name}</strong>
                   {best > 0 && <span className="ml-auto text-caption font-semibold">Đã thắng bậc {best}</span>}
                 </span>
-                <span className="mt-1 block text-sm opacity-80">{m.blurb}</span>
-                <span className="mt-2 block text-caption opacity-80">
+                <span className="mt-1 block text-sm opacity-80 max-sm:hidden">{m.blurb}</span>
+                <span className="mt-2 block text-caption opacity-80 max-sm:mt-1">
                   Chiến địa hệ {ELEMENT_NAME[m.element]}, {m.days} ngày, chuẩn {m.parDays} ngày
                 </span>
                 </span>
@@ -646,31 +649,104 @@ function SetupView(props: {
               className={choiceVariants({ className: "flex-col items-start gap-0.5 text-left text-sm" })}
             >
               <span><strong>{t.name}</strong> <Stars n={t.stars} className="ml-1" /></span>
-              <span className="block text-caption font-normal opacity-80">
+              <span className="block text-caption font-normal opacity-80 max-sm:hidden">
                 {t.unlocked ? `Cấp gợi ý ${t.level}, lần đầu ${t.firstGold} vàng + món ${TIER_COLOR_NAME[(t.tier + 2) as 3 | 4 | 5]}` : "Thắng bậc trước để mở"}
               </span>
-              {t.bestDays !== null && <span className="block text-caption font-normal">Nhanh nhất {t.bestDays} ngày</span>}
+              {t.bestDays !== null && <span className="block text-caption font-normal max-sm:hidden">Nhanh nhất {t.bestDays} ngày</span>}
             </button>
           ))}
         </div>
+        <p className="mt-2 text-caption text-on-wood-soft sm:hidden">
+          {info.unlocked ? `Cấp gợi ý ${info.level}, lần đầu ${info.firstGold} vàng + món ${TIER_COLOR_NAME[(info.tier + 2) as 3 | 4 | 5]}${info.bestDays !== null ? `, nhanh nhất ${info.bestDays} ngày` : ""}.` : "Thắng bậc trước để mở."}
+        </p>
       </section>
+      {(
+        <div className="flex flex-col gap-4 sm:hidden">
+          <PhoneTeamStrip label="Hai đạo quân" slots={6} action="Chia quân" onOpen={() => setTeamOpen(true)}
+            members={[MAIN_ID, ...main, ...second].map((id) => {
+              const c = id === MAIN_ID ? null : companionById(id);
+              return { id, name: c?.name ?? "Đinh Bộ Lĩnh", element: c?.element ?? profile.element, profession: c?.profession ?? profile.profession };
+            })} />
+        </div>
       )}
-      {prep.on && prep.index === 0 && (
-        <PrepStepBar summary={<><strong className="text-title-on-wood">{map.name}</strong>, {info.name}</>}>
-          <PrepNextButton disabled={!info.unlocked} onClick={() => prep.go(1)}>Tiếp: chia quân</PrepNextButton>
-        </PrepStepBar>
+      {(
+        <div className="ui-action-bar flex flex-col gap-1 sm:hidden">
+            <Button variant="primary" disabled={props.busy || !ready} onClick={props.onStart} className="min-h-11">
+              {props.busy ? "Đang xuất quân…" : `Xuất quân: ${map.name}, ${info.name}`}
+            </Button>
+            <span className={`text-center text-caption ${props.runsLeft > 0 ? "text-on-wood-soft" : "text-danger"}`}>{runsNote}</span>
+        </div>
+      )}
+      {phone && teamOpen && (
+        <StepScreen title="Viễn Chinh" subtitle={`${map.name}, ${info.name}, chia hai đạo quân`} onBack={() => setTeamOpen(false)}
+          backLabel="Về chọn sa bàn"
+          aside={<GuideSheetButton scene="EXPEDITION" className="flex size-11 items-center justify-center rounded-lg text-on-wood hover:text-title-on-wood" />}
+          toolbar={
+            <>
+              {([0, 1] as const).map((a) => {
+                const ids = a === 0 ? [MAIN_ID, ...main] : [...second];
+                return (
+                  <div key={a} className="flex items-center gap-2">
+                    <span className="w-20 shrink-0 text-sm font-semibold" style={{ color: ARMY_COLOR[a] }}>{ARMY_NAME[a]}</span>
+                    <ul aria-label={ARMY_NAME[a]} className="grid flex-1 grid-cols-3 gap-1.5">
+                      {[0, 1, 2].map((i) => {
+                        const id = ids[i];
+                        const c = id && id !== MAIN_ID ? companionById(id) : null;
+                        if (!id) return <li key={`empty-${i}`}><span aria-hidden className="block h-12 rounded-lg border border-dashed border-frame-line" /></li>;
+                        const name = c?.name ?? "Đinh Bộ Lĩnh";
+                        const body = (
+                          <>
+                            <Portrait id={id} element={c?.element ?? profile.element} profession={c?.profession ?? profile.profession} className="size-10 shrink-0" />
+                            <span className="sr-only">{name}</span>
+                          </>
+                        );
+                        return (
+                          <li key={id}>
+                            {id === MAIN_ID ? (
+                              <span title={name} className="flex h-12 items-center justify-center rounded-lg bg-black/40 outline outline-1 outline-frame-gold">{body}</span>
+                            ) : (
+                              <button type="button" aria-label={`Bỏ ${name} khỏi ${ARMY_NAME[a]}`}
+                                onClick={() => (a === 0 ? setMain(main.filter((x) => x !== id)) : setSecond(second.filter((x) => x !== id)))}
+                                title={`Bỏ ${name}`} className="relative flex h-12 w-full items-center justify-center rounded-lg bg-black/40">
+                                {body}
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+              <PhoneElementFilter element={heroElement} onElement={setHeroElement} />
+            </>
+          }
+          footer={
+            <>
+              <div aria-live="polite" data-testid="lineup-status" className="flex min-w-0 flex-1 flex-col items-start gap-1 text-sm text-on-wood-soft">
+                <span>{owned.length < 5 ? "Cần ít nhất 5 tướng ngoài Đinh Bộ Lĩnh." : "Bấm tướng: Đạo Chính, lần nữa Biệt Đạo, lần ba bỏ ra."}</span>
+                <button type="button" disabled={heroes.length < 5} onClick={autoSplit} className="text-caption text-frame-gold underline underline-offset-2">
+                  Tự chia theo cấp
+                </button>
+              </div>
+              <Button type="button" disabled={main.length !== 2 || second.length !== 3} onClick={() => setTeamOpen(false)} className="min-h-11 shrink-0 px-5">Xong</Button>
+            </>
+          }>
+          <PhoneHeroGrid label="Tướng đi viễn chinh" empty={heroes.length === 0 && "Chưa có tướng nào."}>
+            {heroes.filter((h) => !heroElement || h.element === heroElement).map((h) => {
+              const where = whereOf(h.id);
+              return (
+                <PhoneHeroTile key={h.id} id={h.id} name={h.name} element={h.element} profession={h.profession}
+                  meta={where === null ? `Cấp ${h.level}` : <span style={{ color: ARMY_COLOR[where] }}>{ARMY_NAME[where]}</span>}
+                  selected={where !== null} onClick={() => cycle(h.id)} />
+              );
+            })}
+          </PhoneHeroGrid>
+        </StepScreen>
       )}
 
-      {prep.on && prep.index === 1 && (
-        <PrepTeamStrip title={`${map.name}, ${info.name}`} description="Bước 2/2: chia hai đạo quân rồi xuất quân." editLabel="Đổi sa bàn" onEdit={() => prep.go(0)}>
-          <span className="text-sm text-on-wood-soft">
-            Chiến địa hệ {ELEMENT_NAME[map.element]}, {map.days} ngày, cấp gợi ý {info.level}
-          </span>
-        </PrepTeamStrip>
-      )}
-
-      {prep.at(1) && (
-      <section className="ui-frame p-4 sm:p-5">
+      {(
+      <section className="ui-frame p-4 max-sm:hidden sm:p-5">
         <h2 className="font-serif text-xl font-bold">2. Chia hai đạo quân</h2>
         <p className="mt-1 text-sm text-on-wood-soft">
           Bấm tướng để đưa vào Đạo Chính (đi cùng Đinh Bộ Lĩnh, 2 chỗ), bấm lần nữa để chuyển sang Biệt Đạo (3 chỗ, người

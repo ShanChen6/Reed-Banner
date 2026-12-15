@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { Element } from "@/core";
 import { BLACK, KOMI, PASS, WHITE, groupAt, isLegal, opponent, play, replay, scoreArea, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
 import { Button } from "@/components/ui";
-import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, PrepBackButton, PrepNextButton, PrepStepBar, PrepStepTrail, ResultModal, SurrenderButton, usePrepSteps } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton, usePhoneFill } from "@/components/game-ui";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { GemIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
 import { Portrait } from "../art/portraits";
@@ -106,8 +106,11 @@ export default function VayThanhKyScreen() {
   const [setupOpen, setSetupOpen] = useState(false);
   const [onlineMoves, setOnlineMoves] = useState(0);
   const phone = useMediaQuery(PHONE_QUERY);
-  // Điện thoại (Shan 15/12/2026): chuẩn bị ván hai bước ngay trên màn (đối thủ và nguyên tố → luật, cỡ bàn, độ khó).
-  const prep = usePrepSteps(2, phase === "setup" && (mode === "ai" || mode === "two"));
+  // Điện thoại (Shan 16/12/2026, "bảng trượt gộp một lần"): màn đầu là danh sách đối thủ (hai người: nguyên tố hai bên);
+  // nút Chuẩn bị mở một bảng trượt gộp nguyên tố, luật, cỡ bàn, lượt đi, độ khó và nút Vào trận.
+  const phoneSetup = phone && phase === "setup" && (mode === "ai" || mode === "two");
+  const [prepSheet, setPrepSheet] = useState(false);
+  const rivalsRef = usePhoneFill<HTMLDivElement>(phoneSetup && mode === "ai", mode);
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const [scoreOpen, setScoreOpen] = useState(true);
   const loaded = useRef(false);
@@ -455,42 +458,48 @@ export default function VayThanhKyScreen() {
               </>
             }
           />
-        ) : phase === "setup" && prep.on ? (
+        ) : phoneSetup ? (
           <div className="flex flex-col gap-4">
-            <PrepStepTrail prep={prep} labels={[mode === "ai" ? "Đối thủ" : "Nguyên tố", "Ván cờ"]} />
-            <section className="ui-frame flex flex-col gap-4 p-4" aria-label={prep.index === 0 ? "Đối thủ và nguyên tố" : "Ván cờ"}>
-              {prep.index === 0 ? (
-                mode === "ai" ? (
-                  <>
-                    <RivalPicker value={rivalId} onChange={pickRival} />
-                    <ElementPicker label="Nguyên tố của bạn" value={elements[human]} taken={elements[opponent(human)]} onChange={(e) => pickElement(human, e)} />
-                    <ElementPicker label={`Nguyên tố của ${rival.name}`} value={elements[opponent(human)]} taken={elements[human]} onChange={(e) => pickElement(opponent(human), e)} />
-                  </>
-                ) : (
-                  <>
-                    <ElementPicker label="Nguyên tố bên đi trước" value={elements[BLACK]} taken={elements[WHITE]} onChange={(e) => pickElement(BLACK, e)} />
-                    <ElementPicker label="Nguyên tố bên đi sau" value={elements[WHITE]} taken={elements[BLACK]} onChange={(e) => pickElement(WHITE, e)} />
-                  </>
-                )
+            <section className="ui-frame flex flex-col gap-4 p-4" aria-label={mode === "ai" ? "Đối thủ" : "Nguyên tố"}>
+              {mode === "ai" ? (
+                <RivalPicker value={rivalId} listRef={rivalsRef} onChange={(id) => { pickRival(id); setPrepSheet(true); }} />
               ) : (
                 <>
-                  <Options label="Luật" value={rule} onChange={setRule} options={(["full", "capture"] as const).map((v) => ({ value: v, label: RULE_NAME[v] }))} />
-                  <p className="-mt-2 text-caption text-on-wood-soft">{RULE_HINT[rule]}</p>
-                  <Options label="Cỡ bàn" value={size} onChange={setSize} options={SIZES.map((v) => ({ value: v, label: `${v}×${v}` }))} />
-                  {mode === "ai" && (
-                    <>
-                      <Options label="Bạn đi" value={human} onChange={(v) => { setElements((cur) => ({ [v]: cur[human], [opponent(v)]: cur[opponent(human)] }) as Record<Color, Element>); setHuman(v); }}
-                        options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
-                      <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }))} />
-                    </>
-                  )}
+                  <ElementPicker label="Nguyên tố bên đi trước" value={elements[BLACK]} taken={elements[WHITE]} onChange={(e) => pickElement(BLACK, e)} />
+                  <ElementPicker label="Nguyên tố bên đi sau" value={elements[WHITE]} taken={elements[BLACK]} onChange={(e) => pickElement(WHITE, e)} />
                 </>
               )}
             </section>
-            <PrepStepBar summary={mode === "ai" ? `Đấu ${rival.name}, ${LEVEL_NAME[level]}, ${size}×${size}` : `Hai người, ${size}×${size}`}>
-              {prep.index > 0 && <PrepBackButton onClick={() => prep.go(0)} />}
-              {prep.index === 0 ? <PrepNextButton onClick={() => prep.go(1)}>Tiếp: ván cờ</PrepNextButton> : <Button className="min-h-11" onClick={start}>Vào trận</Button>}
-            </PrepStepBar>
+            <div className="ui-action-bar flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm">{mode === "ai" ? <><span className="font-bold text-title-on-wood">Đấu {rival.name}</span>, {LEVEL_NAME[level]}</> : "Hai người cùng máy"}, {size}×{size}</p>
+              <Button className="min-h-11 shrink-0" aria-haspopup="dialog" onClick={() => setPrepSheet(true)}>Chuẩn bị</Button>
+            </div>
+            <BottomSheet open={prepSheet} onClose={() => setPrepSheet(false)} title={mode === "ai" ? `Đấu ${rival.name}` : "Ván hai người"}
+              footer={
+                <div className="flex items-center gap-3">
+                  <p className="min-w-0 flex-1 text-sm text-on-wood-soft">{RULE_NAME[rule]}, bàn {size}×{size}</p>
+                  <Button className="min-h-11 shrink-0" onClick={() => { setPrepSheet(false); start(); }}>Vào trận</Button>
+                </div>
+              }>
+              <div className="flex flex-col gap-4">
+                {mode === "ai" && (
+                  <>
+                    <ElementPicker label="Nguyên tố của bạn" value={elements[human]} taken={elements[opponent(human)]} onChange={(e) => pickElement(human, e)} />
+                    <ElementPicker label={`Nguyên tố của ${rival.name}`} value={elements[opponent(human)]} taken={elements[human]} onChange={(e) => pickElement(opponent(human), e)} />
+                  </>
+                )}
+                <Options label="Luật" value={rule} onChange={setRule} options={(["full", "capture"] as const).map((v) => ({ value: v, label: RULE_NAME[v] }))} />
+                <p className="-mt-2 text-caption text-on-wood-soft">{RULE_HINT[rule]}</p>
+                <Options label="Cỡ bàn" value={size} onChange={setSize} options={SIZES.map((v) => ({ value: v, label: `${v}×${v}` }))} />
+                {mode === "ai" && (
+                  <>
+                    <Options label="Bạn đi" value={human} onChange={(v) => { setElements((cur) => ({ [v]: cur[human], [opponent(v)]: cur[opponent(human)] }) as Record<Color, Element>); setHuman(v); }}
+                      options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
+                    <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }))} />
+                  </>
+                )}
+              </div>
+            </BottomSheet>
           </div>
         ) : phase === "setup" ? (
           <>

@@ -35,10 +35,10 @@ import type { SkAction } from "@/core/su-lo";
 import type { OtherCaravan, TradeView } from "@/server/trade";
 import { Alert, Button, ChoiceChip, Input, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, usePhoneFill } from "@/components/game-ui";
 import { RANK_REWARD_GOLD, RANK_REWARD_STONES, REWARD_TIERS } from "@/core";
 import { ItemIcon } from "../art/items";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ModeGuideTabs, guideFirst } from "../ModeGuide";
 import { MODE_TEXT } from "../modeInfo";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
@@ -83,6 +83,10 @@ export default function TradeScreen() {
   // Gặp nạn mới thì tự mở hộp (Shan chọn 14/12/2026); đóng hộp thì nhớ hạt giống trận đó, mở lại được từ thẻ Chợ.
   const [closedEncounter, setClosedEncounter] = useState<number | null>(null);
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  // Điện thoại (Shan 16/12/2026): bản đồ trên, thẻ Chợ / Đoàn hàng / Gặp đoàn dưới; nội dung thẻ cuộn trong khung vừa
+  // phần còn lại của màn, trang không cuộn.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const sideRef = usePhoneFill<HTMLDivElement>(phone && view !== null, side);
   const [now, setNow] = useState(() => Date.now());
   // Lệch giờ máy so với server, để đếm ngược đúng.
   const [skew, setSkew] = useState(0);
@@ -238,7 +242,7 @@ export default function TradeScreen() {
                 { value: "meet", label: view.offers.length + view.met.length > 0 ? `Gặp đoàn (${view.offers.length + view.met.length})` : "Gặp đoàn" },
               ]}
             />
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <div ref={sideRef} className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain">
               {side === "market" ? (
                 traveling && p.leg ? (
                   <TravelPanel view={view} serverNow={serverNow} fit={fit} />
