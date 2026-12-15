@@ -513,7 +513,9 @@ export default function TamQuanKyScreen() {
               flipped={flipped}
               selected={selected}
               targets={targets}
-              lastMove={moves.length ? moves[moves.length - 1]! : null}
+              // Chỉ đánh dấu nước vừa đi của đối thủ (Shan 16/12/2026): đấu máy là nước của máy; hai người cùng máy là
+              // nước của người vừa đi, tức đối thủ của người tới lượt.
+              lastMove={moves.length && (machine === null || position.toMove === human) ? moves[moves.length - 1]! : null}
               onSquare={onSquare}
               pieceLabel={pieceLabel}
             />

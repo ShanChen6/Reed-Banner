@@ -413,9 +413,11 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
             {Array.from({ length: RANKS }, (_, r) => <text key={`lr${r}`} x={0.38} y={y(r)}>{r + 1}</text>)}
           </g>
 
-          {lastMove && <LastMoveMark key={`${lastMove.from}-${lastMove.to}`} from={at(lastMove.from)} to={at(lastMove.to)} />}
+          {lastMove && <LastMoveMark key={`${lastMove.from}-${lastMove.to}`} layer="under" kind={lastMove.kind} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
           {position.board.map((stack, s) => (stack ? <Token key={s} stack={stack} {...at(s)} selected={selected === s} /> : null))}
+
+          {lastMove && <LastMoveMark key={`top-${lastMove.from}-${lastMove.to}`} layer="over" kind={lastMove.kind} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
           {[...byTarget.entries()].map(([s, list]) => {
             const { cx, cy } = at(s);
@@ -437,32 +439,60 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
 }
 
 /**
- * Nước vừa đi (Shan 16/12/2026: phải biết ngay đối thủ vừa đi nước nào): hai ô đi và tới tô sáng, mũi tên từ ô đi sang
- * ô tới, vòng ở ô tới lan ra ba nhịp mỗi khi có nước mới (lớp `.tqk-last-pulse`, tắt khi máy giảm chuyển động).
+ * Nước vừa đi của đối thủ (Shan 16/12/2026: "chỉ muốn biết đối phương vừa đánh nước nào"; có nước bắn và đổi mạng nên
+ * quân không dời chỗ, phải có dấu riêng; quân vừa đánh phải có dấu). Vẽ hai lớp: lớp dưới quân tô ô đi và ô tới; lớp
+ * trên quân có mũi tên viền tối (nổi trên mọi sa bàn), vòng sáng nhấp nháy quanh quân vừa đánh (đi, nhập, ăn: ở ô tới;
+ * bắn: quân đứng yên ở ô đi), và dấu chéo đỏ ở ô bị bắn hay đổi mạng (quân ở đó đã mất). Đổi mạng (strike) thì quân
+ * đánh cũng mất nên ô đi có dấu chéo.
  */
-function LastMoveMark({ from, to }: { from: { cx: number; cy: number }; to: { cx: number; cy: number } }) {
+function LastMoveMark({ layer, kind, from, to }: { layer: "under" | "over"; kind: Move["kind"]; from: { cx: number; cy: number }; to: { cx: number; cy: number } }) {
+  if (layer === "under") {
+    return (
+      <g aria-hidden pointerEvents="none">
+        <rect x={from.cx - 0.5} y={from.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold-hi)" opacity={0.35} stroke="var(--tqk-line)" strokeWidth={0.04} />
+        <rect x={to.cx - 0.5} y={to.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold-hi)" opacity={0.45} stroke="var(--tqk-line)" strokeWidth={0.04} />
+      </g>
+    );
+  }
   const dx = to.cx - from.cx;
   const dy = to.cy - from.cy;
   const len = Math.hypot(dx, dy) || 1;
   const ux = dx / len;
   const uy = dy / len;
-  // Mũi tên dừng trước mép quân ở ô tới; đầu mũi tên là tam giác nhỏ.
-  const tip = { x: to.cx - ux * 0.5, y: to.cy - uy * 0.5 };
-  const base = { x: tip.x - ux * 0.22, y: tip.y - uy * 0.22 };
-  const head = `${tip.x},${tip.y} ${base.x - uy * 0.13},${base.y + ux * 0.13} ${base.x + uy * 0.13},${base.y - ux * 0.13}`;
+  // Mũi tên từ mép quân ở ô đi tới mép quân ở ô tới; đầu mũi tên là tam giác.
+  const startGap = kind === "fire" ? 0.5 : 0.3;
+  const tip = { x: to.cx - ux * 0.42, y: to.cy - uy * 0.42 };
+  const base = { x: tip.x - ux * 0.26, y: tip.y - uy * 0.26 };
+  const head = `${tip.x},${tip.y} ${base.x - uy * 0.16},${base.y + ux * 0.16} ${base.x + uy * 0.16},${base.y - ux * 0.16}`;
+  const line = { x1: from.cx + ux * startGap, y1: from.cy + uy * startGap, x2: base.x, y2: base.y };
+  // Quân vừa đánh đứng ở đâu sau nước đi: bắn thì đứng yên, đổi mạng thì mất, còn lại ở ô tới.
+  const actor = kind === "fire" ? from : kind === "strike" ? null : to;
+  const hit = kind === "fire" || kind === "strike";
+  const cross = (c: { cx: number; cy: number }, size: number) => (
+    <g strokeLinecap="round">
+      <path d={`M${c.cx - size} ${c.cy - size}L${c.cx + size} ${c.cy + size}M${c.cx + size} ${c.cy - size}L${c.cx - size} ${c.cy + size}`} stroke="var(--tqk-line)" strokeWidth={0.2} />
+      <path d={`M${c.cx - size} ${c.cy - size}L${c.cx + size} ${c.cy + size}M${c.cx + size} ${c.cy - size}L${c.cx - size} ${c.cy + size}`} stroke="var(--lacquer-hi)" strokeWidth={0.11} />
+    </g>
+  );
   return (
     <g aria-hidden pointerEvents="none">
-      <rect x={from.cx - 0.5} y={from.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold)" opacity={0.22} />
-      <rect x={to.cx - 0.5} y={to.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold)" opacity={0.32} />
       {len > 0.9 && (
-        <g fill="var(--frame-gold)" stroke="var(--frame-gold)" opacity={0.85}>
-          <line x1={from.cx + ux * 0.22} y1={from.cy + uy * 0.22} x2={base.x} y2={base.y} strokeWidth={0.09} strokeLinecap="round" />
-          <polygon points={head} strokeWidth={0.02} />
+        <g>
+          <line {...line} stroke="var(--tqk-line)" strokeWidth={0.17} strokeLinecap="round" />
+          <polygon points={head} fill="var(--tqk-line)" stroke="var(--tqk-line)" strokeWidth={0.1} strokeLinejoin="round" />
+          <line {...line} stroke="var(--frame-gold-hi)" strokeWidth={0.09} strokeLinecap="round" strokeDasharray={hit ? "0.18 0.12" : undefined} />
+          <polygon points={head} fill="var(--frame-gold-hi)" />
         </g>
       )}
-      <circle cx={from.cx} cy={from.cy} r={0.2} fill="none" stroke="var(--frame-gold)" strokeWidth={0.06} strokeDasharray="0.08 0.08" />
-      <circle cx={to.cx} cy={to.cy} r={0.5} fill="none" stroke="var(--frame-gold)" strokeWidth={0.07} />
-      <circle className="tqk-last-pulse" cx={to.cx} cy={to.cy} r={0.5} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.08} />
+      {actor && (
+        <g>
+          <circle cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--tqk-line)" strokeWidth={0.16} />
+          <circle cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.09} />
+          <circle className="tqk-last-pulse" cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.09} />
+        </g>
+      )}
+      {hit && cross(to, 0.24)}
+      {kind === "strike" && cross(from, 0.18)}
     </g>
   );
 }

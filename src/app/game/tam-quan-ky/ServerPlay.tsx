@@ -383,7 +383,8 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
           flipped={flipped}
           selected={selected}
           targets={targets}
-          lastMove={pending ?? (moves.length ? moves[moves.length - 1]! : null)}
+          // Chỉ đánh dấu nước vừa đi của đối thủ (Shan 16/12/2026), nước mình vừa đi thì không.
+          lastMove={!pending && moves.length && shown.toMove === you ? moves[moves.length - 1]! : null}
           onSquare={onSquare}
           pieceLabel={pieceLabel}
         />
