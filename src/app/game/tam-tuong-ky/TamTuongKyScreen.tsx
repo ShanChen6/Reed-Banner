@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { ModeBanner, ModeScreen, ModeSkeleton, StepScreen } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, ModeSkeleton, StepScreen } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { LoopRow } from "@/components/ui/LoopRow";
@@ -476,6 +476,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [card, setCard] = useState<AltarCardState>(null);
+  const [featuredOpen, setFeaturedOpen] = useState(false);
   const seq = useRef(0);
   const retry = useRef<{ key: string; id: string } | null>(null);
   const requestIdFor = (key: string) => {
@@ -532,6 +533,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
     if (pending) return;
     void run(`buy:${view.shop.bought}`, buyBundleApi, () => setNotice({ tone: "repeat", text: "Đã mua 1 bó: +7 đơn vị nguyên tố." }));
   };
+  const featuredTitle = `Đề cử tuần – ${view.featured.filter((f) => f.found).length}/${view.featured.length}`;
 
   return (
     <CatalogContext.Provider value={catalog}>
@@ -562,7 +564,17 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
               picker={{ nodes: rankedNodes(catalog, view.stock), counts: view.stock, units: view.units, onPick: (i, id) => setSlots((s) => putInto(s, i, id)) }}
             />
             <AltarCard card={card} onUse={(id) => setSlots([id, null])} />
-            <p className="text-caption text-[var(--ash)]">Nguyên tố lấy từ túi, dùng cho hệ nào cũng được.</p>
+            <ul aria-label={`Túi nguyên tố, còn ${view.units} đơn vị`} className="grid grid-cols-7 gap-1 sm:hidden">
+              {rankedNodes(catalog, view.stock).map((n) => (
+                <li key={n.id}>
+                  <button type="button" disabled={view.units <= 0} onClick={() => setSlots((s) => pickInto(s, n.id))} aria-label={nameOf(catalog, n.id)}
+                    className="ui-frame-inset flex min-h-12 w-full items-center justify-center rounded-lg disabled:opacity-40">
+                    <NodeGlyph node={n} className="size-7" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-caption text-[var(--ash)] max-sm:hidden">Nguyên tố lấy từ túi, dùng cho hệ nào cũng được.</p>
             <button type="button" disabled={!ready} aria-busy={pending} onClick={combine} className={buttonVariants({ className: "min-h-12 text-lg tracking-[0.12em] uppercase" })}>
               Hợp Nguyên
             </button>
@@ -578,31 +590,50 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             </div>
           </Panel>
 
-          <Library nodes={rankedNodes(catalog, view.stock)} counts={view.stock} units={view.units} onPick={(id) => setSlots((s) => pickInto(s, id))} hidden={false} />
+          {/* Điện thoại: Tranh tuần chỉ có bảy nguyên tố nên Vạn Vật Lục thu thành một hàng ô trong Đài (bấm để đặt vào ô). */}
+          <Library nodes={rankedNodes(catalog, view.stock)} counts={view.stock} units={view.units} onPick={(id) => setSlots((s) => pickInto(s, id))} hidden={false} className="max-sm:hidden" />
 
-          <Panel id="ttk-featured" title={`Đề cử tuần – ${view.featured.filter((f) => f.found).length}/${view.featured.length}`}>
-            <FeaturedList featured={view.featured} />
-            <section aria-labelledby="ttk-board-title" className="shrink-0">
-              <h3 id="ttk-board-title" className="font-serif font-bold text-[var(--title-on-wood)]">Bảng tuần</h3>
-              {view.board.top.length === 0 ? (
-                <p className="text-sm text-[var(--ash)]">Chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</p>
-              ) : (
-                <ol className="mt-1 space-y-0.5 text-sm">
-                  {view.board.top.map((e) => (
-                    <li key={e.rank} className={e.mine ? "font-bold text-[var(--title-on-wood)]" : ""}>
-                      {e.rank}. {e.name}, {e.points} điểm
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {view.board.mine && !view.board.top.some((e) => e.mine) && <p className="mt-1 text-sm">Bạn: hạng {view.board.mine.rank}, {view.board.mine.points} điểm</p>}
-            </section>
+          {/* Điện thoại (Shan 16/12/2026): Đề cử tuần và Bảng tuần vào bảng trượt, mở bằng nút dưới Vạn Vật Lục. */}
+          <Panel id="ttk-featured" title={featuredTitle} className="max-sm:hidden">
+            <FeaturedBody view={view} idPrefix="ttk-board" />
           </Panel>
+          <button type="button" aria-haspopup="dialog" onClick={() => setFeaturedOpen(true)}
+            className="ui-frame-inset flex min-h-12 items-center justify-between gap-2 rounded-lg px-3 text-left font-serif font-bold text-[var(--title-on-wood)] sm:hidden">
+            <span className="min-w-0 truncate">{featuredTitle}, Bảng tuần</span>
+            <span aria-hidden className="shrink-0 text-[var(--frame-gold)]">›</span>
+          </button>
         </div>
         <MobileBar slots={slots} ready={ready} tried={tried} onCombine={combine} />
         </PlayCard>
+        <BottomSheet open={featuredOpen} onClose={() => setFeaturedOpen(false)} title={featuredTitle}>
+          {featuredOpen && <FeaturedBody view={view} idPrefix="ttk-board-sheet" />}
+        </BottomSheet>
     </TtkShell>
     </CatalogContext.Provider>
+  );
+}
+
+/** Đề cử tuần và Bảng tuần của Tranh tuần: ở cột phải trên máy tính, trong bảng trượt trên điện thoại. */
+function FeaturedBody({ view, idPrefix }: { view: TtkRankedView; idPrefix: string }) {
+  return (
+    <>
+      <FeaturedList featured={view.featured} />
+      <section aria-labelledby={`${idPrefix}-title`} className="shrink-0">
+        <h3 id={`${idPrefix}-title`} className="font-serif font-bold text-[var(--title-on-wood)]">Bảng tuần</h3>
+        {view.board.top.length === 0 ? (
+          <p className="text-sm text-[var(--ash)]">Chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</p>
+        ) : (
+          <ol className="mt-1 space-y-0.5 text-sm">
+            {view.board.top.map((e) => (
+              <li key={e.rank} className={e.mine ? "font-bold text-[var(--title-on-wood)]" : ""}>
+                {e.rank}. {e.name}, {e.points} điểm
+              </li>
+            ))}
+          </ol>
+        )}
+        {view.board.mine && !view.board.top.some((e) => e.mine) && <p className="mt-1 text-sm">Bạn: hạng {view.board.mine.rank}, {view.board.mine.points} điểm</p>}
+      </section>
+    </>
   );
 }
 
@@ -779,10 +810,12 @@ function Library({
   filter = null,
   viewing = null,
   detail = null,
+  className,
 }: {
   nodes: readonly CatalogNode[];
   onPick: (id: NodeId) => void;
   hidden: boolean;
+  className?: string;
   /** Chế độ Thường: dấu “còn công thức chưa tìm” (L5-4). */
   badges?: ReadonlySet<NodeId>;
   /** Chế độ Hạng: số đơn vị trong kho tuần; nguyên tố hiện số đơn vị trong túi. */
@@ -806,7 +839,7 @@ function Library({
   detail?: React.ReactNode;
 }) {
   return (
-    <Panel id="ttk-library" title="Vạn Vật Lục" hidden={hidden} className="lg:order-first">
+    <Panel id="ttk-library" title="Vạn Vật Lục" hidden={hidden} className={`lg:order-first ${className ?? ""}`}>
       <LibraryBody nodes={all} onPick={onPick} badges={badges} counts={counts} units={units} flash={flash} help={showHelp ? help : undefined} hintId={hintId} filter={filter} viewing={viewing} fitToBox />
       {detail && <div className="lg:hidden">{detail}</div>}
     </Panel>
