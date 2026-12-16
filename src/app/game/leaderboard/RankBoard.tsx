@@ -6,6 +6,7 @@
 
 import { useState, type ReactNode } from "react";
 import { buttonVariants } from "@/components/ui";
+import { BottomSheet } from "@/components/game-ui";
 import { cn } from "@/lib/cn";
 
 export interface RankEntry {
@@ -145,7 +146,8 @@ const BOARD_SLOTS = 10;
 /** Dòng hạng chưa có người: giữ chỗ để bảng luôn đủ 10 hạng. */
 function EmptyLine({ rank }: { rank: number }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-dashed border-frame-line-soft px-3 py-2 opacity-60">
+    // Điện thoại ẩn hàng trống (bảng vừa một màn, Shan 16/12/2026); bục 1–3 và dòng "Bạn" vẫn giữ.
+    <li className="flex items-center gap-3 rounded-lg border border-dashed border-frame-line-soft px-3 py-2 opacity-60 max-sm:hidden">
       <RankMedal rank={rank} />
       <span aria-hidden className="size-8 shrink-0 rounded-full border-2 border-dashed border-frame-line" />
       <span className="flex-1 text-on-wood-soft">Còn trống</span>
@@ -189,6 +191,8 @@ export function RankBoard({
         className={cn(
           "flex flex-col gap-1.5",
           lines.length > BOARD_SLOTS - 3 && "barracks-scroll max-h-[calc(7*3.5rem)] overflow-y-auto overscroll-contain pr-1",
+          // Điện thoại: danh sách hạng 4 trở đi cuộn trong bốn hàng để cả bảng vừa một màn.
+          "max-sm:max-h-[calc(4*3.5rem)] max-sm:overflow-y-auto max-sm:overscroll-contain",
           fill && "ui-scroll-fade xl:max-h-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-1",
         )}
         aria-label={lines.length > BOARD_SLOTS - 3 ? `Hạng 4 tới ${lines.at(-1)!.rank}, cuộn để xem thêm` : "Hạng 4 tới 10"}
@@ -263,7 +267,7 @@ export interface TierReward {
  * bên phải), bậc đang đứng sáng viền. Có `rewards` thì nút: đạt mốc mà chưa nhận thì Nhận thưởng; đã nhận thì khóa
  * "Đã nhận"; chưa đạt thì khóa, ghi điểm còn thiếu.
  */
-export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false, unit = "điểm", locked = false, collapsible = false }: {
+export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false, unit = "điểm", locked = false, collapsible = false, phoneSheet = !collapsible }: {
   tiers: readonly Tier[];
   score: number;
   label: string;
@@ -279,8 +283,14 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
    * 21/11/2026: Ban Thưởng bảy dải sáu bậc dài gần 4.700px).
    */
   collapsible?: boolean;
+  /**
+   * Điện thoại (Shan 16/12/2026, "bảng chính, bậc vào bảng trượt"): chỉ hiện dải tiến độ thành một nút, bấm mở bảng
+   * trượt đủ sáu bậc. Mặc định bật, trừ khi đã dùng `collapsible` (màn Cấp bậc).
+   */
+  phoneSheet?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const at = tierIndex(tiers, score);
   const next = tiers[at + 1];
   const from = tiers[at]!.min;
@@ -294,15 +304,17 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
   };
   const folded = collapsible && !expanded;
   const hidden = collapsible ? tiers.filter((_, i) => !keep(i)).length : 0;
-  return (
-    <section aria-label={label} className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-caption text-on-wood-soft">
+  const pendingCount = rewards ? tiers.filter((t, i) => score >= t.min && rewards[i] && !rewards[i]!.claimed).length : 0;
+  const meter = (
+      <div className="flex min-w-0 flex-1 items-center gap-2 text-caption text-on-wood-soft">
         <span className="shrink-0 font-semibold text-on-wood">{tiers[at]!.name}</span>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/40" role="meter" aria-label="Tiến độ tới bậc kế" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
           <div className="h-full bg-frame-gold" style={{ width: `${ratio * 100}%` }} />
         </div>
         <span className="shrink-0 tabular-nums">{next ? `${score}/${next.min}, ${next.name}` : `${score}, bậc cao nhất`}</span>
       </div>
+  );
+  const list = (inSheet: boolean) => (
       <ol className="flex flex-col gap-1.5 fit-short:gap-1">
         {tiers.map((t, i) => {
           const reached = score >= t.min;
@@ -312,7 +324,7 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
             <li key={t.name} aria-current={current ? "step" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-lg border px-3 py-2 fit-short:py-1",
-                folded && !keep(i) && "max-sm:hidden",
+                !inSheet && folded && !keep(i) && "max-sm:hidden",
                 current ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset",
               )}>
               <TierBadge tier={t} index={i} size="sm" dim={!reached} />
@@ -350,6 +362,34 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
           );
         })}
       </ol>
+  );
+  return (
+    <section aria-label={label} className="flex flex-col gap-2">
+      {phoneSheet ? (
+        <>
+          <div className="flex items-center gap-2 max-sm:hidden">{meter}</div>
+          <button type="button" aria-haspopup="dialog" onClick={() => setSheet(true)} aria-label={`${label}: xem cả ${tiers.length} bậc${pendingCount ? `, ${pendingCount} bậc chờ nhận thưởng` : ""}`}
+            className="ui-frame-inset flex min-h-12 items-center gap-2 rounded-lg px-3 sm:hidden">
+            {meter}
+            {pendingCount > 0 && <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-danger" />}
+            <span aria-hidden className="shrink-0 text-frame-gold">›</span>
+          </button>
+          <div className="max-sm:hidden">{list(false)}</div>
+          <BottomSheet open={sheet} onClose={() => setSheet(false)} title={label}>
+            {sheet && (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">{meter}</div>
+                {list(true)}
+              </div>
+            )}
+          </BottomSheet>
+        </>
+      ) : (
+        <>
+          {meter}
+          {list(false)}
+        </>
+      )}
       {collapsible && hidden > 0 && (
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}
           className="min-h-11 self-start text-sm font-semibold text-frame-gold underline-offset-4 hover:underline sm:hidden">
