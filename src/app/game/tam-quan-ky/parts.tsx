@@ -4,7 +4,7 @@
 // (TamQuanKyScreen) và ván do server làm trọng tài (ServerPlay).
 
 import { cn } from "@/lib/cn";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { WARLORD_ENCOUNTERS, MAIN_ID } from "@/core";
 import {
   BRIDGE_FILES,
@@ -415,7 +415,13 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
 
           {lastMove && <LastMoveMark key={`${lastMove.from}-${lastMove.to}`} layer="under" kind={lastMove.kind} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
-          {position.board.map((stack, s) => (stack ? <Token key={s} stack={stack} {...at(s)} selected={selected === s} /> : null))}
+          {position.board.map((stack, s) => {
+            if (!stack) return null;
+            // Quân đối thủ vừa đi trượt từ ô cũ sang ô mới (Shan chọn 16/12/2026); bắn, đổi mạng thì quân không dời chỗ.
+            const slid = lastMove && lastMove.to === s && (lastMove.kind === "move" || lastMove.kind === "join" || lastMove.kind === "capture");
+            const slide = slid ? { dx: at(lastMove.from).cx - at(s).cx, dy: at(lastMove.from).cy - at(s).cy, key: `${lastMove.from}-${s}` } : undefined;
+            return <Token key={s} stack={stack} {...at(s)} selected={selected === s} slide={slide} />;
+          })}
 
           {lastMove && <LastMoveMark key={`top-${lastMove.from}-${lastMove.to}`} layer="over" kind={lastMove.kind} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
@@ -440,31 +446,20 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
 
 /**
  * Nước vừa đi của đối thủ (Shan 16/12/2026: "chỉ muốn biết đối phương vừa đánh nước nào"; có nước bắn và đổi mạng nên
- * quân không dời chỗ, phải có dấu riêng; quân vừa đánh phải có dấu). Vẽ hai lớp: lớp dưới quân tô ô đi và ô tới; lớp
- * trên quân có mũi tên viền tối (nổi trên mọi sa bàn), vòng sáng nhấp nháy quanh quân vừa đánh (đi, nhập, ăn: ở ô tới;
- * bắn: quân đứng yên ở ô đi), và dấu chéo đỏ ở ô bị bắn hay đổi mạng (quân ở đó đã mất). Đổi mạng (strike) thì quân
- * đánh cũng mất nên ô đi có dấu chéo.
+ * quân không dời chỗ, phải có dấu riêng; quân vừa đánh phải có dấu). Bàn nhỏ nên không vẽ mũi tên (Shan bỏ cùng ngày).
+ * Lớp dưới quân: chấm vòng đứt nhỏ ở ô cũ. Lớp trên quân: vòng sáng nhấp nháy quanh quân vừa đánh (đi, nhập, ăn: ở ô
+ * tới; bắn: quân đứng yên ở ô đi), dấu chéo đỏ nhỏ ở ô bị bắn hay đổi mạng; đổi mạng thì ô đi cũng có dấu chéo.
  */
 function LastMoveMark({ layer, kind, from, to }: { layer: "under" | "over"; kind: Move["kind"]; from: { cx: number; cy: number }; to: { cx: number; cy: number } }) {
   if (layer === "under") {
+    // Ô cũ: chấm vòng đứt nhỏ, không tô cả ô cho bàn nhỏ đỡ rối (Shan 16/12/2026 bỏ mũi tên).
     return (
       <g aria-hidden pointerEvents="none">
-        <rect x={from.cx - 0.5} y={from.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold-hi)" opacity={0.35} stroke="var(--tqk-line)" strokeWidth={0.04} />
-        <rect x={to.cx - 0.5} y={to.cy - 0.5} width={1} height={1} rx={0.14} fill="var(--frame-gold-hi)" opacity={0.45} stroke="var(--tqk-line)" strokeWidth={0.04} />
+        <circle cx={from.cx} cy={from.cy} r={0.2} fill="none" stroke="var(--tqk-line)" strokeWidth={0.12} />
+        <circle cx={from.cx} cy={from.cy} r={0.2} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.06} strokeDasharray="0.1 0.07" />
       </g>
     );
   }
-  const dx = to.cx - from.cx;
-  const dy = to.cy - from.cy;
-  const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len;
-  const uy = dy / len;
-  // Mũi tên từ mép quân ở ô đi tới mép quân ở ô tới; đầu mũi tên là tam giác.
-  const startGap = kind === "fire" ? 0.5 : 0.3;
-  const tip = { x: to.cx - ux * 0.42, y: to.cy - uy * 0.42 };
-  const base = { x: tip.x - ux * 0.26, y: tip.y - uy * 0.26 };
-  const head = `${tip.x},${tip.y} ${base.x - uy * 0.16},${base.y + ux * 0.16} ${base.x + uy * 0.16},${base.y - ux * 0.16}`;
-  const line = { x1: from.cx + ux * startGap, y1: from.cy + uy * startGap, x2: base.x, y2: base.y };
   // Quân vừa đánh đứng ở đâu sau nước đi: bắn thì đứng yên, đổi mạng thì mất, còn lại ở ô tới.
   const actor = kind === "fire" ? from : kind === "strike" ? null : to;
   const hit = kind === "fire" || kind === "strike";
@@ -476,14 +471,6 @@ function LastMoveMark({ layer, kind, from, to }: { layer: "under" | "over"; kind
   );
   return (
     <g aria-hidden pointerEvents="none">
-      {len > 0.9 && (
-        <g>
-          <line {...line} stroke="var(--tqk-line)" strokeWidth={0.17} strokeLinecap="round" />
-          <polygon points={head} fill="var(--tqk-line)" stroke="var(--tqk-line)" strokeWidth={0.1} strokeLinejoin="round" />
-          <line {...line} stroke="var(--frame-gold-hi)" strokeWidth={0.09} strokeLinecap="round" strokeDasharray={hit ? "0.18 0.12" : undefined} />
-          <polygon points={head} fill="var(--frame-gold-hi)" />
-        </g>
-      )}
       {actor && (
         <g>
           <circle cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--tqk-line)" strokeWidth={0.16} />
@@ -491,7 +478,7 @@ function LastMoveMark({ layer, kind, from, to }: { layer: "under" | "over"; kind
           <circle className="tqk-last-pulse" cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.09} />
         </g>
       )}
-      {hit && cross(to, 0.24)}
+      {hit && cross(to, 0.2)}
       {kind === "strike" && cross(from, 0.18)}
     </g>
   );
@@ -500,12 +487,29 @@ function LastMoveMark({ layer, kind, from, to }: { layer: "under" | "over"; kind
 export const pieceArt = (type: PieceType) => `/art/tam-quan-ky/quan/${type}.webp`;
 
 /** Quân: một bộ tranh chung cho hai phe (Shan 23/11/2026), nguyên viền đồng của tranh; viền được ngả màu phe (đỏ quân Bộ Lĩnh, chàm quân sứ quân). Chồng quân hiện các quân được chở ở thẻ nhỏ phía dưới. */
-export function Token({ stack, cx, cy, selected }: { stack: Stack; cx: number; cy: number; selected: boolean }) {
+export function Token({ stack, cx, cy, selected, slide }: {
+  stack: Stack;
+  cx: number;
+  cy: number;
+  selected: boolean;
+  /** Trượt vào từ ô cũ (độ dời theo đơn vị sa bàn) mỗi khi `key` đổi; tắt khi máy giảm chuyển động. */
+  slide?: { dx: number; dy: number; key: string };
+}) {
   const piece = stack.carrier;
+  const ref = useRef<SVGGElement>(null);
+  const slideKey = slide?.key;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !slide || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Trong SVG, 1px của transform CSS là một đơn vị viewBox.
+    el.animate([{ transform: `translate(${slide.dx}px, ${slide.dy}px)` }, { transform: "translate(0, 0)" }], { duration: 450, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+    // Chỉ chạy khi có nước mới.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slideKey]);
   const side = piece.color === RED ? "var(--tqk-red)" : "var(--tqk-blue)";
   const r = 0.46;
   return (
-    <g>
+    <g ref={ref}>
       <circle cx={cx + 0.03} cy={cy + 0.05} r={r} fill="var(--black)" opacity={0.25} />
       <image href={pieceArt(piece.type)} x={cx - r} y={cy - r} width={r * 2} height={r * 2} />
       <circle cx={cx} cy={cy} r={r * 0.91} fill="none" stroke={side} strokeWidth={r * 0.16} style={{ mixBlendMode: "color" }} />
