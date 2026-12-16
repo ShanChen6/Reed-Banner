@@ -1,17 +1,17 @@
 "use client";
 
 // Mảnh dùng chung cho màn chọn đội toàn phần trên điện thoại (StepScreen, Shan chọn 15–16/12/2026 theo mẫu Tháp Thí
-// Luyện): hàng chip hệ cuộn ngang kèm nút lọc thêm, lưới 4 cột ô chân dung cuộn dọc, và dải chân dung đội đã chọn ở màn
+// Luyện): hai dropdown icon hệ, nghề kèm nút lọc thêm, lưới 4 cột ô chân dung cuộn dọc, và dải chân dung đội đã chọn ở màn
 // chính (bấm mở màn chọn đội).
 
 import type { ReactNode } from "react";
-import { ELEMENTS, type Element, type Profession } from "@/core";
-import { Button, ChoiceChip } from "@/components/ui";
+import type { Element, Profession } from "@/core";
+import { Button } from "@/components/ui";
 import { LockIcon, SlidersIcon } from "@/components/ui/icons";
-import { LoopRow } from "@/components/ui/LoopRow";
 import { cn } from "@/lib/cn";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import { ElementIcon, ProfessionIcon } from "./icons";
+import { ElementDropdown, ProfessionDropdown } from "./KindDropdown";
 import { Portrait } from "./portraits";
 
 /** Hệ và nghề bằng hai icon; tên đầy đủ đọc qua chữ ẩn. */
@@ -26,10 +26,16 @@ export function PhoneBuildIcons({ element, profession, className }: { element: E
   );
 }
 
-/** Hàng chip hệ (tổng hợp + 7 hệ) cuộn ngang trong lề, nút lọc thêm (tìm tên, nghề) có số bộ lọc đang bật. */
-export function PhoneElementFilter({ element, onElement, moreCount = 0, onMore, moreLabel = "Tìm tên, lọc nghề" }: {
+/**
+ * Bộ lọc tướng trên điện thoại (Shan 16/12/2026 chọn "hai dropdown icon cạnh nhau"): dropdown hệ, dropdown nghề (khi màn
+ * có lọc nghề), nút tìm tên/lọc thêm nếu có.
+ */
+export function PhoneElementFilter({ element, onElement, profession, onProfession, moreCount = 0, onMore, moreLabel = "Tìm tên, lọc thêm" }: {
   element: Element | null;
   onElement: (next: Element | null) => void;
+  profession?: Profession | null;
+  /** Bỏ trống thì không có dropdown nghề. */
+  onProfession?: (next: Profession | null) => void;
   moreCount?: number;
   /** Bỏ trống thì không có nút lọc thêm. */
   onMore?: () => void;
@@ -37,22 +43,8 @@ export function PhoneElementFilter({ element, onElement, moreCount = 0, onMore, 
 }) {
   return (
     <div className="flex items-center gap-2">
-      {/* Chip "tất cả" là icon hệ tổng hợp; chọn hệ thì chip tự vào giữa, hàng cuộn khép vòng (Shan 16/12/2026). */}
-      <LoopRow role="group" aria-label="Lọc theo hệ" selected={element ?? "all"}
-        className="fade-x flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&>*>*]:shrink-0"
-        render={() => (
-          <>
-            <ChoiceChip selected={element === null} className="min-h-11 min-w-11 px-2" aria-label="Tất cả hệ" title="Tất cả hệ" onClick={() => onElement(null)}>
-              <ElementIcon element="tongHop" className="size-5" />
-            </ChoiceChip>
-            {ELEMENTS.map((e) => (
-              <ChoiceChip key={e} selected={element === e} className="min-h-11 min-w-11 px-2" aria-label={`Hệ ${ELEMENT_NAME[e]}`} title={`Hệ ${ELEMENT_NAME[e]}`}
-                onClick={() => onElement(element === e ? null : e)}>
-                <ElementIcon element={e} className="size-5" />
-              </ChoiceChip>
-            ))}
-          </>
-        )} />
+      <ElementDropdown value={element} onChange={onElement} showLabel className="min-w-0 flex-1" />
+      {onProfession && <ProfessionDropdown value={profession ?? null} onChange={onProfession} showLabel alignEnd={!onMore} className="min-w-0 flex-1" />}
       {onMore && (
       <Button variant="secondary" type="button" className="relative min-h-11 min-w-11 shrink-0 px-0" aria-haspopup="dialog"
         aria-label={`${moreLabel}${moreCount > 0 ? `, đang lọc ${moreCount}` : ""}`} title={moreLabel} onClick={onMore}>

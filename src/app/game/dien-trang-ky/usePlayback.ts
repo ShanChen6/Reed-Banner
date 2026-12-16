@@ -2,10 +2,12 @@
 
 // Phát lại từng bước của Điền Trang Ký (Shan 27/11: thiếu hoạt ảnh, vừa đổ đã sang lượt sau). Luật chạy xong ngay trong lõi,
 // màn này chỉ diễn lại nhật ký mới: xúc xắc lăn rồi dừng, quân nhảy từng ô, dừng một nhịp ở các việc đáng đọc (mua, nộp tô,
-// rút quẻ...). Trong lúc diễn, bàn giữ hình trước nước đi (chỉ quân và xúc xắc đổi), nút bấm khóa, máy chờ diễn xong mới đi.
+// rút quẻ...). Trong lúc diễn, bàn giữ hình trước nước đi (quân và xúc xắc đổi theo khung), nút bấm khóa, máy chờ diễn xong mới đi.
+// Tiền, đất và nhà cũng đổi theo từng sự kiện vừa diễn (Shan 16/12/2026: trước đây đợi nhà thứ tư đi xong mới hiện,
+// dễ hiểu nhầm); diễn xong thì vẽ thẳng trạng thái thật, nên chỗ ước lượng (quẻ thu mỗi nhà) tự khớp lại.
 
 import { useEffect, useRef, useState } from "react";
-import { BOARD_SIZE, type DtkEvent, type DtkState } from "@/core/dien-trang-ky";
+import { BOARD_SIZE, type DtkEvent, type DtkState, type Plot } from "@/core/dien-trang-ky";
 import { useAudio } from "../audio/AudioProvider";
 import type { CueId } from "../audio/cues";
 import { eventCue } from "./sounds";
@@ -53,13 +55,83 @@ interface Frame {
   rolling: boolean;
   shownN: number;
   omen: DrawnOmen | null;
+  cash: number[];
+  out: boolean[];
+  plots: (Plot | null)[];
+}
+
+/** Đổi tiền, đất, nhà theo một sự kiện đã diễn. */
+function settle(f: Frame, e: DtkEvent): Frame {
+  const cash = [...f.cash];
+  const add = (seat: number, amount: number) => {
+    if (cash[seat] !== undefined) cash[seat] += amount;
+  };
+  const others = () => f.out.flatMap((out, i) => (out || i === e.seat ? [] : [i]));
+  let plots = f.plots;
+  let out = f.out;
+  const setPlot = (tile: number, plot: Plot | null) => {
+    plots = plots.map((p, i) => (i === tile ? plot : p));
+  };
+  switch (e.k) {
+    case "salary":
+      add(e.seat, e.amount);
+      break;
+    case "buy":
+      add(e.seat, -e.cost);
+      setPlot(e.tile, { owner: e.seat, level: e.level });
+      break;
+    case "build":
+      add(e.seat, -e.cost);
+      setPlot(e.tile, { ...(plots[e.tile] ?? { owner: e.seat }), level: e.level });
+      break;
+    case "rent":
+      add(e.seat, -e.amount);
+      add(e.owner, e.amount);
+      break;
+    case "buyout":
+      add(e.seat, -e.cost);
+      add(e.from, e.cost);
+      setPlot(e.tile, { ...(plots[e.tile] ?? { level: 0 }), owner: e.seat });
+      break;
+    case "pay": {
+      add(e.seat, -e.amount);
+      if (e.reason === "each") {
+        const to = others();
+        for (const i of to) add(i, Math.floor(e.amount / to.length));
+      }
+      break;
+    }
+    case "gain": {
+      add(e.seat, e.amount);
+      if (e.reason === "each") {
+        const from = others();
+        for (const i of from) add(i, -Math.floor(e.amount / from.length));
+      }
+      break;
+    }
+    case "sell":
+      add(e.seat, e.amount);
+      setPlot(e.tile, { owner: null, level: 0 });
+      break;
+    case "freeBuild":
+    case "disaster":
+      setPlot(e.tile, { ...(plots[e.tile] ?? { owner: null }), level: e.level });
+      break;
+    case "out":
+      if (e.by !== null) add(e.by, Math.max(0, cash[e.seat] ?? 0));
+      cash[e.seat] = 0;
+      plots = plots.map((p) => (p && p.owner === e.seat ? { owner: null, level: 0 } : p));
+      out = out.map((o, i) => o || i === e.seat);
+      break;
+  }
+  return { ...f, cash, plots, out };
 }
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Các bước diễn cho một sự kiện. `face` cho mặt xúc xắc giả lúc lăn (không ảnh hưởng luật). */
 function stepsFor(e: DtkEvent, face: () => number, fast: boolean, isMine: (seat: number) => boolean): Step[] {
-  const mark = (f: Frame): Frame => ({ ...f, shownN: e.n });
+  const mark = (f: Frame): Frame => settle({ ...f, shownN: e.n }, e);
   const cue = eventCue(e, isMine) ?? undefined;
   switch (e.k) {
     case "roll": {
@@ -131,7 +203,7 @@ export function usePlayback(state: DtkState, isMine: (seat: number) => boolean =
     };
     for (const e of events) queue.current.push(...stepsFor(e, face, fast, (seat) => mineRef.current(seat)));
     if (!cur.current) {
-      cur.current = { pos: prev.players.map((p) => p.pos), dice: prev.dice, rolling: false, shownN: prev.evSeq, omen: null };
+      cur.current = { pos: prev.players.map((p) => p.pos), dice: prev.dice, rolling: false, shownN: prev.evSeq, omen: null, cash: prev.players.map((p) => p.cash), out: prev.players.map((p) => p.out), plots: prev.plots };
       setBase(prev);
       setFrame(cur.current);
     }
@@ -161,7 +233,7 @@ export function usePlayback(state: DtkState, isMine: (seat: number) => boolean =
 
   if (!frame) return { view: base, playing: false, rolling: false, shownN: base.evSeq, omen: null };
   return {
-    view: { ...base, players: base.players.map((p, i) => ({ ...p, pos: frame.pos[i] ?? p.pos })), dice: frame.dice },
+    view: { ...base, players: base.players.map((p, i) => ({ ...p, pos: frame.pos[i] ?? p.pos, cash: frame.cash[i] ?? p.cash, out: frame.out[i] ?? p.out })), plots: frame.plots, dice: frame.dice },
     playing: true,
     rolling: frame.rolling,
     shownN: frame.shownN,

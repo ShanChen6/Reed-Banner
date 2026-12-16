@@ -44,15 +44,12 @@ export default function Barracks({
   busy,
   message,
   onAction,
-  playerName,
   roster: rosterOverride,
 }: {
   profile: Profile;
   busy: boolean;
   message: string | null;
   onAction: (a: ProfileAction) => Promise<string | null>;
-  /** null: khách. undefined: không hiện dòng người chơi (trang xem thử). */
-  playerName?: string | null;
   /** Chỉ trang xem thử: danh sách dựng sẵn (nhân bản để thử 100 tướng). Màn thật dựng từ hồ sơ. */
   roster?: readonly RosterEntry[];
 }) {
@@ -126,7 +123,7 @@ export default function Barracks({
         <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
           <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
             <div
-              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 sm:max-w-[34rem] md:grid md:grid-cols-3"
+              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-0 sm:max-w-[34rem] md:grid md:grid-cols-3"
               role="tablist"
               aria-label="Mục Doanh Trại"
             >
@@ -147,20 +144,8 @@ export default function Barracks({
                 </button>
               ))}
             </div>
-            <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-              {playerName === null && (
-                <SceneLink
-                  scene="LOGIN"
-                  params={{ returnTo: "/game/profile" }}
-                  aria-label="Trình danh để giữ Doanh Trại"
-                  className="barracks-btn flex min-h-10 pointer-coarse:min-h-11 items-center rounded-lg px-2 text-sm sm:px-3"
-                >
-                  Trình danh
-                  <span className="hidden sm:inline">
-                    &nbsp;để giữ Doanh Trại
-                  </span>
-                </SceneLink>
-              )}
+            <div className="flex w-auto flex-wrap items-center justify-between gap-1.5 sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+              {/* Trình danh nằm trong menu avatar trên header (Shan 16/12/2026), không lặp ở đây. */}
               {/* Số vàng ẩn ở màn nhỏ vì header chung đã hiện; từ sm trở lên Cửa hàng và số vàng đi liền nhau. */}
               <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <SceneLink
@@ -169,9 +154,10 @@ export default function Barracks({
                 >
                   Hợp Kích
                 </SceneLink>
+                {/* Điện thoại: Cửa Hàng đã có trên thanh điều hướng dưới, bỏ để thẻ và Hợp Kích chung một hàng. */}
                 <SceneLink
                   scene="SHOP"
-                  className="barracks-btn flex min-h-11 items-center gap-1 rounded-lg px-2 font-serif text-[15px] font-semibold sm:gap-2 sm:px-3"
+                  className="barracks-btn max-sm:hidden! flex min-h-11 items-center gap-1 rounded-lg px-2 font-serif text-[15px] font-semibold sm:gap-2 sm:px-3"
                 >
                   <ShopGlyph className="size-5" /> Cửa Hàng
                 </SceneLink>

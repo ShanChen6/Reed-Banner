@@ -7,7 +7,7 @@ import { MODE_CONTENT_WIDTH, OrnateFrame, Skeleton } from "@/components/game-ui"
 import Barracks from "./Barracks";
 import { useProfile } from "./useProfile";
 
-export default function ProfileScreen({ playerName }: { playerName: string | null }) {
+export default function ProfileScreen() {
   const { profile, loadError, busy, message, act } = useProfile();
 
   if (!profile) {
@@ -23,7 +23,7 @@ export default function ProfileScreen({ playerName }: { playerName: string | nul
       </main>
     );
   }
-  return <Barracks profile={profile} busy={busy} message={message} onAction={act} playerName={playerName} />;
+  return <Barracks profile={profile} busy={busy} message={message} onAction={act} />;
 }
 
 /**

@@ -26,7 +26,7 @@ Lưới 11×11, Hoa Lư ở góc dưới phải, đi ngược chiều kim đồn
 - **24 ô đất** chia 9 dãy mang tên vùng của 9 sứ quân: dãy đôi Đỗ Động (60 quan), dãy ba Hồi Hồ (80), Đường Lâm (100), Phong Châu (140), Tây Phù Liệt (180), Tiên Du (220), Siêu Loại (260), dãy đôi Đằng Châu (300) và Bố Hải Khẩu (350). Mỗi cạnh: cạnh 1 có 5 ô đất, cạnh 2 và 3 mỗi cạnh 6, cạnh 4 có 7. Ba sứ quân Nguyễn Khoan, Ngô Xương Xí, Lữ Đường không có dãy nhưng vẫn làm máy chơi.
 - **4 danh thắng** ở giữa mỗi cạnh (ô 5, 15, 25, 35): Đền Hùng, Núi Tản Viên, Chùa Dâu, Tràng An. Giá 200 quan, không xây nhà; tô theo số danh thắng cùng chủ: 50, 100, 200, 400 quan. Chỉ mua được khi còn trống; đã có chủ thì không ai mua lại được (Shan chốt 27/11). Mở hội được như đất thường.
 - **4 góc**: Kinh thành Hoa Lư (xuất phát, đi qua lĩnh 200 quan lương vòng), Lao Ngục (ô 10; dừng thường chỉ là ghé qua), Hội Cờ Lau (ô 20; mở hội trên một ô của mình: tô gấp đôi tới khi mở hội nơi khác), Bến Sông Đáy (ô 30; trả 50 quan tiền đò để tới ô bất kỳ).
-- **8 ô riêng**: 4 Quẻ bói, Thuế đinh (một phần mười tiền mặt, ít nhất 20), Cống nạp (50 quan cộng 15 quan mỗi bậc nhà), 2 Chợ phiên (mua một ô đất trống bất kỳ theo giá gốc).
+- **8 ô riêng**: 4 Vận khí, Thuế đinh (một phần mười tiền mặt, ít nhất 20), Cống nạp (50 quan cộng 15 quan mỗi bậc nhà), 2 Sở Điền Địa (mua một ô đất trống bất kỳ theo giá gốc).
 - **Bị giam**: rút quẻ “Bị quan bắt giam” thì về Lao Ngục, không lĩnh lương, hết lượt. Mỗi lượt sau đổ thử một lần: ra đôi thì ra và đi luôn (không được đổ thêm); hỏng 3 lần thì mãn hạn, đi theo lần đổ cuối. Đầu lượt có thể nộp 100 quan chuộc để ra rồi đổ như thường. Trong ngục vẫn thu tô. Phúc miễn tô chỉ còn qua quẻ “Phúc ấm tổ tiên”.
 
 Thứ tự ô và tên ở `TILES` trong `board.ts`.
@@ -64,7 +64,7 @@ Nguyên tắc: một lần thu tô (chưa tính hùng cứ, lễ hội) không v
 - **Thứ tự đi** (Shan 14/12/2026): lúc khai cuộc bốc ngẫu nhiên thứ tự ghế (`seatOrder`) ở cả ba cách chơi; máy bốc được lượt đầu thì đi ngay.
 - **Hoạt ảnh** (Shan 28/11): luật chạy xong ngay trong lõi, màn diễn lại nhật ký mới (`usePlayback.ts`): xúc xắc lăn khoảng nửa giây, quân nhảy từng ô (đi xa thì nhanh hơn, tối đa 1,5 giây), dừng một nhịp ở việc đáng đọc. Trong lúc diễn bàn giữ hình trước nước đi, nút khóa, máy chờ diễn xong mới đi. Máy bật giảm chuyển động thì diễn rút gọn.
 
-## 6. Quẻ bói
+## 6. Vận khí
 
 18 quẻ thời loạn (`omens.ts`), xếp lại theo seed đầu ván rồi rút vòng: được mùa, giặc đốt kho, Hoa Lư ban thưởng, về Hoa Lư, lũ tràn bờ đê (20 quan mỗi bậc nhà), khao quân (trả mỗi người 30), các làng góp lễ (nhận của mỗi người 30), ngựa trạm gấp (tiến 3), sạt lở (lùi 3), thầy địa lý (tới ô đất trống gần nhất), phúc ấm (miễn tô một lần), bị quan bắt giam (vào Lao Ngục), gọi đò (tới Bến Sông Đáy), thợ làng dựng giúp (ô thấp nhất lên một bậc), thuế muối (một phần mười tiền mặt), thương lái trả nợ, động đất (chọn nhà người khác, sập một bậc), bão lũ (chọn nhà người khác, phải sửa); xem Thiên tai ở mục 5.
 

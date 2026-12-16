@@ -1,4 +1,4 @@
-// Mười tám quẻ thời loạn của Điền Trang Ký. Rút ở ô Quẻ bói, xếp lại theo seed đầu ván rồi rút vòng.
+// Mười tám quẻ thời loạn của Điền Trang Ký. Rút ở ô Vận khí, xếp lại theo seed đầu ván rồi rút vòng.
 
 export type OmenEffect =
   | { readonly k: "gain"; readonly amount: number }

@@ -1205,6 +1205,7 @@
 /* Khung con trong khung chung của Doanh Trại: ô lõm như .ui-frame-inset (không viền vàng, không bóng nổi). */
 .barracks .barracks-panel {
   background: var(--wood-inset);
+  --filter-sticky-bg: var(--wood-inset);
   border: 1px solid var(--frame-line-soft);
 }
 .barracks .barracks-inset {
@@ -1607,6 +1608,10 @@ html {
 /* Nút phóng to đè lên góc dưới phải của màn chơi, không chiếm một dải riêng (Shan 13/12/2026: tốn chỗ). */
 .play-card {
   position: relative;
+}
+/* Khai Lộ trên điện thoại dọc đã vừa một khung; nút phóng to nổi đè lên nút Kết thúc màn nên ẩn. */
+@media (max-width: 639px) {
+  .kl-play > .play-card-toggle { display: none; }
 }
 .play-card-body {
   display: flex;

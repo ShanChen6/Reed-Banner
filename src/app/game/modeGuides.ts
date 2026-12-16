@@ -176,7 +176,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       `Dừng ở đất trống thì được mua, có thể dựng luôn tới ${LEVEL_NAME[MAX_LEVEL_ON_BUY]}. Dừng lại ở đất của mình thì xây thêm bậc.`,
       "Dừng ở đất người khác thì chọn nộp tô, hoặc mua lại đất đó.",
       "Bị giam ở Lao Ngục thì đầu lượt chọn đổ thử tìm đôi, hoặc nộp tiền chuộc để đi ngay.",
-      "Chợ phiên, Bến Sông Đáy, Hội Cờ Lau và lúc phải bán đất: chọn ô sáng lên trên bàn. Chạm một ô bất kỳ để xem giá và tô.",
+      "Sở Điền Địa, Bến Sông Đáy, Hội Cờ Lau và lúc phải bán đất: chọn ô sáng lên trên bàn. Chạm một ô bất kỳ để xem giá và tô.",
     ],
     rules: [
       `Mỗi lần đi qua Hoa Lư lĩnh ${SALARY} quan lương vòng. Đổ ra đôi được đổ thêm một lần, tối đa một lần mỗi lượt.`,
@@ -186,7 +186,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       `Thiên tai: rút quẻ Động đất hoặc Bão lũ thì bạn chọn một ngôi nhà của nhà khác. Động đất làm nhà đó sập một bậc; Bão lũ bắt nhà đó sửa ${RUIN_MIN} tới ${RUIN_MAX} lượt của chủ, trong lúc sửa không thu tô. ${LEVEL_NAME[5]} không bị thiên tai.`,
       "Thắng ngay: giữ hết đất trên một cạnh bàn (không tính danh thắng), hoặc giữ đủ bốn danh thắng.",
       `Mua lại đất người khác tốn gấp ${BUYOUT_RATE} giá trị ô (đất và nhà), trả cho chủ đất, nhà giữ nguyên. ${LEVEL_NAME[5]} và danh thắng đã có chủ thì không ai mua lại được.`,
-      `Ô riêng: Quẻ bói rút quẻ thời loạn; Thuế đinh nộp một phần mười tiền mặt; Cống nạp nộp ${TRIBUTE_BASE} quan cộng ${TRIBUTE_PER_LEVEL} quan mỗi bậc nhà; Chợ phiên mua một ô trống bất kỳ.`,
+      `Ô riêng: Vận khí rút quẻ thời loạn; Thuế đinh nộp một phần mười tiền mặt; Cống nạp nộp ${TRIBUTE_BASE} quan cộng ${TRIBUTE_PER_LEVEL} quan mỗi bậc nhà; Sở Điền Địa mua một ô trống bất kỳ.`,
       `Bốn danh thắng (Đền Hùng, Núi Tản Viên, Chùa Dâu, Tràng An) giá ${SCENIC_PRICE} quan, không xây nhà. Tô theo số danh thắng cùng một chủ: ${SCENIC_RENT.slice(1).join(", ")} quan cho 1, 2, 3, 4 nơi. Danh thắng chỉ mua được khi còn trống, đã có chủ thì không bị mua lại; vẫn mở hội được.`,
       `Góc bàn: Bến Sông Đáy trả ${BOAT_FARE} quan để tới ô bất kỳ; Hội Cờ Lau mở hội trên đất mình; Lao Ngục chỉ là ô ghé qua nếu không bị giam.`,
       `Bị giam khi rút quẻ Bị quan bắt giam. Trong ngục, mỗi lượt đổ thử một lần: ra đôi thì ra và đi luôn; hỏng ${JAIL_TRIES} lần thì mãn hạn, ra và đi theo lần đổ cuối. Nộp ${JAIL_BAIL} quan chuộc thì ra ngay đầu lượt. Bị giam vẫn thu tô bình thường.`,

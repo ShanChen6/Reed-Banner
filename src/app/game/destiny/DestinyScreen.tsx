@@ -353,6 +353,8 @@ export default function DestinyScreen() {
   // trượt. Nút chính dính đáy.
   const phone = useMediaQuery(PHONE_QUERY);
   const [teamOpen, setTeamOpen] = useState(false);
+  /** Điện thoại: màn Ban thưởng tầng tự mở khi thắng; bấm quay lại thì về tháp, nút đáy mở lại. */
+  const [rewardHidden, setRewardHidden] = useState(false);
   const [floorSheet, setFloorSheet] = useState(false);
   const [dialog, setDialog] = useState<"filter" | "leader" | "bench" | null>(null);
   // Danh sách tướng chọn vào đội, cấp cao trước, qua bộ lọc: cắt trang 12 (chọn giữ nguyên khi sang trang).
@@ -465,7 +467,7 @@ export default function DestinyScreen() {
       setMessage(limit.min === limit.max ? `Hãy chọn ${limit.min} tướng nhận.` : `Hãy chọn từ ${limit.min} đến ${limit.max} tướng nhận.`);
       return;
     }
-    setBusy(true); setMessage(null);
+    setBusy(true); setMessage(null); setRewardHidden(false);
     const result = await postJson<ApiResult>("/api/destiny/reward", { floor: run.floor, index: offerIndex, targetIds: targets });
     if (!result?.ok) { setBusy(false); fail(result?.error); return; }
     playSound("destiny.choose");
@@ -493,7 +495,8 @@ export default function DestinyScreen() {
   const fighterName = (id: string) => run?.fighters?.[id]?.config.name ?? (id === MAIN_ID ? "Đinh Bộ Lĩnh" : companionById(id)?.name ?? id);
   const noActiveRun = !run?.active && run?.phase !== "reward";
   /** Điện thoại ở màn chuẩn bị (khóa đội hình hoặc chọn hai tướng trước một tầng): tháp + dải đội + nút dính đáy. */
-  const phoneMain = phone && (noActiveRun || (run?.phase === "prepare" && !!rules));
+  const rewarding = run?.phase === "reward" && !!run.offer;
+  const phoneMain = phone && (noActiveRun || (run?.phase === "prepare" && !!rules) || rewarding);
   const floorCount = overview.floorCount ?? 10;
   const version: DestinyRulesVersion = overview.rulesVersion ?? (floorCount > 10 ? 2 : 1);
   const best = overview.progress?.cycleBest ?? 0;
@@ -804,6 +807,58 @@ export default function DestinyScreen() {
     </>
   );
 
+  // Ban thưởng tầng: dùng chung cho khung tầng (máy tính) và màn toàn phần trên điện thoại (Shan 16/12/2026).
+  const rewardBody = run?.phase === "reward" && run.offer && (
+    <>
+          {leaderNeedsRescue && (
+            <Alert className="p-3 text-sm">Đinh Bộ Lĩnh đã gục. Phải chọn Cứu viện cho Đinh Bộ Lĩnh thì mới lên được tầng kế.</Alert>
+          )}
+          <div className="grid gap-2">
+            {run.offer.map((offer, index) => {
+              const text = offerText(offer, run);
+              const blocked = leaderNeedsRescue && offer.kind !== "rescue";
+              return (
+                <ChoiceChip key={`${offer.kind}-${index}`} size="md" selected={offerIndex === index} disabled={blocked}
+                  onClick={() => { setOfferIndex(index); setTargets([]); }}
+                  className="flex-col items-start gap-0.5 p-3 text-left">
+                  <span className="text-caption font-semibold uppercase tracking-wide opacity-80">{text.tag}</span>
+                  <strong>{text.title}</strong>
+                  <span className="text-sm font-normal">{text.body}</span>
+                  {text.note && <span className="text-caption font-normal opacity-80">{text.note}</span>}
+                </ChoiceChip>
+              );
+            })}
+          </div>
+          {chosenOffer && chosenOffer.kind !== "boon" && (
+            <div>
+              <h3 className="ui-title-on-wood mb-1.5 text-base">
+                {rewardTargetLimit(chosenOffer).max > 1 ? `Chọn tướng nhận (tối đa ${rewardTargetLimit(chosenOffer).max})` : "Chọn tướng nhận"}
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {candidates.map((id) => {
+                  const selected = targets.includes(id);
+                  const max = rewardTargetLimit(chosenOffer).max;
+                  const f = run.fighters?.[id];
+                  return (
+                    <ChoiceChip key={id} selected={selected}
+                      disabled={(!selected && targets.length >= max) || (leaderNeedsRescue && id !== MAIN_ID)}
+                      onClick={() => setTargets(selected ? targets.filter((x) => x !== id) : [...targets, id])}>
+                      {fighterName(id)}{f && `, ${f.downed ? "đã gục" : `máu ${f.hp}/${f.config.maxHp}`}`}
+                    </ChoiceChip>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+    </>
+  );
+  const claimButton = (className?: string) => run && (
+    <Button disabled={busy || offerIndex === null || (leaderNeedsRescue && (chosenOffer?.kind !== "rescue" || targets[0] !== MAIN_ID))}
+            onClick={() => void claim()} className={className}>
+            {busy ? "Đang nhận…" : `Nhận và lên tầng ${run.floor + 1}`}
+          </Button>
+  );
+
   const stagePanel = run?.active && (
     <OrnateFrame aria-labelledby="destiny-stage-title" className={frameClass}>
       {run.phase === "battle" && (
@@ -943,50 +998,8 @@ export default function DestinyScreen() {
           <SectionTitle id="destiny-stage-title" description="Chọn một trong ba. Ba lựa chọn này cố định cho tầng, tải lại trang không đổi.">
             Ban thưởng tầng {run.floor}
           </SectionTitle>
-          {leaderNeedsRescue && (
-            <Alert className="p-3 text-sm">Đinh Bộ Lĩnh đã gục. Phải chọn Cứu viện cho Đinh Bộ Lĩnh thì mới lên được tầng kế.</Alert>
-          )}
-          <div className="grid gap-2">
-            {run.offer.map((offer, index) => {
-              const text = offerText(offer, run);
-              const blocked = leaderNeedsRescue && offer.kind !== "rescue";
-              return (
-                <ChoiceChip key={`${offer.kind}-${index}`} size="md" selected={offerIndex === index} disabled={blocked}
-                  onClick={() => { setOfferIndex(index); setTargets([]); }}
-                  className="flex-col items-start gap-0.5 p-3 text-left">
-                  <span className="text-caption font-semibold uppercase tracking-wide opacity-80">{text.tag}</span>
-                  <strong>{text.title}</strong>
-                  <span className="text-sm font-normal">{text.body}</span>
-                  {text.note && <span className="text-caption font-normal opacity-80">{text.note}</span>}
-                </ChoiceChip>
-              );
-            })}
-          </div>
-          {chosenOffer && chosenOffer.kind !== "boon" && (
-            <div>
-              <h3 className="ui-title-on-wood mb-1.5 text-base">
-                {rewardTargetLimit(chosenOffer).max > 1 ? `Chọn tướng nhận (tối đa ${rewardTargetLimit(chosenOffer).max})` : "Chọn tướng nhận"}
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {candidates.map((id) => {
-                  const selected = targets.includes(id);
-                  const max = rewardTargetLimit(chosenOffer).max;
-                  const f = run.fighters?.[id];
-                  return (
-                    <ChoiceChip key={id} selected={selected}
-                      disabled={(!selected && targets.length >= max) || (leaderNeedsRescue && id !== MAIN_ID)}
-                      onClick={() => setTargets(selected ? targets.filter((x) => x !== id) : [...targets, id])}>
-                      {fighterName(id)}{f && `, ${f.downed ? "đã gục" : `máu ${f.hp}/${f.config.maxHp}`}`}
-                    </ChoiceChip>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          <Button disabled={busy || offerIndex === null || (leaderNeedsRescue && (chosenOffer?.kind !== "rescue" || targets[0] !== MAIN_ID))}
-            onClick={() => void claim()} className={cn("min-h-11 self-start", fit && "mt-auto")}>
-            {busy ? "Đang nhận…" : `Nhận và lên tầng ${run.floor + 1}`}
-          </Button>
+          {rewardBody}
+          {claimButton(cn("min-h-11 self-start", fit && "mt-auto"))}
         </>
       )}
     </OrnateFrame>
@@ -1007,7 +1020,10 @@ export default function DestinyScreen() {
   const stripMembers = (ids: readonly string[]) => ids.map(memberOf).filter((m) => m !== null);
   const preparing = run?.phase === "prepare" && !!rules;
   const phoneStrip = phoneMain && (
-    preparing ? (
+    rewarding ? (
+      <PhoneTeamStrip label="Đội hình khóa" members={stripMembers(roster)} slots={DESTINY_ROSTER_MAX} action="Ban thưởng"
+        onOpen={() => setRewardHidden(false)} disabled={busy} />
+    ) : preparing ? (
       <PhoneTeamStrip label={`Ra trận tầng ${run!.floor}`} members={stripMembers(active)} slots={3} action="Đổi đội"
         onOpen={() => setTeamOpen(true)} disabled={busy} />
     ) : (
@@ -1028,7 +1044,9 @@ export default function DestinyScreen() {
   );
   const phoneBar = phoneMain && (
     <div className="ui-action-bar flex items-center gap-3 [&>*]:flex-1">
-      {preparing ? (
+      {rewarding ? (
+        <Button type="button" onClick={() => setRewardHidden(false)} className="min-h-11">Chọn ban thưởng tầng {run!.floor}</Button>
+      ) : preparing ? (
         <>
           <Button variant="secondary" type="button" aria-haspopup="dialog" onClick={() => setFloorSheet(true)} className="min-h-11">
             Xem tầng {run!.floor}
@@ -1137,7 +1155,8 @@ export default function DestinyScreen() {
             })}
           </ul>
           <PhoneElementFilter element={rosterFilter.element} onElement={(element) => changeFilter({ element })}
-            moreCount={(rosterFilter.profession ? 1 : 0) + (rosterFilter.query.trim() ? 1 : 0)} onMore={() => setDialog("filter")} />
+            profession={rosterFilter.profession} onProfession={(profession) => changeFilter({ profession })}
+            moreLabel="Tìm tên" moreCount={rosterFilter.query.trim() ? 1 : 0} onMore={() => setDialog("filter")} />
         </>
       }
       footer={
@@ -1170,6 +1189,14 @@ export default function DestinyScreen() {
           );
         })}
       </PhoneHeroGrid>
+    </StepScreen>
+  );
+  // Điện thoại (Shan 16/12/2026, "giống app"): Ban thưởng tầng là màn toàn phần, ba lựa chọn cuộn trong khung, nút Nhận
+  // dính đáy, không phải cuộn cả trang.
+  const rewardStep = phone && rewarding && !rewardHidden && run && (
+    <StepScreen title="Tháp Thiên Mệnh" subtitle={`Ban thưởng tầng ${run.floor}, chọn một trong ba`} onBack={() => setRewardHidden(true)} backLabel="Về tháp"
+      footer={claimButton("min-h-11 flex-1")}>
+      <div className="flex flex-col gap-3">{rewardBody}</div>
     </StepScreen>
   );
   const prepareStep = phone && teamOpen && preparing && run && (
@@ -1276,6 +1303,7 @@ export default function DestinyScreen() {
       </ModeGuideTabs>
       {lockStep}
       {prepareStep}
+      {rewardStep}
       {floorSheetEl}
       {(fit || phone) && (
         <FrameDialog open={dialog === "filter"} title="Lọc tướng" onClose={() => setDialog(null)}>

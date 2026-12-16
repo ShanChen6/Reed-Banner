@@ -359,7 +359,7 @@ function SeasonSummary({ view }: { view: TradeView }) {
   const stones = RANK_REWARD_STONES.trade;
   return (
     <OrnateFrame className="flex flex-col gap-3">
-      <SectionTitle description={`Mùa từ ${view.season}. Hết mùa (thứ Hai 0 giờ) xếp theo lãi kim tiền so với vốn đầu mùa.`}>Mùa của bạn</SectionTitle>
+      <SectionTitle description={<span className="max-sm:hidden">Mùa từ {view.season}. Hết mùa (thứ Hai 0 giờ) xếp theo lãi kim tiền so với vốn đầu mùa.</span>}>Mùa của bạn</SectionTitle>
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[
           ["Lãi mùa", `${p.score >= 0 ? "+" : ""}${money(p.score)}`],
@@ -375,7 +375,7 @@ function SeasonSummary({ view }: { view: TradeView }) {
       <h3 className="font-bold text-frame-gold">Thưởng cuối mùa</h3>
       <ul className="flex flex-col gap-1.5 text-sm" aria-label="Thưởng cuối mùa theo hạng">
         {REWARD_TIERS.map((t) => (
-          <li key={t.tier} className="flex items-center gap-3 rounded-control border border-frame-line-soft bg-wood-inset px-3 py-2">
+          <li key={t.tier} className="flex items-center gap-3 rounded-control border border-frame-line-soft bg-wood-inset px-3 py-2 max-sm:py-1">
             <span className="min-w-0 flex-1 font-semibold">{t.label}</span>
             <span className="tabular-nums text-frame-gold">{gold[t.tier]} vàng</span>
             <span className="flex w-24 items-center justify-end gap-1 tabular-nums">
@@ -391,7 +391,7 @@ function SeasonSummary({ view }: { view: TradeView }) {
           </li>
         ))}
       </ul>
-      <p className="text-caption text-on-wood-soft">Chỉ người có lãi mới có tên trên bảng. Hàng còn trong khoang không tính vào lãi.</p>
+      <p className="text-caption text-on-wood-soft max-sm:hidden">Chỉ người có lãi mới có tên trên bảng. Hàng còn trong khoang không tính vào lãi.</p>
     </OrnateFrame>
   );
 }

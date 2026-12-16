@@ -63,7 +63,7 @@ export default function ItemsStore({
 
   return (
     <section aria-label="Vật phẩm" className="flex flex-col gap-3 text-sm xl:min-h-0 xl:flex-1">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc hàng">
+      <div className="ui-filter-sticky flex flex-wrap items-center gap-2" role="group" aria-label="Lọc hàng">
         <span className="text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Lọc</span>
         <Select uiSize="sm" aria-label="Loại vật phẩm" active={kind !== "all"} value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
           <option value="all">Mọi vật phẩm</option>

@@ -55,13 +55,13 @@ export type SpecialKind =
   | "boat"
   /** Hội Cờ Lau: mở hội trên một ô đất của mình, tô ô đó gấp đôi. */
   | "festival"
-  /** Quẻ bói: rút một quẻ thời loạn. */
+  /** Vận khí: rút một quẻ thời loạn. */
   | "omen"
   /** Thuế đinh: nộp một phần mười tiền mặt. */
   | "poll"
   /** Cống nạp: nộp theo số bậc nhà đang có. */
   | "tribute"
-  /** Chợ phiên: được mua một ô đất trống bất kỳ theo giá gốc. */
+  /** Sở Điền Địa: được mua một ô đất trống bất kỳ theo giá gốc. */
   | "market";
 
 export type Tile =
@@ -77,32 +77,32 @@ const scenic = (name: string): Tile => ({ kind: "scenic", name, price: SCENIC_PR
 export const TILES: readonly Tile[] = [
   sp("start", "Kinh thành Hoa Lư"),
   land(0, "Làng Đỗ Động"),
-  sp("omen", "Quẻ bói"),
+  sp("omen", "Vận khí"),
   land(0, "Bến Thanh Oai"),
   sp("poll", "Thuế đinh"),
   scenic("Đền Hùng"),
   land(1, "Núi Hồi Hồ"),
   land(1, "Bến Cẩm Khê"),
-  sp("market", "Chợ phiên"),
+  sp("market", "Sở Điền Địa"),
   land(1, "Chợ Hạ Hòa"),
   sp("jail", "Lao Ngục"),
   land(2, "Làng Đường Lâm"),
-  sp("omen", "Quẻ bói"),
+  sp("omen", "Vận khí"),
   land(2, "Giếng Mông Phụ"),
   land(2, "Đền Phùng Hưng"),
   scenic("Núi Tản Viên"),
   land(3, "Ngã ba Bạch Hạc"),
-  sp("omen", "Quẻ bói"),
+  sp("omen", "Vận khí"),
   land(3, "Đồi Phong Châu"),
   land(3, "Đầm Vĩnh Tường"),
   sp("festival", "Hội Cờ Lau"),
   land(4, "Ấp Phù Liệt"),
-  sp("omen", "Quẻ bói"),
+  sp("omen", "Vận khí"),
   land(4, "Bến Thanh Trì"),
   land(4, "Bãi Văn Giang"),
   scenic("Chùa Dâu"),
   land(5, "Núi Tiên Du"),
-  sp("market", "Chợ phiên"),
+  sp("market", "Sở Điền Địa"),
   land(5, "Làng Nội Duệ"),
   land(5, "Đồi Lim"),
   sp("boat", "Bến Sông Đáy"),
