@@ -843,12 +843,13 @@ export default function SuLoScreen() {
   );
   const rollButtons = (size: "md" | "lg") => playing && game.phase === "roll" && (
     <>
-      <Button size={size} onClick={() => act({ type: "roll" })} className={size === "md" ? "min-h-11 flex-1" : undefined}>
+      <Button size={size} onClick={() => act({ type: "roll" })} className={size === "md" ? "min-h-11 flex-1 whitespace-nowrap" : undefined}>
         {game.doubleRoll ? "Đổ hai xúc xắc" : "Đổ xúc xắc"}
       </Button>
-      <Button variant="secondary" disabled={game.aids.hoaToc <= 0} aria-pressed={fastPick} onClick={() => setFastPick((v) => !v)} className={size === "md" ? "min-h-11" : undefined}>
+      <Button variant="secondary" disabled={game.aids.hoaToc <= 0} aria-pressed={fastPick} onClick={() => setFastPick((v) => !v)}
+        aria-label={size === "md" ? `Hỏa tốc, còn ${game.aids.hoaToc}` : undefined} className={size === "md" ? "min-h-11 shrink-0 whitespace-nowrap" : undefined}>
         <SuLoAidIcon aid="hoaToc" className="size-5" />
-        Hỏa tốc ({game.aids.hoaToc})
+        {size === "md" ? game.aids.hoaToc : `Hỏa tốc (${game.aids.hoaToc})`}
       </Button>
     </>
   );
@@ -899,7 +900,7 @@ export default function SuLoScreen() {
             {game.phase === "roll" ? rollButtons("md") : game.question ? (
               <Button type="button" onClick={() => setQuestionHiddenFor(null)} className="min-h-11 flex-1">Trả lời câu hỏi</Button>
             ) : null}
-            <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setAidSheet(true)} className="min-h-11">
+            <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setAidSheet(true)} className="min-h-11 shrink-0 whitespace-nowrap">
               Trợ giúp {game.aidsUsed}/{SL_AID_USE_MAX}
             </Button>
           </div>
@@ -945,7 +946,7 @@ export default function SuLoScreen() {
         ]}
       />
       <ModeGuideTabs fit scene="SU_LO" playLabel="Xuất hành" playIcon={BookOpenIcon}>
-        <PlayCard className="sl-fit">
+        <PlayCard className="sl-fit" active={!phone}>
           {!game && <MazePicker setup={setup} best={best} onChange={changeSetup} onStart={start} />}
 
           {playing && phone && stepHidden && (

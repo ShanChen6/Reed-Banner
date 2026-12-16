@@ -703,6 +703,8 @@
     }
     /* Khung cao cố định: mục con không bị ép thấp (hàng thẻ cuộn ngang co về 0), phần thừa thì cuộn. */
     .ui-mode-screen:not(.battle-live) .ui-tab-body > * { flex-shrink: 0; }
+    /* Phần trên hàng thẻ (dải chỉ số, hàng thẻ) giữ cao, chỉ thân thẻ co lại và cuộn. */
+    .ui-mode-screen:not(.battle-live) .ui-mode-card > :not(.ui-tab-body) { flex-shrink: 0; }
     /* Khung đứng riêng cần phẳng trên điện thoại (màn trận: bàn cờ lấp ngang). */
     .ui-frame--phone-flat { border: 0; background: none; box-shadow: none; }
     .ui-frame--phone-flat::after,

@@ -1608,6 +1608,10 @@ html {
 .play-card {
   position: relative;
 }
+/* Khai Lộ trên điện thoại dọc đã vừa một khung; nút phóng to nổi đè lên nút Kết thúc màn nên ẩn. */
+@media (max-width: 639px) {
+  .kl-play > .play-card-toggle { display: none; }
+}
 .play-card-body {
   display: flex;
   flex-direction: column;
