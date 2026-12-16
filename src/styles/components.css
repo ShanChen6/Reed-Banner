@@ -681,9 +681,9 @@
     .ui-mode-card::after,
     .ui-mode-card > .ui-frame-corner { display: none; }
     /* Màn chế độ cao đúng bằng màn điện thoại như app (Shan 16/12/2026): đổi thẻ không làm khung cao thấp nhảy theo; thẻ
-       nào dài thì cuộn bên trong phần dưới thanh thẻ. Chỉ màn có thân thẻ (.ui-tab-body); Chiến trường, Tài khoản... cuộn trang
-       như cũ, không thì nội dung tràn khỏi khung và footer đè lên. Màn trận (.battle-live) giữ cách cũ. */
-    .ui-mode-screen:not(.battle-live):has(.ui-tab-body) {
+       nào dài thì cuộn bên trong phần dưới thanh thẻ. Chỉ màn chế độ (không có thanh tab dưới) có thân thẻ (.ui-tab-body), trừ .ui-page-scroll (Bình Loạn: thân thẻ lồng sâu). Màn trung tâm có thanh tab dưới
+       (Chiến trường, Cửa Hàng, Doanh Trại, Nhiệm vụ, Tài khoản...) cuộn trang như cũ, kẻo nội dung tràn khỏi khung, footer đè lên. Màn trận (.battle-live) giữ cách cũ. */
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) {
       display: flex;
       flex-direction: column;
       height: calc(100dvh - var(--game-header-h));
@@ -692,9 +692,9 @@
       flex: none;
       padding-bottom: 0.75rem;
     }
-    .ui-mode-screen:not(.battle-live):has(.ui-tab-body) > div { flex: 1 1 auto; min-height: 0; }
-    .ui-mode-screen:not(.battle-live):has(.ui-tab-body) .ui-mode-card { flex: 1 1 auto; min-height: 0; }
-    .ui-mode-screen:not(.battle-live):has(.ui-tab-body) .ui-tab-body {
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) > div { flex: 1 1 auto; min-height: 0; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-mode-card { flex: 1 1 auto; min-height: 0; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body {
       flex: 1 1 auto;
       min-height: 0;
       overflow-x: clip;
@@ -703,9 +703,9 @@
       scrollbar-width: none;
     }
     /* Khung cao cố định: mục con không bị ép thấp (hàng thẻ cuộn ngang co về 0), phần thừa thì cuộn. */
-    .ui-mode-screen:not(.battle-live):has(.ui-tab-body) .ui-tab-body > * { flex-shrink: 0; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > * { flex-shrink: 0; }
     /* Phần trên hàng thẻ (dải chỉ số, hàng thẻ) giữ cao, chỉ thân thẻ co lại và cuộn. */
-    .ui-mode-screen:not(.battle-live):has(.ui-tab-body) .ui-mode-card > :not(.ui-tab-body) { flex-shrink: 0; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-mode-card > :not(.ui-tab-body) { flex-shrink: 0; }
     /* Khung đứng riêng cần phẳng trên điện thoại (màn trận: bàn cờ lấp ngang). */
     .ui-frame--phone-flat { border: 0; background: none; box-shadow: none; }
     .ui-frame--phone-flat::after,
