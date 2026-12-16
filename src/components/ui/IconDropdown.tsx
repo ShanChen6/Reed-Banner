@@ -124,7 +124,7 @@ export function IconDropdown<T extends string>({ label, value, options, onChange
               className={cn(
                 "flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-2 text-sm text-on-wood",
                 o.disabled && "cursor-not-allowed opacity-40 line-through",
-                o.value === value ? "bg-frame-gold/20 ring-1 ring-frame-gold" : i === active && "bg-frame-gold/10",
+                o.value === value ? "bg-frame-gold/15 ring-1 ring-frame-gold" : i === active && "bg-black/40",
               )}
             >
               <span aria-hidden className="grid shrink-0 place-items-center [&>*]:size-6">{o.icon}</span>
