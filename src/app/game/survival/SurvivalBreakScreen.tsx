@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { OrnateFrame } from "@/components/game-ui";
-import { Alert, Button, ChoiceChip } from "@/components/ui";
+import { Alert, Button, ChoiceChip, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 import {
@@ -64,6 +64,14 @@ export default function SurvivalBreakScreen(props: SurvivalBreakScreenProps) {
   return <SurvivalBreakReady {...props} preview={preview} next={next} />;
 }
 
+type BreakTab = "team" | "leader" | "foes" | "revive";
+const BREAK_TABS: readonly { value: BreakTab; label: string }[] = [
+  { value: "team", label: "Đội hình" },
+  { value: "leader", label: "Đinh Bộ Lĩnh" },
+  { value: "foes", label: "Đối thủ" },
+  { value: "revive", label: "Hồi sinh" },
+];
+
 type BreakFighter = NonNullable<SurvivalView["break"]>["fighters"][number];
 
 function fighterStatus(fighter: BreakFighter, nextWave: number, paidReviveId?: string): string {
@@ -124,6 +132,7 @@ function SurvivalBreakReady({
   const [draftElement, setDraftElement] = useState<Element>(currentElement);
   const [draftReviveId, setDraftReviveId] = useState<string | undefined>();
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [phoneTab, setPhoneTab] = useState<BreakTab>("team");
   const paidReviveId = preview.canPayRevive && !preview.autoReviveId ? draftReviveId : undefined;
   const leaderPreview = preview.leaderBuildBasis
     ? previewLeaderBuild(preview.leaderBuildBasis, draftProfession, draftElement)
@@ -183,8 +192,11 @@ function SurvivalBreakReady({
       ? `Chọn thêm ${2 - picked} đồng đội ra trận.`
       : "Đội hình chưa hợp lệ: cần đủ hai đồng đội sống; tướng gục chỉ được giữ nguyên vị trí khi không còn dự bị sống.";
 
+  // Điện thoại (Shan 16/12/2026, "giống app"): bốn phần thành bốn thẻ, mỗi lần một phần vừa màn, nút vào đợt dính đáy.
+  // Ẩn bằng CSS (max-sm:hidden) chứ không bỏ khỏi cây, để máy tính vẫn thấy đủ và không nhảy khung khi tải.
+  const hideOn = (tab: BreakTab) => phoneTab !== tab && "max-sm:hidden";
   return (
-    <section aria-labelledby="survival-break-title" className="flex flex-col gap-4">
+    <section aria-labelledby="survival-break-title" className="flex flex-col gap-4 max-sm:gap-3">
       <OrnateFrame className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-kicker text-jade">Nghỉ giữa các đợt, tiến độ đã lưu, rời trang lúc nào cũng được</p>
@@ -214,9 +226,12 @@ function SurvivalBreakReady({
         </dl>
       </OrnateFrame>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <OrnateFrame as="section" aria-labelledby="survival-force-title">
+        <div className="sm:hidden">
+          <Tabs label="Phần chuẩn bị đợt" items={BREAK_TABS} value={phoneTab} onChange={setPhoneTab} fullWidth panelId="survival-break-part" />
+        </div>
+        <div id="survival-break-part" className="grid gap-4 max-sm:gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
+          <div className="flex min-w-0 flex-col gap-4 max-sm:contents">
+            <OrnateFrame as="section" aria-labelledby="survival-force-title" className={cn(hideOn("team"))}>
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <h3 id="survival-force-title" className="font-bold text-frame-gold">
                   Đội hình đợt {next.wave}, ra trận {picked}/2
@@ -301,7 +316,7 @@ function SurvivalBreakReady({
               </p>
             </OrnateFrame>
 
-            <OrnateFrame as="section" aria-labelledby="survival-leader-title">
+            <OrnateFrame as="section" aria-labelledby="survival-leader-title" className={cn(hideOn("leader"))}>
               <h3 id="survival-leader-title" className="font-bold text-frame-gold">Cấu hình Đinh Bộ Lĩnh</h3>
               {preview.leaderBuildBasis && leaderPreview ? (
                 <>
@@ -371,8 +386,8 @@ function SurvivalBreakReady({
             </OrnateFrame>
           </div>
 
-          <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-            <OrnateFrame className="flex flex-col gap-2">
+          <aside className="flex min-w-0 flex-col gap-4 max-sm:contents lg:sticky lg:top-4 lg:self-start">
+            <OrnateFrame className={cn("flex flex-col gap-2", hideOn("team"))}>
               {error && <Alert>Máy chủ báo lỗi: {error}</Alert>}
               {pending && <p role="status" className="text-sm text-frame-gold">Đang chờ máy chủ xác nhận…</p>}
               {confirmEnd ? (
@@ -406,7 +421,7 @@ function SurvivalBreakReady({
                 </>
               )}
             </OrnateFrame>
-            <OrnateFrame as="section" aria-labelledby="survival-enemy-title">
+            <OrnateFrame as="section" aria-labelledby="survival-enemy-title" className={cn(hideOn("foes"))}>
               <h3 id="survival-enemy-title" className="font-bold text-frame-gold">
                 Đối thủ đợt {next.wave}, cấp {next.level}
               </h3>
@@ -429,7 +444,7 @@ function SurvivalBreakReady({
               </ul>
             </OrnateFrame>
 
-            <OrnateFrame as="section" aria-labelledby="survival-revive-title" className="flex flex-col gap-2">
+            <OrnateFrame as="section" aria-labelledby="survival-revive-title" className={cn("flex flex-col gap-2", hideOn("revive"))}>
               <h3 id="survival-revive-title" className="font-bold text-frame-gold">Hồi sinh</h3>
               {autoRevive ? (
                 <Alert tone="success">

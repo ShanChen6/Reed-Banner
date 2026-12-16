@@ -5,7 +5,8 @@
  */
 export function fitAreaHeight(el: Element): number | null {
   const body = el.closest<HTMLElement>('[data-slot="mode-fit-body"]');
-  if (!body || getComputedStyle(body).overflowY !== "auto") return null;
+  // Điện thoại: phần dưới thẻ cũng tự cuộn (cao đúng màn) nhưng bàn vẫn tính theo cửa sổ như cũ.
+  if (!body || window.innerWidth < 640 || getComputedStyle(body).overflowY !== "auto") return null;
   return body.clientHeight;
 }
 
@@ -22,7 +23,10 @@ export function fillPhoneHeight(el: HTMLElement, min = PHONE_FILL_MIN_PX): () =>
   el.dataset.phoneFit = "";
   const size = () => {
     el.style.maxHeight = `${window.innerHeight}px`;
-    const over = document.documentElement.scrollHeight - window.innerHeight;
+    // Điện thoại (16/12/2026): phần dưới thanh thẻ tự cuộn và cao đúng màn, nên đo phần tràn của nó thay vì của trang.
+    const body = el.closest<HTMLElement>(".ui-tab-body");
+    const inner = body && getComputedStyle(body).overflowY === "auto";
+    const over = inner ? body.scrollHeight - body.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
     el.style.maxHeight = `${Math.max(min, el.clientHeight - over)}px`;
   };
   size();

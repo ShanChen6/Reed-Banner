@@ -680,6 +680,29 @@
     .ui-mode-card { border: 0; background: none; }
     .ui-mode-card::after,
     .ui-mode-card > .ui-frame-corner { display: none; }
+    /* Màn chế độ cao đúng bằng màn điện thoại như app (Shan 16/12/2026): đổi thẻ không làm khung cao thấp nhảy theo; thẻ
+       nào dài thì cuộn bên trong phần dưới thanh thẻ. Màn trận (.battle-live) giữ cách cũ. */
+    .ui-mode-screen:not(.battle-live) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--game-header-h));
+      /* Là mục của cột flex (.scene-enter): bỏ cao tối thiểu theo nội dung, không thì vẫn cao theo nội dung. */
+      min-height: 0;
+      flex: none;
+      padding-bottom: 0.75rem;
+    }
+    .ui-mode-screen:not(.battle-live) > div { flex: 1 1 auto; min-height: 0; }
+    .ui-mode-screen:not(.battle-live) .ui-mode-card { flex: 1 1 auto; min-height: 0; }
+    .ui-mode-screen:not(.battle-live) .ui-tab-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-x: clip;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    /* Khung cao cố định: mục con không bị ép thấp (hàng thẻ cuộn ngang co về 0), phần thừa thì cuộn. */
+    .ui-mode-screen:not(.battle-live) .ui-tab-body > * { flex-shrink: 0; }
     /* Khung đứng riêng cần phẳng trên điện thoại (màn trận: bàn cờ lấp ngang). */
     .ui-frame--phone-flat { border: 0; background: none; box-shadow: none; }
     .ui-frame--phone-flat::after,
@@ -698,14 +721,26 @@
   /* Thanh tab dưới trên điện thoại (MobileTabBar.tsx, Shan chọn 3C): nền gỗ, chỉ đồng trên; mục đang ở chữ vàng sáng. */
   /* Thanh tab dưới điện thoại (mẫu Shan 15/12/2026): gỗ tối, dải viền vàng hai chỉ có hoa văn chữ triện ở trên, các mục
      ngăn bằng vạch mờ; mục đang mở nền sáng dần lên giữa, chữ vàng, icon bản sáng và hoa văn thoi nhỏ ở mép dưới. */
-  /* Nền: tranh khung gỗ hoa văn Shan gửi 15/12/2026 (bar.webp, dải hoa văn trên + góc chạm). */
+  /* Nền (Shan 16/12/2026 chọn bỏ tranh bar.webp, vẽ theo khung card): gỗ như .ui-frame, viền vàng trên bo hai góc,
+     vạch vàng trong cách 4px như card lớn, hai góc hoa văn đồng ở mép trên (FrameCorner trong MobileTabBar.tsx). */
   .ui-tab-bar {
-    background: url("/art/ui/nav/bar.webp") center / 100% 100% no-repeat, var(--wood-lo);
-    box-shadow: 0 -6px 18px color-mix(in srgb, var(--black) 50%, transparent);
-    padding-top: 0.75rem;
+    background: linear-gradient(180deg, var(--wood), var(--wood-panel) 40%, var(--wood-lo));
+    border-top: 1.5px solid var(--frame-line);
+    border-radius: 0.75rem 0.75rem 0 0;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 5%, transparent), 0 -6px 18px color-mix(in srgb, var(--black) 50%, transparent);
+    padding-top: 0.5rem;
     padding-inline: 0.375rem;
     color: var(--on-wood-soft);
     transition: transform 0.25s ease-out;
+  }
+  .ui-tab-bar::after {
+    content: "";
+    position: absolute;
+    inset: 4px 4px -1px;
+    border: 1px solid var(--frame-inner);
+    border-bottom: 0;
+    border-radius: 0.5rem 0.5rem 0 0;
+    pointer-events: none;
   }
   /* Tự ẩn khi cuộn xuống (useHideOnScroll trong MobileTabBar.tsx). */
   .ui-tab-bar[data-hidden] { transform: translateY(110%); }
