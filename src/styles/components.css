@@ -788,15 +788,11 @@
   .ui-tab-bar [aria-current="page"]::after {
     content: "";
     position: absolute;
-    inset: auto 0 0;
-    height: 0.85rem;
-    background: var(--frame-gold-hi);
-    /* Họa tiết theo tranh mẫu Shan (16/12/2026): thoi giữa, hai cánh gấp khúc kiểu triện, vạch vàng mờ hai đầu ở đáy.
-       Vẽ bằng mặt nạ SVG để sắc ở mọi màn, màu lấy từ token. */
-    mask:
-      linear-gradient(90deg, transparent, white 25% 75%, transparent) bottom / 100% 1px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20'%3E%3Cg fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='miter'%3E%3Cpath d='M6 5H19L30 16L41 5H54'/%3E%3Cpath d='M23 5L20.5 7.5L25.5 12.5M37 5L39.5 7.5L34.5 12.5'/%3E%3Cpath d='M30 2.2L33.6 5.8L30 9.4L26.4 5.8Z'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 2.4rem 0.8rem no-repeat;
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--frame-gold) 70%, transparent));
+    inset: auto 0 0.1rem;
+    /* Vạch vàng và họa tiết cắt từ tranh mẫu Shan (16/12/2026, Shan chê bản tự vẽ), tách nền theo độ sáng,
+       mờ dần hai đầu: public/art/ui/nav/active.webp 166×26, giãn bằng bề ngang mục. */
+    aspect-ratio: 166 / 26;
+    background: url("/art/ui/nav/active.webp") center / 100% 100% no-repeat;
     pointer-events: none;
   }
 
