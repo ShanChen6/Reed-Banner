@@ -652,6 +652,20 @@
       background: var(--wood-panel);
     }
     .ui-tab-body { min-height: calc(100dvh - var(--game-header-h) - 4rem); }
+    /* Thanh lọc dính ngay dưới hàng thẻ khi cuộn trang (Shan 16/12/2026, Doanh Trại và Cửa Hàng điện thoại:
+       "cuộn trang, thanh lọc dính đỉnh"). Cao hàng thẻ do StickyTabBar đo vào --sticky-tabs-h. */
+    /* Chỉ khi hàng thẻ nằm ngang trên nội dung (dưới 1024px; từ lg Cửa Hàng đặt quầy thành cột bên). */
+    @media (max-width: 1023.98px) {
+      .ui-filter-sticky {
+        position: sticky;
+        top: calc(var(--game-header-h) + var(--sticky-tabs-h, 0px) - 0.5rem);
+        z-index: 19;
+        margin-inline: -0.5rem;
+        padding: 0.5rem;
+        border-radius: 0 0 0.5rem 0.5rem;
+        background: var(--filter-sticky-bg, var(--wood-panel));
+      }
+    }
     /* Màn đã tự gói vừa một màn hình (điện thoại chia bước, ví dụ thân tháp) thì không giữ cao tối thiểu. */
     .ui-tab-body:has([data-phone-fit]) { min-height: 0; }
   }

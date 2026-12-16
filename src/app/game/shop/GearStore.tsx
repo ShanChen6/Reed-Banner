@@ -107,7 +107,7 @@ export default function GearStore({
       .length;
 
   const filters = (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc hàng">
+    <div className="ui-filter-sticky flex flex-wrap items-center gap-2" role="group" aria-label="Lọc hàng">
       <span className="text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Lọc</span>
       <Select uiSize="sm" aria-label="Bộ" active={set !== "all"} value={set} onChange={(e) => setSet(e.target.value)}>
         <option value="all">Mọi bộ</option>

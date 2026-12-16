@@ -243,11 +243,11 @@ export default function ShopPanel({
           <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary", size: "sm" })}>Doanh Trại</SceneLink>
         </div>
       ) : (<>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className={cn("mt-3 flex flex-wrap items-center gap-2", sellOnly && "ui-filter-sticky")}>
         {sellOnly && (
-          <div role="group" aria-label="Nhóm tướng" className="flex flex-wrap gap-2 sm:mr-auto">
+          <div role="group" aria-label="Nhóm tướng" className="flex flex-wrap gap-2 max-sm:fade-x max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto sm:mr-auto">
             {groups.map((g) => (
-              <ChoiceChip key={g.id} selected={shownGroup === g.id} onClick={() => setShownGroup(g.id)} className="text-sm">
+              <ChoiceChip key={g.id} selected={shownGroup === g.id} onClick={() => setShownGroup(g.id)} className="shrink-0 whitespace-nowrap text-sm">
                 {GROUP_NAME[g.id]} <span className="tabular-nums opacity-70">({g.items.length})</span>
               </ChoiceChip>
             ))}

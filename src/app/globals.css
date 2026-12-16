@@ -1205,6 +1205,7 @@
 /* Khung con trong khung chung của Doanh Trại: ô lõm như .ui-frame-inset (không viền vàng, không bóng nổi). */
 .barracks .barracks-panel {
   background: var(--wood-inset);
+  --filter-sticky-bg: var(--wood-inset);
   border: 1px solid var(--frame-line-soft);
 }
 .barracks .barracks-inset {
