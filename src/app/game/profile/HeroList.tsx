@@ -123,7 +123,7 @@ export default function HeroList({
         </span>
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="ui-filter-sticky mt-2 flex flex-wrap gap-2">
         <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center">
           <SearchGlyph className="pointer-events-none absolute left-3 size-4 text-[var(--on-wood-soft)]" />
           <input

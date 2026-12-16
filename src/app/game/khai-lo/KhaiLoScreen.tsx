@@ -193,7 +193,9 @@ export default function KhaiLoScreen() {
       const landscape = window.matchMedia(LANDSCAPE_PHONE).matches;
       const avail = area !== null ? area - (landscape ? 48 : 64) : window.innerHeight - 160;
       const floor = landscape ? 16 : 40;
-      const byHeight = wide ? Math.max(floor, avail / (state?.height ?? 8)) : Infinity;
+      // Điện thoại dọc: chừa 432px cho thanh trên, thẻ, chỉ số và kho dụng cụ để màn vừa một khung, ô không dưới 28px.
+      const phone = !wide && !window.matchMedia("(min-width: 640px)").matches;
+      const byHeight = wide ? Math.max(floor, avail / (state?.height ?? 8)) : phone ? Math.max(28, (window.innerHeight - 432) / (state?.height ?? 8)) : Infinity;
       setFit(Math.floor(Math.min(KL_MAX_CELL, byWidth, byHeight)));
     };
     measure();

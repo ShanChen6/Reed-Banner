@@ -15,10 +15,8 @@ import {
   isWhirlCenter,
   needsCell,
   ARENA_TIERS,
-  ELEMENTS,
   PASSIVE,
   MAIN_ID,
-  PROFESSIONS,
   selectableActors,
   skillTargetOptions,
   whirlStep,
@@ -37,8 +35,9 @@ import {
 import type { PvpMatchView, PvpOverview } from "@/server/pvp";
 import type { PvpRoomView } from "@/server/pvpRooms";
 import { Alert, Button, ChoiceChip, Select } from "@/components/ui";
-import { FrameInset, OrnateFrame, SectionTitle, Skeleton } from "@/components/game-ui";
+import { FrameInset, OptionRow, OrnateFrame, SectionTitle, Skeleton } from "@/components/game-ui";
 import { ElementIcon } from "../art/icons";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import { TileArt } from "../art/tiles";
 import { EffectBadge } from "../art/effects";
 import PvpDraftScreen from "./PvpDraft";
@@ -222,7 +221,52 @@ export default function PvpPanel({ onBusyChange }: { onBusyChange?: (busy: boole
           </div>
         </OrnateFrame>
       ) : (
-      <div className="grid gap-4 lg:grid-cols-3 xl:min-h-0 xl:flex-1">
+      <>
+      {/* Điện thoại: ba hàng gọn, bấm hàng mở bảng trượt đủ chỉ số và tùy chọn (Shan 16/12/2026). */}
+      <div className="flex flex-col gap-2 sm:hidden">
+        <OptionRow
+          title="1vs1"
+          summary={o ? `Điểm ${o.ratings.duel.rating}, ${o.ratings.duel.wins} thắng, ${o.ratings.duel.losses} thua` : "Mỗi bên chỉ có Đinh Bộ Lĩnh"}
+          action={<Button size="sm" className="min-h-11 px-4" disabled={busy || !o || !!o.banUntil} onClick={() => void queue()}>Tìm</Button>}
+          detail={
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-on-wood-soft">Mỗi bên chỉ có Đinh Bộ Lĩnh, mỗi lượt 30 giây.</p>
+              <dl className="grid grid-cols-2 gap-2 text-center">
+                <PvpStat label="Điểm" value={o?.ratings.duel.rating ?? "–"} />
+                <PvpStat label="Đánh" value={o ? `${o.ratings.duel.wins} thắng, ${o.ratings.duel.losses} thua` : "–"} />
+                <PvpStat label="Tha mất mạng" value={o ? `${o.forgiveLeft} lần` : "–"} />
+                <PvpStat label="Vàng còn" value={o?.goldLeft ?? "–"} />
+              </dl>
+              {o && (
+                <LeaderBuildPicker compact element={pick.element ?? o.build.element} profession={pick.profession ?? o.build.profession}
+                  onChange={(next) => setPick(next)} disabled={busy} note="Cấp và trang bị theo Doanh Trại. Nghề và hệ khóa khi vào trận." />
+              )}
+            </div>
+          }
+          detailFooter={<Button size="lg" className="w-full" disabled={busy || !o || !!o.banUntil} onClick={() => void queue()}>Tìm đối thủ 1vs1</Button>}
+        />
+        <OptionRow
+          title="3vs3 xếp hạng"
+          summary={teamShort ? `Cần từ ${o.heroCount.need} tướng, bạn có ${o.heroCount.have}` : o ? `Điểm ${o.ratings.team.rating}, ${o.ratings.team.wins} thắng, ${o.ratings.team.losses} thua` : "Mỗi phe cấm 3 tướng"}
+          action={<Button size="sm" className="min-h-11 px-4" disabled={busy || !o || !!o.banUntil || teamShort} onClick={() => void queue("team")}>Tìm</Button>}
+          detail={
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-on-wood-soft">Ghép đủ sáu người thì cấm chọn tướng, mỗi phe cấm 3 tướng. Điểm tính riêng.</p>
+              <dl className="grid grid-cols-2 gap-2 text-center">
+                <PvpStat label="Điểm" value={o?.ratings.team.rating ?? "–"} />
+                <PvpStat label="Đánh" value={o ? `${o.ratings.team.wins} thắng, ${o.ratings.team.losses} thua` : "–"} />
+              </dl>
+              {teamShort && <p className="text-sm text-on-wood-soft">Cần từ {o.heroCount.need} tướng trở lên, bạn đang có {o.heroCount.have}.</p>}
+            </div>
+          }
+        />
+        <OptionRow
+          title="Phòng 3vs3"
+          summary="Giao hữu với bạn bè, không tính điểm"
+          action={<Button size="sm" variant="secondary" className="min-h-11 px-4" disabled={busy || !o || !!o.banUntil} onClick={() => setInRoom(true)}>Vào phòng</Button>}
+        />
+      </div>
+      <div className="grid gap-4 max-sm:hidden lg:grid-cols-3 xl:min-h-0 xl:flex-1">
         <OrnateFrame className="flex min-w-0 flex-col gap-3">
           <SectionTitle description="Mỗi bên chỉ có Đinh Bộ Lĩnh, mỗi lượt 30 giây.">1vs1</SectionTitle>
           <dl className="grid grid-cols-2 gap-2 text-center" aria-label={`Thành tích ${ARENA_MODE_NAME.pvp} 1vs1`}>
@@ -263,6 +307,7 @@ export default function PvpPanel({ onBusyChange }: { onBusyChange?: (busy: boole
           </Button>
         </OrnateFrame>
       </div>
+      </>
       )}
     </div>
   );
@@ -519,40 +564,24 @@ function PvpRoom({ onMatch, onExit }: { onMatch: (matchId: string) => void; onEx
         </label>
         {myHero?.id === MAIN_ID && chosen && (
           <>
-            <label className="flex flex-col gap-1 text-sm text-on-wood-soft">
+            <div className="flex flex-col gap-1 text-sm text-on-wood-soft">
               Nghề
-              <Select
-                value={pick.profession ?? myHero.profession}
-                onChange={(e) => {
-                  const profession = e.target.value as Profession;
+              <ProfessionDropdown label="Nghề Đinh Bộ Lĩnh" allLabel={null} showLabel value={pick.profession ?? myHero.profession}
+                onChange={(profession) => {
+                  if (!profession) return;
                   setPick((p) => ({ ...p, profession }));
                   void act({ action: "hero", hero: myHero.id, element: pick.element ?? myHero.element, profession });
-                }}
-              >
-                {PROFESSIONS.map((x) => (
-                  <option key={x} value={x}>
-                    {PROFESSION_NAME[x as keyof typeof PROFESSION_NAME] ?? x}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm text-on-wood-soft">
+                }} />
+            </div>
+            <div className="flex flex-col gap-1 text-sm text-on-wood-soft">
               Hệ
-              <Select
-                value={pick.element ?? myHero.element}
-                onChange={(e) => {
-                  const element = e.target.value as Element;
+              <ElementDropdown label="Hệ Đinh Bộ Lĩnh" allLabel={null} showLabel alignEnd value={pick.element ?? myHero.element}
+                onChange={(element) => {
+                  if (!element) return;
                   setPick((p) => ({ ...p, element }));
                   void act({ action: "hero", hero: myHero.id, element, profession: pick.profession ?? myHero.profession });
-                }}
-              >
-                {ELEMENTS.map((x) => (
-                  <option key={x} value={x}>
-                    {ELEMENT_NAME[x]}
-                  </option>
-                ))}
-              </Select>
-            </label>
+                }} />
+            </div>
           </>
         )}
       </div>

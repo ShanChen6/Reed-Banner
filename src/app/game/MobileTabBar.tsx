@@ -5,8 +5,8 @@
 // văn thoi dưới đáy (.ui-tab-bar trong components.css).
 // Chỉ hiện ở các màn trung tâm (TAB_BAR_SCENES), ẩn trong màn chế độ, màn trận và màn giải đố. Từ 640px không hiện.
 // "Thêm" mở bảng trượt đáy với các tiện ích còn lại của mục Quân vụ ở Chiến trường.
-// Shan 15/12/2026: nền là tranh khung gỗ hoa văn (public/art/ui/nav/bar.webp), năm mục rộng bằng nhau, chữ nhỏ để
-// icon nổi; thanh tự ẩn khi cuộn xuống và hiện lại ngay khi vuốt ngược lên (useHideOnScroll).
+// Shan 15/12/2026: năm mục rộng bằng nhau, chữ nhỏ để icon nổi. Shan 16/12/2026: nền bỏ tranh, vẽ theo khung card
+// (gỗ, viền vàng, vạch trong, hai góc hoa văn trên); thanh tự ẩn khi cuộn xuống và hiện lại ngay khi vuốt ngược lên (useHideOnScroll).
 
 import { useEffect, useState } from "react";
 import { BottomSheet } from "@/components/game-ui";

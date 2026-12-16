@@ -57,7 +57,7 @@ export default function ModeTierPanel({ mode }: { mode: ModeTierId }) {
 
   return (
     <OrnateFrame className="flex flex-col gap-2">
-      <h3 className="font-bold text-frame-gold">
+      <h3 className="font-bold text-frame-gold max-sm:sr-only">
         {ladder.title}, {score} {ladder.unit}
       </h3>
       <TierLadder
@@ -70,7 +70,8 @@ export default function ModeTierPanel({ mode }: { mode: ModeTierId }) {
         busy={busy}
       />
       {note && <p role="status" className="text-sm text-jade">{note}</p>}
-      <p className="text-caption text-on-wood-soft">
+      {/* Điện thoại ẩn chú thích (đã có ở Hướng dẫn), dải bậc chỉ là một nút mở bảng trượt. */}
+      <p className="text-caption text-on-wood-soft max-sm:hidden">
         {ladder.measure} Lần đầu đạt mỗi bậc nhận vàng và một món trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần.
       </p>
     </OrnateFrame>

@@ -5,7 +5,7 @@
 // thumbnail cố định (V2-02). Thẻ xếp hạng gọn: đồng hồ kỳ, số người thắng, ván của mình và thưởng dự kiến. Chiến tích gộp
 // thưởng chờ nhận, bảng xếp hạng từng bậc (kiểu bục vinh danh) kèm thang thưởng, bảng thưởng theo hạng và bộ sưu tập địa danh.
 
-import { ModeBanner, usePhoneFill } from "@/components/game-ui";
+import { ModeBanner, OptionRow, usePhoneFill } from "@/components/game-ui";
 import { Tabs, buttonVariants } from "@/components/ui";
 import { CrownIcon, MapIcon, SlidersIcon, TrophyIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
@@ -73,50 +73,86 @@ function RankedCard({ l, now, busy, canPlay, onPlay }: { l: LevelOverview; now: 
   const top = REWARD_GOLD[l.level]?.top1;
   const action = !m ? "Chơi" : m.status === "playing" ? "Tiếp tục" : "Xem ván";
   const size = rules?.randomSize ? `cỡ ${rules.randomSize.min}–${rules.randomSize.max}` : `${rules?.width}×${rules?.height}`;
-  return (
-    <li className="home-mode ui-frame flex h-full flex-col xl:min-h-0">
-      <LevelCard level={l.level} ranked name={rules?.name} caption={CADENCE[l.cadence]} fill />
-      <div className="flex flex-1 flex-col gap-3 p-4 xl:flex-none">
-        <h3 className="sr-only">{rules?.name}</h3>
-        <ul className="flex flex-wrap gap-1.5 text-caption" aria-label="Thông tin kỳ">
-          <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">{size}</li>
-          <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">
-            Còn <b className="text-title-on-wood">{now ? formatRemaining(l.endsAt - now) : "…"}</b>
-          </li>
-          <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">{l.winners} người đã thắng</li>
-          {top !== undefined && <li className="rounded-full bg-frame-gold/15 px-2.5 py-1 font-semibold text-frame-gold">Nhất {top} vàng</li>}
-        </ul>
-        {!m ? (
-          <p className="text-sm text-on-wood-soft">Mỗi kỳ một ván, cả kỳ cùng một bản đồ.</p>
-        ) : m.status === "playing" ? (
-          <div className="flex flex-col gap-1">
-            <p className="text-sm">Đang chơi dở, khai thông {Math.round(reveal * 100)}%</p>
-            <div className="h-1.5 overflow-hidden rounded-full bg-black/40" aria-hidden>
-              <div className="h-full bg-frame-gold" style={{ width: `${reveal * 100}%` }} />
-            </div>
-          </div>
-        ) : m.status === "won" ? (
-          <div className="rounded-lg border border-frame-gold/50 bg-frame-gold/15 px-3 py-2">
-            <p className="text-sm">
-              Đã thắng <b>{m.score} điểm</b>
-              {m.rank ? (
-                <>
-                  , hạng <b>{m.rank}/{l.winners}</b>
-                </>
-              ) : null}
-            </p>
-            {reward && (
-              <p className="text-caption text-on-wood-soft">
-                {TIER_LABEL[reward.tier]}, dự kiến <b className="text-frame-gold">{reward.gold} vàng</b> khi kỳ khép lại
-              </p>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-on-wood-soft">Đã thua kỳ này, không vào bảng.</p>
+  const chips = (
+  <ul className="flex flex-wrap gap-1.5 text-caption" aria-label="Thông tin kỳ">
+    <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">{size}</li>
+    <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">
+      Còn <b className="text-title-on-wood">{now ? formatRemaining(l.endsAt - now) : "…"}</b>
+    </li>
+    <li className="rounded-full bg-black/40 px-2.5 py-1 text-on-wood-soft">{l.winners} người đã thắng</li>
+    {top !== undefined && <li className="rounded-full bg-frame-gold/15 px-2.5 py-1 font-semibold text-frame-gold">Nhất {top} vàng</li>}
+  </ul>
+  );
+  const status = (
+    <>
+    {!m ? (
+      <p className="text-sm text-on-wood-soft">Mỗi kỳ một ván, cả kỳ cùng một bản đồ.</p>
+    ) : m.status === "playing" ? (
+      <div className="flex flex-col gap-1">
+        <p className="text-sm">Đang chơi dở, khai thông {Math.round(reveal * 100)}%</p>
+        <div className="h-1.5 overflow-hidden rounded-full bg-black/40" aria-hidden>
+          <div className="h-full bg-frame-gold" style={{ width: `${reveal * 100}%` }} />
+        </div>
+      </div>
+    ) : m.status === "won" ? (
+      <div className="rounded-lg border border-frame-gold/50 bg-frame-gold/15 px-3 py-2">
+        <p className="text-sm">
+          Đã thắng <b>{m.score} điểm</b>
+          {m.rank ? (
+            <>
+              , hạng <b>{m.rank}/{l.winners}</b>
+            </>
+          ) : null}
+        </p>
+        {reward && (
+          <p className="text-caption text-on-wood-soft">
+            {TIER_LABEL[reward.tier]}, dự kiến <b className="text-frame-gold">{reward.gold} vàng</b> khi kỳ khép lại
+          </p>
         )}
-        <button type="button" disabled={busy || !canPlay} onClick={() => onPlay(l.level)} className={buttonVariants({ className: "mt-auto min-h-12 px-4" })}>
-          {canPlay ? action : "Trình danh để chơi"}
-        </button>
+      </div>
+    ) : (
+      <p className="text-sm text-on-wood-soft">Đã thua kỳ này, không vào bảng.</p>
+    )}
+    </>
+  );
+  const playButton = (className: string) => (
+    <button type="button" disabled={busy || !canPlay} onClick={() => onPlay(l.level)} className={buttonVariants({ className })}>
+      {canPlay ? action : "Trình danh để chơi"}
+    </button>
+  );
+  const time = now ? formatRemaining(l.endsAt - now) : "…";
+  const summary = !m
+    ? `${size}, còn ${time}${top !== undefined ? `, nhất ${top} vàng` : ""}`
+    : m.status === "playing"
+      ? `Đang chơi dở, khai thông ${Math.round(reveal * 100)}%`
+      : m.status === "won"
+        ? `Đã thắng ${m.score} điểm${m.rank ? `, hạng ${m.rank}/${l.winners}` : ""}`
+        : "Đã thua kỳ này";
+  return (
+    <li className="h-full xl:min-h-0">
+      {/* Điện thoại (Shan 16/12/2026, "thẻ gọn, chi tiết bấm mở"): một hàng gọn, bấm mở bảng trượt đủ thông tin kỳ. */}
+      <OptionRow
+        className="sm:hidden"
+        title={rules?.name}
+        summary={summary}
+        action={playButton("min-h-11 px-4")}
+        detail={
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-on-wood-soft">{CADENCE[l.cadence]}</p>
+            {chips}
+            {status}
+          </div>
+        }
+        detailFooter={playButton("min-h-12 w-full px-4")}
+      />
+      <div className="home-mode ui-frame flex h-full flex-col max-sm:hidden xl:min-h-0">
+        <LevelCard level={l.level} ranked name={rules?.name} caption={CADENCE[l.cadence]} fill />
+        <div className="flex flex-1 flex-col gap-3 p-4 xl:flex-none">
+          <h3 className="sr-only">{rules?.name}</h3>
+          {chips}
+          {status}
+          {playButton("mt-auto min-h-12 px-4")}
+        </div>
       </div>
     </li>
   );

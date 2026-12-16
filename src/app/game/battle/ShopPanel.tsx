@@ -1,6 +1,6 @@
 "use client";
 
-import { Select, Button, ChoiceChip, buttonVariants } from "@/components/ui";
+import { Button, ChoiceChip, buttonVariants } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
@@ -12,8 +12,6 @@ import { useState } from "react";
 import {
   progressOf,
   ALL_COMPANIONS,
-  ELEMENTS,
-  PROFESSIONS,
   HERO_COMPANIONS,
   isHero,
   isWarlord,
@@ -37,6 +35,7 @@ import { ELEMENT_NAME, PROFESSION_NAME } from "./labels";
 import { PROFILE_ERROR } from "./ProgressPanel";
 import { SceneLink } from "../SceneContext";
 import HeroGrid from "../arena/HeroGrid";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 
 function CompanionCard({
   c,
@@ -244,43 +243,19 @@ export default function ShopPanel({
           <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary", size: "sm" })}>Doanh Trại</SceneLink>
         </div>
       ) : (<>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className={cn("mt-3 flex flex-wrap items-center gap-2", sellOnly && "ui-filter-sticky")}>
         {sellOnly && (
-          <div role="group" aria-label="Nhóm tướng" className="flex flex-wrap gap-2 sm:mr-auto">
+          <div role="group" aria-label="Nhóm tướng" className="flex flex-wrap gap-2 max-sm:fade-x max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto sm:mr-auto">
             {groups.map((g) => (
-              <ChoiceChip key={g.id} selected={shownGroup === g.id} onClick={() => setShownGroup(g.id)} className="text-sm">
+              <ChoiceChip key={g.id} selected={shownGroup === g.id} onClick={() => setShownGroup(g.id)} className="shrink-0 whitespace-nowrap text-sm">
                 {GROUP_NAME[g.id]} <span className="tabular-nums opacity-70">({g.items.length})</span>
               </ChoiceChip>
             ))}
           </div>
         )}
         <span className="font-semibold text-on-wood-soft">{sellOnly ? "Lọc:" : "Lọc tướng quân chưa có:"}</span>
-        <Select
-          aria-label="Lọc theo nghề"
-          value={profFilter}
-          onChange={(e) => setProfFilter(e.target.value as Profession | "all")}
-
-        >
-          <option value="all">Mọi nghề</option>
-          {PROFESSIONS.map((p) => (
-            <option key={p} value={p}>
-              {PROFESSION_NAME[p]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Lọc theo hệ"
-          value={elemFilter}
-          onChange={(e) => setElemFilter(e.target.value as Element | "all")}
-
-        >
-          <option value="all">Mọi hệ</option>
-          {ELEMENTS.map((el) => (
-            <option key={el} value={el}>
-              {ELEMENT_NAME[el]}
-            </option>
-          ))}
-        </Select>
+        <ProfessionDropdown showLabel value={profFilter === "all" ? null : profFilter} onChange={(p) => setProfFilter(p ?? "all")} />
+        <ElementDropdown showLabel alignEnd value={elemFilter === "all" ? null : elemFilter} onChange={(e) => setElemFilter(e ?? "all")} />
       </div>
       {(sellOnly ? groups.filter((g) => g.id === shownGroup) : groups.filter((g) => g.items.length > 0)).map((g) => (
         <div key={g.id} className={cn(sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>

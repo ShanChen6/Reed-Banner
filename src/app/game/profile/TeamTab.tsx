@@ -53,24 +53,27 @@ export default function TeamTab({
           <h2 id="team-title" className="barracks-title flex items-center gap-2 font-serif text-xl font-bold">
             <TeamGlyph className="size-5 text-[var(--frame-gold-hi)]" /> Đội hình 3vs3
           </h2>
-          <p className="text-sm text-[var(--on-wood-soft)]">Chủ tướng luôn ra trận; chọn 2 phó tướng.</p>
+          <p className="text-sm text-[var(--on-wood-soft)] max-sm:hidden">Chủ tướng luôn ra trận; chọn 2 phó tướng.</p>
         </div>
-        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+        <ol className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
           {members.map((m, i) => {
             const pickable = i > 0;
             const on = pickable && slot === i - 1;
             return (
               <li key={m.id} className={`team-card relative flex flex-col overflow-hidden rounded-lg ${on ? "is-selected" : ""}`}>
-                <div className="relative flex h-44 items-end justify-center overflow-hidden" style={{ background: `radial-gradient(circle at 50% 70%, ${ELEMENT_COLOR[m.element]}88, var(--tone-1b110c) 72%)` }}>
-                  <ProfileArt id={m.id} element={m.element} profession={m.profession} className="h-full max-w-full object-contain object-bottom" fallbackClassName="mb-3 size-32" />
-                  <span className="absolute top-2 left-2 rounded-lg bg-black/70 px-2 py-0.5 text-sm font-semibold text-title-on-wood">{i === 0 ? "Chủ tướng" : "Phó tướng"}</span>
+                <div className="relative flex h-28 items-end justify-center overflow-hidden sm:h-44" style={{ background: `radial-gradient(circle at 50% 70%, ${ELEMENT_COLOR[m.element]}88, var(--tone-1b110c) 72%)` }}>
+                  <ProfileArt id={m.id} element={m.element} profession={m.profession} className="h-full max-w-full object-contain object-bottom" fallbackClassName="mb-3 size-20 sm:size-32" />
+                  <span className="absolute top-1 left-1 rounded-lg bg-black/70 px-1.5 py-0.5 text-caption font-semibold text-title-on-wood sm:top-2 sm:left-2 sm:px-2 sm:text-sm">{i === 0 ? "Chủ tướng" : `Phó ${i}`}</span>
+                  {/* Điện thoại: chạm cả ô phó tướng để chọn vị trí đổi người, chạm chủ tướng để xem. */}
+                  <button type="button" aria-pressed={pickable ? on : undefined} onClick={() => (pickable ? setSlot((i - 1) as 0 | 1) : onView(m.id))}
+                    aria-label={pickable ? `Đổi người vị trí ${i + 1}: ${m.name}` : `Xem ${m.name}`} className="absolute inset-0 sm:hidden" />
                 </div>
-                <div className="flex flex-1 flex-col gap-2 p-2.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-serif text-lg font-bold text-title-on-wood">{m.name}</span>
-                    <span className="text-sm text-on-wood tabular-nums">Cấp {m.level}</span>
+                <div className="flex flex-1 flex-col gap-2 p-1.5 sm:p-2.5">
+                  <div className="flex items-baseline justify-between gap-2 max-sm:flex-col max-sm:items-center max-sm:gap-0 max-sm:text-center">
+                    <span className="font-serif text-lg font-bold text-title-on-wood max-sm:w-full max-sm:truncate max-sm:text-sm">{m.name}</span>
+                    <span className="text-sm text-on-wood tabular-nums max-sm:text-caption">Cấp {m.level}</span>
                   </div>
-                  <p className="flex items-center gap-3 text-sm text-[var(--on-wood-soft)]">
+                  <p className="flex items-center gap-3 text-sm max-sm:hidden text-[var(--on-wood-soft)]">
                     <span className="flex items-center gap-1">
                       <ElementIcon element={m.element} className="size-4" /> {ELEMENT_NAME[m.element]}
                     </span>
@@ -78,7 +81,7 @@ export default function TeamTab({
                       <ProfessionIcon profession={m.profession} className="size-4" /> {PROFESSION_NAME[m.profession]}
                     </span>
                   </p>
-                  <div className="mt-auto flex flex-wrap gap-2">
+                  <div className="mt-auto flex flex-wrap gap-2 max-sm:hidden">
                     {pickable && (
                       <button type="button" aria-pressed={on} onClick={() => setSlot((i - 1) as 0 | 1)} className={`barracks-btn min-h-10 pointer-coarse:min-h-11 flex-1 rounded-lg px-3 ${on ? "is-on" : ""}`}>
                         {on ? "Đang chọn vị trí này" : "Đổi người"}
@@ -96,11 +99,11 @@ export default function TeamTab({
       </section>
 
       <section aria-labelledby="bench-title" className="barracks-panel rounded-lg p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 id="bench-title" className="barracks-title min-w-0 flex-1 font-serif text-lg font-bold">
+        <div className="ui-filter-sticky flex flex-wrap items-center gap-2">
+          <h3 id="bench-title" className="barracks-title min-w-0 flex-1 font-serif text-lg font-bold max-sm:basis-full">
             Chọn người cho vị trí {slot + 2}
           </h3>
-          <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 flex-[0_1_16rem] items-center rounded-lg">
+          <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 flex-[0_1_16rem] items-center rounded-lg max-sm:flex-1">
             <SearchGlyph className="pointer-events-none absolute left-3 size-4 text-[var(--on-wood-soft)]" />
             <input
               type="search"
@@ -112,13 +115,13 @@ export default function TeamTab({
             />
           </label>
           <SceneLink scene="SHOP" className="barracks-btn flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-3">
-            <ShopGlyph className="size-4" /> Tuyển thêm ở Cửa Hàng
+            <ShopGlyph className="size-4" /> Tuyển thêm<span className="max-sm:hidden"> ở Cửa Hàng</span>
           </SceneLink>
         </div>
         {bench.length === 0 ? (
           <p className="py-6 text-center text-[15px] text-[var(--on-wood-soft)]">Không tìm thấy phó tướng phù hợp.</p>
         ) : (
-          <ul aria-label="Phó tướng đã có" className="barracks-scroll mt-3 grid max-h-[28rem] grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 overflow-y-auto pr-1">
+          <ul aria-label="Phó tướng đã có" className="barracks-scroll mt-3 grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] sm:pr-1 sm:max-h-[28rem] sm:overflow-y-auto">
             {bench.map((e) => (
               <li key={e.key} className={busy ? "pointer-events-none opacity-60" : ""}>
                 <HeroCard entry={e} selected={profile.team[slot] === e.id} tabbable onClick={() => place(e.id)} />

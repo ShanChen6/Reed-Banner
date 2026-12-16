@@ -68,7 +68,7 @@ export const MODE_INFO: Partial<Record<Scene, ModeInfo>> = {
     perks: ["Ai cũng khởi đầu 10.000 kim tiền, mùa một tuần", "Kho chung, giá đổi mỗi 5 phút", "Hết mùa xếp hạng theo lãi, thưởng vàng và Đá Cường Hóa"],
   },
   DIEN_TRANG_KY: {
-    text: MODE_TEXT.DIEN_TRANG_KY, kicker: "Phú hộ",
+    text: MODE_TEXT.DIEN_TRANG_KY, art: "dien-trang-ky", kicker: "Phú hộ",
     perks: ["Đấu sứ quân có thưởng cần trình danh", "Vàng theo thứ hạng trong ván, tối đa 3 ván có vàng mỗi ngày", "Ván cùng máy chơi ngay, không cần tài khoản"],
   },
   LEADERBOARD: {

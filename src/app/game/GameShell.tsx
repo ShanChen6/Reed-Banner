@@ -190,7 +190,7 @@ function SceneView({
     case "LEADERBOARD":
       return account ? <HonorsScreen destinyEnabled={towerFeatures.destiny} tamTuongKyRanked={towerFeatures.tamTuongKyRanked === true} formationRanked={towerFeatures.formationRanked === true} tradeEnabled={towerFeatures.trade === true} /> : <LoginGate scene="LEADERBOARD" name={SCENE_TITLE.LEADERBOARD} />;
     case "PROFILE":
-      return <ProfileScreen playerName={account?.name ?? null} />;
+      return <ProfileScreen />;
     case "LOGIN":
     case "REGISTER":
     case "ACCOUNT":

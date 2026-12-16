@@ -31,6 +31,19 @@ export function StickyTabBar({ active, className, children }: { active: string; 
     window.scrollTo({ top: naturalTop(el) + window.scrollY - stickyTop(el) });
   }, [active]);
 
+  // Cao hàng thẻ cho thanh lọc dính ngay bên dưới (.ui-filter-sticky).
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const root = document.documentElement.style;
+    const ro = new ResizeObserver(() => root.setProperty("--sticky-tabs-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.removeProperty("--sticky-tabs-h");
+    };
+  }, []);
+
   return (
     <div ref={bar} data-slot="sticky-tabs" className={cn("ui-tabbar-sticky", className)} onPointerDownCapture={note} onKeyDownCapture={note}>
       {children}

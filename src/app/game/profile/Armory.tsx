@@ -132,7 +132,7 @@ export default function Armory({
             {merging ? "Thoát ghép" : "Ghép đồ"}
           </button>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc loại trang bị">
+        <div className="ui-filter-sticky mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc loại trang bị">
           {SHELVES.map((s) => {
             const n = profile.bag.filter((it) => s.slots.includes(it.slot)).length;
             return (

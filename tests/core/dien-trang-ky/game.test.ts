@@ -225,7 +225,7 @@ test("ba ô lễ hội nhỏ chọn đầu ván, tô nhân thêm", () => {
   assert.equal(rentOf(s, f), Math.round(plain * FAIR_RATE));
 });
 
-/** Đi đò tới ô Quẻ bói số 2 để rút quẻ `id` đã xếp sẵn. */
+/** Đi đò tới ô Vận khí số 2 để rút quẻ `id` đã xếp sẵn. */
 function drawOmenById(s: DtkState, id: string): DtkState {
   const d = structuredClone(s);
   d.deck = [OMENS.findIndex((o) => o.id === id)];

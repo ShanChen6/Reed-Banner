@@ -25,6 +25,7 @@ import { ELEMENT_NAME } from "../battle/labels";
 import { DTK_RIVALS, DTK_RIVAL_INFO } from "./rivals";
 import { House } from "./House";
 import { Table } from "./Table";
+import { endReason } from "./text";
 import { SERVER_ERROR, savedServerKind, useServerMatch, type DtkView } from "./useServerMatch";
 
 type PlayMode = "reward" | "local" | "room";
@@ -162,6 +163,8 @@ function ColorPicker({ label, value, onChange, taken = [], disabled = false }: {
 
 function Ranking({ state, you, gold }: { state: DtkState; you?: number; gold?: readonly number[] }) {
   return (
+    <>
+    <p className="mb-2 font-semibold text-on-wood">{endReason(state)}</p>
     <ol className="flex flex-col gap-1">
       {(state.ranking ?? []).map((seat, rank) => (
         <li key={seat} className={you === seat ? "font-semibold" : undefined}>
@@ -170,6 +173,7 @@ function Ranking({ state, you, gold }: { state: DtkState; you?: number; gold?: r
         </li>
       ))}
     </ol>
+    </>
   );
 }
 
@@ -230,6 +234,11 @@ function LocalPlay({ fit }: { fit: boolean }) {
   const [rivals, setRivals] = useState<string[]>(["tranLam", "phamBachHo"]);
   const [dismissed, setDismissed] = useState(false);
   const loaded = useRef(false);
+  // Điện thoại, Thư hùng (Shan 16/12/2026, "giống Đoạt bảo"): màn đầu là sứ quân cùng chơi; nút Chuẩn bị mở một
+  // bảng trượt gộp số người cùng máy, hệ và màu nhà từng người cùng nút Vào ván.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [sheet, setSheet] = useState(false);
+  const rivalsRef = usePhoneFill<HTMLDivElement>(phone && !state);
   useMatchMusic("dien_trang_ky", state !== null && state.phase.k !== "ended");
 
   useEffect(() => {
@@ -351,6 +360,40 @@ function LocalPlay({ fit }: { fit: boolean }) {
           </>
         }
       />
+    );
+  }
+
+  if (!state && phone) {
+    const picked = rivals.slice(0, maxRivals);
+    return (
+      <div className="flex flex-col gap-4">
+        <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Sứ quân cùng chơi">
+          {maxRivals > 0 ? (
+            <RivalsPicker value={picked} onChange={setRivals} max={maxRivals} listRef={rivalsRef} />
+          ) : (
+            <p className="text-caption text-on-wood-soft">Bốn người ngồi chung máy đã đủ ghế, không thêm sứ quân máy.</p>
+          )}
+        </section>
+        <div className="ui-action-bar flex items-center gap-3">
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-bold text-title-on-wood">{humans} người cùng máy</span>, {picked.length} sứ quân
+          </p>
+          <Button className="min-h-11 shrink-0" aria-haspopup="dialog" onClick={() => setSheet(true)}>Chuẩn bị</Button>
+        </div>
+        <BottomSheet open={sheet} onClose={() => setSheet(false)} title="Ghế trong ván"
+          footer={
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm text-on-wood-soft">{total} ghế</p>
+              <Button className="min-h-11 shrink-0" disabled={total < 2} onClick={() => { setSheet(false); start(); }}>{startLabel}</Button>
+            </div>
+          }>
+          <div className="flex flex-col gap-4">
+            <Options label="Số người ngồi chung máy" value={humans} onChange={setHumans} options={[1, 2, 3, 4].map((n) => ({ value: n, label: `${n} người` }))} />
+            <div className="grid gap-2">{colorPickers}</div>
+            <p className="text-caption text-on-wood-soft">Ván cùng máy là giao hữu, không có vàng. Thứ tự đi bốc ngẫu nhiên.</p>
+          </div>
+        </BottomSheet>
+      </div>
     );
   }
 

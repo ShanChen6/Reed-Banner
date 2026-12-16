@@ -241,8 +241,9 @@ export default function MenuScene({ account, towerFeatures }: { account: ShellAc
               <li key={u.scene}>
                 <SceneLink scene={u.scene} className="home-utility atlas-frame flex min-h-12 items-center gap-2 px-3 font-serif font-semibold sm:min-h-14 sm:gap-3 sm:px-4">
                   <UtilityGlyph kind={u.icon} />
-                  {u.title}
-                  <span aria-hidden className="ml-auto text-[var(--frame-gold)]">›</span>
+                  {/* Tên dài không xuống dòng mà cắt "…" (Shan 16/12/2026), title đọc đủ. */}
+                  <span className="min-w-0 truncate" title={u.title}>{u.title}</span>
+                  <span aria-hidden className="ml-auto shrink-0 text-[var(--frame-gold)]">›</span>
                 </SceneLink>
               </li>
             ))}

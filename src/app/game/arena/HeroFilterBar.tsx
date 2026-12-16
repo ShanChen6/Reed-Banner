@@ -1,6 +1,6 @@
 "use client";
 
-// Hàng lọc tướng dùng chung: ô tìm tên, chip hệ, chip nghề. HeroGrid (Đấu người, Viễn Chinh) và danh sách tướng kèm
+// Hàng lọc tướng dùng chung: ô tìm tên, chip hệ, chip nghề (mục "mọi hệ/nghề" là icon tổng hợp, Shan 16/12/2026). HeroGrid (Đấu người, Viễn Chinh) và danh sách tướng kèm
 // Tháp Thí Luyện cùng dùng để bộ lọc giống nhau ở mọi màn.
 
 import { useState, type ReactNode } from "react";
@@ -68,7 +68,9 @@ export function HeroFilterBar({
       {extra}
       <div className="flex flex-col gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-4">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo hệ">
-          <ChoiceChip selected={element === "all"} onClick={() => onChange({ element: "all" })}>Mọi hệ</ChoiceChip>
+          <ChoiceChip selected={element === "all"} className="min-w-11 px-2" aria-label="Mọi hệ" title="Mọi hệ" onClick={() => onChange({ element: "all" })}>
+            <ElementIcon element="tongHop" className="size-5" />
+          </ChoiceChip>
           {ELEMENTS.map((e) => (
             <ChoiceChip key={e} selected={element === e} className="min-w-11 px-2" aria-label={`Hệ ${ELEMENT_NAME[e]}`} title={`Hệ ${ELEMENT_NAME[e]}`}
               onClick={() => onChange({ element: e })}>
@@ -77,7 +79,9 @@ export function HeroFilterBar({
           ))}
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo nghề">
-          <ChoiceChip selected={profession === "all"} onClick={() => onChange({ profession: "all" })}>Mọi nghề</ChoiceChip>
+          <ChoiceChip selected={profession === "all"} className="min-w-11 px-2" aria-label="Mọi nghề" title="Mọi nghề" onClick={() => onChange({ profession: "all" })}>
+            <ProfessionIcon profession="tongHop" className="size-5" />
+          </ChoiceChip>
           {PROFESSIONS.map((p) => (
             <ChoiceChip key={p} selected={profession === p} className="min-w-11 px-2" aria-label={`Nghề ${PROFESSION_NAME[p]}`} title={`Nghề ${PROFESSION_NAME[p]}`}
               onClick={() => onChange({ profession: p })}>

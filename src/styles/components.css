@@ -652,6 +652,20 @@
       background: var(--wood-panel);
     }
     .ui-tab-body { min-height: calc(100dvh - var(--game-header-h) - 4rem); }
+    /* Thanh lọc dính ngay dưới hàng thẻ khi cuộn trang (Shan 16/12/2026, Doanh Trại và Cửa Hàng điện thoại:
+       "cuộn trang, thanh lọc dính đỉnh"). Cao hàng thẻ do StickyTabBar đo vào --sticky-tabs-h. */
+    /* Chỉ khi hàng thẻ nằm ngang trên nội dung (dưới 1024px; từ lg Cửa Hàng đặt quầy thành cột bên). */
+    @media (max-width: 1023.98px) {
+      .ui-filter-sticky {
+        position: sticky;
+        top: calc(var(--game-header-h) + var(--sticky-tabs-h, 0px) - 0.5rem);
+        z-index: 19;
+        margin-inline: -0.5rem;
+        padding: 0.5rem;
+        border-radius: 0 0 0.5rem 0.5rem;
+        background: var(--filter-sticky-bg, var(--wood-panel));
+      }
+    }
     /* Màn đã tự gói vừa một màn hình (điện thoại chia bước, ví dụ thân tháp) thì không giữ cao tối thiểu. */
     .ui-tab-body:has([data-phone-fit]) { min-height: 0; }
   }
@@ -680,6 +694,32 @@
     .ui-mode-card { border: 0; background: none; }
     .ui-mode-card::after,
     .ui-mode-card > .ui-frame-corner { display: none; }
+    /* Màn chế độ cao đúng bằng màn điện thoại như app (Shan 16/12/2026): đổi thẻ không làm khung cao thấp nhảy theo; thẻ
+       nào dài thì cuộn bên trong phần dưới thanh thẻ. Chỉ màn chế độ (không có thanh tab dưới) có thân thẻ (.ui-tab-body), trừ .ui-page-scroll (Bình Loạn: thân thẻ lồng sâu). Màn trung tâm có thanh tab dưới
+       (Chiến trường, Cửa Hàng, Doanh Trại, Nhiệm vụ, Tài khoản...) cuộn trang như cũ, kẻo nội dung tràn khỏi khung, footer đè lên. Màn trận (.battle-live) giữ cách cũ. */
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--game-header-h));
+      /* Là mục của cột flex (.scene-enter): bỏ cao tối thiểu theo nội dung, không thì vẫn cao theo nội dung. */
+      min-height: 0;
+      flex: none;
+      padding-bottom: 0.75rem;
+    }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) > div { flex: 1 1 auto; min-height: 0; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-mode-card { flex: 1 1 auto; min-height: 0; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-x: clip;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    /* Khung cao cố định: mục con không bị ép thấp (hàng thẻ cuộn ngang co về 0), phần thừa thì cuộn. */
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > * { flex-shrink: 0; }
+    /* Phần trên hàng thẻ (dải chỉ số, hàng thẻ) giữ cao, chỉ thân thẻ co lại và cuộn. */
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-mode-card > :not(.ui-tab-body) { flex-shrink: 0; }
     /* Khung đứng riêng cần phẳng trên điện thoại (màn trận: bàn cờ lấp ngang). */
     .ui-frame--phone-flat { border: 0; background: none; box-shadow: none; }
     .ui-frame--phone-flat::after,
@@ -697,12 +737,16 @@
   }
   /* Thanh tab dưới trên điện thoại (MobileTabBar.tsx, Shan chọn 3C): nền gỗ, chỉ đồng trên; mục đang ở chữ vàng sáng. */
   /* Thanh tab dưới điện thoại (mẫu Shan 15/12/2026): gỗ tối, dải viền vàng hai chỉ có hoa văn chữ triện ở trên, các mục
-     ngăn bằng vạch mờ; mục đang mở nền sáng dần lên giữa, chữ vàng, icon bản sáng và hoa văn thoi nhỏ ở mép dưới. */
-  /* Nền: tranh khung gỗ hoa văn Shan gửi 15/12/2026 (bar.webp, dải hoa văn trên + góc chạm). */
+     ngăn bằng vạch mờ; mục đang mở quầng vàng, chữ vàng, icon bản sáng. */
+  /* Thân thanh vẽ bằng CSS, chỉ dải hoa văn phía trên là ảnh (Shan chọn "lai" 16/12/2026; tranh mẫu Shan vẽ,
+     public/art/ui/nav/strip.webp 864×32, giãn đủ bề ngang nên không lặp, thanh chỉ có dưới 640px). */
   .ui-tab-bar {
-    background: url("/art/ui/nav/bar.webp") center / 100% 100% no-repeat, var(--wood-lo);
+    --tab-strip-h: calc(100vw * 32 / 864);
+    background:
+      url("/art/ui/nav/strip.webp") top / 100% var(--tab-strip-h) no-repeat,
+      linear-gradient(180deg, var(--wood), var(--wood-panel) 40%, var(--wood-lo));
     box-shadow: 0 -6px 18px color-mix(in srgb, var(--black) 50%, transparent);
-    padding-top: 0.75rem;
+    padding-top: calc(var(--tab-strip-h) + 0.125rem);
     padding-inline: 0.375rem;
     color: var(--on-wood-soft);
     transition: transform 0.25s ease-out;
@@ -721,7 +765,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.0625rem;
-    padding: 0.25rem 0 0.75rem;
+    padding: 0.25rem 0 0.95rem;
     font-family: var(--font-serif);
     /* Ngoại lệ cỡ chữ (Shan 15/12/2026): nhãn dưới icon thanh điều hướng 11px để icon nổi; tên mục có ở aria. */
     font-size: 0.6875rem;
@@ -745,12 +789,13 @@
      trong ô vuông; phóng nhẹ cho diện tích nét vẽ ngang các icon khác (đo từ kênh alpha 128px). */
   .ui-tab-bar__icon[data-art="camp"] img { transform: scale(1.16); }
   .ui-tab-bar__icon[data-art="shop"] img { transform: scale(1.07); }
+  /* Mục đang mở (Shan 16/12/2026: viền và hình thoi đen thô): quầng vàng mềm sáng dần xuống đáy, không viền cạnh,
+     đáy một vạch vàng mờ hai đầu kèm hoa văn nhỏ thay hình thoi. */
   .ui-tab-bar [aria-current="page"] {
     color: var(--frame-gold-hi);
     background:
-      radial-gradient(ellipse 70% 85% at 50% 60%, color-mix(in srgb, var(--frame-gold) 32%, transparent), transparent 75%),
-      linear-gradient(180deg, color-mix(in srgb, var(--frame-gold) 10%, transparent), color-mix(in srgb, var(--frame-gold) 22%, transparent));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--frame-gold) 35%, transparent);
+      radial-gradient(ellipse 60% 70% at 50% 100%, color-mix(in srgb, var(--frame-gold) 30%, transparent), transparent 80%),
+      linear-gradient(180deg, transparent, color-mix(in srgb, var(--frame-gold) 14%, transparent));
     text-shadow: 0 0 8px color-mix(in srgb, var(--frame-gold) 55%, transparent);
   }
   .ui-tab-bar [aria-current="page"] .ui-tab-bar__icon img { opacity: 0; }
@@ -758,16 +803,14 @@
   .ui-tab-bar [aria-current="page"]::after {
     content: "";
     position: absolute;
-    bottom: 0.1rem;
-    left: 50%;
-    width: 0.6rem;
-    height: 0.6rem;
-    margin-left: -0.3rem;
-    transform: rotate(45deg);
-    border: 1px solid var(--frame-gold-hi);
-    background: var(--wood-lo);
-    box-shadow: 0 0 6px color-mix(in srgb, var(--frame-gold) 60%, transparent);
+    inset: auto 0 0.1rem;
+    /* Vạch vàng và họa tiết cắt từ tranh mẫu Shan (16/12/2026, Shan chê bản tự vẽ), tách nền theo độ sáng,
+       mờ dần hai đầu: public/art/ui/nav/active.webp 166×26, giãn bằng bề ngang mục. */
+    aspect-ratio: 166 / 26;
+    background: url("/art/ui/nav/active.webp") center / 100% 100% no-repeat;
+    pointer-events: none;
   }
+
   /* Bảng trượt đáy (BottomSheet.tsx). Điện thoại: dính đáy, bo hai góc trên, cao tối đa 85% màn; từ 640px là hộp giữa màn. */
   .ui-sheet {
     margin: auto auto 0;

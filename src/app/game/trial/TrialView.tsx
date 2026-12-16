@@ -1237,7 +1237,6 @@ function PhoneTeamStep(
 ) {
   const { entry, foes, picked, shown, build, picker, filter, setFilter, busy, profile } = props;
   const f = entry.floor;
-  const moreFilters = Number(filter.profession !== "all") + Number(filter.query.trim() !== "");
   return (
     <StepScreen
       title="Tháp Thí Luyện"
@@ -1278,8 +1277,8 @@ function PhoneTeamStep(
               );
             })}
           </ul>
-          <PhoneElementFilter element={filter.element === "all" ? null : filter.element}
-            onElement={(e) => setFilter({ element: e ?? "all" })} moreCount={moreFilters} onMore={() => props.onDialog("filter")} />
+          <PhoneElementFilter element={filter.element === "all" ? null : filter.element} onElement={(e) => setFilter({ element: e ?? "all" })}
+            profession={filter.profession === "all" ? null : filter.profession} onProfession={(p) => setFilter({ profession: p ?? "all" })} />
         </>
       }
       footer={

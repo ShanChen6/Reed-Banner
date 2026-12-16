@@ -44,8 +44,8 @@ export default function FormationTierPanel() {
   };
 
   return (
-    <section aria-labelledby="formation-tier-title" className="ui-frame flex flex-col gap-2 p-4">
-      <h2 id="formation-tier-title" className="font-serif text-xl font-bold text-title-on-wood">
+    <section aria-labelledby="formation-tier-title" className="ui-frame flex flex-col gap-2 p-3 sm:p-4">
+      <h2 id="formation-tier-title" className="font-serif text-xl font-bold text-title-on-wood max-sm:sr-only">
         Bậc Trận Đồ – đã thắng {wins} ván xếp hạng
       </h2>
       <TierLadder
@@ -59,7 +59,7 @@ export default function FormationTierPanel() {
       />
       {note && <p role="status" className="text-sm text-jade">{note}</p>}
       {/* Màn thấp ẩn chú thích (đã có ở Hướng dẫn) để cột trái Chiến tích không cuộn (Shan 14/12/2026). */}
-      <p className="text-caption text-on-wood-soft fit-short:hidden">
+      <p className="text-caption text-on-wood-soft fit-short:hidden max-sm:hidden">
         Bậc theo số ván xếp hạng đã thắng, cộng cả ba bậc Thường, Khó, Đại trận. Lần đầu đạt mỗi bậc nhận vàng và một món
         trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần.
       </p>
