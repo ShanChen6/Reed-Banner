@@ -1,5 +1,5 @@
 import { Alert, buttonVariants } from "@/components/ui";
-import { ModeScreen, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { ModeScreen, OptionRow, OrnateFrame, SectionTitle } from "@/components/game-ui";
 // Các phân cảnh tài khoản, dựng ở server từ cookie rồi truyền vào màn chơi: LOGIN (Google, GitHub, tên đăng
 // nhập + mật khẩu, hoặc chơi tiếp với tư cách khách), REGISTER (tài khoản mới giữ trận và tiến độ của khách),
 // ACCOUNT (nhà cung cấp đã liên kết, liên kết thêm, đặt hoặc đổi mật khẩu, email, đăng xuất), FORGOT_PASSWORD
@@ -117,6 +117,91 @@ export function AccountScene({
 }) {
   const here = scenePath("ACCOUNT");
   const providers = [...account.providers, ...linkable];
+  const showMail = mail && !!(account.username || account.email);
+  const desc = (t: string) => <p className="text-sm text-on-wood-soft">{t}</p>;
+  const linkDescText = "Liên kết thêm để trình danh nhanh và còn đường vào trại khi quên mật lệnh.";
+  const linkDesc = desc(linkDescText);
+  const linkSummary =
+    providers.length === 0
+      ? "Máy chủ chưa mở liên kết"
+      : account.providers.length > 0
+        ? `Đã liên kết ${account.providers.map((p) => PROVIDER_NAME[p]).join(", ")}`
+        : "Chưa liên kết";
+  const links =
+    providers.length === 0 ? (
+      <p className="text-sm text-on-wood-soft">Máy chủ chưa mở trình danh bằng Google hay GitHub.</p>
+    ) : (
+      <ul className="flex flex-col gap-2">
+        {providers.map((p) => {
+          const linked = account.providers.includes(p);
+          return (
+            <li key={p} className="ui-frame-inset flex items-center gap-3 px-3 py-2">
+              <ProviderLogo provider={p} className="size-6 shrink-0" />
+              <span className="flex-1 font-semibold">{PROVIDER_NAME[p]}</span>
+              {linked ? (
+                <span className="rounded-full bg-jade/15 px-3 py-1 text-caption font-semibold text-jade">✓ Đã liên kết</span>
+              ) : (
+                <a href={`/api/auth/${p}?returnTo=${encodeURIComponent(here)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  Liên kết thêm {PROVIDER_NAME[p]}
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  const secretDescText = account.username ? "Danh hiệu dùng để trình danh cùng mật lệnh." : "Thêm danh hiệu và mật lệnh để trình danh không cần Google hay GitHub.";
+  const secretDesc = desc(secretDescText);
+  const secret = account.username ? (
+    <>
+      <p className="text-sm">
+        Danh hiệu: <span className="font-semibold">{account.username}</span>
+      </p>
+      {(q.passwordChanged || q.passwordReset) && (
+        <OnArrival>
+          <Alert tone="success">{q.passwordReset ? "Đã đặt mật lệnh mới." : "Đã đổi mật lệnh."}</Alert>
+        </OnArrival>
+      )}
+      <details open={q.error !== null} className="ui-frame-inset px-3 py-2">
+        <summary className="cursor-pointer font-semibold text-on-wood pointer-coarse:py-3">Đổi mật lệnh</summary>
+        <div className="mt-3">
+          <ChangePasswordForm error={q.error} />
+        </div>
+      </details>
+    </>
+  ) : (
+    <details open={q.error !== null} className="ui-frame-inset px-3 py-2">
+      <summary className="cursor-pointer font-semibold text-on-wood pointer-coarse:py-3">Thêm danh hiệu và mật lệnh</summary>
+      <div className="mt-3">
+        <RegisterForm returnTo={here} username={q.username} error={q.error} label="Lưu danh hiệu" mail={mail} />
+      </div>
+    </details>
+  );
+  const mailDescText = "Địa chỉ thư đã xác nhận là đường lấy lại mật lệnh.";
+  const mailDesc = desc(mailDescText);
+  const mailBody = (
+    <>
+      <p className="text-sm">
+        {account.email ? <span className="font-semibold break-all">{account.email}</span> : <span className="text-on-wood-soft">Chưa có địa chỉ thư.</span>}
+      </p>
+      <Notice show={q.emailVerified}>Thư tín đã xác nhận. Quên mật lệnh thì lấy lại qua địa chỉ thư này.</Notice>
+      <Notice show={q.emailSent}>Đã gửi thư xác nhận. Xin mở thư và bấm đường dẫn trong đó.</Notice>
+      {!account.email && <Alert tone="warning" className="text-caption">Chưa có địa chỉ thư thì quên mật lệnh là không lấy lại được.</Alert>}
+      <details open={q.emailError !== null} className="ui-frame-inset px-3 py-2">
+        <summary className="cursor-pointer font-semibold text-on-wood pointer-coarse:py-3">{account.email ? "Đổi địa chỉ thư" : "Thêm địa chỉ thư để lấy lại mật lệnh"}</summary>
+        <div className="mt-3">
+          <EmailForm current={account.email} error={q.emailError} />
+        </div>
+      </details>
+    </>
+  );
+  const logout = (size?: "sm") => (
+    <form action={`/api/auth/logout?returnTo=${encodeURIComponent(scenePath("LOGIN"))}`} method="post">
+      <button type="submit" className={buttonVariants({ variant: "danger", size, className: size ? undefined : "w-full sm:w-auto" })}>
+        Đăng xuất
+      </button>
+    </form>
+  );
   return (
     <ModeScreen label="Tài khoản">
       {q.oauthError && (
@@ -124,26 +209,26 @@ export function AccountScene({
           <Alert>Liên kết chưa thành. Xin thử lại.</Alert>
         </OnArrival>
       )}
-      <OrnateFrame level="hero" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-4">
+      <OrnateFrame level="hero" className="flex flex-col gap-3 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex shrink-0 flex-col items-center gap-2">
           {account.avatarUrl ? (
             // Ảnh đại diện từ Google/GitHub; nhỏ nên không cần tối ưu qua next/image.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={account.avatarUrl} alt="Ảnh đại diện" className="size-20 shrink-0 rounded-full border-2 border-frame-gold object-cover" referrerPolicy="no-referrer" />
+            <img src={account.avatarUrl} alt="Ảnh đại diện" className="size-16 shrink-0 rounded-full border-2 border-frame-gold object-cover sm:size-20" referrerPolicy="no-referrer" />
           ) : (
-            <div aria-hidden className="flex size-20 shrink-0 items-center justify-center rounded-full border-2 border-frame-gold bg-lacquer font-serif text-3xl font-bold text-paper-hi">
+            <div aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-frame-gold bg-lacquer font-serif text-3xl sm:size-20 font-bold text-paper-hi">
               {account.name.slice(0, 1).toUpperCase()}
             </div>
           )}
           <AvatarPicker current={account.avatarUrl} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-caption font-semibold tracking-[0.15em] text-frame-gold uppercase">Tài khoản đã ghi danh</p>
+            <p className="text-caption font-semibold tracking-[0.15em] text-frame-gold uppercase max-sm:hidden">Tài khoản đã ghi danh</p>
             <h1 className="ui-title-on-wood truncate font-serif text-2xl font-bold">{account.name}</h1>
             <p className="mt-1 text-sm text-on-wood-soft">
               {account.username ? <>Danh hiệu <span className="font-semibold text-on-wood">{account.username}</span>, </> : null}
-              Ghi danh từ {dateVi(account.createdAt)}, trình danh gần nhất {dateVi(account.lastLoginAt)}
+              Ghi danh từ {dateVi(account.createdAt)}<span className="max-sm:hidden">, trình danh gần nhất {dateVi(account.lastLoginAt)}</span>
             </p>
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -156,79 +241,34 @@ export function AccountScene({
         <AccountStats />
       </OrnateFrame>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* Điện thoại (Shan 16/12/2026, kiểu trang cài đặt app): mỗi phần một hàng, bấm mở bảng trượt; bỏ Lối tắt vì trùng
+          thanh điều hướng dưới. Từ 640px giữ các thẻ. */}
+      <div className="flex flex-col gap-2 sm:hidden">
+        <OptionRow title="Liên kết" summary={linkSummary} detail={<div className="flex flex-col gap-3">{linkDesc}{links}</div>} />
+        <OptionRow title="Danh hiệu và mật lệnh" summary={account.username ?? "Chưa có, chỉ trình danh qua liên kết"} defaultOpen={q.error !== null}
+          detail={<div className="flex flex-col gap-3">{secretDesc}{secret}</div>} />
+        {showMail && (
+          <OptionRow title="Địa chỉ thư" summary={account.email ?? "Chưa có địa chỉ thư"} defaultOpen={q.emailError !== null || q.emailVerified || q.emailSent}
+            detail={<div className="flex flex-col gap-3">{mailDesc}{mailBody}</div>} />
+        )}
+        <OptionRow title="Rời trại" summary="Chiến công vẫn giữ trong tài khoản" action={logout("sm")} />
+      </div>
+
+      <div className="grid gap-4 max-sm:hidden lg:grid-cols-2">
         <OrnateFrame className="flex flex-col gap-3">
-          <SectionTitle description="Liên kết thêm để trình danh nhanh và còn đường vào trại khi quên mật lệnh.">Liên kết</SectionTitle>
-          {providers.length === 0 ? (
-            <p className="text-sm text-on-wood-soft">Máy chủ chưa mở trình danh bằng Google hay GitHub.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {providers.map((p) => {
-                const linked = account.providers.includes(p);
-                return (
-                  <li key={p} className="ui-frame-inset flex items-center gap-3 px-3 py-2">
-                    <ProviderLogo provider={p} className="size-6 shrink-0" />
-                    <span className="flex-1 font-semibold">{PROVIDER_NAME[p]}</span>
-                    {linked ? (
-                      <span className="rounded-full bg-jade/15 px-3 py-1 text-caption font-semibold text-jade">✓ Đã liên kết</span>
-                    ) : (
-                      <a href={`/api/auth/${p}?returnTo=${encodeURIComponent(here)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                        Liên kết thêm {PROVIDER_NAME[p]}
-                      </a>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <SectionTitle description={linkDescText}>Liên kết</SectionTitle>
+          {links}
         </OrnateFrame>
 
         <OrnateFrame className="flex flex-col gap-3">
-          <SectionTitle description={account.username ? "Danh hiệu dùng để trình danh cùng mật lệnh." : "Thêm danh hiệu và mật lệnh để trình danh không cần Google hay GitHub."}>
-            Danh hiệu và mật lệnh
-          </SectionTitle>
-          {account.username ? (
-            <>
-              <p className="text-sm">
-                Danh hiệu: <span className="font-semibold">{account.username}</span>
-              </p>
-              {(q.passwordChanged || q.passwordReset) && (
-                <OnArrival>
-                  <Alert tone="success">{q.passwordReset ? "Đã đặt mật lệnh mới." : "Đã đổi mật lệnh."}</Alert>
-                </OnArrival>
-              )}
-              <details open={q.error !== null} className="ui-frame-inset px-3 py-2">
-                <summary className="cursor-pointer font-semibold text-on-wood pointer-coarse:py-3">Đổi mật lệnh</summary>
-                <div className="mt-3">
-                  <ChangePasswordForm error={q.error} />
-                </div>
-              </details>
-            </>
-          ) : (
-            <details open={q.error !== null} className="ui-frame-inset px-3 py-2">
-              <summary className="cursor-pointer font-semibold text-on-wood pointer-coarse:py-3">Thêm danh hiệu và mật lệnh</summary>
-              <div className="mt-3">
-                <RegisterForm returnTo={here} username={q.username} error={q.error} label="Lưu danh hiệu" mail={mail} />
-              </div>
-            </details>
-          )}
+          <SectionTitle description={secretDescText}>Danh hiệu và mật lệnh</SectionTitle>
+          {secret}
         </OrnateFrame>
 
-        {mail && (account.username || account.email) && (
+        {showMail && (
           <OrnateFrame className="flex flex-col gap-3">
-            <SectionTitle description="Địa chỉ thư đã xác nhận là đường lấy lại mật lệnh.">Địa chỉ thư</SectionTitle>
-            <p className="text-sm">
-              {account.email ? <span className="font-semibold break-all">{account.email}</span> : <span className="text-on-wood-soft">Chưa có địa chỉ thư.</span>}
-            </p>
-            <Notice show={q.emailVerified}>Thư tín đã xác nhận. Quên mật lệnh thì lấy lại qua địa chỉ thư này.</Notice>
-            <Notice show={q.emailSent}>Đã gửi thư xác nhận. Xin mở thư và bấm đường dẫn trong đó.</Notice>
-            {!account.email && <Alert tone="warning" className="text-caption">Chưa có địa chỉ thư thì quên mật lệnh là không lấy lại được.</Alert>}
-            <details open={q.emailError !== null} className="ui-frame-inset px-3 py-2">
-              <summary className="cursor-pointer font-semibold text-on-wood pointer-coarse:py-3">{account.email ? "Đổi địa chỉ thư" : "Thêm địa chỉ thư để lấy lại mật lệnh"}</summary>
-              <div className="mt-3">
-                <EmailForm current={account.email} error={q.emailError} />
-              </div>
-            </details>
+            <SectionTitle description={mailDescText}>Địa chỉ thư</SectionTitle>
+            {mailBody}
           </OrnateFrame>
         )}
 
@@ -251,11 +291,7 @@ export function AccountScene({
 
         <OrnateFrame className="flex flex-col gap-3">
           <SectionTitle description="Rời trại trên máy này. Chiến công vẫn giữ trong tài khoản, trình danh lại là có.">Rời trại</SectionTitle>
-          <form action={`/api/auth/logout?returnTo=${encodeURIComponent(scenePath("LOGIN"))}`} method="post">
-            <button type="submit" className={buttonVariants({ variant: "danger", className: "w-full sm:w-auto" })}>
-              Đăng xuất
-            </button>
-          </form>
+          {logout()}
         </OrnateFrame>
       </div>
     </ModeScreen>

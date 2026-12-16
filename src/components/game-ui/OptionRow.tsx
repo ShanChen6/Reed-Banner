@@ -21,10 +21,12 @@ export interface OptionRowProps {
   /** Tranh nhỏ bên trái (thumbnail). */
   readonly art?: ReactNode;
   readonly className?: string;
+  /** Mở sẵn bảng trượt (ví dụ form có lỗi vừa gửi về). */
+  readonly defaultOpen?: boolean;
 }
 
-export function OptionRow({ title, summary, action, detail, detailFooter, art, className }: OptionRowProps) {
-  const [open, setOpen] = useState(false);
+export function OptionRow({ title, summary, action, detail, detailFooter, art, className, defaultOpen = false }: OptionRowProps) {
+  const [open, setOpen] = useState(defaultOpen);
   const text = (
     <>
       {art && <span aria-hidden className="size-12 shrink-0 overflow-hidden rounded-lg [&>img]:size-full [&>img]:object-cover">{art}</span>}

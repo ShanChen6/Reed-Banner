@@ -92,13 +92,14 @@ export default function HonorsScreen({
       />
       <div data-slot="mode-fit-body" className="flex w-full min-w-0 flex-col gap-4 *:shrink-0">
         <OrnateFrame className="flex flex-col gap-3">
-          <SectionTitle description="Hạng hiện tại của bạn ở từng chế độ có xếp hạng. Bảng đầy đủ xem ngay trong màn của chế độ đó.">Mùa này</SectionTitle>
+          <SectionTitle description={<span className="max-sm:hidden">Hạng hiện tại của bạn ở từng chế độ có xếp hạng. Bảng đầy đủ xem ngay trong màn của chế độ đó.</span>}>Mùa này</SectionTitle>
           <ul className="grid gap-2 sm:grid-cols-2">
             {standings.map((s) => (
-              <li key={s.title} className="rounded-control border border-frame-line-soft bg-wood-inset px-3 py-2">
-                <p className="text-caption text-on-wood-soft">{s.title}</p>
-                <p className="font-semibold text-title-on-wood">
-                  {s.text === undefined ? <><SkeletonText className="w-40" /><span className="sr-only">Đang tải…</span></> : (s.text ?? "Chưa có tên trên bảng")}
+              // Điện thoại (Shan 16/12/2026, kiểu app): mỗi bảng một dòng, tên chế độ trái, hạng phải.
+              <li key={s.title} className="flex items-center justify-between gap-3 rounded-control border border-frame-line-soft bg-wood-inset px-3 py-2 sm:block">
+                <p className="min-w-0 text-sm text-on-wood-soft sm:text-caption">{s.title}</p>
+                <p className={`shrink-0 text-right font-semibold max-sm:text-sm sm:text-left ${s.text ? "text-title-on-wood" : "text-on-wood-soft sm:text-title-on-wood"}`}>
+                  {s.text === undefined ? <><SkeletonText className="w-20 sm:w-40" /><span className="sr-only">Đang tải…</span></> : (s.text ?? <>Chưa có tên<span className="max-sm:hidden"> trên bảng</span></>)}
                 </p>
               </li>
             ))}
