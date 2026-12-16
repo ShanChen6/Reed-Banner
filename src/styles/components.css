@@ -861,3 +861,14 @@
 @media (prefers-reduced-motion: reduce) {
   .tqk-last-pulse { animation: none; opacity: 0; }
 }
+
+/* Tam Quân Kỳ: hiệu ứng ăn quân theo năm nhóm quân (Shan 16/12/2026), chạy một lần. */
+/* Dải 8 khung 256px, lật từng khung trong 0,6 giây; khung cuối dời hẳn ra ngoài nên hiệu ứng tự tắt. */
+.tqk-fx-strip { animation: tqk-fx-strip 0.6s steps(8, end) forwards; }
+@keyframes tqk-fx-strip {
+  from { transform: translateX(0); }
+  to { transform: translateX(-2048px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tqk-fx { display: none; }
+}

@@ -321,6 +321,8 @@ export interface BoardProps {
   readonly selected: number | null;
   readonly targets: readonly Move[];
   readonly lastMove: Move | null;
+  /** Nước ăn quân vừa đi (của bất kỳ bên nào) kèm loại quân đánh: vẽ hiệu ứng ăn quân một lần. */
+  readonly capture?: CaptureFx | null;
   readonly onSquare: (s: number) => void;
   readonly pieceLabel: (stack: Stack) => string;
 }
@@ -330,9 +332,10 @@ export const BOARD_ASPECT = (FILES + 1) / (RANKS + 1);
 
 export const ATTACKS: readonly MoveKind[] = ["capture", "fire", "strike"];
 
-export function Board({ map, position, flipped, selected, targets, lastMove, onSquare, pieceLabel }: BoardProps) {
+export function Board({ map, position, flipped, selected, targets, lastMove, capture = null, onSquare, pieceLabel }: BoardProps) {
   const [cursor, setCursor] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  usePreloadCaptureArt();
   const W = FILES + 1;
   const H = RANKS + 1;
   const x = (f: number) => (flipped ? FILES - f : f + 1);
@@ -423,6 +426,8 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
             return <Token key={s} stack={stack} {...at(s)} selected={selected === s} slide={slide} />;
           })}
 
+          {capture && <CaptureEffect key={capture.key} fx={capture} at={at(capture.to)} />}
+
           {lastMove && <LastMoveMark key={`top-${lastMove.from}-${lastMove.to}`} layer="over" kind={lastMove.kind} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
           {[...byTarget.entries()].map(([s, list]) => {
@@ -481,6 +486,54 @@ function LastMoveMark({ layer, kind, from, to }: { layer: "under" | "over"; kind
       {hit && cross(to, 0.2)}
       {kind === "strike" && cross(from, 0.18)}
     </g>
+  );
+}
+
+/** Nước ăn quân để vẽ hiệu ứng: loại quân đánh lấy từ thế cờ trước nước đi. */
+export interface CaptureFx {
+  readonly key: string;
+  readonly kind: Move["kind"];
+  readonly from: number;
+  readonly to: number;
+  readonly attacker: PieceType;
+}
+
+/** Nước cuối trong `moves` nếu là nước ăn quân (ăn, bắn, đổi mạng), kèm loại quân đánh. */
+export function captureOf(positions: readonly Position[], moves: readonly Move[]): CaptureFx | null {
+  const move = moves[moves.length - 1];
+  const before = positions[positions.length - 2];
+  if (!move || !before || (move.kind !== "capture" && move.kind !== "fire" && move.kind !== "strike")) return null;
+  const stack = before.board[move.from];
+  if (!stack) return null;
+  return { key: `${moves.length}-${move.from}-${move.to}`, kind: move.kind, from: move.from, to: move.to, attacker: stack.carrier.type };
+}
+
+const FX_GROUPS = ["slash", "stomp", "blast", "arrows", "splash", "dive"] as const;
+type FxGroup = (typeof FX_GROUPS)[number];
+const fxArt = (group: FxGroup) => `/art/tam-quan-ky/fx/${group}.webp`;
+
+/** Nạp sẵn sáu dải hiệu ứng để lần ăn quân đầu không chớp trống. */
+function usePreloadCaptureArt() {
+  useEffect(() => {
+    for (const group of FX_GROUPS) new Image().src = fxArt(group);
+  }, []);
+}
+
+/**
+ * Hiệu ứng ăn quân theo năm nhóm quân (Shan chọn 16/12/2026), chạy một lần 0,6 giây ở ô bị ăn: quân bộ (Chủ tướng,
+ * Soái trướng, Bộ binh, Hương binh, Phu cầu) nhát chém; Voi chiến dẫm đất rung; Máy bắn đá, Hỏa tiễn nổ lửa khói; Nỏ
+ * thủ mưa tên; Chiến thuyền sóng nước; Thiên mã lao xuống. Tranh Shan vẽ: dải 8 khung 256px ở public/art/tam-quan-ky/fx/
+ * (prompt art/prompts/tam-quan-ky-an-quan.md), lật khung bằng `.tqk-fx-strip`, tắt khi máy giảm chuyển động.
+ */
+function CaptureEffect({ fx, at }: { fx: CaptureFx; at: { cx: number; cy: number } }) {
+  const a = fx.attacker;
+  const group: FxGroup = a === "t" ? "stomp" : a === "a" || a === "s" ? "blast" : a === "g" ? "arrows" : a === "f" ? "dive" : a === "n" ? "splash" : "slash";
+  // Khung tranh rộng 1,8 ô để hiệu ứng tràn ra quanh quân, dễ thấy cả trên điện thoại.
+  const size = 1.8;
+  return (
+    <svg aria-hidden pointerEvents="none" className="tqk-fx" x={at.cx - size / 2} y={at.cy - size / 2} width={size} height={size} viewBox="0 0 256 256" overflow="hidden">
+      <image className="tqk-fx-strip" href={fxArt(group)} width={2048} height={256} />
+    </svg>
   );
 }
 
