@@ -2,10 +2,10 @@
 
 // Hàng cuộn ngang khép vòng (Shan 16/12/2026, điện thoại): hàng thẻ con, hàng chip lọc… dài hơn bề ngang thì cuộn qua
 // mục cuối sang lại mục đầu như băng chuyền, và mục đang chọn luôn tự cuộn vào giữa. Cách làm giống dải vuốt trang chủ
-// (AutoSwipe): vẽ thêm một bản chép trước và một bản chép sau (ẩn với trình đọc màn hình, không bấm tới), cuộn dừng ở
-// bản chép thì nhảy không hoạt ảnh về mục thật tương ứng. Hàng đủ chỗ thì không chép, chỉ là một hàng thường.
+// (AutoSwipe): vẽ thêm một bản chép trước và một bản chép sau (ẩn với trình đọc màn hình, không nhận Tab), cuộn dừng ở
+// bản chép thì nhảy không hoạt ảnh về mục thật tương ứng. Chạm mục trong bản chép thì bấm hộ mục thật cùng vị trí. Hàng đủ chỗ thì không chép, chỉ là một hàng thường.
 
-import { useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface LoopRowProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -93,11 +93,33 @@ export function LoopRow({ render, selected, className, ...props }: LoopRowProps)
     };
   }, [loop, marks]);
 
+  // Bản chép không nhận Tab (chỉ chạm), để bàn phím đi qua mục thật một lần.
+  useLayoutEffect(() => {
+    if (!loop) return;
+    ref.current?.querySelectorAll<HTMLElement>(":scope > [data-loop-copy] :is(button, a, input, select, [tabindex])").forEach((el) => {
+      el.tabIndex = -1;
+    });
+  });
+
+  // Chạm mục ở bản chép (Shan 16/12: cuộn sang vòng hai không chọn được): bấm hộ mục thật cùng vị trí.
+  const forward = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const copy = target.closest<HTMLElement>("[data-loop-copy]");
+    if (!copy || copy.parentElement !== ref.current) return;
+    const item = Array.from(copy.children).find((child) => child.contains(target));
+    if (!item) return;
+    const index = Array.from(copy.children).indexOf(item);
+    const real = ref.current?.querySelector<HTMLElement>(":scope > [data-loop-real]")?.children[index] as HTMLElement | undefined;
+    event.preventDefault();
+    event.stopPropagation();
+    real?.click();
+  };
+
   return (
-    <div ref={ref} className={cn("relative", className)} {...props}>
-      {loop && <div aria-hidden inert data-loop-copy className="contents">{render(true)}</div>}
+    <div ref={ref} className={cn("relative", className)} onClickCapture={forward} {...props}>
+      {loop && <div aria-hidden data-loop-copy className="contents">{render(true)}</div>}
       <div role="none" data-loop-real className="contents">{render(false)}</div>
-      {loop && <div aria-hidden inert data-loop-copy data-loop-after className="contents">{render(true)}</div>}
+      {loop && <div aria-hidden data-loop-copy data-loop-after className="contents">{render(true)}</div>}
     </div>
   );
 }

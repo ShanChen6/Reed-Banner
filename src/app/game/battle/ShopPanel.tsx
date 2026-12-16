@@ -1,6 +1,6 @@
 "use client";
 
-import { Select, Button, ChoiceChip, buttonVariants } from "@/components/ui";
+import { Button, ChoiceChip, buttonVariants } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
@@ -12,8 +12,6 @@ import { useState } from "react";
 import {
   progressOf,
   ALL_COMPANIONS,
-  ELEMENTS,
-  PROFESSIONS,
   HERO_COMPANIONS,
   isHero,
   isWarlord,
@@ -37,6 +35,7 @@ import { ELEMENT_NAME, PROFESSION_NAME } from "./labels";
 import { PROFILE_ERROR } from "./ProgressPanel";
 import { SceneLink } from "../SceneContext";
 import HeroGrid from "../arena/HeroGrid";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 
 function CompanionCard({
   c,
@@ -255,32 +254,8 @@ export default function ShopPanel({
           </div>
         )}
         <span className="font-semibold text-on-wood-soft">{sellOnly ? "Lọc:" : "Lọc tướng quân chưa có:"}</span>
-        <Select
-          aria-label="Lọc theo nghề"
-          value={profFilter}
-          onChange={(e) => setProfFilter(e.target.value as Profession | "all")}
-
-        >
-          <option value="all">Mọi nghề</option>
-          {PROFESSIONS.map((p) => (
-            <option key={p} value={p}>
-              {PROFESSION_NAME[p]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Lọc theo hệ"
-          value={elemFilter}
-          onChange={(e) => setElemFilter(e.target.value as Element | "all")}
-
-        >
-          <option value="all">Mọi hệ</option>
-          {ELEMENTS.map((el) => (
-            <option key={el} value={el}>
-              {ELEMENT_NAME[el]}
-            </option>
-          ))}
-        </Select>
+        <ProfessionDropdown showLabel value={profFilter === "all" ? null : profFilter} onChange={(p) => setProfFilter(p ?? "all")} />
+        <ElementDropdown showLabel alignEnd value={elemFilter === "all" ? null : elemFilter} onChange={(e) => setElemFilter(e ?? "all")} />
       </div>
       {(sellOnly ? groups.filter((g) => g.id === shownGroup) : groups.filter((g) => g.items.length > 0)).map((g) => (
         <div key={g.id} className={cn(sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>

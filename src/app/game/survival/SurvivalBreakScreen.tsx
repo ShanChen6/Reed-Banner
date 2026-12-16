@@ -18,6 +18,7 @@ import {
 } from "@/core";
 import { CounterStar } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import { Portrait } from "../art/portraits";
 import { SkillIcon } from "../art/skills";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
@@ -304,7 +305,14 @@ function SurvivalBreakReady({
               <h3 id="survival-leader-title" className="font-bold text-frame-gold">Cấu hình Đinh Bộ Lĩnh</h3>
               {preview.leaderBuildBasis && leaderPreview ? (
                 <>
-                  <div className="mt-2 flex flex-col gap-2">
+                  {/* Điện thoại (Shan 16/12/2026): hai dropdown icon thay hai hàng chip. */}
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:hidden">
+                    <ProfessionDropdown label="Nghề Đinh Bộ Lĩnh" allLabel={null} showLabel value={draftProfession} disabled={pending}
+                      onChange={(p) => p && setDraftProfession(p)} />
+                    <ElementDropdown label="Nguyên tố Đinh Bộ Lĩnh" allLabel={null} showLabel alignEnd value={draftElement} disabled={pending}
+                      onChange={(e) => e && setDraftElement(e)} />
+                  </div>
+                  <div className="mt-2 flex flex-col gap-2 max-sm:hidden">
                     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Nghề Đinh Bộ Lĩnh">
                       <span className="w-14 shrink-0 text-caption text-on-wood-soft">Nghề</span>
                       {PROFESSIONS.map((profession) => (

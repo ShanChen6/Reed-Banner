@@ -4,7 +4,8 @@
 // kèm chân dung xem trước. Mục bị cấm (3vs3) hiện mờ, không bấm được.
 
 import { ELEMENTS, MAIN_ID, PROFESSIONS, type Element, type Profession } from "@/core";
-import { ChoiceChip, Select } from "@/components/ui";
+import { ChoiceChip } from "@/components/ui";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
@@ -40,26 +41,12 @@ export default function LeaderBuildPicker({
           </p>
         </div>
       </div>
-      {/* Điện thoại (Shan 16/12/2026): hai ô thả xuống thay hai hàng chip cho gọn chỗ; icon cạnh ô là mục đang chọn. */}
+      {/* Điện thoại (Shan 16/12/2026): hai dropdown icon thay hai hàng chip cho gọn chỗ. */}
       <div className="grid grid-cols-2 gap-2 sm:hidden">
-        <label className="flex min-w-0 items-center gap-1.5">
-          <ProfessionIcon profession={profession} className="size-6 shrink-0" />
-          <Select aria-label="Nghề của Đinh Bộ Lĩnh" className="flex-1" value={profession} disabled={disabled}
-            onChange={(e) => onChange({ element, profession: e.target.value as Profession })}>
-            {PROFESSIONS.map((p) => (
-              <option key={p} value={p} disabled={bannedProfessions.includes(p)}>{PROFESSION_NAME[p]}{bannedProfessions.includes(p) ? " (cấm)" : ""}</option>
-            ))}
-          </Select>
-        </label>
-        <label className="flex min-w-0 items-center gap-1.5">
-          <ElementIcon element={element} className="size-6 shrink-0" />
-          <Select aria-label="Hệ của Đinh Bộ Lĩnh" className="flex-1" value={element} disabled={disabled}
-            onChange={(e) => onChange({ element: e.target.value as Element, profession })}>
-            {ELEMENTS.map((x) => (
-              <option key={x} value={x} disabled={bannedElements.includes(x)}>{ELEMENT_NAME[x]}{bannedElements.includes(x) ? " (cấm)" : ""}</option>
-            ))}
-          </Select>
-        </label>
+        <ProfessionDropdown label="Nghề của Đinh Bộ Lĩnh" allLabel={null} showLabel value={profession} banned={bannedProfessions} disabled={disabled}
+          onChange={(p) => p && onChange({ element, profession: p })} />
+        <ElementDropdown label="Hệ của Đinh Bộ Lĩnh" allLabel={null} showLabel alignEnd value={element} banned={bannedElements} disabled={disabled}
+          onChange={(e) => e && onChange({ element: e, profession })} />
         {note && <p className="col-span-2 text-caption text-on-wood-soft">{note}</p>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2 max-sm:hidden">

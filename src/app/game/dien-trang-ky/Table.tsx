@@ -15,6 +15,8 @@ import {
   JAIL_BAIL,
   JAIL_TRIES,
   SCENIC_RENT,
+  SCENIC_TILES,
+  SIDE_LANDS,
   LEVEL_NAME,
   MAX_LEVEL_ON_BUY,
   TILES,
@@ -176,7 +178,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
       case "pick":
         if (ph.what === "quake") return "Động đất: chọn một ngôi nhà của nhà khác sáng lên, nhà đó sập một bậc.";
         if (ph.what === "storm") return "Bão lũ: chọn một ngôi nhà của nhà khác sáng lên, nhà đó phải sửa 1 tới 3 lượt, không thu tô.";
-        return ph.what === "market" ? "Chợ phiên: chọn một ô đất trống sáng lên để mua theo giá gốc." : ph.what === "boat" ? `Bến đò: chọn ô muốn tới (tiền đò ${money(BOAT_FARE)}).` : "Hội Cờ Lau: chọn một ô đất của bạn để mở hội.";
+        return ph.what === "market" ? "Sở Điền Địa: chọn một ô đất trống sáng lên để mua theo giá gốc." : ph.what === "boat" ? `Bến đò: chọn ô muốn tới (tiền đò ${money(BOAT_FARE)}).` : "Hội Cờ Lau: chọn một ô đất của bạn để mở hội.";
       case "raise":
         return `Cần ${money(ph.amount)}, đang có ${money(p.cash)}. Chọn ô đất để bán lại cho triều đình (nửa giá).`;
     }
@@ -357,6 +359,23 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
   );
 }
 
+/**
+ * Đếm tiến độ hai cách thắng ngay của một nhà (Shan 16/12/2026: ván kết thúc mà không rõ ai sắp đủ danh thắng): danh thắng
+ * x/4 luôn hiện khi có ít nhất một; cạnh bàn chỉ hiện khi còn thiếu đúng một ô. Thiếu một bước nữa là thắng thì đỏ.
+ */
+function WinThreats({ state, seat }: { state: DtkState; seat: number }) {
+  const scenic = scenicCount(state, seat);
+  const sides = SIDE_LANDS.flatMap((lands, k) => (lands.filter((i) => state.plots[i]?.owner === seat).length === lands.length - 1 ? [k] : []));
+  if (!scenic && !sides.length) return null;
+  const chip = (hot: boolean) => cn("rounded-full px-1.5 py-0.5 text-caption tabular-nums", hot ? "bg-danger-surface font-semibold text-danger ring-1 ring-danger/60" : "bg-black/40 text-on-wood-soft");
+  return (
+    <span className="flex flex-wrap gap-1">
+      {scenic > 0 && <span className={chip(scenic >= SCENIC_TILES.length - 1)} title="Đủ bốn danh thắng là thắng ngay">Danh thắng {scenic}/{SCENIC_TILES.length}</span>}
+      {sides.map((k) => <span key={k} className={chip(true)} title="Giữ hết đất một cạnh bàn là thắng ngay">Cạnh {k + 1} thiếu 1 ô</span>)}
+    </span>
+  );
+}
+
 /** Thẻ một nhà cạnh bàn (từ 1280px): chân dung viền màu nhà, tiền, tài sản, số ô, chấm màu các dãy đất đang giữ. */
 function SeatCard({ state, seat, me, className }: { state: DtkState; seat: number; me?: number; className?: string }) {
   const pl = state.players[seat]!;
@@ -365,7 +384,6 @@ function SeatCard({ state, seat, me, className }: { state: DtkState; seat: numbe
   const hex = colorHex(colorOf(state, seat));
   const owned = ownedTiles(state, seat);
   const regions = [...new Set(owned.flatMap((i) => { const t = TILES[i]!; return t.kind === "land" ? [t.region] : []; }))].sort((a, b) => a - b);
-  const scenic = scenicCount(state, seat);
   return (
     <li
       className={cn("ui-frame-inset grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 p-2.5 transition-[box-shadow]", pl.out && "opacity-50", active && "dtk-seat--active ring-2 ring-frame-gold", className)}
@@ -387,10 +405,11 @@ function SeatCard({ state, seat, me, className }: { state: DtkState; seat: numbe
           <p className="text-sm text-on-wood-soft">Đã phá sản</p>
         ) : (
           <p className="text-caption text-on-wood-soft">
-            <b className="font-serif text-base tabular-nums text-frame-gold">{money(pl.cash)}</b>, tài sản {money(assetsOf(state, seat))}, {owned.length} ô{scenic ? `, ${scenic} danh thắng` : ""}
+            <b className="font-serif text-base tabular-nums text-frame-gold">{money(pl.cash)}</b>, tài sản {money(assetsOf(state, seat))}, {owned.length} ô
             {pl.jail > 0 ? ", đang bị giam" : ""}{pl.blessing ? ", có phúc" : ""}
           </p>
         )}
+        {!pl.out && <WinThreats state={state} seat={seat} />}
       </div>
       {!pl.out && regions.length > 0 && (
         <ul className="col-span-2 flex flex-wrap gap-1" aria-label="Dãy đất đang giữ">
@@ -431,6 +450,7 @@ export function PlayersPanel({ state, me }: { state: DtkState; me?: number }) {
                 {pl.jail > 0 ? ", đang bị giam" : ""}
                 {pl.blessing ? ", có phúc" : ""}
               </p>
+              {!pl.out && <WinThreats state={state} seat={i} />}
             </div>
             <span className="text-caption text-on-wood-soft">{ELEMENT_NAME[pl.element]}, {DTK_COLORS.find((c) => c.id === colorOf(state, i))!.name.toLowerCase()}</span>
           </li>

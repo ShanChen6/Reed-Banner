@@ -153,7 +153,7 @@ function SpecialIcon({ kind }: { kind: SpecialKind }) {
 
 export interface BoardProps {
   readonly state: DtkState;
-  /** Ô đang chọn được (chợ phiên, đi đò, mở hội, bán đất). */
+  /** Ô đang chọn được (Sở Điền Địa, đi đò, mở hội, bán đất). */
   readonly pickable?: ReadonlySet<number>;
   readonly selected?: number | null;
   readonly onTile?: (i: number) => void;

@@ -1137,7 +1137,8 @@ export default function DestinyScreen() {
             })}
           </ul>
           <PhoneElementFilter element={rosterFilter.element} onElement={(element) => changeFilter({ element })}
-            moreCount={(rosterFilter.profession ? 1 : 0) + (rosterFilter.query.trim() ? 1 : 0)} onMore={() => setDialog("filter")} />
+            profession={rosterFilter.profession} onProfession={(profession) => changeFilter({ profession })}
+            moreLabel="Tìm tên" moreCount={rosterFilter.query.trim() ? 1 : 0} onMore={() => setDialog("filter")} />
         </>
       }
       footer={

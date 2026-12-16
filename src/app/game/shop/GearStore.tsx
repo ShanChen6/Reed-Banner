@@ -29,6 +29,7 @@ import { GearIcon, SetEmblem, gearArtSrc, tierFrameSrc } from "../art/gear";
 import { ELEMENT_NAME, PROFESSION_NAME, SLOT_NAME, TIER_CLASS, TIER_COLOR_NAME } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
 import { ShopCell, ShopGrid } from "./ShopGrid";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 
 const SHOP_TIERS = Object.keys(SHOP_GEAR_PRICE).map(Number) as Tier[];
 const STAT_NAME = { atk: "Công", maxHp: "Máu", def: "Thủ" } as const;
@@ -120,12 +121,7 @@ export default function GearStore({
           <option key={t} value={t}>{TIER_COLOR_NAME[t]}, {SHOP_GEAR_PRICE[t]} vàng</option>
         ))}
       </Select>
-      <Select uiSize="sm" aria-label="Hệ" active={element !== "all"} value={element} onChange={(e) => setElement(e.target.value as Element | Any)}>
-        <option value="all">Mọi hệ</option>
-        {ELEMENTS.map((e) => (
-          <option key={e} value={e}>Hệ {ELEMENT_NAME[e]}</option>
-        ))}
-      </Select>
+      <ElementDropdown uiSize="sm" label="Hệ" showLabel value={element === "all" ? null : element} onChange={(e) => setElement(e ?? "all")} />
       <Select uiSize="sm" aria-label="Ô trang bị" active={slot !== "all"} value={slot} onChange={(e) => setSlot(e.target.value as GearSlot | Any)}>
         <option value="all">Mọi ô</option>
         {GEAR_SLOTS.map((s) => (
@@ -133,12 +129,7 @@ export default function GearStore({
         ))}
       </Select>
       {(slot === "all" || slot === "vuKhi") && (
-        <Select uiSize="sm" aria-label="Nghề của vũ khí" active={profession !== "all"} value={profession} onChange={(e) => setProfession(e.target.value as Profession | Any)}>
-          <option value="all">Vũ khí mọi nghề</option>
-          {PROFESSIONS.map((p) => (
-            <option key={p} value={p}>Vũ khí {PROFESSION_NAME[p]}</option>
-          ))}
-        </Select>
+        <ProfessionDropdown uiSize="sm" label="Nghề của vũ khí" showLabel alignEnd value={profession === "all" ? null : profession} onChange={(p) => setProfession(p ?? "all")} />
       )}
       <span className="ml-auto text-caption text-on-wood-soft tabular-nums">
         {wares.length} món, kho đồ {profile.bag.length}/{BAG_LIMIT}

@@ -15,10 +15,8 @@ import {
   isWhirlCenter,
   needsCell,
   ARENA_TIERS,
-  ELEMENTS,
   PASSIVE,
   MAIN_ID,
-  PROFESSIONS,
   selectableActors,
   skillTargetOptions,
   whirlStep,
@@ -39,6 +37,7 @@ import type { PvpRoomView } from "@/server/pvpRooms";
 import { Alert, Button, ChoiceChip, Select } from "@/components/ui";
 import { FrameInset, OrnateFrame, SectionTitle, Skeleton } from "@/components/game-ui";
 import { ElementIcon } from "../art/icons";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import { TileArt } from "../art/tiles";
 import { EffectBadge } from "../art/effects";
 import PvpDraftScreen from "./PvpDraft";
@@ -519,40 +518,24 @@ function PvpRoom({ onMatch, onExit }: { onMatch: (matchId: string) => void; onEx
         </label>
         {myHero?.id === MAIN_ID && chosen && (
           <>
-            <label className="flex flex-col gap-1 text-sm text-on-wood-soft">
+            <div className="flex flex-col gap-1 text-sm text-on-wood-soft">
               Nghề
-              <Select
-                value={pick.profession ?? myHero.profession}
-                onChange={(e) => {
-                  const profession = e.target.value as Profession;
+              <ProfessionDropdown label="Nghề Đinh Bộ Lĩnh" allLabel={null} showLabel value={pick.profession ?? myHero.profession}
+                onChange={(profession) => {
+                  if (!profession) return;
                   setPick((p) => ({ ...p, profession }));
                   void act({ action: "hero", hero: myHero.id, element: pick.element ?? myHero.element, profession });
-                }}
-              >
-                {PROFESSIONS.map((x) => (
-                  <option key={x} value={x}>
-                    {PROFESSION_NAME[x as keyof typeof PROFESSION_NAME] ?? x}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm text-on-wood-soft">
+                }} />
+            </div>
+            <div className="flex flex-col gap-1 text-sm text-on-wood-soft">
               Hệ
-              <Select
-                value={pick.element ?? myHero.element}
-                onChange={(e) => {
-                  const element = e.target.value as Element;
+              <ElementDropdown label="Hệ Đinh Bộ Lĩnh" allLabel={null} showLabel alignEnd value={pick.element ?? myHero.element}
+                onChange={(element) => {
+                  if (!element) return;
                   setPick((p) => ({ ...p, element }));
                   void act({ action: "hero", hero: myHero.id, element, profession: pick.profession ?? myHero.profession });
-                }}
-              >
-                {ELEMENTS.map((x) => (
-                  <option key={x} value={x}>
-                    {ELEMENT_NAME[x]}
-                  </option>
-                ))}
-              </Select>
-            </label>
+                }} />
+            </div>
           </>
         )}
       </div>

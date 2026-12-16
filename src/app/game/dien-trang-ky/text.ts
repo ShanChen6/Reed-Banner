@@ -67,3 +67,15 @@ export function eventText(e: DtkEvent, s: DtkState): string | null {
       return `Ván xong. ${name(e.ranking[0]!)} thành phú hộ đất Hoa Lư.`;
   }
 }
+
+/** Vì sao ván xong (Shan 16/12/2026: ván kết thúc mà không rõ do thắng ngay hay hết lượt). */
+export function endReason(s: DtkState): string {
+  const win = [...s.log].reverse().find((e) => e.k === "monopoly");
+  if (win && win.k === "monopoly") {
+    const who = s.players[win.seat]?.name ?? "";
+    return win.how === "scenic" ? `${who} giữ đủ bốn danh thắng nên thắng ngay.` : `${who} giữ hết đất cạnh bàn thứ ${(win.side ?? 0) + 1} nên thắng ngay.`;
+  }
+  const alive = s.players.filter((p) => !p.out).length;
+  if (alive <= 1) return "Các nhà khác đã phá sản hoặc rời ván.";
+  return "Không còn người thật trong ván nên chốt hạng theo tài sản.";
+}

@@ -229,7 +229,8 @@ test.describe("tài khoản đã đăng nhập", () => {
     await quay.getByRole("tab", { name: /Trang bị/ }).click();
     const gear = page.getByRole("list", { name: "Trang bị bày bán" }).getByRole("button");
     await expect(gear.first()).toBeVisible();
-    await page.getByRole("combobox", { name: "Hệ", exact: true }).selectOption("hoa");
+    await page.getByRole("button", { name: /^Hệ: / }).click();
+    await page.getByRole("option", { name: "Hỏa" }).click();
     await expect(gear.first()).toHaveAccessibleName(/hệ Hỏa/);
     await gear.first().click();
     const dialog = page.getByRole("dialog");
@@ -505,7 +506,10 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(pvpTiers.getByRole("button", { name: "Bậc Đồng: đã nhận thưởng" })).toBeDisabled();
     await page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab", { name: "Thư Hùng" }).click();
     // Điện thoại: hệ và nghề là ô thả xuống (Shan 16/12/2026).
-    if (isPhone()) await page.getByRole("combobox", { name: "Hệ của Đinh Bộ Lĩnh" }).selectOption("loi");
+    if (isPhone()) {
+      await page.getByRole("button", { name: /^Hệ của Đinh Bộ Lĩnh/ }).click();
+      await page.getByRole("option", { name: "Lôi" }).click();
+    }
     else await page.getByRole("group", { name: "Hệ của Đinh Bộ Lĩnh" }).getByRole("button", { name: "Lôi" }).click();
     await expect(page.getByText("Tướng sĩ, Lôi")).toBeVisible();
     expectClean(problems);

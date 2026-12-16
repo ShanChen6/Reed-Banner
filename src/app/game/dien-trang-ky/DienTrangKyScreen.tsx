@@ -25,6 +25,7 @@ import { ELEMENT_NAME } from "../battle/labels";
 import { DTK_RIVALS, DTK_RIVAL_INFO } from "./rivals";
 import { House } from "./House";
 import { Table } from "./Table";
+import { endReason } from "./text";
 import { SERVER_ERROR, savedServerKind, useServerMatch, type DtkView } from "./useServerMatch";
 
 type PlayMode = "reward" | "local" | "room";
@@ -162,6 +163,8 @@ function ColorPicker({ label, value, onChange, taken = [], disabled = false }: {
 
 function Ranking({ state, you, gold }: { state: DtkState; you?: number; gold?: readonly number[] }) {
   return (
+    <>
+    <p className="mb-2 font-semibold text-on-wood">{endReason(state)}</p>
     <ol className="flex flex-col gap-1">
       {(state.ranking ?? []).map((seat, rank) => (
         <li key={seat} className={you === seat ? "font-semibold" : undefined}>
@@ -170,6 +173,7 @@ function Ranking({ state, you, gold }: { state: DtkState; you?: number; gold?: r
         </li>
       ))}
     </ol>
+    </>
   );
 }
 
