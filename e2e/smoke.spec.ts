@@ -504,7 +504,9 @@ test.describe("tài khoản đã đăng nhập", () => {
     await pvpTiers.getByRole("button", { name: "Nhận thưởng bậc Đồng" }).click();
     await expect(pvpTiers.getByRole("button", { name: "Bậc Đồng: đã nhận thưởng" })).toBeDisabled();
     await page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab", { name: "Thư Hùng" }).click();
-    await page.getByRole("group", { name: "Hệ của Đinh Bộ Lĩnh" }).getByRole("button", { name: "Lôi" }).click();
+    // Điện thoại: hệ và nghề là ô thả xuống (Shan 16/12/2026).
+    if (isPhone()) await page.getByRole("combobox", { name: "Hệ của Đinh Bộ Lĩnh" }).selectOption("loi");
+    else await page.getByRole("group", { name: "Hệ của Đinh Bộ Lĩnh" }).getByRole("button", { name: "Lôi" }).click();
     await expect(page.getByText("Tướng sĩ, Lôi")).toBeVisible();
     expectClean(problems);
   });

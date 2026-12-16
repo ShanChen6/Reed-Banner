@@ -29,7 +29,7 @@ import { Button, ChoiceChip } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { DESKTOP_FIT_QUERY, LANDSCAPE_PHONE, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ElementIcon } from "../art/icons";
-import { TargetIcon } from "@/components/ui/icons";
+import { ClockIcon, TargetIcon } from "@/components/ui/icons";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
@@ -490,7 +490,7 @@ export default function DoThamScreen() {
         description="Mở từng ô, suy ra chỗ giấu bẫy từ các con số rồi cắm cờ lau. Bàn nào cũng suy luận được, không cần đoán."
         stats={[
           { label: "Bẫy còn lại", value: left },
-          { label: "Thời gian", value: clock(secs) },
+          { label: "Thời gian", value: clock(secs), icon: <ClockIcon className="size-4" /> },
           { label: "Kỷ lục bậc này", value: best[level] === undefined ? "–" : clock(best[level] as number) },
         ]}
       />

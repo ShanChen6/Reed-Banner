@@ -16,7 +16,6 @@ import {
   Button,
   ChoiceChip,
   Input,
-  XIcon,
   choiceVariants,
 } from "@/components/ui";
 import {
@@ -49,9 +48,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { MAIN_ID, progressOf, type Element, type Profession, type Profile } from "@/core";
 import { CounterStar, counteredFoes, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
-import { ELEMENTS } from "@/core";
 import { ItemIcon, type ItemArtId } from "../art/items";
 import { Portrait } from "../art/portraits";
+import { PhoneElementFilter } from "../art/PhoneHeroPicker";
 import {
   DIFFICULTY_NAME,
   ELEMENT_NAME,
@@ -1269,7 +1268,6 @@ function PhoneTeamStep(
                       <Portrait id={o.id} element={o.element} profession={o.profession} className="size-11" />
                       <span className="w-full truncate text-caption font-semibold">{o.name}</span>
                       <BuildIcons element={o.element} profession={o.profession} className="mt-0" />
-                      <XIcon aria-hidden className="absolute right-1 top-1 size-4 opacity-70" />
                     </button>
                   ) : (
                     <div className="flex h-full min-h-20 items-center justify-center rounded-lg border border-dashed border-frame-line p-1.5 text-center text-caption text-on-wood-soft">
@@ -1280,27 +1278,8 @@ function PhoneTeamStep(
               );
             })}
           </ul>
-          <div className="flex items-center gap-2">
-            <div role="group" aria-label="Lọc theo hệ" className="fade-x flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
-              <ChoiceChip selected={filter.element === "all"} className="min-h-11" onClick={() => setFilter({ element: "all" })}>Tất cả</ChoiceChip>
-              {ELEMENTS.map((e) => (
-                <ChoiceChip key={e} selected={filter.element === e} className="min-h-11 min-w-11 px-2" aria-label={`Hệ ${ELEMENT_NAME[e]}`} title={`Hệ ${ELEMENT_NAME[e]}`}
-                  onClick={() => setFilter({ element: e })}>
-                  <ElementIcon element={e} className="size-5" />
-                </ChoiceChip>
-              ))}
-            </div>
-            <Button variant="secondary" type="button" className="relative min-h-11 min-w-11 shrink-0 px-0" aria-haspopup="dialog"
-              aria-label={`Tìm tên, lọc nghề${moreFilters > 0 ? `, đang lọc ${moreFilters}` : ""}`} title="Tìm tên, lọc nghề"
-              onClick={() => props.onDialog("filter")}>
-              <SlidersIcon className="size-5" />
-              {moreFilters > 0 && (
-                <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-lacquer text-caption font-bold leading-none text-title-on-wood">
-                  {moreFilters}
-                </span>
-              )}
-            </Button>
-          </div>
+          <PhoneElementFilter element={filter.element === "all" ? null : filter.element}
+            onElement={(e) => setFilter({ element: e ?? "all" })} moreCount={moreFilters} onMore={() => props.onDialog("filter")} />
         </>
       }
       footer={

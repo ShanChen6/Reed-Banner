@@ -4,7 +4,7 @@
 // (TamQuanKyScreen) và ván do server làm trọng tài (ServerPlay).
 
 import { cn } from "@/lib/cn";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { WARLORD_ENCOUNTERS, MAIN_ID } from "@/core";
 import {
   BRIDGE_FILES,
@@ -321,6 +321,8 @@ export interface BoardProps {
   readonly selected: number | null;
   readonly targets: readonly Move[];
   readonly lastMove: Move | null;
+  /** Nước ăn quân vừa đi (của bất kỳ bên nào) kèm loại quân đánh: vẽ hiệu ứng ăn quân một lần. */
+  readonly capture?: CaptureFx | null;
   readonly onSquare: (s: number) => void;
   readonly pieceLabel: (stack: Stack) => string;
 }
@@ -330,9 +332,10 @@ export const BOARD_ASPECT = (FILES + 1) / (RANKS + 1);
 
 export const ATTACKS: readonly MoveKind[] = ["capture", "fire", "strike"];
 
-export function Board({ map, position, flipped, selected, targets, lastMove, onSquare, pieceLabel }: BoardProps) {
+export function Board({ map, position, flipped, selected, targets, lastMove, capture = null, onSquare, pieceLabel }: BoardProps) {
   const [cursor, setCursor] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  usePreloadCaptureArt();
   const W = FILES + 1;
   const H = RANKS + 1;
   const x = (f: number) => (flipped ? FILES - f : f + 1);
@@ -413,14 +416,19 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
             {Array.from({ length: RANKS }, (_, r) => <text key={`lr${r}`} x={0.38} y={y(r)}>{r + 1}</text>)}
           </g>
 
-          {lastMove && (
-            <g fill="none" stroke="var(--frame-gold)" strokeWidth={0.06}>
-              <circle {...at(lastMove.from)} r={0.2} strokeDasharray="0.08 0.08" />
-              <circle {...at(lastMove.to)} r={0.5} />
-            </g>
-          )}
+          {lastMove && <LastMoveMark key={`${lastMove.from}-${lastMove.to}`} layer="under" kind={lastMove.kind} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
-          {position.board.map((stack, s) => (stack ? <Token key={s} stack={stack} {...at(s)} selected={selected === s} /> : null))}
+          {position.board.map((stack, s) => {
+            if (!stack) return null;
+            // Quân đối thủ vừa đi trượt từ ô cũ sang ô mới (Shan chọn 16/12/2026); bắn, đổi mạng thì quân không dời chỗ.
+            const slid = lastMove && lastMove.to === s && (lastMove.kind === "move" || lastMove.kind === "join" || lastMove.kind === "capture");
+            const slide = slid ? { dx: at(lastMove.from).cx - at(s).cx, dy: at(lastMove.from).cy - at(s).cy, key: `${lastMove.from}-${s}` } : undefined;
+            return <Token key={s} stack={stack} {...at(s)} selected={selected === s} slide={slide} />;
+          })}
+
+          {capture && <CaptureEffect key={capture.key} fx={capture} at={at(capture.to)} />}
+
+          {lastMove && <LastMoveMark key={`top-${lastMove.from}-${lastMove.to}`} layer="over" kind={lastMove.kind} from={at(lastMove.from)} to={at(lastMove.to)} />}
 
           {[...byTarget.entries()].map(([s, list]) => {
             const { cx, cy } = at(s);
@@ -441,15 +449,120 @@ export function Board({ map, position, flipped, selected, targets, lastMove, onS
   );
 }
 
+/**
+ * Nước vừa đi của đối thủ (Shan 16/12/2026: "chỉ muốn biết đối phương vừa đánh nước nào"; có nước bắn và đổi mạng nên
+ * quân không dời chỗ, phải có dấu riêng; quân vừa đánh phải có dấu). Bàn nhỏ nên không vẽ mũi tên (Shan bỏ cùng ngày).
+ * Lớp dưới quân: chấm vòng đứt nhỏ ở ô cũ. Lớp trên quân: vòng sáng nhấp nháy quanh quân vừa đánh (đi, nhập, ăn: ở ô
+ * tới; bắn: quân đứng yên ở ô đi), dấu chéo đỏ nhỏ ở ô bị bắn hay đổi mạng; đổi mạng thì ô đi cũng có dấu chéo.
+ */
+function LastMoveMark({ layer, kind, from, to }: { layer: "under" | "over"; kind: Move["kind"]; from: { cx: number; cy: number }; to: { cx: number; cy: number } }) {
+  if (layer === "under") {
+    // Ô cũ: chấm vòng đứt nhỏ, không tô cả ô cho bàn nhỏ đỡ rối (Shan 16/12/2026 bỏ mũi tên).
+    return (
+      <g aria-hidden pointerEvents="none">
+        <circle cx={from.cx} cy={from.cy} r={0.2} fill="none" stroke="var(--tqk-line)" strokeWidth={0.12} />
+        <circle cx={from.cx} cy={from.cy} r={0.2} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.06} strokeDasharray="0.1 0.07" />
+      </g>
+    );
+  }
+  // Quân vừa đánh đứng ở đâu sau nước đi: bắn thì đứng yên, đổi mạng thì mất, còn lại ở ô tới.
+  const actor = kind === "fire" ? from : kind === "strike" ? null : to;
+  const hit = kind === "fire" || kind === "strike";
+  const cross = (c: { cx: number; cy: number }, size: number) => (
+    <g strokeLinecap="round">
+      <path d={`M${c.cx - size} ${c.cy - size}L${c.cx + size} ${c.cy + size}M${c.cx + size} ${c.cy - size}L${c.cx - size} ${c.cy + size}`} stroke="var(--tqk-line)" strokeWidth={0.2} />
+      <path d={`M${c.cx - size} ${c.cy - size}L${c.cx + size} ${c.cy + size}M${c.cx + size} ${c.cy - size}L${c.cx - size} ${c.cy + size}`} stroke="var(--lacquer-hi)" strokeWidth={0.11} />
+    </g>
+  );
+  return (
+    <g aria-hidden pointerEvents="none">
+      {actor && (
+        <g>
+          <circle cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--tqk-line)" strokeWidth={0.16} />
+          <circle cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.09} />
+          <circle className="tqk-last-pulse" cx={actor.cx} cy={actor.cy} r={0.52} fill="none" stroke="var(--frame-gold-hi)" strokeWidth={0.09} />
+        </g>
+      )}
+      {hit && cross(to, 0.2)}
+      {kind === "strike" && cross(from, 0.18)}
+    </g>
+  );
+}
+
+/** Nước ăn quân để vẽ hiệu ứng: loại quân đánh lấy từ thế cờ trước nước đi. */
+export interface CaptureFx {
+  readonly key: string;
+  readonly kind: Move["kind"];
+  readonly from: number;
+  readonly to: number;
+  readonly attacker: PieceType;
+}
+
+/** Nước cuối trong `moves` nếu là nước ăn quân (ăn, bắn, đổi mạng), kèm loại quân đánh. */
+export function captureOf(positions: readonly Position[], moves: readonly Move[]): CaptureFx | null {
+  const move = moves[moves.length - 1];
+  const before = positions[positions.length - 2];
+  if (!move || !before || (move.kind !== "capture" && move.kind !== "fire" && move.kind !== "strike")) return null;
+  const stack = before.board[move.from];
+  if (!stack) return null;
+  return { key: `${moves.length}-${move.from}-${move.to}`, kind: move.kind, from: move.from, to: move.to, attacker: stack.carrier.type };
+}
+
+const FX_GROUPS = ["slash", "stomp", "blast", "arrows", "splash", "dive"] as const;
+type FxGroup = (typeof FX_GROUPS)[number];
+const fxArt = (group: FxGroup) => `/art/tam-quan-ky/fx/${group}.webp`;
+
+/** Nạp sẵn sáu dải hiệu ứng để lần ăn quân đầu không chớp trống. */
+function usePreloadCaptureArt() {
+  useEffect(() => {
+    for (const group of FX_GROUPS) new Image().src = fxArt(group);
+  }, []);
+}
+
+/**
+ * Hiệu ứng ăn quân theo năm nhóm quân (Shan chọn 16/12/2026), chạy một lần 0,6 giây ở ô bị ăn: quân bộ (Chủ tướng,
+ * Soái trướng, Bộ binh, Hương binh, Phu cầu) nhát chém; Voi chiến dẫm đất rung; Máy bắn đá, Hỏa tiễn nổ lửa khói; Nỏ
+ * thủ mưa tên; Chiến thuyền sóng nước; Thiên mã lao xuống. Tranh Shan vẽ: dải 8 khung 256px ở public/art/tam-quan-ky/fx/
+ * (prompt art/prompts/tam-quan-ky-an-quan.md), lật khung bằng `.tqk-fx-strip`, tắt khi máy giảm chuyển động.
+ */
+function CaptureEffect({ fx, at }: { fx: CaptureFx; at: { cx: number; cy: number } }) {
+  const a = fx.attacker;
+  const group: FxGroup = a === "t" ? "stomp" : a === "a" || a === "s" ? "blast" : a === "g" ? "arrows" : a === "f" ? "dive" : a === "n" ? "splash" : "slash";
+  // Khung tranh rộng 1,8 ô để hiệu ứng tràn ra quanh quân, dễ thấy cả trên điện thoại.
+  const size = 1.8;
+  return (
+    <svg aria-hidden pointerEvents="none" className="tqk-fx" x={at.cx - size / 2} y={at.cy - size / 2} width={size} height={size} viewBox="0 0 256 256" overflow="hidden">
+      <image className="tqk-fx-strip" href={fxArt(group)} width={2048} height={256} />
+    </svg>
+  );
+}
+
 export const pieceArt = (type: PieceType) => `/art/tam-quan-ky/quan/${type}.webp`;
 
 /** Quân: một bộ tranh chung cho hai phe (Shan 23/11/2026), nguyên viền đồng của tranh; viền được ngả màu phe (đỏ quân Bộ Lĩnh, chàm quân sứ quân). Chồng quân hiện các quân được chở ở thẻ nhỏ phía dưới. */
-export function Token({ stack, cx, cy, selected }: { stack: Stack; cx: number; cy: number; selected: boolean }) {
+export function Token({ stack, cx, cy, selected, slide }: {
+  stack: Stack;
+  cx: number;
+  cy: number;
+  selected: boolean;
+  /** Trượt vào từ ô cũ (độ dời theo đơn vị sa bàn) mỗi khi `key` đổi; tắt khi máy giảm chuyển động. */
+  slide?: { dx: number; dy: number; key: string };
+}) {
   const piece = stack.carrier;
+  const ref = useRef<SVGGElement>(null);
+  const slideKey = slide?.key;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !slide || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Trong SVG, 1px của transform CSS là một đơn vị viewBox.
+    el.animate([{ transform: `translate(${slide.dx}px, ${slide.dy}px)` }, { transform: "translate(0, 0)" }], { duration: 450, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+    // Chỉ chạy khi có nước mới.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slideKey]);
   const side = piece.color === RED ? "var(--tqk-red)" : "var(--tqk-blue)";
   const r = 0.46;
   return (
-    <g>
+    <g ref={ref}>
       <circle cx={cx + 0.03} cy={cy + 0.05} r={r} fill="var(--black)" opacity={0.25} />
       <image href={pieceArt(piece.type)} x={cx - r} y={cy - r} width={r * 2} height={r * 2} />
       <circle cx={cx} cy={cy} r={r * 0.91} fill="none" stroke={side} strokeWidth={r * 0.16} style={{ mixBlendMode: "color" }} />

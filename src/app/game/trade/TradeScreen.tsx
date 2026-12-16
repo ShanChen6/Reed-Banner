@@ -33,9 +33,9 @@ import {
 } from "@/core/trade";
 import type { SkAction } from "@/core/su-lo";
 import type { OtherCaravan, TradeView } from "@/server/trade";
-import { Alert, Button, ChoiceChip, Input, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
+import { Alert, Button, ChoiceChip, ClockIcon, Input, MapIcon, Select, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, usePhoneFill } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, usePhoneFill } from "@/components/game-ui";
 import { RANK_REWARD_GOLD, RANK_REWARD_STONES, REWARD_TIERS } from "@/core";
 import { ItemIcon } from "../art/items";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
@@ -86,6 +86,7 @@ export default function TradeScreen() {
   // Điện thoại (Shan 16/12/2026): bản đồ trên, thẻ Chợ / Đoàn hàng / Gặp đoàn dưới; nội dung thẻ cuộn trong khung vừa
   // phần còn lại của màn, trang không cuộn.
   const phone = useMediaQuery(PHONE_QUERY);
+  const [mapOpen, setMapOpen] = useState(false);
   const sideRef = usePhoneFill<HTMLDivElement>(phone && view !== null, side);
   const [now, setNow] = useState(() => Date.now());
   // Lệch giờ máy so với server, để đếm ngược đúng.
@@ -160,6 +161,55 @@ export default function TradeScreen() {
 
   const status = error ? <span className="text-danger">{error}</span> : note ? <span className="text-success">{note}</span> : null;
 
+  const mapBody = (inStep: boolean) => (
+    <>
+      <TradeMap
+        fill={inStep ? false : fit}
+        here={p.node}
+        leg={p.leg}
+        now={serverNow}
+        traveling={traveling}
+        selected={selected}
+        reachable={reachable}
+        onSelect={(id) => setSelected(id === selected ? null : id)}
+      />
+      {selected !== null && selected !== p.node && (
+        <NodeCard
+          view={view}
+          target={selected}
+          traveling={traveling}
+          busy={busy}
+          onClose={() => setSelected(null)}
+          onDepart={(to) =>
+            void run("depart", { to }, `Đoàn hàng đã lên đường tới ${tradeNode(to).name}.`).then(() => {
+              setSelected(null);
+              setSide("market");
+              setMapOpen(false);
+            })
+          }
+        />
+      )}
+    </>
+  );
+  const mapStep = phone && mapOpen && (
+    <StepScreen title="Hành Thương Ký" subtitle={traveling ? "Bản đồ, đoàn hàng đang đi" : "Bản đồ, chọn bến để xuất hành"}
+      onBack={() => setMapOpen(false)} backLabel="Về chợ" card={false}>
+      <div className="relative flex flex-col gap-3">
+        {mapBody(true)}
+        {/* Bản đồ nhỏ trên màn dọc: các bến đi thẳng tới được thành chip, chạm như chạm bến trên bản đồ. */}
+        {!traveling && (selected === null || selected === p.node) && (
+          <div className="flex flex-col gap-2">
+            <p className="text-caption text-on-wood-soft">Đi thẳng từ {tradeNode(p.node).name} tới được:</p>
+            <div role="group" aria-label="Bến đi thẳng tới được" className="flex flex-wrap gap-1.5">
+              {reachable.map((id) => (
+                <ChoiceChip key={id} size="sm" selected={false} onClick={() => setSelected(id)}>{tradeNode(id).name}</ChoiceChip>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </StepScreen>
+  );
   return (
     <ModeScreen card fit="scroll" label="Hành Thương Ký">
       <ModeBanner fit
@@ -202,34 +252,16 @@ export default function TradeScreen() {
       >
         {/* Từ 1280px (Shan chọn 14/12/2026): bản đồ cả cột trái, cột phải ba thẻ Chợ / Đoàn hàng / Gặp đoàn; không cuộn khung. */}
         <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(25rem,32%)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
-          <div className="relative flex min-w-0 flex-col gap-3 xl:min-h-0">
-            <TradeMap
-              fill={fit}
-              here={p.node}
-              leg={p.leg}
-              now={serverNow}
-              traveling={traveling}
-              selected={selected}
-              reachable={reachable}
-              onSelect={(id) => setSelected(id === selected ? null : id)}
-            />
-            {selected !== null && selected !== p.node && (
-              <NodeCard
-                view={view}
-                target={selected}
-                traveling={traveling}
-                busy={busy}
-                onClose={() => setSelected(null)}
-                onDepart={(to) =>
-                  void run("depart", { to }, `Đoàn hàng đã lên đường tới ${tradeNode(to).name}.`).then(() => {
-                    setSelected(null);
-                    setSide("market");
-                  })
-                }
-              />
-            )}
+          {/* Điện thoại (Shan chọn 16/12/2026): chợ là màn chính, bản đồ mở thành màn riêng bằng nút Bản đồ. */}
+          <div className="relative flex min-w-0 flex-col gap-3 max-sm:hidden xl:min-h-0">
+            {!phone && mapBody(false)}
           </div>
           <section className="ui-frame flex min-w-0 flex-col gap-3 p-3 xl:min-h-0" aria-label="Việc của đoàn hàng">
+            <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" className="min-h-11 min-w-11 shrink-0 px-0 sm:hidden" aria-haspopup="dialog" aria-label="Bản đồ" title="Bản đồ" onClick={() => setMapOpen(true)}>
+              <MapIcon className="size-5" />
+            </Button>
+            <div className="min-w-0 flex-1">
             <Tabs<SideTab>
               label="Việc của đoàn hàng"
               size="sm"
@@ -242,6 +274,8 @@ export default function TradeScreen() {
                 { value: "meet", label: view.offers.length + view.met.length > 0 ? `Gặp đoàn (${view.offers.length + view.met.length})` : "Gặp đoàn" },
               ]}
             />
+            </div>
+            </div>
             <div ref={sideRef} className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain">
               {side === "market" ? (
                 traveling && p.leg ? (
@@ -311,6 +345,7 @@ export default function TradeScreen() {
           </FrameDialog>
         )}
       </ModeGuideTabs>
+      {mapStep}
     </ModeScreen>
   );
 }
@@ -650,7 +685,9 @@ function Market(props: {
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="ui-title-on-wood truncate text-base font-bold">Chợ {tradeNode(props.node).name}</h3>
         <span className="shrink-0 text-caption text-on-wood-soft">
-          Phiên đổi sau <span className="tabular-nums">{clock(props.nextSlotAt - props.now)}</span>
+          {/* Đồng hồ thay chữ (Shan 16/12/2026). */}
+          <ClockIcon aria-hidden className="inline size-4 align-[-0.125em]" /><span className="sr-only">Phiên đổi sau</span>{" "}
+          <span className="tabular-nums">{clock(props.nextSlotAt - props.now)}</span>
         </span>
       </div>
       {props.blocked ? (
@@ -664,6 +701,7 @@ function Market(props: {
         <>
           {/* Điện thoại xoay ngang: Mua/Bán và cách xếp chung một hàng (cuộn ngang nếu chật) để còn chỗ cho thẻ hàng. */}
           <div className="flex flex-wrap items-center justify-between gap-2 landscape-short:flex-nowrap landscape-short:overflow-x-auto">
+            <div className="min-w-0 max-sm:flex-1">
             <Tabs<"buy" | "sell">
               label="Mua hay bán"
               size="sm"
@@ -677,7 +715,12 @@ function Market(props: {
                 { value: "sell", label: "Bán" },
               ]}
             />
-            <div className="flex flex-wrap gap-1 landscape-short:shrink-0 landscape-short:flex-nowrap" role="group" aria-label="Xếp thẻ hàng">
+            </div>
+            {/* Điện thoại: cách xếp là ô thả xuống cùng hàng Mua/Bán cho gọn (Shan 16/12/2026). */}
+            <Select uiSize="sm" aria-label="Xếp thẻ hàng" className="sm:hidden" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </Select>
+            <div className="flex flex-wrap gap-1 max-sm:hidden landscape-short:shrink-0 landscape-short:flex-nowrap" role="group" aria-label="Xếp thẻ hàng">
               {SORTS.map((s) => (
                 <ChoiceChip key={s.value} size="sm" selected={sort === s.value} onClick={() => setSort(s.value)}>
                   {s.label}
