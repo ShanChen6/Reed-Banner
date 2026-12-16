@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { BottomSheet, ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, ModeSkeleton, StepScreen } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -340,7 +340,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             badges={openIngredients(catalog, state)}
             onPick={(id) => setCard({ kind: "info", id })}
             viewing={card?.kind === "info" ? card.id : null}
-            detail={card?.kind === "info" ? <InfoCard key={card.id} id={card.id} state={state} /> : null}
+            detail={!phone && card?.kind === "info" ? <InfoCard key={card.id} id={card.id} state={state} /> : null}
             help="Bấm một yếu tố để xem công thức của nó. Đặt nguyên liệu bằng cách bấm Ô trước hoặc Ô sau ở Đài Hợp Nguyên."
             hidden={tab !== "library"}
             flash={flash}
@@ -409,10 +409,17 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
           </div>
 
           {phone ? (
-            <BottomSheet open={bookOpen} onClose={() => setBookOpen(false)} title={tab === "library" ? "Vạn Vật Lục" : `Tướng Lục ${found}/${entries.length}`}>
-              {/* Tên sổ đã ở đầu bảng trượt: tiêu đề trong khung chỉ còn cho trình đọc màn hình. */}
-              <div className="[&_.atlas-title]:sr-only">{booksEl}</div>
-            </BottomSheet>
+            // Điện thoại (Shan chọn 16/12/2026, "toàn màn như app"): sổ mở thành màn riêng cao cố định, không còn bảng
+            // trượt lúc cao lúc thấp theo trang.
+            bookOpen && (
+              <StepScreen title="Tầm Tướng Ký" subtitle={tab === "library" ? "Vạn Vật Lục" : `Tướng Lục ${found}/${entries.length}`}
+                onBack={() => setBookOpen(false)} backLabel="Về Đài Hợp Nguyên" card={false}
+                // Công thức của yếu tố đang xem dính đáy, lưới sổ cuộn phía trên.
+                footer={tab === "library" && card?.kind === "info" ? <div className="w-full"><InfoCard key={card.id} id={card.id} state={state} /></div> : undefined}>
+                {/* Tên sổ đã ở thanh trên: tiêu đề trong khung chỉ còn cho trình đọc màn hình. */}
+                <div className="[&_.atlas-title]:sr-only">{booksEl}</div>
+              </StepScreen>
+            )
           ) : booksEl}
         </div>
         <MobileBar slots={slots} ready={ready} tried={tried} onCombine={combine} />

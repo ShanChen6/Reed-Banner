@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ELEMENTS, type Element, type Profession } from "@/core";
 import { Button, ChoiceChip } from "@/components/ui";
 import { LockIcon, SlidersIcon } from "@/components/ui/icons";
+import { LoopRow } from "@/components/ui/LoopRow";
 import { cn } from "@/lib/cn";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import { ElementIcon, ProfessionIcon } from "./icons";
@@ -25,7 +26,7 @@ export function PhoneBuildIcons({ element, profession, className }: { element: E
   );
 }
 
-/** Hàng chip hệ (Tất cả + 7 hệ) cuộn ngang trong lề, nút lọc thêm (tìm tên, nghề) có số bộ lọc đang bật. */
+/** Hàng chip hệ (tổng hợp + 7 hệ) cuộn ngang trong lề, nút lọc thêm (tìm tên, nghề) có số bộ lọc đang bật. */
 export function PhoneElementFilter({ element, onElement, moreCount = 0, onMore, moreLabel = "Tìm tên, lọc nghề" }: {
   element: Element | null;
   onElement: (next: Element | null) => void;
@@ -36,15 +37,22 @@ export function PhoneElementFilter({ element, onElement, moreCount = 0, onMore, 
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div role="group" aria-label="Lọc theo hệ" className="fade-x flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
-        <ChoiceChip selected={element === null} className="min-h-11" onClick={() => onElement(null)}>Tất cả</ChoiceChip>
-        {ELEMENTS.map((e) => (
-          <ChoiceChip key={e} selected={element === e} className="min-h-11 min-w-11 px-2" aria-label={`Hệ ${ELEMENT_NAME[e]}`} title={`Hệ ${ELEMENT_NAME[e]}`}
-            onClick={() => onElement(element === e ? null : e)}>
-            <ElementIcon element={e} className="size-5" />
-          </ChoiceChip>
-        ))}
-      </div>
+      {/* Chip "tất cả" là icon hệ tổng hợp; chọn hệ thì chip tự vào giữa, hàng cuộn khép vòng (Shan 16/12/2026). */}
+      <LoopRow role="group" aria-label="Lọc theo hệ" selected={element ?? "all"}
+        className="fade-x flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&>*>*]:shrink-0"
+        render={() => (
+          <>
+            <ChoiceChip selected={element === null} className="min-h-11 min-w-11 px-2" aria-label="Tất cả hệ" title="Tất cả hệ" onClick={() => onElement(null)}>
+              <ElementIcon element="tongHop" className="size-5" />
+            </ChoiceChip>
+            {ELEMENTS.map((e) => (
+              <ChoiceChip key={e} selected={element === e} className="min-h-11 min-w-11 px-2" aria-label={`Hệ ${ELEMENT_NAME[e]}`} title={`Hệ ${ELEMENT_NAME[e]}`}
+                onClick={() => onElement(element === e ? null : e)}>
+                <ElementIcon element={e} className="size-5" />
+              </ChoiceChip>
+            ))}
+          </>
+        )} />
       {onMore && (
       <Button variant="secondary" type="button" className="relative min-h-11 min-w-11 shrink-0 px-0" aria-haspopup="dialog"
         aria-label={`${moreLabel}${moreCount > 0 ? `, đang lọc ${moreCount}` : ""}`} title={moreLabel} onClick={onMore}>

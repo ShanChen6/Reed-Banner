@@ -12,7 +12,7 @@ import { DuelLayout } from "../DuelLayout";
 import { PlayCard } from "../PlayCard";
 import { lineAfterMove, type LineKind } from "./lines";
 import { KIND_NAME } from "./pieces";
-import { BOARD_ASPECT, BO_LINH, Board, LEVEL_NAME, LEVELS, MapThumbs, MoveList, Options, RivalPicker, RivalPortraits, TqkLobby, SelectedPanel, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
+import { BOARD_ASPECT, BO_LINH, Board, captureOf, LEVEL_NAME, LEVELS, MapThumbs, MoveList, Options, RivalPicker, RivalPortraits, TqkLobby, SelectedPanel, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
 import { SERVER_ERROR, useServerMatch, type ServerKind } from "./useServerMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_DELAY_MS, clockTickDue, moveSounds, playInTurn, resultCue } from "./sounds";
@@ -383,7 +383,9 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
           flipped={flipped}
           selected={selected}
           targets={targets}
-          lastMove={pending ?? (moves.length ? moves[moves.length - 1]! : null)}
+          // Chỉ đánh dấu nước vừa đi của đối thủ (Shan 16/12/2026), nước mình vừa đi thì không.
+          lastMove={!pending && moves.length && shown.toMove === you ? moves[moves.length - 1]! : null}
+          capture={pending ? null : captureOf(positions, moves)}
           onSquare={onSquare}
           pieceLabel={pieceLabel}
         />

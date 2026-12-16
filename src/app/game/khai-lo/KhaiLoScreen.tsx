@@ -40,7 +40,7 @@ import { fitAreaHeight, ModeScreen, ModeSkeleton, OrnateFrame, ResultModal, Surr
 import { ModeGuideTabs, guideFirst } from "../ModeGuide";
 import { PlayCard } from "../PlayCard";
 import { ColumnFill } from "../ColumnFill";
-import { GemIcon } from "@/components/ui/icons";
+import { ClockIcon, GemIcon } from "@/components/ui/icons";
 import { KL_TOOL_HINT as TOOL_HINT, KL_TOOL_NAME as TOOL_NAME } from "./tools";
 import { useAudio } from "../audio/AudioProvider";
 import { cuesForEvents, rejectCue, tickDue } from "./sounds";
@@ -693,7 +693,10 @@ function Stats({ state, best, left, msLeft }: { state: KlState; best: number; le
     <dl className="grid w-full grid-cols-4 gap-1.5 text-center sm:gap-2 lg:grid-cols-2">
       {items.map(([k, v, warn]) => (
         <div key={k} className="ui-frame-inset px-1 py-1 max-sm:flex max-sm:px-0.5 max-sm:whitespace-nowrap max-sm:items-baseline max-sm:justify-center max-sm:gap-1 max-sm:py-0.5 sm:py-1.5">
-          <dt className="text-caption text-on-wood-soft">{k}</dt>
+          <dt className="text-caption text-on-wood-soft">
+            {/* Đồng hồ thay chữ "Thời gian" cho gọn (Shan 16/12/2026). */}
+            {k === "Thời gian" ? <><ClockIcon aria-hidden className="inline size-4 align-[-0.125em]" /><span className="sr-only">{k}</span></> : k}
+          </dt>
           <dd className={`text-base font-bold tabular-nums sm:text-lg ${warn ? "text-warning" : "text-title-on-wood"}`}>{v}</dd>
         </div>
       ))}

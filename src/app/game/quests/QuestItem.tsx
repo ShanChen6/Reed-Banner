@@ -39,7 +39,7 @@ export function QuestItem({ r, busy, onClaim }: { r: Row; busy: boolean; onClaim
     // Mọi thẻ cao bằng nhau và gọn (Shan 12/12/2026): tên một dòng (dài thì cắt, đủ ở hộp chi tiết), thanh tiến độ ngay
     // dưới. Thẻ nhận được viền ngọc, thẻ đã nhận mờ đi.
     <FrameInset
-      className={`flex h-16 items-center gap-2 px-2.5 py-2 ${claimable(r) ? "border-jade/70" : ""} ${r.claimed ? "opacity-60" : ""}`}
+      className={`flex h-16 min-w-0 items-center gap-2 px-2.5 py-2 ${claimable(r) ? "border-jade/70" : ""} ${r.claimed ? "opacity-60" : ""}`}
     >
       <button
         type="button"
@@ -47,9 +47,10 @@ export function QuestItem({ r, busy, onClaim }: { r: Row; busy: boolean; onClaim
         title={r.title}
         aria-haspopup="dialog"
         aria-label={`Xem chi tiết: ${r.title}`}
-        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 self-stretch justify-center rounded-md text-left focus-visible:outline-2 focus-visible:outline-frame-gold"
+        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 self-stretch justify-center overflow-hidden rounded-md text-left focus-visible:outline-2 focus-visible:outline-frame-gold"
       >
-        <span className="block truncate leading-tight font-semibold">{r.title}</span>
+        {/* Safari không co nút theo min-w-0: chữ dài đẩy cả trang tràn ngang (Shan 16/12/2026), nên khung nút cắt và chữ rộng tối đa bằng nút. */}
+        <span className="block w-full max-w-full truncate leading-tight font-semibold">{r.title}</span>
         <span className="flex w-full items-center gap-2 text-caption leading-none text-on-wood-soft">
           <span
             className="h-2 flex-1 overflow-hidden rounded-full bg-black/40"

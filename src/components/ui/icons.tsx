@@ -225,3 +225,13 @@ export function RefreshIcon(props: IconProps) {
 export function ShipIcon(props: IconProps) {
   return <Icon {...props}><path d="M22 18H2a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4Z" /><path d="M21 14 10 2 3 14h18Z" /><path d="M10 2v16" /></Icon>;
 }
+
+/** Lucide `clock`: thời gian, đồng hồ đếm (thay chữ "Thời gian" cho gọn, Shan 16/12/2026). */
+export function ClockIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v6l4 2" />
+    </Icon>
+  );
+}

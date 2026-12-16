@@ -5,7 +5,6 @@ import FighterKindIcons from "./FighterKindIcons";
 import { fusionPassiveLines, fusionSummary, isFusion } from "./special-labels";
 
 import { useEffect, useRef } from "react";
-import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import {
   isAlive,
   PASSIVES,
@@ -30,6 +29,7 @@ import {
 } from "../art/icons";
 
 import { Portrait } from "../art/portraits";
+import { portraitUrl } from "../art/portrait-data";
 
 import { PassiveIcon, ragePassiveId } from "../art/passives";
 import { EffectBadge } from "../art/effects";
@@ -98,7 +98,6 @@ export function FighterCard({
   onClick?: () => void;
 }) {
   const alive = isAlive(fighter);
-  const phone = useMediaQuery(PHONE_QUERY);
   const comboBlocked = fighter.effects.some(e => e.kind === "silence" || e.kind === "freeze");
   const ref = useRef<HTMLButtonElement>(null);
   const lastFloat = floats.at(-1)?.id;
@@ -156,10 +155,14 @@ export function FighterCard({
       type="button"
       onClick={onClick}
       disabled={!onClick || !alive}
-      className={`relative w-full min-w-0 rounded-lg border border-l-4 border-frame-line-soft bg-wood-panel p-1.5 text-left md:p-2 lg:px-2 lg:py-1.5 landscape-short:p-1.5 ${ring} ${alive ? "" : "opacity-40 grayscale"} disabled:cursor-default`}
+      className={`relative w-full min-w-0 rounded-lg border border-l-4 border-frame-line-soft bg-wood-panel p-1.5 text-left max-sm:border-l md:p-2 lg:px-2 lg:py-1.5 landscape-short:p-1.5 ${ring} ${alive ? "" : "opacity-40 grayscale"} disabled:cursor-default`}
       style={{ borderLeftColor: ELEMENT_COLOR[fighter.element] }}
       title={cardTitle}
     >
+      <PhoneFace fighter={fighter} leader={leader} rage={rage} rageTurns={rageTurns}
+        combo={fighter.comboReady && fighter.comboPassive ? { id: fighter.comboPassive, blocked: comboBlocked } : null} />
+      {/* Từ 640px: thẻ đầy đủ (tên, hệ nghề, các thanh, hàng hiệu ứng). Điện thoại dùng PhoneFace ở trên. */}
+      <div className="max-sm:hidden">
       <div className="mb-1 lg:mb-0.5 flex flex-row items-center gap-1.5 sm:flex-col sm:items-start sm:gap-1 md:flex-row md:items-center md:gap-2 landscape-short:flex-row landscape-short:items-center landscape-short:gap-1.5">
         <Portrait
           id={fighter.id}
@@ -210,7 +213,7 @@ export function FighterCard({
       </div>
       {/* Điện thoại: hàng hiệu ứng luôn giữ chỗ một dòng icon (không chữ) để hiệu ứng hiện, mất không đẩy bàn cờ và
           màn trận không phải cuộn (Shan 16/12/2026). */}
-      {(fighter.effects.length > 0 || fighter.comboReady || rageTurns > 0 || phone) && (
+      {(fighter.effects.length > 0 || fighter.comboReady || rageTurns > 0) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 max-sm:mt-1 max-sm:h-6 max-sm:flex-nowrap max-sm:gap-1 max-sm:overflow-hidden lg:mt-1 lg:gap-1">
           {rageTurns > 0 && (
             <span
@@ -238,6 +241,7 @@ export function FighterCard({
           ))}
         </div>
       )}
+      </div>
       {floats.map((f) => (
         <span
           key={f.id}
@@ -250,6 +254,68 @@ export function FighterCard({
         </span>
       ))}
     </button>
+  );
+}
+
+/**
+ * Thẻ tướng trên điện thoại (Shan chọn 16/12/2026): chỉ còn avatar vuông viền màu hệ, hiệu ứng là icon chồng ở góc trên
+ * avatar, dưới là thanh máu mảnh (phần khiên nối tiếp màu khiên), thanh năng lượng và thanh Nộ (nếu có) mảnh hơn. Tên,
+ * số liệu đọc qua chữ ẩn và title của thẻ.
+ */
+function PhoneFace({ fighter, leader, rage, rageTurns, combo }: {
+  fighter: Fighter;
+  leader: boolean;
+  rage: number | null;
+  rageTurns: number;
+  combo: { id: NonNullable<Fighter["comboPassive"]>; blocked: boolean } | null;
+}) {
+  const photo = fighter.structure ? null : portraitUrl(fighter.id);
+  const pct = (v: number, max: number) => `${max > 0 ? Math.max(0, Math.min(100, (v / max) * 100)) : 0}%`;
+  const shield = fighter.effects.find((e) => e.kind === "shield")?.value ?? 0;
+  const hpPct = pct(fighter.hp, fighter.maxHp);
+  const icons = [
+    ...(rageTurns > 0 ? [<PassiveIcon key="rage" id={ragePassiveId(fighter.element)} name={PASSIVES[fighter.element].name} className="size-4 rounded-full bg-stat-rage/60" />] : []),
+    ...(combo ? [<PassiveIcon key="combo" id={combo.id} name={COMBO_PASSIVES[combo.id].name} className={`size-4 rounded-full ${combo.blocked ? "bg-ash/60" : "bg-frame-bronze/60"}`} />] : []),
+    ...fighter.effects.map((e) => <EffectBadge key={e.kind} kind={e.kind} value={e.value} turns={e.turns} className="size-5" />),
+  ];
+  const shown = icons.slice(0, 3);
+  const more = icons.length - shown.length;
+  return (
+    <div className="flex flex-col gap-1 sm:hidden">
+      <div className="relative mx-auto aspect-square w-full max-w-[4.75rem] overflow-hidden rounded-lg border-2 bg-black/40"
+        style={{ borderColor: ELEMENT_COLOR[fighter.element] }}>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" className="size-full object-cover" loading="lazy" />
+        ) : (
+          <Portrait id={fighter.id} element={fighter.element} profession={fighter.profession} className="size-full" />
+        )}
+        {leader && <LeaderFlag className="absolute bottom-0.5 left-0.5 size-4 drop-shadow" />}
+        {icons.length > 0 && (
+          <span className="absolute inset-x-0.5 top-0.5 flex items-start justify-end gap-0.5">
+            {shown}
+            {more > 0 && <span className="rounded-full bg-black/70 px-1 text-caption leading-5 font-bold">+{more}</span>}
+          </span>
+        )}
+      </div>
+      <span className="sr-only">{fighter.name}, máu {Math.round(fighter.hp)}/{fighter.maxHp}</span>
+      <div className="relative h-1.5 overflow-hidden rounded-full bg-black/40" title={`Máu ${Math.round(fighter.hp)}/${fighter.maxHp}`}>
+        <div className={`h-full ${fighter.structure ? "bg-frame-bronze" : "bg-stat-hp"} transition-[width] duration-300`} style={{ width: hpPct }} />
+        {shield > 0 && (
+          <div className="absolute inset-y-0 bg-stat-shield" style={{ left: hpPct, width: pct(shield, fighter.maxHp) }} />
+        )}
+      </div>
+      {!fighter.structure && (
+        <div className="h-1 overflow-hidden rounded-full bg-black/40" title={`Năng lượng ${Math.round(fighter.energy)}/100`}>
+          <div className="h-full bg-stat-energy transition-[width] duration-300" style={{ width: pct(fighter.energy, 100) }} />
+        </div>
+      )}
+      {rage !== null && (
+        <div className="h-1 overflow-hidden rounded-full bg-black/40" title={`Nộ ${Math.round(rage)}/100`}>
+          <div className="h-full bg-stat-rage transition-[width] duration-300" style={{ width: pct(rage, 100) }} />
+        </div>
+      )}
+    </div>
   );
 }
 
