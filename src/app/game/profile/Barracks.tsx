@@ -44,15 +44,12 @@ export default function Barracks({
   busy,
   message,
   onAction,
-  playerName,
   roster: rosterOverride,
 }: {
   profile: Profile;
   busy: boolean;
   message: string | null;
   onAction: (a: ProfileAction) => Promise<string | null>;
-  /** null: khách. undefined: không hiện dòng người chơi (trang xem thử). */
-  playerName?: string | null;
   /** Chỉ trang xem thử: danh sách dựng sẵn (nhân bản để thử 100 tướng). Màn thật dựng từ hồ sơ. */
   roster?: readonly RosterEntry[];
 }) {
@@ -148,19 +145,7 @@ export default function Barracks({
               ))}
             </div>
             <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-              {playerName === null && (
-                <SceneLink
-                  scene="LOGIN"
-                  params={{ returnTo: "/game/profile" }}
-                  aria-label="Trình danh để giữ Doanh Trại"
-                  className="barracks-btn flex min-h-10 pointer-coarse:min-h-11 items-center rounded-lg px-2 text-sm sm:px-3"
-                >
-                  Trình danh
-                  <span className="hidden sm:inline">
-                    &nbsp;để giữ Doanh Trại
-                  </span>
-                </SceneLink>
-              )}
+              {/* Trình danh nằm trong menu avatar trên header (Shan 16/12/2026), không lặp ở đây. */}
               {/* Số vàng ẩn ở màn nhỏ vì header chung đã hiện; từ sm trở lên Cửa hàng và số vàng đi liền nhau. */}
               <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <SceneLink
