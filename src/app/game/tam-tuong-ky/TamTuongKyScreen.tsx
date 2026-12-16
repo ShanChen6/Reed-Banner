@@ -8,6 +8,7 @@
 import { ModeBanner, ModeScreen, ModeSkeleton, StepScreen } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
+import { LoopRow } from "@/components/ui/LoopRow";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PROFESSION_DISPLAY_NAME, type Element, type Profession } from "@/core/battle";
 import { HINT_GROUP_NAMES, catalogForPack, openIngredients, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
@@ -416,8 +417,9 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
                 onBack={() => setBookOpen(false)} backLabel="Về Đài Hợp Nguyên" card={false}
                 // Công thức của yếu tố đang xem dính đáy, lưới sổ cuộn phía trên.
                 footer={tab === "library" && card?.kind === "info" ? <div className="w-full"><InfoCard key={card.id} id={card.id} state={state} /></div> : undefined}>
-                {/* Tên sổ đã ở thanh trên: tiêu đề trong khung chỉ còn cho trình đọc màn hình. */}
-                <div className="[&_.atlas-title]:sr-only">{booksEl}</div>
+                {/* Tên sổ đã ở thanh trên: tiêu đề trong khung chỉ còn cho trình đọc màn hình. Khung sổ luôn cao hết màn
+                    (Shan 16/12/2026: Vạn Vật Lục, Tướng Lục cùng một khung, không co giãn theo bộ lọc). */}
+                <div className="flex min-h-full flex-col [&_.atlas-title]:sr-only [&>section]:flex-1">{booksEl}</div>
               </StepScreen>
             )
           ) : booksEl}
@@ -854,13 +856,6 @@ function LibraryBody({
   }
   const nodes = filterNodes(all, query, group);
   const groups = groupsOf(all);
-  // Hàng tab nhóm cuộn ngang: nhóm đang chọn (bấm hoặc gợi ý đặt sẵn) tự cuộn vào giữa hàng.
-  const tabsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = tabsRef.current;
-    const tab = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (row && tab) centerInRow(row, tab);
-  }, [group]);
   // 2 cột × 8 hàng trên máy tính, 12 ô trên điện thoại (mục 7.6). Đổi từ khóa/nhóm thì về trang 1 (key mới);
   // có yếu tố mới trong danh sách đang lọc thì mở trang có nó.
   const desktop = useIsDesktop();
@@ -881,9 +876,10 @@ function LibraryBody({
           className="min-h-11 rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] px-3 text-[var(--on-wood)] placeholder:text-[var(--ash)]"
         />
       </label>
-      {/* Mọi nhóm là một hàng tab, cuộn ngang khi chật (hộp thoại chọn nguyên liệu tính chiều cao theo một hàng). */}
-      <div ref={tabsRef} className="-mx-1 flex items-center gap-1.5 overflow-x-auto scroll-smooth px-1 pb-1" role="group" aria-label="Lọc theo nhóm">
-        {[{ id: null, name: "Tất cả" }, ...groups].map((g) => (
+      {/* Mọi nhóm là một hàng tab, cuộn ngang khép vòng khi chật, nhóm đang chọn tự vào giữa (LoopRow; hộp thoại chọn
+          nguyên liệu tính chiều cao theo một hàng). */}
+      <LoopRow className="fade-x flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Lọc theo nhóm" selected={group ?? "all"}
+        render={() => [{ id: null, name: "Tất cả" }, ...groups].map((g) => (
           <button
             key={g.id ?? "all"}
             type="button"
@@ -893,8 +889,7 @@ function LibraryBody({
           >
             {g.name}
           </button>
-        ))}
-      </div>
+        ))} />
       {(help || units !== undefined) && (
         <p className="text-caption text-[var(--ash)]">
           {help}
@@ -922,12 +917,6 @@ function LibraryBody({
   );
 }
 
-/** Cuộn ngang `row` để `tab` nằm giữa (chỉ cuộn hàng, không kéo cả trang như scrollIntoView). */
-function centerInRow(row: HTMLElement, tab: HTMLElement) {
-  const r = row.getBoundingClientRect();
-  const t = tab.getBoundingClientRect();
-  row.scrollLeft += t.left + t.width / 2 - (r.left + r.width / 2);
-}
 
 /** Nguồn của hộp thoại chọn nguyên liệu: cùng danh sách với Vạn Vật Lục của chế độ đang chơi. */
 interface SlotPicker {
@@ -1553,8 +1542,10 @@ function Ledger({
   const professions = sections.find((x) => x.id === "thuong")?.groups ?? [];
   return (
     <Panel id="ttk-ledger" title={`Tướng Lục – ${found}/${entries.length}`} hidden={hidden}>
-      <div role="group" aria-label="Nhóm tướng" className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] p-1">
-        {sections.map((sec) => {
+      {/* Chữ nhóm dài thì cuộn ngang khép vòng thay vì đè lên nhau (Shan 16/12/2026, quy tắc cuộn chung LoopRow). */}
+      <LoopRow role="group" aria-label="Nhóm tướng" selected={activeSection}
+        className="fade-x flex gap-1 overflow-x-auto rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] p-1 [scrollbar-width:none] lg:grid lg:auto-cols-fr lg:grid-flow-col lg:overflow-visible [&>*>*]:shrink-0"
+        render={() => sections.map((sec) => {
           const selected = sec.id === activeSection;
           return (
             <button
@@ -1562,16 +1553,15 @@ function Ledger({
               type="button"
               aria-pressed={selected}
               onClick={() => pickSection(sec)}
-              className={`flex min-w-0 flex-col items-center rounded-lg px-1 py-1 leading-tight ${selected ? "bg-[var(--wood-hi)] text-[var(--title-on-wood)] ring-1 ring-[var(--frame-gold)]" : "hover:bg-[var(--wood-hi)]/60"}`}
+              className={`flex min-w-0 flex-col items-center rounded-lg px-3 py-1 leading-tight lg:px-1 ${selected ? "bg-[var(--wood-hi)] text-[var(--title-on-wood)] ring-1 ring-[var(--frame-gold)]" : "hover:bg-[var(--wood-hi)]/60"}`}
             >
-              <span className="truncate text-caption font-semibold">{sec.name}</span>
+              <span className="whitespace-nowrap text-caption font-semibold lg:truncate">{sec.name}</span>
               <span className="text-caption text-[var(--ash)] tabular-nums">
                 {sec.found}/{sec.total}
               </span>
             </button>
           );
-        })}
-      </div>
+        })} />
       {activeSection === "thuong" && professions.length > 0 && (
         <div role="group" aria-label="Nghề" className="flex justify-between gap-1">
           {professions.map((g) => {
