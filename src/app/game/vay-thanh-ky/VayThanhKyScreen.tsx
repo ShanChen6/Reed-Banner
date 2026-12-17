@@ -10,7 +10,7 @@ import { BLACK, KOMI, PASS, WHITE, groupAt, isLegal, opponent, play, replay, sco
 import { Button } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton, usePhoneFill } from "@/components/game-ui";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { GemIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
+import { GemIcon, RefreshIcon, SkipIcon, SwordsIcon, TargetIcon, UndoIcon, UsersIcon } from "@/components/ui/icons";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
@@ -540,16 +540,17 @@ export default function VayThanhKyScreen() {
                     <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? announce}</p>
                     <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                       {phase === "playing" && rule === "full" && (
-                        <Button variant="secondary" size="sm" disabled={!myTurn} onClick={() => playHere(PASS)} aria-keyshortcuts="P">Bỏ lượt</Button>
+                        <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!myTurn} onClick={() => playHere(PASS)} aria-keyshortcuts="P"><SkipIcon className="size-5" /></Button>
                       )}
                       {phase === "scoring" && !scoreOpen && <Button size="sm" onClick={() => setScoreOpen(true)}>Xem điểm</Button>}
-                      <Button variant="secondary" size="sm" onClick={undo} disabled={!moves.length || phase === "scoring"}>Đi lại</Button>
-                      <Button variant="secondary" size="sm" onClick={newGame}>Ván mới</Button>
+                      <Button variant="secondary" size="icon" title="Đi lại" aria-label="Đi lại" onClick={undo} disabled={!moves.length || phase === "scoring"}><UndoIcon className="size-5" /></Button>
+                      <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={newGame}><RefreshIcon className="size-5" /></Button>
                       {phase === "playing" && (
-                        <SurrenderButton consequence={machine ? `Ván này tính là thua, ${rival.name} thắng.` : `${names[position.toPlay]} đầu hàng, bên kia thắng.`} onConfirm={resign} />
+                        <SurrenderButton iconOnly size="icon" consequence={machine ? `Ván này tính là thua, ${rival.name} thắng.` : `${names[position.toPlay]} đầu hàng, bên kia thắng.`} onConfirm={resign} />
                       )}
                     </div>
-                    <p className="text-center text-caption text-on-wood-soft">
+                    {/* Dòng luật cuối bàn chỉ còn cho trình đọc màn hình (Shan 17/12/2026: bỏ mô tả dưới bàn). */}
+                    <p className="sr-only">
                       {RULE_NAME[rule]}, bàn {size}×{size}{machine ? `, độ khó ${brain === "net" ? levelLabel(level) : LEVEL_NAME[level]}` : ""}. Bên {sideOrder(WHITE)} được cộng {KOMI} điểm bù.
                     </p>
                   </>

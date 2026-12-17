@@ -716,6 +716,15 @@
       overscroll-behavior: contain;
       scrollbar-width: none;
     }
+    /* Khung bọc cuối thân thẻ giãn kín phần còn lại của màn, nên đổi thẻ khung không đổi cao (Shan 17/12/2026, Hành Thương Ký,
+       áp mọi màn chế độ). Chỉ giãn khung .ui-frame cuối (hoặc khung cuối của khối cuối), nội dung trong khung giữ nguyên. */
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body {
+      display: flex;
+      flex-direction: column;
+    }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .ui-frame:last-child,
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .phone-grow:last-child > .ui-frame:last-child { flex-grow: 1; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .phone-grow:last-child { flex-grow: 1; }
     /* Khung cao cố định: mục con không bị ép thấp (hàng thẻ cuộn ngang co về 0), phần thừa thì cuộn. */
     body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > * { flex-shrink: 0; }
     /* Phần trên hàng thẻ (dải chỉ số, hàng thẻ) giữ cao, chỉ thân thẻ co lại và cuộn. */

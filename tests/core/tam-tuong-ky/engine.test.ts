@@ -10,6 +10,9 @@ import {
   buildCatalog,
   chargesCombine,
   combineNormal,
+  heroStepsLeft,
+  hintForPick,
+  pickRecipes,
   combineRanked,
   discoveredCharacters,
   hintFor,
@@ -281,7 +284,19 @@ describe("gợi ý", () => {
     const h2 = hintFor(catalog, s, 2);
     assert.ok(h1 && h1.level === 1 && !("ingredientId" in h1));
     assert.ok(h2 && h2.level === 2);
-    assert.deepEqual(Object.keys(h2).sort(), ["hintGroup", "ingredientId", "level"]);
+    assert.deepEqual(Object.keys(h2).filter((k) => k !== "aim").sort(), ["hintGroup", "ingredientId", "level"]);
+  });
+
+  it("gợi ý nêu tướng đang nhắm (chưa tìm) và số lần ghép còn thiếu, chỉ id và số bước", () => {
+    const s = fresh();
+    const h = hintFor(catalog, s, 1);
+    assert.ok(h?.aim, "lúc đầu luôn có tướng để nhắm");
+    assert.equal(catalog.nodes.get(h.aim.heroId)?.kind, "character");
+    assert.ok(!s.discoveredNodeIds.includes(h.aim.heroId));
+    assert.ok(h.aim.stepsLeft >= 1);
+    assert.deepEqual(Object.keys(h.aim).sort(), ["heroId", "stepsLeft"]);
+    assert.equal(heroStepsLeft(catalog, s, h.aim.heroId), h.aim.stepsLeft, "dải mục tiêu tính lại đúng số bước");
+    assert.equal(heroStepsLeft(catalog, { ...s, discoveredNodeIds: [...s.discoveredNodeIds, h.aim.heroId] }, h.aim.heroId), null, "tìm được tướng thì hết mục tiêu");
   });
 
   it("gợi ý luôn chỉ tới công thức ghép được ngay và chưa tìm", () => {
@@ -294,6 +309,27 @@ describe("gợi ý", () => {
       s = combineNormal(catalog, s, target.first, target.second).next;
     }
     assert.equal(hintFor(catalog, discoverAll(), 1), null);
+  });
+
+  it("gợi ý theo yếu tố chọn: chỉ công thức chưa ghép có yếu tố đó, ưu tiên ra thứ mới, Nguyên liệu lộ yếu tố ghép cùng", () => {
+    let s = fresh();
+    for (let step = 0; step < catalog.pack.recipes.length; step++) {
+      const known = new Set(s.discoveredNodeIds);
+      const pick = s.discoveredNodeIds.find((id) => pickRecipes(catalog, s, id).recipes.length > 0);
+      if (!pick) break;
+      const { recipes, known: onlyKnown } = pickRecipes(catalog, s, pick);
+      const open = makeableRecipes(catalog, s).filter((r) => r.first === pick || r.second === pick);
+      assert.equal(onlyKnown, !open.some((r) => !known.has(r.result)), "chỉ khi hết công thức ra thứ mới mới tới cách ghép khác");
+      for (const r of recipes) assert.ok(!s.discoveredRecipeIds.includes(r.id) && (r.first === pick || r.second === pick));
+      const h = hintForPick(catalog, s, 2, pick, `seed-${step}`);
+      assert.ok(h && h.level === 2 && h.pick === pick);
+      const r = recipes.find((x) => (x.first === pick && x.second === h.ingredientId) || (x.second === pick && x.first === h.ingredientId));
+      assert.ok(r, "yếu tố ghép cùng phải thuộc một công thức ưu tiên");
+      assert.equal(h.hintGroup, catalog.nodes.get(r.result)?.hintGroup ?? "khac");
+      s = combineNormal(catalog, s, r.first, r.second).next;
+    }
+    assert.deepEqual(hintForPick(catalog, fresh(), 1, fresh().discoveredNodeIds[0]!, "x"), hintForPick(catalog, fresh(), 1, fresh().discoveredNodeIds[0]!, "x"), "tất định theo mã");
+    assert.equal(hintForPick(catalog, discoverAll(), 1, discoverAll().discoveredNodeIds[0]!, "x"), null);
   });
 
   it("gợi ý deterministic và không đổi state", () => {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { OrnateFrame } from "@/components/game-ui";
-import { Alert, Button, ChoiceChip, Tabs } from "@/components/ui";
+import { Alert, Button, ChoiceChip, FlagIcon, Tabs, UndoIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 import {
@@ -403,19 +403,20 @@ function SurvivalBreakReady({
                   <Button variant="primary" type="button" disabled={pending || !lineupValid} onClick={() => onNext(action)} className="min-h-11 max-lg:hidden">
                     {pending ? "Đang xử lý…" : `Xác nhận và vào đợt ${next.wave}`}
                   </Button>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="secondary" size="sm" type="button" disabled={pending || !hasDraftChanges}
+                  {/* Hai nút phụ gọn một hàng, icon + chữ ngắn (Shan 17/12/2026: "Hoàn tác bản nháp" dài, tên không hợp). */}
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button variant="secondary" size="sm" type="button" disabled={pending || !hasDraftChanges} title="Bỏ các thay đổi, về đội như đợt trước"
                       onClick={() => {
                         setDraftActiveIds([...originalActiveIds]);
                         setDraftProfession(currentProfession);
                         setDraftElement(currentElement);
                         setDraftReviveId(undefined);
                       }}
-                      className="min-h-11 flex-1">
-                      Hoàn tác bản nháp
+                      className="min-h-11 gap-1.5">
+                      <UndoIcon className="size-4" /> Đặt lại đội
                     </Button>
-                    <Button variant="secondary" size="sm" type="button" disabled={pending} onClick={() => setConfirmEnd(true)} className="min-h-11 flex-1">
-                      Dừng Trấn Ải
+                    <Button variant="secondary" size="sm" type="button" disabled={pending} onClick={() => setConfirmEnd(true)} aria-label="Dừng Trấn Ải" className="min-h-11 gap-1.5">
+                      <FlagIcon className="size-4" /> Dừng
                     </Button>
                   </div>
                 </>

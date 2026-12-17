@@ -1483,11 +1483,12 @@ export default function DemoGame({
                       <span className="ml-1 font-normal opacity-90">{matched.size > 0 ? `ghép ${matched.size}` : "không ghép"}</span>
                     </button>
                   ))}
-                <span className="opacity-80">{whirlHint(whirlAim)} Esc để hủy.</span>
+                <span className="sr-only">{whirlHint(whirlAim)} Esc để hủy.</span>
               </div>
             )}
             {aim && (
-              <p className="text-caption opacity-80">
+              // Không hiện chữ hướng dẫn trong ván (Shan 17/12/2026); trình đọc màn hình vẫn đọc.
+              <p className="sr-only" aria-live="polite">
                 {pendingWhirl &&
                   `Đã chọn xoay ${pendingWhirl.turns > 0 ? "↻" : "↺"}${Math.abs(pendingWhirl.turns) > 1 ? ` ×${Math.abs(pendingWhirl.turns)}` : ""} quanh hàng ${pendingWhirl.center.row + 1}, cột ${pendingWhirl.center.col + 1}. `}
                 {aim.choose && aim.target === undefined

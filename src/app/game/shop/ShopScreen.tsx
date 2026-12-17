@@ -38,7 +38,7 @@ export default function ShopScreen() {
   const stalls: readonly { value: Tab; label: string; note: string; icon: React.ReactNode }[] = [
     { value: "heroes", label: "Tướng", note: "Tuyển tướng quân về trại", icon: stallIcon("heroes") },
     { value: "gear", label: "Trang bị", note: `${GEAR_SETS.length} bộ, chín ô trang bị`, icon: stallIcon("gear") },
-    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách, bó Tầm Tướng Ký", icon: stallIcon("items") },
+    { value: "items", label: "Vật phẩm", note: "Lương, Đá Cường Hóa, sách, gói nguyên tố", icon: stallIcon("items") },
   ];
 
   // Mũi tên đổi quầy như một nhóm thẻ (lên/xuống trên máy tính, trái/phải trên điện thoại).

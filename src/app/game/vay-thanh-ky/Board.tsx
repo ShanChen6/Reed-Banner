@@ -296,7 +296,6 @@ export function Board({ size, board, elements, toPlay, lastMove, interactive, on
           )}
         </svg>
       </div>
-      {pending !== null && <p className="mt-2 text-center text-caption text-on-wood-soft">Chạm lần nữa để đặt quân.</p>}
     </div>
   );
 }

@@ -331,17 +331,32 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
     );
   }
 
+  // Điện thoại (Shan 17/12/2026): lệnh của lượt (mua nhà, nộp tô...) hiện gọn trong lòng bàn, không đè lên các ô; khung
+  // bên dưới chỉ còn trạng thái và ô đang xem. Từ 640px giữ khung lệnh cạnh bàn như cũ.
+  const phoneCenter = buttons ? (
+    <div className="flex size-full min-h-0 flex-col items-center justify-center gap-1.5 overflow-y-auto text-center text-on-wood sm:hidden [&_[role=group]]:gap-1 [&_[role=group]_button]:w-[3.7rem] [&_[role=group]_button]:p-1 [&_[role=group]_button>:first-child]:size-8">
+      {pb.view.dice && (
+        <div className="flex gap-1.5">
+          <Dice n={pb.view.dice[0]} tilt={0} />
+          <Dice n={pb.view.dice[1]} tilt={0} />
+        </div>
+      )}
+      <p className="text-sm font-semibold leading-snug">{prompt}</p>
+      <div className="flex flex-wrap items-center justify-center gap-1.5">{buttons}</div>
+    </div>
+  ) : null;
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
       <div className="relative mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
-        <Board state={pb.view} pickable={pickable} selected={selected} onTile={tap} center={center} />
+        <Board state={pb.view} pickable={pickable} selected={selected} onTile={tap}
+          center={phoneCenter ? <>{phoneCenter}<div className="contents max-sm:hidden">{center}</div></> : center} />
         {omenCard}
       </div>
       <div className="flex w-full flex-col gap-3 lg:w-80 lg:shrink-0">
         <section className="ui-frame-inset flex flex-col gap-2 p-3" aria-label="Lượt hiện tại">
-          <p role="status" aria-live="polite" className="font-semibold text-on-wood">{prompt}</p>
+          <p role="status" aria-live="polite" className={cn("font-semibold text-on-wood", phoneCenter && "max-sm:sr-only")}>{prompt}</p>
           {status && <div className="text-caption text-on-wood-soft">{status}</div>}
-          {buttons && <div className="flex flex-wrap gap-2">{buttons}</div>}
+          {buttons && <div className="flex flex-wrap gap-2 max-sm:hidden">{buttons}</div>}
           {selected !== null && <TileInfo state={state} tile={selected} />}
         </section>
         <PlayersPanel state={pb.view} me={me} />

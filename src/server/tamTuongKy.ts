@@ -163,8 +163,8 @@ export const openTamTuongKySession = (deps: TamTuongKyDeps, ownerId: string | nu
 export const combineTamTuongKy = (deps: TamTuongKyDeps, ownerId: string | null, requestId: unknown, first: unknown, second: unknown) =>
   act(deps, ownerId, (a) => combineInSession(catalogOf(deps), a, requestId, first, second, deps.now));
 
-export const hintTamTuongKy = (deps: TamTuongKyDeps, ownerId: string | null, requestId: unknown, level: unknown) =>
-  act(deps, ownerId, (a) => spendHint(catalogOf(deps), a, requestId, level, vnDay(deps.now)));
+export const hintTamTuongKy = (deps: TamTuongKyDeps, ownerId: string | null, requestId: unknown, level: unknown, pick?: unknown) =>
+  act(deps, ownerId, (a) => spendHint(catalogOf(deps), a, requestId, level, vnDay(deps.now), pick));
 
 // ——— Chế độ Hạng tuần (LT-06) ———
 

@@ -116,12 +116,12 @@ test.describe("chống nhảy giao diện", () => {
     expect(await extra(), "ván không cuộn").toBeLessThanOrEqual(1);
   });
 
-  // Shan 13/12/2026: Tầm Tướng Ký hai chế độ (Hợp nguyên, Tranh tuần) vừa khung, đề cử tuần chia trang.
+  // Shan 13/12/2026: Tầm Tướng Ký hai chế độ (Hợp nguyên, Đoạt tướng) vừa khung, đề cử tuần chia trang.
   test("1366×768: Tầm Tướng Ký hai chế độ vừa khung", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("/game/tam-tuong-ky");
     const body = page.locator('[data-slot="mode-fit-body"]');
-    for (const tab of ["Hợp nguyên", "Tranh tuần"]) {
+    for (const tab of ["Hợp nguyên", "Đoạt tướng"]) {
       await page.getByRole("tab", { name: tab }).click();
       await expect(page.getByRole("heading", { name: "Đài Hợp Nguyên" })).toBeVisible();
       await page.waitForTimeout(300);

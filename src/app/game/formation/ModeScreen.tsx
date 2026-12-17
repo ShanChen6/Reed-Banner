@@ -129,7 +129,7 @@ function RankedCard({ l, now, busy, canPlay, onPlay }: { l: LevelOverview; now: 
         ? `Đã thắng ${m.score} điểm${m.rank ? `, hạng ${m.rank}/${l.winners}` : ""}`
         : "Đã thua kỳ này";
   return (
-    <li className="h-full xl:min-h-0">
+    <li className="h-full min-w-0 xl:min-h-0">
       {/* Điện thoại (Shan 16/12/2026, "thẻ gọn, chi tiết bấm mở"): một hàng gọn, bấm mở bảng trượt đủ thông tin kỳ. */}
       <OptionRow
         className="sm:hidden"
@@ -351,13 +351,13 @@ export default function ModeScreen({
       >
       {active === "ranked" && rankedOn && (
         <section aria-label={TAB_NAME.ranked} className="flex flex-col gap-4 xl:min-h-0 xl:flex-1">
-          <p className="max-w-3xl text-sm text-on-wood-soft">
+          <p className="max-w-3xl text-sm text-on-wood-soft max-sm:hidden">
             Mỗi kỳ mỗi bậc một ván, cùng một bản đồ cho mọi người. Thắng mới có hạng: điểm cao hơn, rồi ít nước hơn, rồi nộp sớm hơn. Bảng và thưởng ở thẻ Chiến tích.
           </p>
           {gate}
           <p role="status" aria-live="polite" className={note ? "text-[15px] text-title-on-wood" : "sr-only"}>{note}</p>
           {overview && overview.levels.length > 0 && (
-            <ul className="grid gap-4 lg:grid-cols-3 xl:min-h-0 xl:flex-1">
+            <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:min-h-0 xl:flex-1">
               {overview.levels.map((l) => (
                 <RankedCard key={l.level} l={l} now={now} busy={busy} canPlay={overview.canPlay} onPlay={onPlayRanked} />
               ))}

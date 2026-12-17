@@ -14,6 +14,7 @@ import {
   type NodeId,
 } from "@/core/tam-tuong-ky";
 import { isHero, isWarlord } from "@/core/roster/roster";
+import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import type { Profession } from "@/core/battle";
 
 /** Hai ô có thứ tự: `[ô trước, ô sau]`. */
@@ -188,10 +189,35 @@ export interface HistoryEntry {
   readonly text: string;
 }
 
-export function hintText(hint: Hint | null): string {
-  if (!hint) return "Không còn công thức nào ghép được ngay từ những gì đã có.";
+/**
+ * Tướng gợi ý đang dẫn tới (Shan 17/12/2026: gợi ý phải có mục tiêu rõ), chỉ nghề, hệ và số lần ghép còn thiếu, không lộ
+ * tên: "một Y sư hệ Thủy, còn 3 lần ghép". Không có mục tiêu thì null.
+ */
+export function aimText(catalog: Catalog, hint: Hint | null): string | null {
+  const aim = hint?.aim;
+  return aim ? `${aimWho(catalog, aim.heroId)}, còn ${aim.stepsLeft} lần ghép` : null;
+}
+
+/** "một Y sư hệ Thủy": nghề và hệ của tướng mục tiêu, không lộ tên. */
+export function aimWho(catalog: Catalog, heroId: NodeId): string {
+  const id = catalog.nodes.get(heroId)?.characterId;
+  const info = id ? rosterCharacter(id) : undefined;
+  return info ? `một ${PROFESSION_NAME[info.profession]} hệ ${ELEMENT_NAME[info.element]}` : "một tướng chưa tìm";
+}
+
+export function hintText(hint: Hint | null, catalog?: Catalog): string {
+  if (!hint) return "Yếu tố này không còn công thức nào ghép được ngay.";
   const group = HINT_GROUP_NAMES[hint.hintGroup] ?? hint.hintGroup;
-  return hint.level === 1 ? `Gợi ý: còn công thức ra một thứ thuộc nhóm ${group}.` : `Gợi ý: thử dùng một yếu tố trong công thức nhóm ${group}.`;
+  const name = (id: NodeId) => catalog?.nodes.get(id)?.nameVi ?? "một yếu tố đã có";
+  const outcome = hint.known ? "ra một thứ bạn đã có (cách ghép khác)" : "ra một thứ mới";
+  if (hint.pick) {
+    if (hint.level === 1) return `Gợi ý: ${name(hint.pick)} còn ghép ra một thứ nhóm ${group}${hint.known ? " (thứ bạn đã có)" : ""}.`;
+    return `Gợi ý: ${name(hint.pick)} ghép với ${name(hint.ingredientId)}, ${outcome}.`;
+  }
+  const aim = catalog ? aimText(catalog, hint) : null;
+  const lead = aim ? `Gợi ý: đang tới gần ${aim}. ` : "Gợi ý: ";
+  if (hint.level === 1) return `${lead}Bước kế ra một thứ thuộc nhóm ${group}.`;
+  return `${lead}Bước kế dùng ${name(hint.ingredientId)}, ra một thứ nhóm ${group}.`;
 }
 
 export const TIER_NAME: Readonly<Record<HeroTier, string>> = { thuong: "Tướng thường", dacBiet: "Tướng đặc biệt", lichSu: "Tướng lịch sử" };
