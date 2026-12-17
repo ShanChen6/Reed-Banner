@@ -58,6 +58,8 @@ interface Frame {
   cash: number[];
   out: boolean[];
   plots: (Plot | null)[];
+  /** Người của sự kiện đang diễn (Shan 17/12/2026: dòng "đang đi" phải ghi tên người đó, không phải bạn). */
+  actor?: number;
 }
 
 /** Đổi tiền, đất, nhà theo một sự kiện đã diễn. */
@@ -131,6 +133,11 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
 
 /** Các bước diễn cho một sự kiện. `face` cho mặt xúc xắc giả lúc lăn (không ảnh hưởng luật). */
 function stepsFor(e: DtkEvent, face: () => number, fast: boolean, isMine: (seat: number) => boolean): Step[] {
+  const who = "seat" in e && typeof e.seat === "number" ? e.seat : undefined;
+  return rawSteps(e, face, fast, isMine).map((st) => (who === undefined ? st : { ...st, apply: (f: Frame) => ({ ...st.apply(f), actor: who }) }));
+}
+
+function rawSteps(e: DtkEvent, face: () => number, fast: boolean, isMine: (seat: number) => boolean): Step[] {
   const mark = (f: Frame): Frame => settle({ ...f, shownN: e.n }, e);
   const cue = eventCue(e, isMine) ?? undefined;
   switch (e.k) {
@@ -233,7 +240,7 @@ export function usePlayback(state: DtkState, isMine: (seat: number) => boolean =
 
   if (!frame) return { view: base, playing: false, rolling: false, shownN: base.evSeq, omen: null };
   return {
-    view: { ...base, players: base.players.map((p, i) => ({ ...p, pos: frame.pos[i] ?? p.pos, cash: frame.cash[i] ?? p.cash, out: frame.out[i] ?? p.out })), plots: frame.plots, dice: frame.dice },
+    view: { ...base, players: base.players.map((p, i) => ({ ...p, pos: frame.pos[i] ?? p.pos, cash: frame.cash[i] ?? p.cash, out: frame.out[i] ?? p.out })), plots: frame.plots, dice: frame.dice, turn: frame.actor ?? base.turn },
     playing: true,
     rolling: frame.rolling,
     shownN: frame.shownN,

@@ -1052,9 +1052,10 @@ function RunView(props: {
   const tierInfo = map.tiers.find((t) => t.tier === run.tier)!;
   // Vừa một màn từ 1280px (Shan 13/12/2026): sa bàn chiếm cả cột trái theo chiều cao, hai đạo quân gọn lên đầu cột phải.
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
+  const compact = useMediaQuery(PHONE_QUERY) || fit;
   // Hai đạo quân: dưới sa bàn ở màn hẹp (Shan 21/11/2026), đầu cột phải khi vừa khung; máu đọc ở title.
   const armies = (
-        <div className={fit ? "grid grid-cols-2 gap-2" : "grid gap-4 sm:grid-cols-2"}>
+        <div className={fit ? "grid grid-cols-2 gap-2" : "grid gap-4 max-sm:order-4 max-sm:grid-cols-2 max-sm:gap-2 sm:grid-cols-2"}>
           {run.armies.map((a, i) => {
             const at = map.nodes.find((n) => n.id === a.at);
             // Đối thủ đạo này sẽ gặp ở ô đang chọn (đạo đang chọn có thể gặp truy binh), để gắn ★ khắc hệ.
@@ -1070,7 +1071,7 @@ function RunView(props: {
               >
                 <div className="flex items-baseline justify-between">
                   <strong style={{ color: ARMY_COLOR[i] }}>{ARMY_NAME[i]}</strong>
-                  <span className="flex items-center gap-1 text-caption text-on-wood-soft" title={`${a.food} lương, tại ${at?.name}`}><FoodIcon className="size-3.5" />{a.food}{!fit && `, tại ${at?.name}`}</span>
+                  <span className="flex items-center gap-1 text-caption text-on-wood-soft" title={`${a.food} lương, tại ${at?.name}`}><FoodIcon className="size-3.5" />{a.food}{!compact && `, tại ${at?.name}`}</span>
                 </div>
                 <div className="mt-2 space-y-1.5">
                   {a.ids.map((id) => {
@@ -1094,9 +1095,9 @@ function RunView(props: {
   );
 
   return (
-    <section className="exp-run grid gap-5 lg:grid-cols-[1.6fr_1fr] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] xl:grid-rows-[minmax(0,1fr)]">
-      <div className="exp-main space-y-4 xl:flex xl:min-h-0 xl:flex-col xl:space-y-0">
-        <div className="ui-frame p-4 sm:p-5 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
+    <section className="exp-run grid gap-5 max-sm:gap-3 lg:grid-cols-[1.6fr_1fr] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] xl:grid-rows-[minmax(0,1fr)]">
+      <div className="exp-main space-y-4 max-sm:contents xl:flex xl:min-h-0 xl:flex-col xl:space-y-0">
+        <div className="ui-frame p-4 max-sm:order-1 sm:p-5 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-serif text-xl font-bold">{map.name}, {tierInfo.name}</h2>
             <p className="text-sm">
@@ -1122,10 +1123,10 @@ function RunView(props: {
       </div>
 
       {/* Cột phải: thông tin ô đang chọn và lệnh; toàn màn hình mà quá dài thì chỉ cột này cuộn (Shan 21/11/2026). */}
-      <div className="exp-side space-y-4 xl:flex xl:min-h-0 xl:flex-col xl:gap-3 xl:space-y-0 xl:overflow-y-auto">
+      <div className="exp-side space-y-4 max-sm:contents xl:flex xl:min-h-0 xl:flex-col xl:gap-3 xl:space-y-0 xl:overflow-y-auto">
         {fit && armies}
         {counter && run.phase === "march" && (
-          <div className="ui-frame p-4 sm:p-5 border-danger/60">
+          <div className="ui-frame p-4 max-sm:order-2 sm:p-5 border-danger/60">
             <h3 className="font-serif text-lg font-bold text-danger">Giặc phản công {nameOf(scenario?.market ?? "")}</h3>
             <p className="mt-1 text-sm text-on-wood-soft">
               {ARMY_NAME[counter.army]} đang giữ {nameOf(scenario?.market ?? "")} phải đánh trước: cầm cự{" "}
@@ -1137,9 +1138,11 @@ function RunView(props: {
             </Button>
           </div>
         )}
-        {scenario && <MissionPanel run={run} scenario={scenario} nameOf={nameOf} />}
+        {scenario && <div className="max-sm:order-5"><MissionPanel run={run} scenario={scenario} nameOf={nameOf} /></div>}
+        {/* Điện thoại: ô đang chọn và nút tiến quân ngay dưới sa bàn, chạm ô là thấy ngay (Shan 17/12/2026: "không hành
+            động được" vì thẻ ô nằm tận cuối trang); lệnh chung dính đáy. */}
         {run.phase === "battle" && run.battle ? (
-          <div className="ui-frame p-4 sm:p-5">
+          <div className="ui-frame p-4 max-sm:order-2 sm:p-5">
             <h3 className="font-serif text-lg font-bold">Trận đang đánh</h3>
             <p className="mt-1 text-sm text-on-wood-soft">
               {ARMY_NAME[run.battle.army]} đánh {map.nodes.find((n) => n.id === run.battle!.node)?.name}.
@@ -1150,7 +1153,7 @@ function RunView(props: {
             </div>
           </div>
         ) : (
-          <div className="ui-frame p-4 sm:p-5">
+          <div className="ui-frame p-4 max-sm:order-2 max-sm:p-3 sm:p-5">
             {node ? (
               <>
                 <h3 className="flex items-center gap-2 font-serif text-lg font-bold">
@@ -1225,15 +1228,15 @@ function RunView(props: {
         )}
 
         {run.phase === "march" && (
-          <div className={fit ? "ui-frame sticky bottom-0 z-10 mt-auto flex shrink-0 flex-wrap gap-2 p-3" : "ui-frame p-4 sm:p-5 flex flex-wrap gap-2"}>
+          <div className={fit ? "ui-frame sticky bottom-0 z-10 mt-auto flex shrink-0 flex-wrap gap-2 p-3" : "ui-frame p-4 sm:p-5 flex flex-wrap gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:order-6 max-sm:justify-center max-sm:p-2"}>
             {/* Vừa khung: lệnh gọn một hàng, tên đủ đọc ở title (Shan 13/12/2026). */}
-            <Button variant="secondary" size={fit ? "sm" : undefined} title={`${ARMY_NAME[army]} trinh sát`} disabled={props.busy || !!counter} onClick={props.onScout}>
-              {fit ? "Trinh sát" : `${ARMY_NAME[army]} trinh sát`}
+            <Button variant="secondary" size={compact ? "sm" : undefined} title={`${ARMY_NAME[army]} trinh sát`} disabled={props.busy || !!counter} onClick={props.onScout}>
+              {compact ? "Trinh sát" : `${ARMY_NAME[army]} trinh sát`}
             </Button>
-            <Button variant="secondary" size={fit ? "sm" : undefined} title="Đóng quân: cả hai đạo nghỉ 1 ngày" disabled={props.busy || !!counter} onClick={props.onCamp}>
-              {fit ? "Đóng quân" : "Đóng quân (cả hai đạo nghỉ 1 ngày)"}
+            <Button variant="secondary" size={compact ? "sm" : undefined} title="Đóng quân: cả hai đạo nghỉ 1 ngày" disabled={props.busy || !!counter} onClick={props.onCamp}>
+              {compact ? "Đóng quân" : "Đóng quân (cả hai đạo nghỉ 1 ngày)"}
             </Button>
-            <SurrenderButton size={fit ? "sm" : "md"} label={fit ? "Rút quân" : "Rút khỏi viễn chinh"} disabled={props.busy} consequence={ABANDON_TEXT} onConfirm={props.onAbandon} />
+            <SurrenderButton size={compact ? "sm" : "md"} label={compact ? "Rút quân" : "Rút khỏi viễn chinh"} disabled={props.busy} consequence={ABANDON_TEXT} onConfirm={props.onAbandon} />
           </div>
         )}
       </div>

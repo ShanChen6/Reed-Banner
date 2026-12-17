@@ -722,9 +722,10 @@
       display: flex;
       flex-direction: column;
     }
-    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .ui-frame:last-child,
+    /* Hộp thoại (BottomSheet, dialog) đứng sau khung không tính: khung cuối là khung không còn mục nào khác ngoài dialog sau nó. */
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .ui-frame:not(:has(~ :not(dialog))),
     body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .phone-grow:last-child > .ui-frame:last-child { flex-grow: 1; }
-    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .phone-grow:last-child { flex-grow: 1; }
+    body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > .phone-grow { flex-grow: 1; }
     /* Khung cao cố định: mục con không bị ép thấp (hàng thẻ cuộn ngang co về 0), phần thừa thì cuộn. */
     body:not(:has(.ui-tab-bar)) .ui-mode-screen:not(.battle-live, .ui-page-scroll):has(.ui-tab-body) .ui-tab-body > * { flex-shrink: 0; }
     /* Phần trên hàng thẻ (dải chỉ số, hàng thẻ) giữ cao, chỉ thân thẻ co lại và cuộn. */

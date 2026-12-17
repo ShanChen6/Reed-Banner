@@ -250,7 +250,7 @@ export default function HeroList({
         </p>
       )}
 
-      <div ref={scrollRef} className="barracks-scroll mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" tabIndex={-1}>
+      <div ref={scrollRef} className="barracks-scroll mt-2 min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1" tabIndex={-1}>
         {shown.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-[15px] text-[var(--on-wood-soft)]">
             <p>{entries.length === 0 ? "Chưa có tướng quân nào." : "Không tìm thấy tướng quân phù hợp."}</p>

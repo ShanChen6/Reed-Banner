@@ -66,7 +66,7 @@ export function PlayerCard({ element, color, name, portrait, captures, active, s
   const t = THEME[element];
   return (
     <div
-      className={`relative isolate overflow-hidden rounded-control border-2 text-white shadow-lg transition-[border-color,box-shadow] ${active ? "border-frame-gold" : "border-[color:var(--frame-line)]"} ${tall ? "flex h-full min-h-80 flex-col items-center justify-start gap-3 px-3 py-5 text-center landscape-short:min-h-0 landscape-short:gap-1.5 landscape-short:py-2" : "flex items-center gap-3 p-2.5"}`}
+      className={`relative isolate overflow-hidden rounded-control border-2 text-white shadow-lg transition-[border-color,box-shadow] ${active ? "border-frame-gold" : "border-[color:var(--frame-line)]"} ${tall ? "flex h-full min-h-80 flex-col items-center justify-start gap-3 px-3 py-5 text-center landscape-short:min-h-0 landscape-short:gap-1.5 landscape-short:py-2" : "flex items-center gap-2 p-2 sm:gap-3 sm:p-2.5"}`}
       style={active ? { boxShadow: `0 0 18px -2px ${t.glow}` } : undefined}
       data-element={element}
       data-active={active || undefined}
@@ -75,7 +75,7 @@ export function PlayerCard({ element, color, name, portrait, captures, active, s
       <div aria-hidden className={`absolute inset-0 -z-0 ${tall ? "bg-[linear-gradient(180deg,rgb(0_0_0/0.15)_0%,rgb(0_0_0/0.35)_55%,rgb(0_0_0/0.7)_100%)]" : "bg-[linear-gradient(90deg,rgb(0_0_0/0.55),rgb(0_0_0/0.25))]"}`} />
       <div className={`relative shrink-0 ${tall ? "mt-1 landscape-short:hidden" : ""}`}>
         <div aria-hidden className="absolute inset-[-18%] rounded-full blur-xl" style={{ background: t.glow, opacity: active ? 0.75 : 0.4 }} />
-        <OrbIcon element={element} className={`relative ${tall ? "size-28 xl:size-32" : "size-12"}`} />
+        <OrbIcon element={element} className={`relative ${tall ? "size-28 xl:size-32" : "size-10 sm:size-12"}`} />
       </div>
       <div className={`relative min-w-0 [text-shadow:0_1px_3px_rgb(0_0_0/0.9)] ${tall ? "flex w-full flex-col items-center gap-1" : "flex-1"}`}>
         <p className={`flex items-center gap-2 font-semibold ${tall ? "justify-center text-lg" : ""}`}>
@@ -145,7 +145,7 @@ export function Arena({ left, right, board, below, controls }: {
           <div className="vtk-side-controls flex flex-col items-stretch gap-2">{controls}</div>
         </div>
       ) : wide ? left(true) : (
-        <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           {left(false)}
           {right(false)}
         </div>
