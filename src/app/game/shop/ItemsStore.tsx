@@ -80,7 +80,7 @@ export default function ItemsStore({
           if (e.kind === "ttk")
             return (
               <ShopCell
-                label={`Bó Tầm Tướng Ký, ${ttk?.shop.price ?? 0} vàng, đang có ${ttk?.units ?? 0} đơn vị`}
+                label={`Gói nguyên tố Tầm Tướng Ký, ${ttk?.shop.price ?? 0} vàng, đang có ${ttk?.units ?? 0} đơn vị`}
                 selected={open === e.id}
                 onClick={() => setOpen(e.id)}
                 icon={<ItemIcon id="ttkBundle" className="size-full" />}
@@ -102,7 +102,7 @@ export default function ItemsStore({
       <FrameDialog
         narrow
         open={current !== null}
-        title={current?.kind === "ttk" ? "Bó Tầm Tướng Ký" : (current?.item.name ?? "")}
+        title={current?.kind === "ttk" ? "Gói nguyên tố Tầm Tướng Ký" : (current?.item.name ?? "")}
         onClose={() => setOpen(null)}
       >
         {current?.kind === "item" && <ItemDetail item={current.item} profile={profile} busy={busy} onAction={onAction} />}
@@ -173,7 +173,7 @@ function BundleDetail({ view, gold, onView }: { view: TtkRankedView; gold: numbe
     void buyBundleApi(newRequestId()).then((r) => {
       setBusy(false);
       if (r.view) onView(r.view);
-      setNote(r.ok ? `Đã mua 1 bó: +${TTK_BUNDLE_UNITS} đơn vị nguyên tố.` : (TTK_ERROR[r.error] ?? TTK_ERROR.network ?? "Chưa mua được."));
+      setNote(r.ok ? `Đã mua 1 gói: +${TTK_BUNDLE_UNITS} vào túi nguyên tố.` : (TTK_ERROR[r.error] ?? TTK_ERROR.network ?? "Chưa mua được."));
     });
   };
   return (
@@ -181,19 +181,19 @@ function BundleDetail({ view, gold, onView }: { view: TtkRankedView; gold: numbe
       <div className="flex items-center gap-3">
         <ItemIcon id="ttkBundle" className="size-20 shrink-0" />
         <p className="text-on-wood tabular-nums">
-          {price} vàng / bó
+          {price} vàng / gói
           <br />
           <span className="text-caption text-on-wood-soft">
-            Đang có <b className="text-on-wood">{view.units}</b> đơn vị, tuần này đã mua {view.shop.bought} bó
+            Đang có <b className="text-on-wood">{view.units}</b> đơn vị, tuần này đã mua {view.shop.bought} gói
           </span>
         </p>
       </div>
       <p className="text-on-wood-soft">
-        Mỗi bó {TTK_BUNDLE_UNITS} đơn vị nguyên tố tự chọn để ghép ở Tầm Tướng Ký, Đoạt tướng. Không giới hạn số bó; giá tăng {TTK_SHOP_STEP} vàng mỗi bó, tối đa{" "}
+        Mỗi gói {TTK_BUNDLE_UNITS} đơn vị nguyên tố tự chọn để ghép ở Tầm Tướng Ký, Đoạt tướng. Không giới hạn số gói; giá tăng {TTK_SHOP_STEP} vàng mỗi gói, tối đa{" "}
         {TTK_SHOP_PRICE_MAX}, sang tuần về giá đầu.
       </p>
       <Button type="button" className="w-full tabular-nums" disabled={busy || gold < price} title={gold < price ? `Cần ${price} vàng` : undefined} onClick={buy}>
-        Mua 1 bó – {price} vàng
+        Mua 1 gói – {price} vàng
       </Button>
       {note && <p role="status" className="text-caption text-on-wood-soft">{note}</p>}
       <p className="text-caption text-on-wood-soft">

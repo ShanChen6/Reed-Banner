@@ -10,6 +10,7 @@ File này là **nguồn chính cho luật Tầm Tướng Ký** (trước đây g
 ## 1. Tóm tắt luật đã chốt
 
 - **Tên:** Tầm Tướng Ký.
+- **Tên hiển thị (Shan 17/12/2026):** chế độ Hạng tuần hiện là thẻ **Đoạt tướng** (trước là "Tranh tuần"); "bó" 7 đơn vị gọi là **gói nguyên tố**, mua vào **túi nguyên tố**; thẻ Ban thưởng đổi thành **Công trạng** (Điểm, Đã tiêu, hạng, bảng tuần, bậc thưởng). Code giữ tên `bundle`, `ranked`.
 - **Ghép có thứ tự:** `Lôi + Mộc` và `Mộc + Lôi` là hai công thức khác nhau, ra hai kết quả khác nhau. `Lôi + Lôi`, `Mộc + Mộc` được phép, mỗi cặp ra một kết quả.
 - **Chế độ Thường:** 1 phiếu mở một lượt 15–20 lần ghép (chốt khi cân bằng). Nguyên liệu không mất. Phiếu kiếm từ thưởng các chế độ khác, phát ít. Có gợi ý.
 - **Chế độ Hạng tuần:** số tướng đề cử **cố định**, danh sách **xoay vòng theo tuần**. Khởi đầu từ 7 nguyên tố; mỗi lần ghép tiêu nguyên liệu, **ghép sai cũng mất, không hoàn lại**. Nguyên liệu thêm kiếm từ thưởng hạng các chế độ và mua ở cửa hàng (có giới hạn mỗi tuần). Không gợi ý. Có thưởng.

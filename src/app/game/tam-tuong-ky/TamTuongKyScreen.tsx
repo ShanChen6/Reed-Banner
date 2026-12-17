@@ -584,7 +584,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
   };
   const buy = () => {
     if (pending) return;
-    void run(`buy:${view.shop.bought}`, buyBundleApi, () => setNotice({ tone: "repeat", text: "Đã mua 1 bó: +7 đơn vị nguyên tố." }));
+    void run(`buy:${view.shop.bought}`, buyBundleApi, () => setNotice({ tone: "repeat", text: "Đã mua 1 gói: +7 vào túi nguyên tố." }));
   };
   const featuredTitle = `Đề cử tuần – ${view.featured.filter((f) => f.found).length}/${view.featured.length}`;
 
@@ -632,9 +632,9 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
               {notice?.text ?? "Đoán tướng từ lời dẫn, rồi ghép theo công thức đã học ở Hợp nguyên."}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span title="Hai bó đầu tuần 300 vàng, từ bó thứ ba mỗi bó thêm 100 vàng, tối đa 1000 vàng.">Bó kế tiếp: {view.shop.price} vàng, tuần này đã mua {view.shop.bought}, vàng: {view.gold}</span>
+              <span title="Hai gói đầu tuần 300 vàng, từ gói thứ ba mỗi gói thêm 100 vàng, tối đa 1000 vàng.">Gói kế tiếp: {view.shop.price} vàng, tuần này đã mua {view.shop.bought}, vàng: {view.gold}</span>
               <button type="button" disabled={pending || view.gold < view.shop.price} onClick={buy} className="min-h-11 rounded-lg border border-[var(--frame-gold)] px-3 font-semibold disabled:opacity-50">
-                Mua 1 bó
+                Mua 1 gói
               </button>
             </div>
           </Panel>

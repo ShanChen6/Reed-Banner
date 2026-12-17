@@ -280,7 +280,7 @@ describe("Màn chơi", () => {
     const html = renderToStaticMarkup(createElement(TamTuongKyScreen, { ranked: true, initialRanked: r.view, initialMode: "ranked" }));
     assert.match(html, /Đoạt tướng/);
     assert.match(html, />Túi nguyên tố<\/div><div[^>]*>21<\/div>/);
-    assert.match(html, /Mua 1 bó/);
+    assert.match(html, /Mua 1 gói/);
     assert.equal((html.match(/Tướng chưa tìm thấy, /g) ?? []).length, 7);
     for (const name of PACK_1_NAMES) assert.doesNotMatch(html, new RegExp(name));
     assert.doesNotMatch(html, /Gợi ý nhóm|Gợi ý nguyên liệu/);

@@ -690,7 +690,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Mỗi tướng cần một chuỗi nhiều lần ghép: tướng thường 7 lần, tướng đặc biệt 9 lần, tướng lịch sử 12 lần. Tướng không làm nguyên liệu ghép tiếp.",
       "Hợp nguyên: mỗi lượt chơi tốn một phiếu, được 15 lần ghép trong 24 giờ, nguyên liệu không mất. Mỗi ngày có 2 gợi ý; gợi ý chỉ lộ nhóm hoặc một nguyên liệu, không lộ đủ công thức.",
       "Đoạt tướng: mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất, không hoàn lại. Mỗi tuần có 7 tướng đề cử, mỗi ô chỉ hiện lời dẫn và số điểm, tên và chân dung chỉ hiện khi ghép ra.",
-      `Đoạt tướng: thiếu nguyên tố thì mua bó ${TTK_BUNDLE_UNITS} đơn vị, không giới hạn số bó. Hai bó đầu tuần ${TTK_SHOP_PRICE} vàng, từ bó thứ ba mỗi bó thêm ${TTK_SHOP_STEP} vàng, tối đa ${TTK_SHOP_PRICE_MAX} vàng một bó; sang tuần giá về lại ${TTK_SHOP_PRICE} vàng.`,
+      `Đoạt tướng: thiếu nguyên tố thì mua gói ${TTK_BUNDLE_UNITS} đơn vị, không giới hạn số gói. Hai gói đầu tuần ${TTK_SHOP_PRICE} vàng, từ gói thứ ba mỗi gói thêm ${TTK_SHOP_STEP} vàng, tối đa ${TTK_SHOP_PRICE_MAX} vàng một gói; sang tuần giá về lại ${TTK_SHOP_PRICE} vàng.`,
       "Cần trình danh, lữ khách không chơi được.",
       "Tìm thấy chân dung chỉ ghi vào Tướng Lục, không thêm tướng vào đội.",
     ],

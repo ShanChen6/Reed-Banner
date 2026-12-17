@@ -50,6 +50,6 @@ export const ERROR_TEXT: Readonly<Record<string, string>> = {
   featureDisabled: "Chế độ này chưa mở.",
   conflict: "Có lệnh khác đang chạy cùng lúc. Xin thử lại.",
   badRequest: "Lệnh không hợp lệ. Xin tải lại trang rồi thử lại.",
-  noGold: "Không đủ vàng để mua bó.",
+  noGold: "Không đủ vàng để mua gói nguyên tố.",
   network: "Tin báo đứt quãng, chưa liên lạc được máy chủ. Xin thử lại.",
 };
