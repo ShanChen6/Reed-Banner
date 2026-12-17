@@ -23,7 +23,7 @@ const damageText = (m: Morale) => {
   return pct === 0 ? "sát thương giữ nguyên" : `sát thương ${pct > 0 ? "+" : ""}${pct}%`;
 };
 
-/** Loại hàng cho ô lọc: hàng dùng ngoài trận (lương, đá, sách) và hàng chế độ (bó Tầm Tướng Ký). */
+/** Loại hàng cho ô lọc: hàng dùng ngoài trận (lương, đá, sách) và hàng chế độ (gói nguyên tố Tầm Tướng Ký). */
 type Kind = "all" | "camp" | "mode";
 
 type Entry = { readonly kind: "item"; readonly id: ItemArtId; readonly item: ItemDef } | { readonly kind: "ttk"; readonly id: "ttkBundle" };
@@ -44,7 +44,7 @@ export default function ItemsStore({
   const [open, setOpen] = useState<ItemArtId | null>(null);
   const [ttk, setTtk] = useState<TtkRankedView | null>(null);
 
-  // Chế độ tắt hoặc chưa đăng nhập thì API trả lỗi: ô bó không hiện.
+  // Chế độ tắt hoặc chưa đăng nhập thì API trả lỗi: ô gói không hiện.
   useEffect(() => {
     let live = true;
     void fetchRanked().then((r) => {
