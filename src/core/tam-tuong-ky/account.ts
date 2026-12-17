@@ -3,7 +3,7 @@
 // Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md (A-5, A-6, A-12, P-8, P-9, P-10, P-23).
 
 import { combineNormal, initialDiscovery, chargesCombine, type Catalog, type DiscoveryState, type InvalidReason } from "./engine";
-import { hintFor, type Hint, type HintLevel } from "./hints";
+import { hintFor, hintForPick, type Hint, type HintLevel } from "./hints";
 import { recipeKey } from "./graph";
 import type { NodeId, RecipeId } from "./types";
 import type { TtkRankedWeek } from "./ranked";
@@ -250,12 +250,16 @@ export function combineInSession(catalog: Catalog, account: TtkAccount, requestI
 }
 
 /** Gợi ý (chỉ chế độ Thường): 2 lượt mỗi ngày, không cộng dồn; không còn gì để gợi ý thì không trừ lượt. */
-export function spendHint(catalog: Catalog, account: TtkAccount, requestId: unknown, level: unknown, day: string): TtkResult {
+export function spendHint(catalog: Catalog, account: TtkAccount, requestId: unknown, level: unknown, day: string, pick?: unknown): TtkResult {
   if (!validRequestId(requestId) || (level !== 1 && level !== 2)) return { ok: false, error: "badRequest" };
+  if (pick !== undefined && (typeof pick !== "string" || !catalog.nodes.has(pick as NodeId))) return { ok: false, error: "badRequest" };
   const again = replayReceipt(account, requestId);
   if (again) return again;
   if (hintsLeft(account, day) <= 0) return { ok: false, error: "noHint" };
-  const hint = hintFor(catalog, account.discovery, level as HintLevel);
+  // Có yếu tố chọn (Shan 17/12/2026): gợi ý quanh yếu tố đó; yếu tố đã cạn thì null, không trừ lượt.
+  const hint = pick === undefined
+    ? hintFor(catalog, account.discovery, level as HintLevel)
+    : hintForPick(catalog, account.discovery, level as HintLevel, pick as NodeId, requestId as string);
   const used = (account.hints.day === day ? account.hints.used : 0) + (hint ? 1 : 0);
   const response: TtkResponse = { kind: "hint", hint };
   return { ok: true, account: withReceipt({ ...account, hints: { day, used } }, requestId, response), response, replayed: false };

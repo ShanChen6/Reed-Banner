@@ -16,9 +16,18 @@ export interface HintAim {
   readonly stepsLeft: number;
 }
 
+/**
+ * Gợi ý theo yếu tố người chơi chọn (Shan 17/12/2026): `pick` là yếu tố đã chọn; `known` khi yếu tố đó chỉ còn cách ghép
+ * khác ra thứ đã có. Mức 1 lộ nhóm kết quả, mức 2 lộ nguyên liệu ghép cùng (`ingredientId`), không lộ nhóm.
+ */
+interface HintPick {
+  readonly pick?: NodeId;
+  readonly known?: true;
+}
+
 export type Hint =
-  | { readonly level: 1; readonly hintGroup: string; readonly aim?: HintAim }
-  | { readonly level: 2; readonly hintGroup: string; readonly ingredientId: NodeId; readonly aim?: HintAim };
+  | ({ readonly level: 1; readonly hintGroup: string; readonly aim?: HintAim } & HintPick)
+  | ({ readonly level: 2; readonly hintGroup: string; readonly ingredientId: NodeId; readonly aim?: HintAim } & HintPick);
 
 /** Công thức chưa tìm mà hai nguyên liệu đã có trong sổ. */
 export function makeableRecipes(catalog: Catalog, state: DiscoveryState): readonly Recipe[] {
@@ -96,6 +105,53 @@ function hintPlan(catalog: Catalog, state: DiscoveryState): { recipe: Recipe; ai
     (x, y) => (metrics.get(x.result)?.minCombines ?? Infinity) - (metrics.get(y.result)?.minCombines ?? Infinity) || x.id.localeCompare(y.id),
   )[0];
   return shallow ? { recipe: shallow } : null;
+}
+
+/** Băm chuỗi (FNV-1a) để bốc ngẫu nhiên mà vẫn tất định theo mã yêu cầu. */
+function hashOf(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+/**
+ * Công thức chưa tìm có `pick` làm nguyên liệu và ghép được ngay. Ưu tiên công thức ra thứ chưa có (yếu tố mới, tướng);
+ * chỉ khi hết loại đó mới tới cách ghép khác ra thứ đã có (Shan 17/12/2026).
+ */
+export function pickRecipes(catalog: Catalog, state: DiscoveryState, pick: NodeId): { readonly recipes: readonly Recipe[]; readonly known: boolean } {
+  const known = new Set(state.discoveredNodeIds);
+  if (!known.has(pick)) return { recipes: [], known: false };
+  const open = makeableRecipes(catalog, state).filter((r) => r.first === pick || r.second === pick);
+  const fresh = open.filter((r) => !known.has(r.result));
+  return fresh.length > 0 ? { recipes: fresh, known: false } : { recipes: open, known: open.length > 0 };
+}
+
+/** Tướng chưa tìm gần xong nhất mà cây rẻ nhất có công thức `recipe` (để dải mục tiêu vẫn có hướng). */
+function aimThrough(catalog: Catalog, state: DiscoveryState, recipe: Recipe): HintAim | undefined {
+  const metrics = computeMetrics(catalog.pack);
+  const known = new Set(state.discoveredNodeIds);
+  let best: HintAim | undefined;
+  for (const n of catalog.pack.nodes) {
+    if (n.kind !== "character" || known.has(n.id)) continue;
+    const tree = treeOf(catalog, n.id, metrics);
+    if (!tree.some((r) => r.id === recipe.id)) continue;
+    const left = tree.filter((r) => !known.has(r.result)).length;
+    if (!best || left < best.stepsLeft || (left === best.stepsLeft && n.id < best.heroId)) best = { heroId: n.id, stepsLeft: left };
+  }
+  return best;
+}
+
+/** Gợi ý theo yếu tố đã chọn; bốc ngẫu nhiên (tất định theo `seed`) trong các công thức ưu tiên. Hết công thức thì null. */
+export function hintForPick(catalog: Catalog, state: DiscoveryState, level: HintLevel, pick: NodeId, seed: string): Hint | null {
+  const { recipes, known } = pickRecipes(catalog, state, pick);
+  if (recipes.length === 0) return null;
+  const sorted = [...recipes].sort((x, y) => x.id.localeCompare(y.id));
+  const recipe = sorted[hashOf(seed) % sorted.length]!;
+  const hintGroup = catalog.nodes.get(recipe.result)?.hintGroup ?? "khac";
+  const aimed = aimThrough(catalog, state, recipe);
+  const extra = { pick, ...(known ? { known: true as const } : {}), ...(aimed ? { aim: aimed } : {}) };
+  if (level === 1) return { level: 1, hintGroup, ...extra };
+  return { level: 2, hintGroup, ingredientId: recipe.first === pick ? recipe.second : recipe.first, ...extra };
 }
 
 export function hintFor(catalog: Catalog, state: DiscoveryState, level: HintLevel): Hint | null {

@@ -37,7 +37,7 @@ async function call<V = TtkView>(path: string, body?: unknown): Promise<
 export const fetchState = () => call("");
 export const openSessionApi = (requestId: string) => call("/session", { requestId });
 export const combineApi = (requestId: string, first: NodeId, second: NodeId) => call("/combine", { requestId, first, second });
-export const hintApi = (requestId: string, level: HintLevel) => call("/hint", { requestId, level });
+export const hintApi = (requestId: string, level: HintLevel, pick?: NodeId) => call("/hint", { requestId, level, ...(pick ? { pick } : {}) });
 export const fetchRanked = () => call<TtkRankedView>("/ranked");
 export const rankedCombineApi = (requestId: string, first: NodeId, second: NodeId) => call<TtkRankedView>("/ranked/combine", { requestId, first, second });
 export const buyBundleApi = (requestId: string) => call<TtkRankedView>("/ranked/buy", { requestId });

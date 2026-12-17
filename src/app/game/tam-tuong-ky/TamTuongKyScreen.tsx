@@ -11,7 +11,7 @@ import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pag
 import { LoopRow } from "@/components/ui/LoopRow";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PROFESSION_DISPLAY_NAME, type Element, type Profession } from "@/core/battle";
-import { HINT_GROUP_NAMES, catalogForPack, heroStepsLeft, openIngredients, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
+import { HINT_GROUP_NAMES, catalogForPack, heroStepsLeft, openIngredients, pickRecipes, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
 import { AtlasCorners } from "../campaign/AtlasFrame";
 import { ElementIcon, HintIcon, ProfessionIcon } from "../art/icons";
 import { personalSkillArtFile } from "../art/skills";
@@ -283,6 +283,8 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
   const [card, setCard] = useState<AltarCardState>(null);
   const [flash, setFlash] = useState<Focus | null>(null);
   const [hintId, setHintId] = useState<NodeId | null>(null);
+  /** Mức gợi ý đang chờ chọn yếu tố (Shan 17/12/2026: bấm gợi ý mở hộp chọn yếu tố). */
+  const [hintAsk, setHintAsk] = useState<HintLevel | null>(null);
   /** Yêu cầu Vạn Vật Lục đổi bộ lọc (bấm thẻ gợi ý nhóm, gợi ý nguyên liệu). */
   const [filter, setFilter] = useState<{ readonly group: string | null; readonly seq: number } | null>(null);
   const [ledgerTab, setLedgerTab] = useState<LedgerGroupId | null>(null);
@@ -367,9 +369,9 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
     });
   };
 
-  const askHint = (level: HintLevel) => {
+  const askHint = (level: HintLevel, pick: NodeId) => {
     if (pending || !view || view.hintsLeft <= 0) return;
-    void run(`hint:${level}:${view.hintsLeft}:${view.discovery.discoveredRecipeIds.length}`, (id) => hintApi(id, level), (r) => {
+    void run(`hint:${level}:${pick}:${view.hintsLeft}:${view.discovery.discoveredRecipeIds.length}`, (id) => hintApi(id, level, pick), (r) => {
       if (r.response?.kind !== "hint") return;
       const hint = r.response.hint;
       playSound("ttk.hint");
@@ -377,11 +379,17 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
       setNotice({ tone: "repeat", text: hintText(hint, catalog) });
       const s = ++seq.current;
       setCard({ kind: "hint", hint, seq: s });
-      // Gợi ý nguyên liệu: bỏ lọc để ô đó hiện ra, mở trang có nó và đánh dấu đèn gợi ý (HintIcon).
-      if (hint?.level === 2) {
+      if (!hint) return;
+      // Yếu tố đã chọn vào ô trước; gợi ý Nguyên liệu đặt luôn yếu tố ghép cùng vào ô sau và đánh dấu nó trong Vạn Vật
+      // Lục; gợi ý Nhóm lọc Vạn Vật Lục theo nhóm đó.
+      if (hint.level === 2) {
+        setSlots([pick, hint.ingredientId]);
         setHintId(hint.ingredientId);
         setFilter({ group: null, seq: s });
         setFlash({ id: hint.ingredientId, seq: s });
+      } else {
+        setSlots([pick, null]);
+        setFilter({ group: hint.hintGroup, seq: s });
       }
     });
   };
@@ -397,6 +405,8 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
   if (!view || !state) return <TtkLoading error={loadError} label="Đang mở Tướng Lục…" playTabs={playTabs} />;
 
   const tip = tutorialTip(state);
+  // Hộp chọn của gợi ý chỉ có yếu tố còn công thức ghép được ngay, nên không bao giờ mất lượt vào yếu tố đã cạn.
+  const hintable = discoveredNodes(catalog, state).filter((n) => pickRecipes(catalog, state, n.id).recipes.length > 0);
 
   const booksEl = (
     <>
@@ -447,7 +457,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             onClear={(i) => setSlots((s) => clearSlot(s, i))}
             onSwap={() => setSlots(swapSlots)}
             onCombine={combine}
-            onHint={askHint}
+            onHint={setHintAsk}
             onOpenSession={openSession}
             aim={aim}
             onShowAim={showAim}
@@ -460,6 +470,15 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
                 setCard({ kind: "info", id });
               },
             }}
+          />
+
+          <NodePickDialog
+            open={hintAsk !== null}
+            title={hintAsk === 2 ? "Gợi ý nguyên liệu: chọn một yếu tố" : "Gợi ý nhóm: chọn một yếu tố"}
+            note={hintAsk === 2 ? "Gợi ý cho biết yếu tố này ghép với thứ gì." : "Gợi ý cho biết yếu tố này còn ghép ra thứ thuộc nhóm nào."}
+            nodes={hintable}
+            onPick={(id) => hintAsk && askHint(hintAsk, id)}
+            onClose={() => setHintAsk(null)}
           />
 
           <div role="group" aria-label="Chọn sổ" className="flex gap-2 lg:hidden">
@@ -1049,40 +1068,77 @@ function usePickerGrid(): PickerGrid {
 
 /** Hộp thoại chọn nguyên liệu cho một ô (hộp thoại gốc của trình duyệt: Esc hoặc bấm nền để đóng). */
 function PickerDialog({ index, picker, onClose }: { index: 0 | 1 | null; picker: SlotPicker; onClose: () => void }) {
+  const label = index === 1 ? "ô sau" : "ô trước";
+  return (
+    <NodePickDialog
+      open={index !== null}
+      title={`Chọn nguyên liệu cho ${label}`}
+      nodes={picker.nodes}
+      badges={picker.badges}
+      counts={picker.counts}
+      units={picker.units}
+      onPick={(id) => index !== null && picker.onPick(index, id)}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Hộp thoại chọn một yếu tố từ danh sách (ô Đài, gợi ý theo yếu tố). */
+function NodePickDialog({
+  open,
+  title,
+  note,
+  nodes,
+  badges,
+  counts,
+  units,
+  onPick,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  note?: string;
+  nodes: readonly CatalogNode[];
+  badges?: ReadonlySet<NodeId>;
+  counts?: Readonly<Record<NodeId, number>>;
+  units?: number;
+  onPick: (id: NodeId) => void;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const grid = usePickerGrid();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (index !== null && !d.open) d.showModal();
-    if (index === null && d.open) d.close();
-  }, [index]);
-  const label = index === 1 ? "ô sau" : "ô trước";
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
   return (
     <dialog
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      aria-label={`Chọn nguyên liệu cho ${label}`}
+      aria-label={title}
       className="campaign-atlas m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] ui-surface-wood p-0 text-[var(--on-wood)] backdrop:bg-black/70"
     >
-      {index !== null && (
+      {open && (
         <div className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="ui-title-on-wood font-serif text-lg font-bold">Chọn nguyên liệu cho {label}</h2>
+            <h2 className="ui-title-on-wood font-serif text-lg font-bold">{title}</h2>
             <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--frame-line-mid)] text-lg hover:border-[var(--frame-gold)]">
               <XIcon className="size-5" />
             </button>
           </div>
+          {note && <p className="text-sm text-[var(--ash)]">{note}</p>}
           <LibraryBody
-            nodes={picker.nodes}
-            badges={picker.badges}
-            counts={picker.counts}
-            units={picker.units}
+            nodes={nodes}
+            badges={badges}
+            counts={counts}
+            units={units}
             autoFocus
             layout={{ pageSize: grid.cols * grid.rows, grid: grid.cols === 6 ? "grid-cols-6" : "grid-cols-4", fixed: true }}
             onPick={(id) => {
-              picker.onPick(index, id);
+              onPick(id);
               onClose();
             }}
           />
@@ -1512,22 +1568,37 @@ function HintCard({ hint, onUse, onFilterGroup, aimShown = false }: { hint: Hint
   if (!hint)
     return (
       <div className={`${CARD_BOX} border-[var(--frame-line-mid)] text-sm`}>
-        <HintIcon className="size-8 shrink-0" /> Không còn công thức nào ghép được ngay từ những gì đã có.
+        <HintIcon className="size-8 shrink-0" /> Yếu tố này không còn công thức nào ghép được ngay.
       </div>
     );
   const group = HINT_GROUP_NAMES[hint.hintGroup] ?? hint.hintGroup;
   const ingredient = hint.level === 2 ? catalog.nodes.get(hint.ingredientId) : undefined;
-  const act = () => (ingredient ? onUse(ingredient.id) : onFilterGroup?.(hint.hintGroup));
+  const pick = hint.pick ? catalog.nodes.get(hint.pick) : undefined;
+  // Gợi ý Nguyên liệu theo yếu tố chọn đã đặt sẵn hai ô, bấm thẻ không làm gì thêm.
+  const act = () => (pick && ingredient ? undefined : ingredient ? onUse(ingredient.id) : onFilterGroup?.(hint.hintGroup));
   // Dải mục tiêu trên Đài đã nói tướng đang tới gần thì thẻ chỉ còn bước kế, không lặp chữ.
   const aim = aimShown ? null : aimText(catalog, hint);
+  const outcome = hint.known ? "ra một thứ bạn đã có (cách ghép khác)" : "ra một thứ mới";
   return (
     <button type="button" onClick={act} className={`${CARD_BOX} w-full border-[var(--frame-gold)] hover:border-[var(--frame-gold-hi)] motion-safe:animate-[ttk-reveal_0.3s_ease-out]`}>
       <HintIcon className="size-8 shrink-0" />
+      {pick && <NodeGlyph node={pick} className="size-12" />}
       {ingredient && <NodeGlyph node={ingredient} className="size-12" />}
       <span className="min-w-0 flex-1 text-sm">
         {/* Mục tiêu rõ (Shan 17/12/2026): tướng đang tới gần (nghề, hệ, số lần ghép còn thiếu), rồi bước kế. */}
         {aim && <span className="block text-caption font-semibold text-[var(--frame-gold-hi)]">Đang tới gần {aim}</span>}
-        {ingredient ? (
+        {pick ? (
+          ingredient ? (
+            <>
+              <strong>{pick.nameVi}</strong> ghép với <strong>{ingredient.nameVi}</strong>, {outcome}.
+            </>
+          ) : (
+            <>
+              <strong>{pick.nameVi}</strong> còn ghép ra một thứ nhóm <strong>{group}</strong>{hint.known ? " (thứ bạn đã có)" : ""}.
+              <span className="block text-caption text-[var(--ash)] max-sm:hidden">Bấm để lọc Vạn Vật Lục theo nhóm này</span>
+            </>
+          )
+        ) : ingredient ? (
           <>
             Bước kế dùng <strong>{ingredient.nameVi}</strong>, ra một thứ nhóm <strong>{group}</strong>.
             <span className="block text-caption text-[var(--ash)] max-sm:hidden">Bấm để đặt vào ô trước</span>

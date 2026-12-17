@@ -11,6 +11,8 @@ import {
   chargesCombine,
   combineNormal,
   heroStepsLeft,
+  hintForPick,
+  pickRecipes,
   combineRanked,
   discoveredCharacters,
   hintFor,
@@ -307,6 +309,27 @@ describe("gợi ý", () => {
       s = combineNormal(catalog, s, target.first, target.second).next;
     }
     assert.equal(hintFor(catalog, discoverAll(), 1), null);
+  });
+
+  it("gợi ý theo yếu tố chọn: chỉ công thức chưa ghép có yếu tố đó, ưu tiên ra thứ mới, Nguyên liệu lộ yếu tố ghép cùng", () => {
+    let s = fresh();
+    for (let step = 0; step < catalog.pack.recipes.length; step++) {
+      const known = new Set(s.discoveredNodeIds);
+      const pick = s.discoveredNodeIds.find((id) => pickRecipes(catalog, s, id).recipes.length > 0);
+      if (!pick) break;
+      const { recipes, known: onlyKnown } = pickRecipes(catalog, s, pick);
+      const open = makeableRecipes(catalog, s).filter((r) => r.first === pick || r.second === pick);
+      assert.equal(onlyKnown, !open.some((r) => !known.has(r.result)), "chỉ khi hết công thức ra thứ mới mới tới cách ghép khác");
+      for (const r of recipes) assert.ok(!s.discoveredRecipeIds.includes(r.id) && (r.first === pick || r.second === pick));
+      const h = hintForPick(catalog, s, 2, pick, `seed-${step}`);
+      assert.ok(h && h.level === 2 && h.pick === pick);
+      const r = recipes.find((x) => (x.first === pick && x.second === h.ingredientId) || (x.second === pick && x.first === h.ingredientId));
+      assert.ok(r, "yếu tố ghép cùng phải thuộc một công thức ưu tiên");
+      assert.equal(h.hintGroup, catalog.nodes.get(r.result)?.hintGroup ?? "khac");
+      s = combineNormal(catalog, s, r.first, r.second).next;
+    }
+    assert.deepEqual(hintForPick(catalog, fresh(), 1, fresh().discoveredNodeIds[0]!, "x"), hintForPick(catalog, fresh(), 1, fresh().discoveredNodeIds[0]!, "x"), "tất định theo mã");
+    assert.equal(hintForPick(catalog, discoverAll(), 1, discoverAll().discoveredNodeIds[0]!, "x"), null);
   });
 
   it("gợi ý deterministic và không đổi state", () => {

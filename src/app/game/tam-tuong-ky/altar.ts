@@ -206,13 +206,18 @@ export function aimWho(catalog: Catalog, heroId: NodeId): string {
 }
 
 export function hintText(hint: Hint | null, catalog?: Catalog): string {
-  if (!hint) return "Không còn công thức nào ghép được ngay từ những gì đã có.";
+  if (!hint) return "Yếu tố này không còn công thức nào ghép được ngay.";
   const group = HINT_GROUP_NAMES[hint.hintGroup] ?? hint.hintGroup;
+  const name = (id: NodeId) => catalog?.nodes.get(id)?.nameVi ?? "một yếu tố đã có";
+  const outcome = hint.known ? "ra một thứ bạn đã có (cách ghép khác)" : "ra một thứ mới";
+  if (hint.pick) {
+    if (hint.level === 1) return `Gợi ý: ${name(hint.pick)} còn ghép ra một thứ nhóm ${group}${hint.known ? " (thứ bạn đã có)" : ""}.`;
+    return `Gợi ý: ${name(hint.pick)} ghép với ${name(hint.ingredientId)}, ${outcome}.`;
+  }
   const aim = catalog ? aimText(catalog, hint) : null;
   const lead = aim ? `Gợi ý: đang tới gần ${aim}. ` : "Gợi ý: ";
   if (hint.level === 1) return `${lead}Bước kế ra một thứ thuộc nhóm ${group}.`;
-  const name = catalog?.nodes.get(hint.ingredientId)?.nameVi;
-  return `${lead}Bước kế dùng ${name ?? "một yếu tố đã có"}, ra một thứ nhóm ${group}.`;
+  return `${lead}Bước kế dùng ${name(hint.ingredientId)}, ra một thứ nhóm ${group}.`;
 }
 
 export const TIER_NAME: Readonly<Record<HeroTier, string>> = { thuong: "Tướng thường", dacBiet: "Tướng đặc biệt", lichSu: "Tướng lịch sử" };
