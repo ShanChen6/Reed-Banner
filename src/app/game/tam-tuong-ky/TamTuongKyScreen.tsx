@@ -74,7 +74,54 @@ import { combineCue, slotCue } from "./sounds";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
 
 /** Thẻ Bậc thưởng của Tầm Tướng Ký: bậc theo số tướng đã khám phá (cả chế độ Thường và Hạng). */
-const TTK_TIER_TAB = [{ value: "tier", label: "Ban thưởng", icon: TrophyIcon, content: <ModeTierPanel mode="tamTuongKy" /> }];
+// Thẻ Công trạng (Shan 17/12/2026, thay Ban thưởng): Điểm, Đã tiêu, hạng và bảng Tranh tuần cùng bậc thưởng, để màn chơi
+// chỉ giữ thứ cần lúc ghép (Phiếu hoặc Túi nguyên tố).
+const TTK_TIER_TAB = [{ value: "tier", label: "Công trạng", icon: TrophyIcon, content: <TtkHonors /> }];
+
+function TtkHonors() {
+  const [view, setView] = useState<TtkRankedView | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetchRanked().then((r) => alive && r.ok && setView(r.view));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (
+    <div className="flex flex-col gap-3">
+      {view && (
+        <section aria-labelledby="ttk-honors-title" className="ui-frame flex flex-col gap-2 p-3 sm:p-4">
+          <h2 id="ttk-honors-title" className="font-serif text-lg font-bold text-[var(--title-on-wood)]">Tranh tuần này</h2>
+          <dl className="grid grid-cols-3 gap-2 text-center">
+            {([
+              ["Điểm", view.points],
+              ["Đã tiêu", view.unitsSpent],
+              ["Hạng", view.board.mine ? `#${view.board.mine.rank}` : "–"],
+            ] as const).map(([k, v]) => (
+              <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
+                <dt className="text-caption text-on-wood-soft">{k}</dt>
+                <dd className="font-semibold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <h3 className="font-serif font-bold text-[var(--title-on-wood)]">Bảng tuần</h3>
+          {view.board.top.length === 0 ? (
+            <p className="text-sm text-[var(--ash)]">Chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</p>
+          ) : (
+            <ol className="space-y-0.5 text-sm">
+              {view.board.top.map((e) => (
+                <li key={e.rank} className={e.mine ? "font-bold text-[var(--title-on-wood)]" : ""}>
+                  {e.rank}. {e.name}, {e.points} điểm
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
+      <ModeTierPanel mode="tamTuongKy" />
+    </div>
+  );
+}
 
 /** Sổ đang chạy, theo `packId` server trả về (Gói 1, hoặc Gói 1 + Gói 2). */
 const CatalogContext = createContext<Catalog>(catalogForPack(undefined));
@@ -550,11 +597,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
         title: `Tầm Tướng Ký – Tranh tuần ${view.week}`,
         kicker: `Tranh tuần ${view.week}`,
         description: "Không có gợi ý. Mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất.",
-        stats: [
-          { label: "Túi nguyên tố", value: view.units },
-          { label: "Điểm", value: view.points },
-          { label: "Đã tiêu", value: view.unitsSpent },
-        ],
+        stats: [{ label: "Túi nguyên tố", value: view.units }],
       }}
     >
 
@@ -605,14 +648,14 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
           </Panel>
           <button type="button" aria-haspopup="dialog" onClick={() => setFeaturedOpen(true)}
             className="ui-frame-inset flex min-h-12 items-center justify-between gap-2 rounded-lg px-3 text-left font-serif font-bold text-[var(--title-on-wood)] sm:hidden">
-            <span className="min-w-0 truncate">{featuredTitle}, Bảng tuần</span>
+            <span className="min-w-0 truncate">{featuredTitle}</span>
             <span aria-hidden className="shrink-0 text-[var(--frame-gold)]">›</span>
           </button>
         </div>
         <MobileBar slots={slots} ready={ready} tried={tried} onCombine={combine} />
         </PlayCard>
         <BottomSheet open={featuredOpen} onClose={() => setFeaturedOpen(false)} title={featuredTitle}>
-          {featuredOpen && <FeaturedBody view={view} idPrefix="ttk-board-sheet" />}
+          {featuredOpen && <FeaturedBody view={view} idPrefix="ttk-board-sheet" board={false} />}
         </BottomSheet>
     </TtkShell>
     </CatalogContext.Provider>
@@ -620,11 +663,12 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
 }
 
 /** Đề cử tuần và Bảng tuần của Tranh tuần: ở cột phải trên máy tính, trong bảng trượt trên điện thoại. */
-function FeaturedBody({ view, idPrefix }: { view: TtkRankedView; idPrefix: string }) {
+/** `board` false: bảng tuần đã ở thẻ Công trạng (bảng trượt điện thoại chỉ còn danh sách đề cử). */
+function FeaturedBody({ view, idPrefix, board = true }: { view: TtkRankedView; idPrefix: string; board?: boolean }) {
   return (
     <>
       <FeaturedList featured={view.featured} />
-      <section aria-labelledby={`${idPrefix}-title`} className="shrink-0">
+      {board && <section aria-labelledby={`${idPrefix}-title`} className="shrink-0">
         <h3 id={`${idPrefix}-title`} className="font-serif font-bold text-[var(--title-on-wood)]">Bảng tuần</h3>
         {view.board.top.length === 0 ? (
           <p className="text-sm text-[var(--ash)]">Chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</p>
@@ -638,7 +682,7 @@ function FeaturedBody({ view, idPrefix }: { view: TtkRankedView; idPrefix: strin
           </ol>
         )}
         {view.board.mine && !view.board.top.some((e) => e.mine) && <p className="mt-1 text-sm">Bạn: hạng {view.board.mine.rank}, {view.board.mine.points} điểm</p>}
-      </section>
+      </section>}
     </>
   );
 }
