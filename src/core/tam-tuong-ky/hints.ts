@@ -61,6 +61,16 @@ function treeOf(catalog: Catalog, nodeId: NodeId, metrics: ReturnType<typeof com
   return out;
 }
 
+/**
+ * Số lần ghép còn thiếu tới tướng `heroId` theo cây rẻ nhất (cùng cách đếm với gợi ý), để dải mục tiêu tự trừ sau mỗi lần
+ * ghép đúng hướng (Shan 17/12/2026). Tướng đã tìm hoặc không phải tướng thì null.
+ */
+export function heroStepsLeft(catalog: Catalog, state: DiscoveryState, heroId: NodeId): number | null {
+  if (catalog.nodes.get(heroId)?.kind !== "character" || state.discoveredNodeIds.includes(heroId)) return null;
+  const known = new Set(state.discoveredNodeIds);
+  return treeOf(catalog, heroId, computeMetrics(catalog.pack)).filter((r) => !known.has(r.result)).length;
+}
+
 /** Công thức gợi ý: trên cây của tướng chưa tìm còn ít bước nhất; không có thì công thức nông nhất ghép được ngay. */
 export function hintTarget(catalog: Catalog, state: DiscoveryState): Recipe | null {
   return hintPlan(catalog, state)?.recipe ?? null;

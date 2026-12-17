@@ -195,11 +195,14 @@ export interface HistoryEntry {
  */
 export function aimText(catalog: Catalog, hint: Hint | null): string | null {
   const aim = hint?.aim;
-  if (!aim) return null;
-  const id = catalog.nodes.get(aim.heroId)?.characterId;
+  return aim ? `${aimWho(catalog, aim.heroId)}, còn ${aim.stepsLeft} lần ghép` : null;
+}
+
+/** "một Y sư hệ Thủy": nghề và hệ của tướng mục tiêu, không lộ tên. */
+export function aimWho(catalog: Catalog, heroId: NodeId): string {
+  const id = catalog.nodes.get(heroId)?.characterId;
   const info = id ? rosterCharacter(id) : undefined;
-  const who = info ? `một ${PROFESSION_NAME[info.profession]} hệ ${ELEMENT_NAME[info.element]}` : "một tướng chưa tìm";
-  return `${who}, còn ${aim.stepsLeft} lần ghép`;
+  return info ? `một ${PROFESSION_NAME[info.profession]} hệ ${ELEMENT_NAME[info.element]}` : "một tướng chưa tìm";
 }
 
 export function hintText(hint: Hint | null, catalog?: Catalog): string {

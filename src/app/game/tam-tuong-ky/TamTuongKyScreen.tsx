@@ -11,7 +11,7 @@ import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pag
 import { LoopRow } from "@/components/ui/LoopRow";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PROFESSION_DISPLAY_NAME, type Element, type Profession } from "@/core/battle";
-import { HINT_GROUP_NAMES, catalogForPack, openIngredients, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
+import { HINT_GROUP_NAMES, catalogForPack, heroStepsLeft, openIngredients, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
 import { AtlasCorners } from "../campaign/AtlasFrame";
 import { ElementIcon, HintIcon, ProfessionIcon } from "../art/icons";
 import { personalSkillArtFile } from "../art/skills";
@@ -27,6 +27,7 @@ import {
   filterNodes,
   groupsOf,
   aimText,
+  aimWho,
   hintText,
   ledger,
   ledgerGroup,
@@ -286,6 +287,10 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
   const [filter, setFilter] = useState<{ readonly group: string | null; readonly seq: number } | null>(null);
   const [ledgerTab, setLedgerTab] = useState<LedgerGroupId | null>(null);
   const [ledgerFocus, setLedgerFocus] = useState<Focus | null>(null);
+  // Tướng mục tiêu của gợi ý gần nhất (Shan 17/12/2026): giữ một dải trên Đài, số lần ghép còn thiếu tự trừ theo những gì đã
+  // tìm, tìm được tướng thì dải tự tắt. Lưu máy để mở lại vẫn còn.
+  const aimId = useSyncExternalStore(subscribeAim, readAim, () => null);
+  const setAimId = writeAim;
   const seq = useRef(0);
   // Một requestId cho mỗi ý định; lỗi mạng thì bấm lại dùng đúng id cũ để server không trừ hai lần.
   const retry = useRef<{ key: string; id: string } | null>(null);
@@ -314,6 +319,15 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
   const left = view?.session?.combinesLeft ?? 0;
   const ready = !pending && slots[0] !== null && slots[1] !== null && left > 0;
   const tried = triedPair(view?.triedPairs, slots);
+  const aimLeft = aimId && state ? heroStepsLeft(catalog, state, aimId) : null;
+  const aim = aimId && aimLeft !== null ? { id: aimId, text: `${aimWho(catalog, aimId)}, còn ${aimLeft} lần ghép` } : null;
+  const showAim = (id: NodeId) => {
+    const characterId = catalog.nodes.get(id)?.characterId;
+    if (characterId) setLedgerTab(ledgerGroup(characterId));
+    setLedgerFocus({ id, seq: ++seq.current });
+    setTab("ledger");
+    if (phone) setBookOpen(true);
+  };
 
   /** Chạy một thao tác: khóa nút trong lúc chờ (chống bấm đúp), cập nhật view, báo lỗi. */
   const run = useCallback(async (key: string, call: (id: string) => Promise<ApiResult>, onOk: (r: Extract<ApiResult, { ok: true }>) => void) => {
@@ -359,6 +373,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
       if (r.response?.kind !== "hint") return;
       const hint = r.response.hint;
       playSound("ttk.hint");
+      if (hint?.aim) setAimId(hint.aim.heroId);
       setNotice({ tone: "repeat", text: hintText(hint, catalog) });
       const s = ++seq.current;
       setCard({ kind: "hint", hint, seq: s });
@@ -400,7 +415,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             filter={filter}
             showHelp={tip !== null}
           />
-          <Ledger entries={entries} found={found} hidden={tab !== "ledger"} group={ledgerTab} onGroup={setLedgerTab} focus={ledgerFocus} />
+          <Ledger entries={entries} found={found} hidden={tab !== "ledger"} group={ledgerTab} onGroup={setLedgerTab} focus={ledgerFocus} aimId={aim?.id} />
     </>
   );
   return (
@@ -434,6 +449,9 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             onCombine={combine}
             onHint={askHint}
             onOpenSession={openSession}
+            aim={aim}
+            onShowAim={showAim}
+            onDismissAim={() => setAimId(null)}
             picker={{
               nodes: discoveredNodes(catalog, state),
               badges: openIngredients(catalog, state),
@@ -1161,9 +1179,12 @@ function Altar(props: {
   onCombine: () => void;
   onHint: (level: HintLevel) => void;
   onOpenSession: () => void;
+  aim?: { readonly id: NodeId; readonly text: string } | null;
+  onShowAim?: (id: NodeId) => void;
+  onDismissAim?: () => void;
   picker?: SlotPicker;
 }) {
-  const { view, slots, ready, pending, notice, recent } = props;
+  const { view, slots, ready, pending, notice, recent, aim } = props;
   const session = view.session;
   const toneClass =
     notice?.tone === "hero" || notice?.tone === "discovery"
@@ -1173,8 +1194,20 @@ function Altar(props: {
         : "border-[var(--frame-line-mid)] text-[var(--on-wood)]/90";
   return (
     <Panel id="ttk-altar" title="Đài Hợp Nguyên">
+      {aim && (
+        <div role="status" className="flex items-center gap-2 rounded-lg border border-[var(--frame-gold)] bg-frame-gold/15 px-2 py-1 text-sm">
+          <HintIcon className="size-4 shrink-0" />
+          <button type="button" onClick={() => props.onShowAim?.(aim.id)} className="min-h-10 min-w-0 flex-1 text-left pointer-coarse:min-h-11" title="Xem ô tướng này trong Tướng Lục">
+            <span className="text-[var(--ash)]">Mục tiêu: </span>
+            <span className="font-semibold text-[var(--title-on-wood)]">{aim.text}</span>
+          </button>
+          <button type="button" onClick={props.onDismissAim} aria-label="Bỏ mục tiêu" title="Bỏ mục tiêu" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--wood-hi)] pointer-coarse:size-11">
+            <XIcon className="size-4" />
+          </button>
+        </div>
+      )}
       <SlotsRow slots={slots} busy={pending} result={props.card?.kind === "result" ? props.card.result : null} onClear={props.onClear} onSwap={props.onSwap} picker={props.picker} />
-      <AltarCard card={props.card} state={props.state} onUse={props.onUseResult} onFilterGroup={props.onFilterGroup} />
+      <AltarCard card={props.card} state={props.state} onUse={props.onUseResult} onFilterGroup={props.onFilterGroup} aimShown={!!aim} />
       {session ? (
         <button
           type="button"
@@ -1326,11 +1359,11 @@ const CARD_BOX = "relative flex h-28 items-center gap-3 rounded-lg border px-3 t
  * Thẻ dưới hai ô (mục 7.5; mở rộng 06/11/2026): kết quả lần ghép vừa rồi, sổ công thức của yếu tố vừa bấm (chỉ
  * công thức đã tự ghép ra), hoặc gợi ý vừa xin. Chữ cho người đọc màn hình của kết quả, gợi ý vẫn ở ô `aria-live`.
  */
-function AltarCard({ card, state, onUse, onFilterGroup }: { card: AltarCardState; state?: DiscoveryState; onUse: (id: NodeId) => void; onFilterGroup?: (group: string) => void }) {
+function AltarCard({ card, state, onUse, onFilterGroup, aimShown = false }: { card: AltarCardState; state?: DiscoveryState; onUse: (id: NodeId) => void; onFilterGroup?: (group: string) => void; aimShown?: boolean }) {
   if (!card) return <div className={`${CARD_BOX} max-sm:hidden border-dashed border-[var(--frame-line-mid)] text-sm text-[var(--ash)]`}>Bấm một yếu tố ở Vạn Vật Lục để xem công thức đã biết; thứ ghép ra cũng hiện ở đây.</div>;
   if (card.kind === "result") return <ResultCard result={card.result} onUse={onUse} />;
   if (card.kind === "info") return state ? <InfoCard key={card.id} id={card.id} state={state} /> : null;
-  return <HintCard key={card.seq} hint={card.hint} onUse={onUse} onFilterGroup={onFilterGroup} />;
+  return <HintCard key={card.seq} hint={card.hint} onUse={onUse} onFilterGroup={onFilterGroup} aimShown={aimShown} />;
 }
 
 /** Icon nhỏ kèm tên ở `title` (dùng trong dòng công thức). */
@@ -1474,7 +1507,7 @@ function RecipeBookDialog({ id, book, open, onClose }: { id: NodeId; book: Recip
 }
 
 /** Thẻ gợi ý: mức 1 bấm để lọc Vạn Vật Lục theo nhóm, mức 2 bấm để đặt nguyên liệu vào ô trước. */
-function HintCard({ hint, onUse, onFilterGroup }: { hint: Hint | null; onUse: (id: NodeId) => void; onFilterGroup?: (group: string) => void }) {
+function HintCard({ hint, onUse, onFilterGroup, aimShown = false }: { hint: Hint | null; onUse: (id: NodeId) => void; onFilterGroup?: (group: string) => void; aimShown?: boolean }) {
   const catalog = useCatalog();
   if (!hint)
     return (
@@ -1485,7 +1518,8 @@ function HintCard({ hint, onUse, onFilterGroup }: { hint: Hint | null; onUse: (i
   const group = HINT_GROUP_NAMES[hint.hintGroup] ?? hint.hintGroup;
   const ingredient = hint.level === 2 ? catalog.nodes.get(hint.ingredientId) : undefined;
   const act = () => (ingredient ? onUse(ingredient.id) : onFilterGroup?.(hint.hintGroup));
-  const aim = aimText(catalog, hint);
+  // Dải mục tiêu trên Đài đã nói tướng đang tới gần thì thẻ chỉ còn bước kế, không lặp chữ.
+  const aim = aimShown ? null : aimText(catalog, hint);
   return (
     <button type="button" onClick={act} className={`${CARD_BOX} w-full border-[var(--frame-gold)] hover:border-[var(--frame-gold-hi)] motion-safe:animate-[ttk-reveal_0.3s_ease-out]`}>
       <HintIcon className="size-8 shrink-0" />
@@ -1614,6 +1648,7 @@ function Ledger({
   group,
   onGroup,
   focus,
+  aimId,
 }: {
   entries: readonly LedgerEntry[];
   found: number;
@@ -1621,6 +1656,7 @@ function Ledger({
   group: LedgerGroupId | null;
   onGroup: (g: LedgerGroupId) => void;
   focus: Focus | null;
+  aimId?: NodeId;
 }) {
   const groups = ledgerGroups(entries);
   const sections = ledgerSections(groups);
@@ -1689,6 +1725,7 @@ function Ledger({
             initialPage={focusIndex >= 0 ? Math.floor(focusIndex / pageSize) : 0}
             focusId={focusIndex >= 0 ? focus!.id : undefined}
             onOpen={setDetail}
+            aimId={aimId}
             boxRef={boxRef}
             cols={fit?.cols}
           />
@@ -1705,6 +1742,7 @@ function LedgerPage({
   initialPage,
   focusId,
   onOpen,
+  aimId,
   boxRef,
   cols,
 }: {
@@ -1712,6 +1750,7 @@ function LedgerPage({
   pageSize: number;
   initialPage: number;
   focusId?: NodeId;
+  aimId?: NodeId;
   onOpen: (e: LedgerEntry) => void;
   boxRef?: React.RefCallback<HTMLDivElement>;
   cols?: number;
@@ -1721,7 +1760,7 @@ function LedgerPage({
       <ul {...paged.listProps} style={fitStyle(paged.listProps.style, cols)} className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
         {paged.pageItems.map((e) => (
           <li key={e.nodeId} className={e.nodeId === focusId ? "rounded-lg motion-safe:animate-[ttk-glow_1.1s_ease-out_2]" : undefined}>
-            <LedgerTile entry={e} onOpen={onOpen} />
+            <LedgerTile entry={e} onOpen={onOpen} aim={e.nodeId === aimId} />
           </li>
         ))}
       </ul>
@@ -1742,14 +1781,15 @@ const TIER_RING: Readonly<Record<string, string>> = {
 };
 
 /** Ô chân dung trong Tướng Lục. Chưa tìm: bóng “?”, viền theo bậc, không tên, không nghề/hệ (P-24). */
-function LedgerTile({ entry, onOpen }: { entry: LedgerEntry; onOpen: (e: LedgerEntry) => void }) {
+function LedgerTile({ entry, onOpen, aim = false }: { entry: LedgerEntry; onOpen: (e: LedgerEntry) => void; aim?: boolean }) {
   const tile = "flex h-[6.75rem] w-full flex-col items-center justify-center gap-1 rounded-lg border p-1.5 text-center";
   if (!entry.found)
     return (
-      <div className={`${tile} border-dashed border-[var(--frame-line-mid)] opacity-80`} title={`Tướng chưa tìm thấy, ${TIER_NAME[entry.tier]}`}>
-        <span aria-hidden className={`grid size-12 place-items-center rounded-full border-2 bg-[var(--wood-lo)] font-serif text-xl text-[var(--ash)] ${TIER_RING[entry.tier]}`}>?</span>
-        <span className="sr-only">Tướng chưa tìm thấy</span>
-        <span className="text-caption leading-tight text-[var(--ash)]">{TIER_NAME[entry.tier]}</span>
+      // Ô của tướng mục tiêu gợi ý sáng viền vàng liền, để biết đang lấp ô nào (Shan 17/12/2026).
+      <div data-aim={aim || undefined} className={`${tile} ${aim ? "border-2 border-[var(--frame-gold-hi)] bg-frame-gold/15 shadow-[0_0_12px_var(--frame-gold)]" : "border-dashed border-[var(--frame-line-mid)] opacity-80"}`} title={aim ? "Tướng mục tiêu của gợi ý" : `Tướng chưa tìm thấy, ${TIER_NAME[entry.tier]}`}>
+        <span aria-hidden className={`grid size-12 place-items-center rounded-full border-2 bg-[var(--wood-lo)] font-serif text-xl ${aim ? "border-[var(--frame-gold-hi)] text-[var(--title-on-wood)]" : `text-[var(--ash)] ${TIER_RING[entry.tier]}`}`}>?</span>
+        <span className="sr-only">{aim ? "Tướng mục tiêu của gợi ý, chưa tìm thấy" : "Tướng chưa tìm thấy"}</span>
+        <span className={`text-caption leading-tight ${aim ? "font-semibold text-[var(--title-on-wood)]" : "text-[var(--ash)]"}`}>{aim ? "Mục tiêu" : TIER_NAME[entry.tier]}</span>
       </div>
     );
   return (
@@ -1851,4 +1891,34 @@ function FeaturedList({ featured }: { featured: TtkRankedView["featured"] }) {
       <PageControls paged={paged} label="Trang đề cử tuần" />
     </div>
   );
+}
+
+const AIM_KEY = "ttk.aim";
+
+/** Tướng mục tiêu lưu trên máy (localStorage); lỗi đọc ghi (chế độ riêng tư) thì coi như không có. */
+function readAim(): NodeId | null {
+  try {
+    return (localStorage.getItem(AIM_KEY) as NodeId | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const aimListeners = new Set<() => void>();
+
+function subscribeAim(fn: () => void) {
+  aimListeners.add(fn);
+  return () => {
+    aimListeners.delete(fn);
+  };
+}
+
+function writeAim(id: NodeId | null) {
+  try {
+    if (id) localStorage.setItem(AIM_KEY, id);
+    else localStorage.removeItem(AIM_KEY);
+  } catch {
+    /* bỏ qua */
+  }
+  aimListeners.forEach((fn) => fn());
 }

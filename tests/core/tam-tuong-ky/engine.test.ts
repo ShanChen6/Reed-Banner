@@ -10,6 +10,7 @@ import {
   buildCatalog,
   chargesCombine,
   combineNormal,
+  heroStepsLeft,
   combineRanked,
   discoveredCharacters,
   hintFor,
@@ -292,6 +293,8 @@ describe("gợi ý", () => {
     assert.ok(!s.discoveredNodeIds.includes(h.aim.heroId));
     assert.ok(h.aim.stepsLeft >= 1);
     assert.deepEqual(Object.keys(h.aim).sort(), ["heroId", "stepsLeft"]);
+    assert.equal(heroStepsLeft(catalog, s, h.aim.heroId), h.aim.stepsLeft, "dải mục tiêu tính lại đúng số bước");
+    assert.equal(heroStepsLeft(catalog, { ...s, discoveredNodeIds: [...s.discoveredNodeIds, h.aim.heroId] }, h.aim.heroId), null, "tìm được tướng thì hết mục tiêu");
   });
 
   it("gợi ý luôn chỉ tới công thức ghép được ngay và chưa tìm", () => {
