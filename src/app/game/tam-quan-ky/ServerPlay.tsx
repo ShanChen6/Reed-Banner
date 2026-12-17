@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BLUE, RED, inCheck, legalMovesFrom, play, type Color, type Level, type Move, type Position } from "@/core/tam-quan-ky";
-import { Button } from "@/components/ui";
+import { Button, FlipIcon, RefreshIcon } from "@/components/ui";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { BottomSheet, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { DuelLayout } from "../DuelLayout";
@@ -345,12 +345,12 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
             {selectedStack && <SelectedPanel stack={selectedStack} unit={unit} onUnit={(u) => { setUnit(u); setChoice(null); }} />}
             {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
             <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">
-              <Button variant="secondary" size="sm" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}>Xoay sa bàn</Button>
+              <Button variant="secondary" size="icon" title="Xoay sa bàn" aria-label="Xoay sa bàn" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}><FlipIcon className="size-5" /></Button>
               {waiting && <Button variant="secondary" size="sm" disabled={s.busy} onClick={() => void s.resign().then((ok) => ok && s.leave())}>Hủy phòng</Button>}
               {!waiting && !result && (
-                <SurrenderButton consequence={online ? "Ván này tính là thua, người kia thắng." : `Ván này tính là thua, ${rival.name} thắng, không có vàng.`} onConfirm={() => void s.resign()} />
+                <SurrenderButton iconOnly size="icon" consequence={online ? "Ván này tính là thua, người kia thắng." : `Ván này tính là thua, ${rival.name} thắng, không có vàng.`} onConfirm={() => void s.resign()} />
               )}
-              {result && <Button variant="secondary" size="sm" onClick={s.leave}>Ván mới</Button>}
+              {result && <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={s.leave}><RefreshIcon className="size-5" /></Button>}
             </div>
             {/* Nhật ký sang cột trái, giãn lấp chỗ trống dưới nút (Shan 14/12/2026). */}
             <MoveList positions={positions} moves={moves} fill />

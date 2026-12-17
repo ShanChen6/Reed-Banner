@@ -59,7 +59,7 @@ export function StepScreen({ title, subtitle, onBack, backLabel = "Quay lại", 
   if (!host) return null;
   return createPortal(
     <section aria-labelledby={`${id}-title`} data-slot="step-screen"
-      className={cn("ui-surface-wood fixed inset-0 z-50 flex h-dvh flex-col text-on-wood", className)}>
+      className={cn(card ? "bg-wood-lo" : "ui-surface-wood", "fixed inset-0 z-50 flex h-dvh flex-col text-on-wood", className)}>
       <header className="flex shrink-0 items-center gap-2 border-b border-frame-line-soft px-2 pt-[env(safe-area-inset-top)]">
         <button type="button" onClick={onBack} aria-label={backLabel}
           className="flex size-11 shrink-0 items-center justify-center rounded-lg text-on-wood hover:text-title-on-wood">
@@ -73,7 +73,8 @@ export function StepScreen({ title, subtitle, onBack, backLabel = "Quay lại", 
       </header>
       {card ? (
         <div className="flex min-h-0 flex-1 flex-col px-3 py-3">
-          <div data-slot="step-card" className="ui-frame flex min-h-0 flex-1 flex-col overflow-hidden">
+          {/* Nền màn tối hơn và khung có vạch vàng trong để card bọc nổi rõ (Shan 17/12/2026: trước chỉ thấy bốn góc, nền card lẫn nền màn). */}
+          <div data-slot="step-card" className="ui-frame ui-frame--raised flex min-h-0 flex-1 flex-col overflow-hidden">
             {toolbar && <div className="flex shrink-0 flex-col gap-2.5 border-b border-frame-line-soft p-2.5">{toolbar}</div>}
             <div className="ui-scroll-fade min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain p-2.5">{children}</div>
           </div>

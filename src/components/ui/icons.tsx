@@ -214,6 +214,38 @@ export function ShieldIcon(props: IconProps) {
   );
 }
 
+/** Lucide `undo-2`: bỏ thay đổi, về như cũ. */
+export function UndoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+    </Icon>
+  );
+}
+
+/** Lucide `skip-forward`: bỏ lượt. */
+export function SkipIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M21 4v16" />
+      <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" />
+    </Icon>
+  );
+}
+
+/** Lucide `arrow-down-up`: xoay bàn cờ, đổi phía. */
+export function FlipIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m3 16 4 4 4-4" />
+      <path d="M7 20V4" />
+      <path d="m21 8-4-4-4 4" />
+      <path d="M17 4v16" />
+    </Icon>
+  );
+}
+
 /** Lucide `refresh-cw`: làm mới, cập nhật theo dữ liệu mới nhất. */
 export function RefreshIcon(props: IconProps) {
   return (

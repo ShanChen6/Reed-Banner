@@ -251,7 +251,7 @@ export default function TradeScreen() {
         ]}
       >
         {/* Từ 1280px (Shan chọn 14/12/2026): bản đồ cả cột trái, cột phải ba thẻ Chợ / Đoàn hàng / Gặp đoàn; không cuộn khung. */}
-        <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(25rem,32%)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+        <div className="phone-grow flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(25rem,32%)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
           {/* Điện thoại (Shan chọn 16/12/2026): chợ là màn chính, bản đồ mở thành màn riêng bằng nút Bản đồ. */}
           <div className="relative flex min-w-0 flex-col gap-3 max-sm:hidden xl:min-h-0">
             {!phone && mapBody(false)}
@@ -564,12 +564,13 @@ function CaravanPanel({ view, busy, onClaim, onUpgrade }: { view: TradeView; bus
   const ids = (Object.keys(p.cargo) as TradeItemId[]).filter((id) => (p.cargo[id] ?? 0) > 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-caption text-on-wood-soft">Thuyền hay xe ngựa chỉ là cách đi, sức chở như nhau. Hai đường nâng cấp riêng: Sức chứa thêm ô khoang, Tốc độ đi nhanh hơn; làm lại từ đầu mỗi mùa.</p>
+      <p className="text-caption text-on-wood-soft max-sm:hidden">Thuyền hay xe ngựa chỉ là cách đi, sức chở như nhau. Hai đường nâng cấp riêng: Sức chứa thêm ô khoang, Tốc độ đi nhanh hơn; làm lại từ đầu mỗi mùa.</p>
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[
           ["Khoang", `${p.weight}/${p.capacity}`],
-          ["Tốc độ", p.speedLevel > 1 ? `nhanh ${Math.round((1 - TRADE_SPEED_LEVELS[p.speedLevel - 1]!.time) * 100)}%` : "thường"],
-          ["Chặng mùa này", String(p.legs)],
+          // Gọn (Shan 17/12/2026): tốc độ chỉ ghi phần trăm nhanh hơn, chặng không ghi "mùa này".
+          ["Tốc độ", p.speedLevel > 1 ? `+${Math.round((1 - TRADE_SPEED_LEVELS[p.speedLevel - 1]!.time) * 100)}%` : "thường"],
+          ["Chặng", String(p.legs)],
         ].map(([k, v]) => (
           <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
             <dt className="text-caption text-on-wood-soft">{k}</dt>
@@ -577,7 +578,7 @@ function CaravanPanel({ view, busy, onClaim, onUpgrade }: { view: TradeView; bus
           </div>
         ))}
       </dl>
-      <div className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+      <div className="ui-scroll-fade flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
         <h3 className="text-caption font-semibold text-on-wood-soft">Hàng đang chở</h3>
         {ids.length === 0 ? (
           <p className="text-sm text-on-wood-soft">Khoang trống.</p>
@@ -604,7 +605,7 @@ function CaravanPanel({ view, busy, onClaim, onUpgrade }: { view: TradeView; bus
             ? "Đã tối đa"
             : track === "capacity"
               ? `${TRADE_CAPACITY_LEVELS[next.level - 1]!.capacity} ô`
-              : `nhanh ${Math.round((1 - TRADE_SPEED_LEVELS[next.level - 1]!.time) * 100)}%`;
+              : `+${Math.round((1 - TRADE_SPEED_LEVELS[next.level - 1]!.time) * 100)}%`;
           return (
             <Button
               key={track}
@@ -617,7 +618,7 @@ function CaravanPanel({ view, busy, onClaim, onUpgrade }: { view: TradeView; bus
               <span className="font-semibold">
                 {name} <span className="tabular-nums">{at}/{max}</span>
               </span>
-              <span className="text-caption tabular-nums opacity-80">{next ? `${gain} · ${money(next.cost)}` : gain}</span>
+              <span className="text-caption tabular-nums opacity-80">{next ? `${gain}, ${money(next.cost)}` : gain}</span>
             </Button>
           );
         })}

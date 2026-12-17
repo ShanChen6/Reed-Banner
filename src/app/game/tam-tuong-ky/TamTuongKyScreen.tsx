@@ -193,7 +193,10 @@ const DEFAULT_BANNER = {
  * Khung chung của hai chế độ: banner, hàng thẻ (chế độ chơi, Ban thưởng, Hướng dẫn) và nội dung. Lúc chờ dữ liệu hay
  * lỗi vẫn giữ hàng thẻ để đổi chế độ được.
  */
-function TtkShell({ banner, playTabs, dock = false, children }: { banner: Partial<React.ComponentProps<typeof ModeBanner>>; playTabs?: ModePlayTabs; dock?: boolean; children: React.ReactNode }) {
+function TtkShell({ banner, playTabs, dock: wantDock = false, children }: { banner: Partial<React.ComponentProps<typeof ModeBanner>>; playTabs?: ModePlayTabs; dock?: boolean; children: React.ReactNode }) {
+  // Điện thoại không có thanh đáy (xem MobileBar).
+  const phone = useMediaQuery(PHONE_QUERY);
+  const dock = wantDock && !phone;
   return (
     <ModeScreen card fit="scroll" label="Tầm Tướng Ký" className={`campaign-atlas flex flex-col ${dock ? "has-mobile-dock max-lg:pb-28 lg:max-xl:pb-10" : ""}`}>
       <ModeBanner fit {...DEFAULT_BANNER} art="/art/home/tam-tuong-ky.webp" {...banner} />
@@ -363,7 +366,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             slots={slots}
             ready={ready}
             pending={pending}
-            notice={notice ?? (tip ? { tone: "repeat", text: tip } : null)}
+            notice={notice ?? (tip && !phone ? { tone: "repeat", text: tip } : null)}
             recent={recent}
             tried={tried}
             card={card}
@@ -415,6 +418,9 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             bookOpen && (
               <StepScreen title="Tầm Tướng Ký" subtitle={tab === "library" ? "Vạn Vật Lục" : `Tướng Lục ${found}/${entries.length}`}
                 onBack={() => setBookOpen(false)} backLabel="Về Đài Hợp Nguyên" card={false}
+                // Màn sổ nằm ngoài khung chế độ (cổng ra body) nên gắn lại campaign-atlas để khung sổ có nền và viền, không
+                // chỉ còn bốn góc (Shan 17/12/2026).
+                className="campaign-atlas"
                 // Công thức của yếu tố đang xem dính đáy, lưới sổ cuộn phía trên.
                 footer={tab === "library" && card?.kind === "info" ? <div className="w-full"><InfoCard key={card.id} id={card.id} state={state} /></div> : undefined}>
                 {/* Tên sổ đã ở thanh trên: tiêu đề trong khung chỉ còn cho trình đọc màn hình. Khung sổ luôn cao hết màn
@@ -579,7 +585,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
               Hợp Nguyên
             </button>
             {tried && <TriedWarning cost="tiêu nguyên liệu" />}
-            <div aria-live="polite" role="status" className={card && notice && notice.tone !== "invalid" ? "sr-only" : "min-h-12 rounded-lg border border-[var(--frame-line-mid)] px-3 py-2 text-sm"}>
+            <div aria-live="polite" role="status" className={card && notice && notice.tone !== "invalid" ? "sr-only" : `min-h-12 rounded-lg border border-[var(--frame-line-mid)] px-3 py-2 text-sm ${notice ? "" : "max-sm:sr-only"}`}>
               {notice?.text ?? "Đoán tướng từ lời dẫn, rồi ghép theo công thức đã học ở Hợp nguyên."}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -642,7 +648,8 @@ function MobileBar({ slots, ready, tried, onCombine }: { slots: Slots; ready: bo
   const catalog = useCatalog();
   const label = (id: NodeId | null) => (id ? nameOf(catalog, id) : "…");
   return (
-    <div className="mobile-dock fixed inset-x-0 bottom-0 z-20 border-t border-[var(--frame-line)] bg-wood-lo/95 px-4 py-2 backdrop-blur lg:hidden">
+    // Điện thoại (Shan 17/12/2026): thanh đáy trùng nút Hợp Nguyên trong Đài và chiếm chỗ, chỉ giữ từ 640px tới dưới 1024px.
+    <div className="mobile-dock fixed inset-x-0 bottom-0 z-20 max-sm:hidden border-t border-[var(--frame-line)] bg-wood-lo/95 px-4 py-2 backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-xl items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-sm" aria-hidden>
           {label(slots[0])} <span className="text-[var(--ash)]">+</span> {label(slots[1])}
@@ -925,7 +932,8 @@ function LibraryBody({
         ))} />
       {(help || units !== undefined) && (
         <p className="text-caption text-[var(--ash)]">
-          {help}
+          {/* Lời hướng dẫn chỉ trên máy tính; điện thoại bỏ (Shan 17/12/2026: bỏ chữ hướng dẫn trong màn chơi). */}
+          {help && <span className="max-sm:hidden">{help}</span>}
           {units !== undefined && `Bảy nguyên tố dùng chung túi (còn ${units} đơn vị).`}
         </p>
       )}
@@ -1146,8 +1154,9 @@ function Altar(props: {
       {session && props.tried && <TriedWarning cost="trừ 1 lần ghép" />}
       {/* Khi thẻ dưới hai ô đã nói kết quả hoặc gợi ý, ô thông báo chỉ còn cho máy đọc màn hình (không lặp chữ); khung
           ngoài vẫn giữ chỗ để phần dưới không nhảy lên xuống sau mỗi lần ghép (Shan 20/11/2026). */}
-      <div className="min-h-12">
-        <div aria-live="polite" role="status" className={props.card && notice && notice.tone !== "invalid" ? "sr-only" : `min-h-12 rounded-lg border px-3 py-2 text-sm ${toneClass}`}>
+      {/* Điện thoại: không có thông báo thì không hiện ô chữ hướng dẫn mặc định (Shan 17/12/2026), chỉ còn cho trình đọc màn hình. */}
+      <div className={!notice && (session || view.tickets > 0) ? "min-h-12 max-sm:h-0 max-sm:min-h-0 max-sm:overflow-hidden" : "min-h-12"}>
+        <div aria-live="polite" role="status" className={props.card && notice && notice.tone !== "invalid" ? "sr-only" : `min-h-12 rounded-lg border px-3 py-2 text-sm ${toneClass} ${!notice && (session || view.tickets > 0) ? "max-sm:sr-only" : ""}`}>
           {notice?.text ?? (session ? "Chọn hai yếu tố rồi bấm Hợp Nguyên." : view.tickets > 0 ? "Mở lượt để bắt đầu ghép." : ERROR_TEXT.noTicket)}
         </div>
       </div>
@@ -1294,11 +1303,14 @@ function MiniGlyph({ id }: { id: NodeId }) {
 function InfoCard({ id, state }: { id: NodeId; state: DiscoveryState }) {
   const catalog = useCatalog();
   const [full, setFull] = useState(false);
+  const phone = useMediaQuery(PHONE_QUERY);
   const node = catalog.nodes.get(id);
   if (!node) return null;
   const book = recipeBook(catalog, state, id);
   const name = (x: NodeId) => nameOf(catalog, x);
-  const USED_MAX = 4;
+  // Điện thoại: hàng công thức vừa một dòng trong khung (Shan 17/12/2026: bị tràn), phần còn lại ở nút +n.
+  const USED_MAX = phone ? 2 : 4;
+  const MADE_MAX = phone ? 1 : 2;
   const more = (count: number) => (
     <button type="button" onClick={() => setFull(true)} aria-haspopup="dialog" aria-label={`Xem đủ công thức đã biết của ${node.nameVi}`} title="Xem đủ công thức đã biết" className="shrink-0 rounded-lg border border-[var(--frame-gold)] px-1.5 font-bold text-[var(--frame-gold-hi)] hover:bg-[var(--wood-hi)]">
       +{count}
@@ -1318,13 +1330,13 @@ function InfoCard({ id, state }: { id: NodeId; state: DiscoveryState }) {
           {node.element ? (
             <span>nguyên tố gốc</span>
           ) : (
-            book.madeFrom.slice(0, 2).map(([a, b], i) => (
+            book.madeFrom.slice(0, MADE_MAX).map(([a, b], i) => (
               <span key={i} aria-hidden className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--frame-line-mid)] px-1">
                 <MiniGlyph id={a} />+<MiniGlyph id={b} />
               </span>
             ))
           )}
-          {!node.element && book.madeFrom.length > 2 && more(book.madeFrom.length - 2)}
+          {!node.element && book.madeFrom.length > MADE_MAX && more(book.madeFrom.length - MADE_MAX)}
         </p>
         <p className="flex items-center gap-1.5" aria-label={`Dùng để ghép: ${book.usedIn.map((r) => `${name(r.first)} + ${name(r.second)} ra ${name(r.result)}`).join("; ") || "chưa có công thức đã biết"}`}>
           <span className="shrink-0 text-[var(--ash)]">Dùng ghép</span>

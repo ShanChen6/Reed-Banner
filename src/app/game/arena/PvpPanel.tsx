@@ -968,9 +968,7 @@ function PvpMatch({ id, onExit }: { id: string; onExit: () => void }) {
         )}
         {myTurn && (
           <div className="flex flex-col gap-2" aria-label="Kỹ năng">
-            <p className="text-sm text-on-wood-soft">
-              Kỹ năng của {actor.name} (năng lượng {actor.energy}). Chạm hai ô liền nhau trên bàn cờ để đổi chỗ.
-            </p>
+            <p className="sr-only">Kỹ năng của {actor.name}, năng lượng {actor.energy}.</p>
             <div className="flex flex-wrap gap-2">
               {skills.map((def) => {
                 const cost = comboSkillCost(actor, def);
