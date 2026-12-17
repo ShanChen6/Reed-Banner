@@ -15,12 +15,15 @@ import ShopPanel from "../battle/ShopPanel";
 import GearStore from "./GearStore";
 import ItemsStore from "./ItemsStore";
 import { useProfile } from "../profile/useProfile";
+import { useScene } from "../SceneContext";
 
 type Tab = "heroes" | "gear" | "items";
 
 export default function ShopScreen() {
   const { profile, setProfile, loadError, busy, message, act } = useProfile();
-  const [tab, setTab] = useState<Tab>("heroes");
+  // `?stall=items`: mở thẳng một quầy (Tầm Tướng Ký hết túi nguyên tố dẫn sang quầy Vật phẩm, Shan 17/12/2026).
+  const stall = useScene().params.get("stall");
+  const [tab, setTab] = useState<Tab>(stall === "gear" || stall === "items" ? stall : "heroes");
 
   if (!profile)
     return (

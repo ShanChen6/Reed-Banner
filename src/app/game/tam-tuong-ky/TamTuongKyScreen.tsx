@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { BottomSheet, ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { LoopRow } from "@/components/ui/LoopRow";
@@ -67,6 +67,7 @@ import {
   type TtkView,
 } from "./client";
 import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
+import { SceneLink } from "../SceneContext";
 import { BookOpenIcon, CrownIcon, GemIcon, TrophyIcon, UsersIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { PlayCard, usePlayCardExpanded } from "../PlayCard";
@@ -572,6 +573,9 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
   const [notice, setNotice] = useState<Notice | null>(null);
   const [card, setCard] = useState<AltarCardState>(null);
   const [featuredOpen, setFeaturedOpen] = useState(false);
+  /** Hộp "hết túi nguyên tố" (Shan 17/12/2026): tự mở khi túi về 0, đóng thì thôi tới lần mua gói kế tiếp; bấm ô nguyên tố
+   *  lúc túi rỗng mở lại. Lưu số gói đã mua lúc đóng để biết khi nào túi rỗng lần mới. */
+  const [emptySeen, setEmptySeen] = useState<number | null>(null);
   const seq = useRef(0);
   const retry = useRef<{ key: string; id: string } | null>(null);
   const requestIdFor = (key: string) => {
@@ -655,8 +659,8 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             <ul aria-label={`Túi nguyên tố, còn ${view.units} đơn vị`} className="grid grid-cols-7 gap-1 sm:hidden">
               {rankedNodes(catalog, view.stock).map((n) => (
                 <li key={n.id}>
-                  <button type="button" disabled={view.units <= 0} onClick={() => setSlots((s) => pickInto(s, n.id))} aria-label={nameOf(catalog, n.id)}
-                    className="ui-frame-inset flex min-h-12 w-full items-center justify-center rounded-lg disabled:opacity-40">
+                  <button type="button" aria-disabled={view.units <= 0 || undefined} onClick={() => (view.units <= 0 ? setEmptySeen(null) : setSlots((s) => pickInto(s, n.id)))} aria-label={nameOf(catalog, n.id)}
+                    className="ui-frame-inset flex min-h-12 w-full items-center justify-center rounded-lg aria-disabled:opacity-40">
                     <NodeGlyph node={n} className="size-7" />
                   </button>
                 </li>
@@ -671,8 +675,12 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
               {notice?.text ?? "Đoán tướng từ lời dẫn, rồi ghép theo công thức đã học ở Hợp nguyên."}
             </div>
             {/* Mua gói chỉ ở Cửa Hàng (Shan 17/12/2026: không bày hành động mua trong màn chơi). */}
-            {view.units <= 0 && <p className="text-sm text-[var(--ash)]">Túi nguyên tố đã hết, có thể mua thêm gói ở Cửa Hàng.</p>}
           </Panel>
+          {/* Mua gói chỉ ở Cửa Hàng (Shan 17/12/2026): hết túi thì hộp báo và dẫn sang quầy Vật phẩm, không mua tại đây. */}
+          <FrameDialog narrow open={view.units <= 0 && emptySeen !== view.shop.bought} title="Túi nguyên tố đã hết" onClose={() => setEmptySeen(view.shop.bought)}>
+            <p className="text-sm">Mỗi lần ghép tiêu nguyên tố trong túi. Mua thêm gói nguyên tố ở quầy Vật phẩm của Cửa Hàng rồi quay lại ghép tiếp.</p>
+            <SceneLink scene="SHOP" params={{ stall: "items" }} className={buttonVariants({ variant: "secondary", className: "self-start" })}>Đến Cửa Hàng</SceneLink>
+          </FrameDialog>
 
           {/* Điện thoại: Đoạt tướng chỉ có bảy nguyên tố nên Vạn Vật Lục thu thành một hàng ô trong Đài (bấm để đặt vào ô). */}
           <Library nodes={rankedNodes(catalog, view.stock)} counts={view.stock} units={view.units} onPick={(id) => setSlots((s) => pickInto(s, id))} hidden={false} className="max-sm:hidden" />
