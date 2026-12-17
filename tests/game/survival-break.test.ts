@@ -156,7 +156,7 @@ describe("màn nghỉ Sinh tồn", () => {
     assert.match(html, /Cảnh báo trùm/);
     assert.match(html, /300 → 400\/500/);
     assert.match(html, /Năng lượng: 28/);
-    assert.match(html, /Lương hiện tại<\/dt><dd[^>]*>35/);
+    assert.match(html, /Lương hiện tại<\/span>.*?<\/dt><dd[^>]*>35/);
     assert.match(html, /Sau tiếp tế<\/dt><dd[^>]*>60/);
     assert.match(html, /Sau hồi sinh<\/dt><dd[^>]*>20/);
     assert.match(html, /Dự bị/);
@@ -175,7 +175,7 @@ describe("màn nghỉ Sinh tồn", () => {
     assert.match(html, /Xác nhận và vào đợt 5/);
     // Màn chuẩn bị là trang thường, không còn khung nổi trên bàn cờ.
     assert.doesNotMatch(html, /fixed inset/);
-    assert.match(html, /Đã thắng đợt 4, chuẩn bị đợt 5/);
+    assert.match(html, /Đã thắng đợt 4, chuẩn bị <\/span>.*?đợt 5/);
   });
 
   it("hiển thị thiếu lương, trạng thái hồi sinh tự động và chờ server", () => {

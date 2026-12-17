@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { BottomSheet, ModeBanner, ModeScreen, ModeSkeleton, StepScreen } from "@/components/game-ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { LoopRow } from "@/components/ui/LoopRow";
@@ -54,7 +54,6 @@ import {
 } from "./altar";
 import {
   ERROR_TEXT,
-  buyBundleApi,
   combineApi,
   fetchRanked,
   fetchState,
@@ -68,7 +67,8 @@ import {
   type TtkView,
 } from "./client";
 import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
-import { CrownIcon, GemIcon, TrophyIcon } from "@/components/ui/icons";
+import { SceneLink } from "../SceneContext";
+import { BookOpenIcon, CrownIcon, GemIcon, TrophyIcon, UsersIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { PlayCard, usePlayCardExpanded } from "../PlayCard";
 import { useAudio } from "../audio/AudioProvider";
@@ -219,12 +219,26 @@ export default function TamTuongKyScreen({
   initialRanked?: TtkRankedView | null;
   initialMode?: Mode;
 }) {
-  const [mode, setMode] = useState<Mode>(ranked ? initialMode : "normal");
-  const playTabs: ModePlayTabs | undefined = ranked
-    ? { items: MODE_TABS, value: mode, onChange: (m) => setMode(m === "ranked" ? "ranked" : "normal") }
+  const [view, setView] = useState<Mode | Book>(ranked ? initialMode : "normal");
+  // Điện thoại (Shan 17/12/2026): Vạn Vật Lục và Tướng Lục là hai thẻ riêng trên hàng thẻ, không mở màn phủ từ Đài.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const book = phone && (view === "library" || view === "ledger") ? view : null;
+  const mode: Mode = view === "ranked" ? "ranked" : "normal";
+  const items = [...(ranked ? MODE_TABS : MODE_TABS.slice(0, 1)), ...(phone ? BOOK_TABS : [])];
+  const playTabs: ModePlayTabs | undefined = items.length > 1
+    ? { items, value: book ?? mode, onChange: (m) => setView(m === "ranked" || m === "library" || m === "ledger" ? m : "normal") }
     : undefined;
-  return mode === "normal" ? <NormalMode initial={initial} playTabs={playTabs} /> : <RankedMode initial={initialRanked} playTabs={playTabs} />;
+  return mode === "normal"
+    ? <NormalMode initial={initial} playTabs={playTabs} book={book} onBook={setView} />
+    : <RankedMode initial={initialRanked} playTabs={playTabs} />;
 }
+
+type Book = "library" | "ledger";
+
+const BOOK_TABS = [
+  { value: "library", label: "Vạn Vật Lục", icon: BookOpenIcon },
+  { value: "ledger", label: "Tướng Lục", icon: UsersIcon },
+] as const;
 
 // Shan 13/12/2026: thẻ chơi đổi tên theo việc và có icon.
 const MODE_TABS = [
@@ -265,7 +279,7 @@ function TtkLoading({ error, label, playTabs }: { error: string | null; label: s
   );
 }
 
-function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?: ModePlayTabs }) {
+function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkView | null; playTabs?: ModePlayTabs; book?: Book | null; onBook?: (b: Book) => void }) {
   const slotsSound = useSlotSound();
   const { play: playSound } = useAudio();
   const [view, setView] = useState<TtkView | null>(initial);
@@ -279,7 +293,6 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
   // Điện thoại (Shan 16/12/2026, "gọn bớt cho vừa một màn"): màn đầu chỉ còn Đài Hợp Nguyên; Vạn Vật Lục và Tướng Lục
   // mở thành bảng trượt từ hai nút dưới đài.
   const phone = useMediaQuery(PHONE_QUERY);
-  const [bookOpen, setBookOpen] = useState(false);
   const [card, setCard] = useState<AltarCardState>(null);
   const [flash, setFlash] = useState<Focus | null>(null);
   const [hintId, setHintId] = useState<NodeId | null>(null);
@@ -328,7 +341,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
     if (characterId) setLedgerTab(ledgerGroup(characterId));
     setLedgerFocus({ id, seq: ++seq.current });
     setTab("ledger");
-    if (phone) setBookOpen(true);
+    if (phone) onBook?.("ledger");
   };
 
   /** Chạy một thao tác: khóa nút trong lúc chờ (chống bấm đúp), cập nhật view, báo lỗi. */
@@ -405,6 +418,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
   if (!view || !state) return <TtkLoading error={loadError} label="Đang mở Tướng Lục…" playTabs={playTabs} />;
 
   const tip = tutorialTip(state);
+  const shownTab = book ?? tab;
   // Hộp chọn của gợi ý chỉ có yếu tố còn công thức ghép được ngay, nên không bao giờ mất lượt vào yếu tố đã cạn.
   const hintable = discoveredNodes(catalog, state).filter((n) => pickRecipes(catalog, state, n.id).recipes.length > 0);
 
@@ -419,20 +433,28 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             viewing={card?.kind === "info" ? card.id : null}
             detail={!phone && card?.kind === "info" ? <InfoCard key={card.id} id={card.id} state={state} /> : null}
             help="Bấm một yếu tố để xem công thức của nó. Đặt nguyên liệu bằng cách bấm Ô trước hoặc Ô sau ở Đài Hợp Nguyên."
-            hidden={tab !== "library"}
+            hidden={shownTab !== "library"}
             flash={flash}
             hintId={hintId}
             filter={filter}
             showHelp={tip !== null}
           />
-          <Ledger entries={entries} found={found} hidden={tab !== "ledger"} group={ledgerTab} onGroup={setLedgerTab} focus={ledgerFocus} aimId={aim?.id} />
+          <Ledger entries={entries} found={found} hidden={shownTab !== "ledger"} group={ledgerTab} onGroup={setLedgerTab} focus={ledgerFocus} aimId={aim?.id} />
     </>
   );
   return (
     <CatalogContext.Provider value={catalog}>
     <TtkShell dock playTabs={playTabs} banner={{ stats: [{ label: "Phiếu", value: `${view.tickets}/${view.maxTickets}` }] }}>
-
-        <PlayCard label="Đài Hợp Nguyên" className="ttk-play">
+        {phone && book && (
+          // Thẻ sổ trên điện thoại: khung sổ giãn kín thân thẻ, công thức của yếu tố đang xem dính đáy.
+          <div className="phone-grow flex flex-col gap-2 [&>section]:flex-1">
+            {booksEl}
+            {book === "library" && card?.kind === "info" && (
+              <div className="sticky bottom-0 z-10"><InfoCard key={card.id} id={card.id} state={state} /></div>
+            )}
+          </div>
+        )}
+        <PlayCard label="Đài Hợp Nguyên" className={`ttk-play ${phone && book ? "hidden" : ""}`}>
         <div data-phone-fit={phone || undefined} className="ttk-board grid gap-4 lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
           <Altar
             view={view}
@@ -481,15 +503,14 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             onClose={() => setHintAsk(null)}
           />
 
-          <div role="group" aria-label="Chọn sổ" className="flex gap-2 lg:hidden">
+          <div role="group" aria-label="Chọn sổ" className="flex gap-2 max-sm:hidden lg:hidden">
             {(["library", "ledger"] as const).map((t) => (
               <ChoiceChip
                 key={t}
                 size="md"
                 selected={tab === t}
                 aria-controls={`ttk-${t}`}
-                aria-haspopup={phone ? "dialog" : undefined}
-                onClick={() => { setTab(t); if (phone) setBookOpen(true); }}
+                onClick={() => setTab(t)}
                 className="flex-1"
               >
                 {t === "library" ? "Vạn Vật Lục" : `Tướng Lục ${found}/${entries.length}`}
@@ -497,23 +518,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
             ))}
           </div>
 
-          {phone ? (
-            // Điện thoại (Shan chọn 16/12/2026, "toàn màn như app"): sổ mở thành màn riêng cao cố định, không còn bảng
-            // trượt lúc cao lúc thấp theo trang.
-            bookOpen && (
-              <StepScreen title="Tầm Tướng Ký" subtitle={tab === "library" ? "Vạn Vật Lục" : `Tướng Lục ${found}/${entries.length}`}
-                onBack={() => setBookOpen(false)} backLabel="Về Đài Hợp Nguyên" card={false}
-                // Màn sổ nằm ngoài khung chế độ (cổng ra body) nên gắn lại campaign-atlas để khung sổ có nền và viền, không
-                // chỉ còn bốn góc (Shan 17/12/2026).
-                className="campaign-atlas"
-                // Công thức của yếu tố đang xem dính đáy, lưới sổ cuộn phía trên.
-                footer={tab === "library" && card?.kind === "info" ? <div className="w-full"><InfoCard key={card.id} id={card.id} state={state} /></div> : undefined}>
-                {/* Tên sổ đã ở thanh trên: tiêu đề trong khung chỉ còn cho trình đọc màn hình. Khung sổ luôn cao hết màn
-                    (Shan 16/12/2026: Vạn Vật Lục, Tướng Lục cùng một khung, không co giãn theo bộ lọc). */}
-                <div className="flex min-h-full flex-col [&_.atlas-title]:sr-only [&>section]:flex-1">{booksEl}</div>
-              </StepScreen>
-            )
-          ) : booksEl}
+          {!phone && booksEl}
         </div>
         <MobileBar slots={slots} ready={ready} tried={tried} onCombine={combine} />
         </PlayCard>
@@ -568,6 +573,9 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
   const [notice, setNotice] = useState<Notice | null>(null);
   const [card, setCard] = useState<AltarCardState>(null);
   const [featuredOpen, setFeaturedOpen] = useState(false);
+  /** Hộp "hết túi nguyên tố" (Shan 17/12/2026): tự mở khi túi về 0, đóng thì thôi tới lần mua gói kế tiếp; bấm ô nguyên tố
+   *  lúc túi rỗng mở lại. Lưu số gói đã mua lúc đóng để biết khi nào túi rỗng lần mới. */
+  const [emptySeen, setEmptySeen] = useState<number | null>(null);
   const seq = useRef(0);
   const retry = useRef<{ key: string; id: string } | null>(null);
   const requestIdFor = (key: string) => {
@@ -620,10 +628,6 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
       setSlots(EMPTY_SLOTS, true);
     });
   };
-  const buy = () => {
-    if (pending) return;
-    void run(`buy:${view.shop.bought}`, buyBundleApi, () => setNotice({ tone: "repeat", text: "Đã mua 1 gói: +7 vào túi nguyên tố." }));
-  };
   const featuredTitle = `Đề cử tuần – ${view.featured.filter((f) => f.found).length}/${view.featured.length}`;
 
   return (
@@ -639,8 +643,9 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
       }}
     >
 
-        <PlayCard label="Đài Hợp Nguyên" className="ttk-play">
-        <div className="ttk-board grid gap-4 lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
+        {/* Điện thoại: khung Đài giãn kín thân thẻ như các thẻ khác (Shan 17/12/2026, các thẻ cao bằng nhau). */}
+        <PlayCard label="Đài Hợp Nguyên" className="ttk-play phone-grow max-sm:flex max-sm:flex-col max-sm:[&>.play-card-body]:flex max-sm:[&>.play-card-body]:flex-1 max-sm:[&>.play-card-body]:flex-col">
+        <div className="ttk-board grid gap-4 max-sm:flex-1 max-sm:grid-rows-[1fr_auto] lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
           <Panel id="ttk-ranked-altar" title="Đài Hợp Nguyên">
             <SlotsRow
               slots={slots}
@@ -654,8 +659,8 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             <ul aria-label={`Túi nguyên tố, còn ${view.units} đơn vị`} className="grid grid-cols-7 gap-1 sm:hidden">
               {rankedNodes(catalog, view.stock).map((n) => (
                 <li key={n.id}>
-                  <button type="button" disabled={view.units <= 0} onClick={() => setSlots((s) => pickInto(s, n.id))} aria-label={nameOf(catalog, n.id)}
-                    className="ui-frame-inset flex min-h-12 w-full items-center justify-center rounded-lg disabled:opacity-40">
+                  <button type="button" aria-disabled={view.units <= 0 || undefined} onClick={() => (view.units <= 0 ? setEmptySeen(null) : setSlots((s) => pickInto(s, n.id)))} aria-label={nameOf(catalog, n.id)}
+                    className="ui-frame-inset flex min-h-12 w-full items-center justify-center rounded-lg aria-disabled:opacity-40">
                     <NodeGlyph node={n} className="size-7" />
                   </button>
                 </li>
@@ -669,13 +674,13 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             <div aria-live="polite" role="status" className={card && notice && notice.tone !== "invalid" ? "sr-only" : `min-h-12 rounded-lg border border-[var(--frame-line-mid)] px-3 py-2 text-sm ${notice ? "" : "max-sm:sr-only"}`}>
               {notice?.text ?? "Đoán tướng từ lời dẫn, rồi ghép theo công thức đã học ở Hợp nguyên."}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span title="Hai gói đầu tuần 300 vàng, từ gói thứ ba mỗi gói thêm 100 vàng, tối đa 1000 vàng.">Gói kế tiếp: {view.shop.price} vàng, tuần này đã mua {view.shop.bought}, vàng: {view.gold}</span>
-              <button type="button" disabled={pending || view.gold < view.shop.price} onClick={buy} className="min-h-11 rounded-lg border border-[var(--frame-gold)] px-3 font-semibold disabled:opacity-50">
-                Mua 1 gói
-              </button>
-            </div>
+            {/* Mua gói chỉ ở Cửa Hàng (Shan 17/12/2026: không bày hành động mua trong màn chơi). */}
           </Panel>
+          {/* Mua gói chỉ ở Cửa Hàng (Shan 17/12/2026): hết túi thì hộp báo và dẫn sang quầy Vật phẩm, không mua tại đây. */}
+          <FrameDialog narrow open={view.units <= 0 && emptySeen !== view.shop.bought} title="Túi nguyên tố đã hết" onClose={() => setEmptySeen(view.shop.bought)}>
+            <p className="text-sm">Mỗi lần ghép tiêu nguyên tố trong túi. Mua thêm gói nguyên tố ở quầy Vật phẩm của Cửa Hàng rồi quay lại ghép tiếp.</p>
+            <SceneLink scene="SHOP" params={{ stall: "items" }} className={buttonVariants({ variant: "secondary", className: "self-start" })}>Đến Cửa Hàng</SceneLink>
+          </FrameDialog>
 
           {/* Điện thoại: Đoạt tướng chỉ có bảy nguyên tố nên Vạn Vật Lục thu thành một hàng ô trong Đài (bấm để đặt vào ô). */}
           <Library nodes={rankedNodes(catalog, view.stock)} counts={view.stock} units={view.units} onPick={(id) => setSlots((s) => pickInto(s, id))} hidden={false} className="max-sm:hidden" />

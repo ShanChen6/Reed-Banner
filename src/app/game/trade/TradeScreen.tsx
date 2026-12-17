@@ -805,6 +805,7 @@ function GoodsCard({ id, q, tab, have, open, onClick }: { id: TradeItemId; q: Ma
     it.name,
     TRADE_TIER_NAME[it.tier],
     ribbon,
+    q?.rotating ? "bày theo phiên" : null,
     price !== null ? `giá ${money(price)}` : "phiên này chợ không thu",
     tab === "buy" ? `kho ${count}` : `có ${count}`,
   ]
@@ -821,8 +822,11 @@ function GoodsCard({ id, q, tab, have, open, onClick }: { id: TradeItemId; q: Ma
     >
       <GoodsIcon id={id} count={count} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <b className="line-clamp-2 pr-5 leading-tight break-words">{it.name}</b>
-        {q?.rotating && <span className="text-caption text-on-wood-soft">Theo phiên</span>}
+        {/* Tên một dòng, dài thì cắt "…" (Shan 17/12/2026); hàng bày theo phiên chỉ còn icon đồng hồ nhỏ thay dòng chữ. */}
+        <b className="flex min-w-0 items-center gap-1 pr-5 leading-tight" title={q?.rotating ? `${it.name}, bày theo phiên` : it.name}>
+          <span className="truncate">{it.name}</span>
+          {q?.rotating && <ClockIcon aria-hidden className="size-3.5 shrink-0 text-on-wood-soft" />}
+        </b>
         {price !== null ? (
           <span className="flex items-baseline justify-between gap-1">
             <span className="font-semibold tabular-nums text-frame-gold">{money(price)}</span>

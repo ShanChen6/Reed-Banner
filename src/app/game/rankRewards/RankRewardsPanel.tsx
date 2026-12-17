@@ -1,6 +1,6 @@
 "use client";
 
-// Thưởng vàng theo hạng cuối kỳ của một chế độ (Nhật Lệnh, Tháp Thiên Mệnh, Tầm Tướng Ký…); chế độ theo tuần kèm bó
+// Thưởng vàng theo hạng cuối kỳ của một chế độ (Nhật Lệnh, Tháp Thiên Mệnh, Tầm Tướng Ký…); chế độ theo tuần kèm gói
 // nguyên tố Tầm Tướng Ký, và các bậc có phiếu kèm phiếu Tầm Tướng Ký. Lấy từ GET /api/rank-rewards, nhận bằng
 // POST /api/rank-rewards/claim. Khách chỉ thấy lời nhắc đăng nhập; chỉ tài khoản đã đăng nhập nhận được.
 
@@ -27,7 +27,7 @@ interface Item {
 }
 
 const TIER_LABEL = Object.fromEntries(REWARD_TIERS.map((t) => [t.tier, t.label])) as Record<string, string>;
-/** Phần thưởng kèm vàng, nối sau “N vàng”: Đá Cường Hóa, phiếu và bó Tầm Tướng Ký. */
+/** Phần thưởng kèm vàng, nối sau “N vàng”: Đá Cường Hóa, phiếu và gói nguyên tố Tầm Tướng Ký. */
 const extras = (i: { readonly tickets?: number; readonly bundles?: number; readonly stones?: number }) =>
   [i.stones ? `${i.stones} Đá Cường Hóa` : "", i.tickets ? `${i.tickets} phiếu Tầm Tướng Ký` : "", i.bundles ? `${i.bundles} gói nguyên tố Tầm Tướng Ký` : ""].filter(Boolean).map((t) => `, ${t}`).join("");
 

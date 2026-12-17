@@ -1460,11 +1460,28 @@ export default function DemoGame({
             {started && side(PLAYER, true)}
 
             {skillBar(false)}
+            {aim && (
+              // Không hiện chữ hướng dẫn trong ván (Shan 17/12/2026); trình đọc màn hình vẫn đọc. Đặt ngoài battle-aim-slot: chữ ẩn
+              // trong ô đó làm ô hết rỗng, thêm khoảng cách và bàn cờ co lại khi chọn kỹ năng (Shan 17/12/2026).
+              <p className="sr-only" aria-live="polite">
+                {pendingWhirl &&
+                  `Đã chọn xoay ${pendingWhirl.turns > 0 ? "↻" : "↺"}${Math.abs(pendingWhirl.turns) > 1 ? ` ×${Math.abs(pendingWhirl.turns)}` : ""} quanh hàng ${pendingWhirl.center.row + 1}, cột ${pendingWhirl.center.col + 1}. `}
+                {aim.choose && aim.target === undefined
+                  ? aim.skill.target === "ally"
+                    ? `Chọn đồng đội cho ${aim.skill.name} (bấm thẻ hoặc ←/→ rồi Enter). Esc để hủy.`
+                    : `Chọn đối thủ nhận ${aim.skill.name} (bấm thẻ hoặc ←/→ rồi Enter). Esc để hủy.`
+                  : `Chọn ô trên bàn cờ làm tâm cho ${aim.skill.name}${
+                      aim.target === undefined
+                        ? ""
+                        : ` (nhắm ${state.sides[aim.skill.target === "ally" ? PLAYER : AI].fighters[aim.target]?.name ?? ""}; bấm thẻ khác để đổi)`
+                    }. Esc để hủy.`}
+              </p>
+            )}
+            {whirlAim && <span className="sr-only" aria-live="polite">{whirlHint(whirlAim)} Esc để hủy.</span>}
             <div className="battle-aim-slot flex flex-col gap-2 empty:hidden">
-            {whirlAim && (
+            {whirlAim?.center && (
               <div className="flex flex-wrap items-center gap-1.5 text-caption">
-                {whirlAim.center &&
-                  spinOptions.map(({ turns: t, matched }) => (
+                {spinOptions.map(({ turns: t, matched }) => (
                     <button
                       key={t}
                       type="button"
@@ -1483,24 +1500,7 @@ export default function DemoGame({
                       <span className="ml-1 font-normal opacity-90">{matched.size > 0 ? `ghép ${matched.size}` : "không ghép"}</span>
                     </button>
                   ))}
-                <span className="sr-only">{whirlHint(whirlAim)} Esc để hủy.</span>
               </div>
-            )}
-            {aim && (
-              // Không hiện chữ hướng dẫn trong ván (Shan 17/12/2026); trình đọc màn hình vẫn đọc.
-              <p className="sr-only" aria-live="polite">
-                {pendingWhirl &&
-                  `Đã chọn xoay ${pendingWhirl.turns > 0 ? "↻" : "↺"}${Math.abs(pendingWhirl.turns) > 1 ? ` ×${Math.abs(pendingWhirl.turns)}` : ""} quanh hàng ${pendingWhirl.center.row + 1}, cột ${pendingWhirl.center.col + 1}. `}
-                {aim.choose && aim.target === undefined
-                  ? aim.skill.target === "ally"
-                    ? `Chọn đồng đội cho ${aim.skill.name} (bấm thẻ hoặc ←/→ rồi Enter). Esc để hủy.`
-                    : `Chọn đối thủ nhận ${aim.skill.name} (bấm thẻ hoặc ←/→ rồi Enter). Esc để hủy.`
-                  : `Chọn ô trên bàn cờ làm tâm cho ${aim.skill.name}${
-                      aim.target === undefined
-                        ? ""
-                        : ` (nhắm ${state.sides[aim.skill.target === "ally" ? PLAYER : AI].fighters[aim.target]?.name ?? ""}; bấm thẻ khác để đổi)`
-                    }. Esc để hủy.`}
-              </p>
             )}
             </div>
             {/* Cách đổi ô và phím tắt nằm ở thẻ Hướng dẫn (Shan 20/11/2026: gợi ý đưa hết vào Hướng dẫn). */}

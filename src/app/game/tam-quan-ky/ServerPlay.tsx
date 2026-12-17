@@ -297,9 +297,11 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
         <section className="ui-frame p-4 max-sm:hidden" aria-label="Chuẩn bị ván">{setup}</section>
         {phone && (
           <>
-            <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="w-full sm:hidden">
-              Chuẩn bị ván: {kind === "reward" ? `đấu ${rivalById(rivalId).name}, ${LEVEL_NAME[level]}` : "đấu người"}
-            </Button>
+            {/* Điện thoại (Shan 17/12/2026: nút đứng trơ sát hàng thẻ như bị đè): bọc khung như các thẻ khác. */}
+            <section className="phone-grow ui-frame flex flex-col items-center justify-center gap-3 p-4 text-center sm:hidden" aria-label="Chuẩn bị ván">
+              <p className="font-serif text-lg font-bold text-title-on-wood">{kind === "reward" ? `Đấu ${rivalById(rivalId).name}, ${LEVEL_NAME[level]}` : "Đấu người"}</p>
+              <Button aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="w-full">Chuẩn bị ván</Button>
+            </section>
             <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">{setup}</BottomSheet>
           </>
         )}

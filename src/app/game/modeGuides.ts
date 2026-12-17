@@ -215,7 +215,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     ],
     rules: [
       `Lộ phiếu hồi dần: cứ ${TRADE_PASS_RECHARGE_MINUTES} phút hồi 1 phiếu, giữ tối đa ${TRADE_PASS_MAX} phiếu, đầy thì thôi hồi. Không mua thêm được.`,
-      "Giá đổi mỗi 5 phút, ai cũng thấy như nhau; thẻ Chợ đếm ngược tới phiên sau. Chỉ xem được phiên hiện tại, không xem trước phiên sau. Hàng bày theo phiên và món Hiếm đổi mỗi giờ.",
+      "Giá đổi mỗi 5 phút, ai cũng thấy như nhau; thẻ Chợ đếm ngược tới phiên sau. Chỉ xem được phiên hiện tại, không xem trước phiên sau. Hàng bày theo phiên (thẻ có icon đồng hồ cạnh tên) và món Hiếm đổi mỗi giờ.",
       "Có 40 món hàng. Mỗi chợ bày khoảng 20 món: phần lớn bày cố định, vài món chỉ có ở một số phiên. Chợ không bày món nào thì không mua bán món đó ở đó.",
       "Kho chung cho mọi người: ai mua thì kho giảm, ai bán thì hàng vào kho. Kho thiếu thì phiên sau giá lên, kho ứ thì giá xuống; chợ ứ quá thì tạm không thu mua món đó.",
       "Bán lại tại chỗ luôn lỗ: giá thu mua chỉ bằng 90% giá bán ra.",
