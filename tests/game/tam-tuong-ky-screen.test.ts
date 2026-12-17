@@ -271,16 +271,16 @@ describe("Màn chơi", () => {
     assert.match(html, /aria-label="Lôi, còn công thức chưa tìm"/);
   });
 
-  it("chế độ Hạng: tab Tranh tuần, 7 lời dẫn, túi và cửa hàng; không lộ tên tướng, không có gợi ý", async () => {
+  it("chế độ Hạng: tab Đoạt tướng, 7 lời dẫn, túi và cửa hàng; không lộ tên tướng, không có gợi ý", async () => {
     const r = await getTamTuongKyRanked(
       { profiles: new MemoryProfileStore(), now: Date.parse("2026-11-04T05:00:00Z"), enabled: true, rankedEnabled: true, seasons: new MemorySeasonStore(), isSignedIn: async () => true },
       "acc-1",
     );
     assert.ok(r.ok);
     const html = renderToStaticMarkup(createElement(TamTuongKyScreen, { ranked: true, initialRanked: r.view, initialMode: "ranked" }));
-    assert.match(html, /Tranh tuần/);
+    assert.match(html, /Đoạt tướng/);
     assert.match(html, />Túi nguyên tố<\/div><div[^>]*>21<\/div>/);
-    assert.match(html, /Mua 1 bó/);
+    assert.match(html, /Mua 1 gói/);
     assert.equal((html.match(/Tướng chưa tìm thấy, /g) ?? []).length, 7);
     for (const name of PACK_1_NAMES) assert.doesNotMatch(html, new RegExp(name));
     assert.doesNotMatch(html, /Gợi ý nhóm|Gợi ý nguyên liệu/);

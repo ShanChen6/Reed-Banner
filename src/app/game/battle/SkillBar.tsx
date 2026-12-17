@@ -81,7 +81,7 @@ export function SkillBar({
               setWhirlAim(null);
               setPendingWhirl(null);
             }}
-            className={`relative flex w-full items-center rounded-lg p-1 text-caption leading-tight ${stacked ? "h-11 flex-col justify-center p-0.5" : "min-h-11 max-sm:h-12 max-sm:flex-col max-sm:justify-center max-sm:p-0.5 sm:gap-1.5 sm:text-left sm:w-[4.5rem] sm:flex-col sm:gap-0.5 sm:text-center landscape-short:w-auto landscape-short:flex-col landscape-short:gap-0 landscape-short:p-0.5 landscape-short:text-center"} border ${aiming ? "border-stat-hp bg-stat-hp text-white" : "border-frame-line-soft bg-wood-panel hover:border-frame-gold"} ${
+            className={`relative flex w-full items-center rounded-lg p-1 text-caption leading-tight ${stacked ? "h-11 flex-col justify-center p-0.5" : "min-h-11 max-sm:h-12 max-sm:flex-col max-sm:justify-center max-sm:p-0.5 sm:gap-1.5 sm:text-left sm:w-[4.5rem] sm:flex-col sm:gap-0.5 sm:text-center landscape-short:w-auto landscape-short:flex-col landscape-short:gap-0 landscape-short:p-0.5 landscape-short:text-center"} border ${aiming ? "border-frame-gold bg-frame-gold/15 text-title-on-wood" : "border-frame-line-soft bg-wood-panel hover:border-frame-gold"} ${
               disabled && !aiming ? "opacity-40 grayscale" : ""
             }`}
             title={`${skillText(def)}, phím ${i + 1}`}

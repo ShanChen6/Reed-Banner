@@ -29,7 +29,7 @@ interface Item {
 const TIER_LABEL = Object.fromEntries(REWARD_TIERS.map((t) => [t.tier, t.label])) as Record<string, string>;
 /** Phần thưởng kèm vàng, nối sau “N vàng”: Đá Cường Hóa, phiếu và bó Tầm Tướng Ký. */
 const extras = (i: { readonly tickets?: number; readonly bundles?: number; readonly stones?: number }) =>
-  [i.stones ? `${i.stones} Đá Cường Hóa` : "", i.tickets ? `${i.tickets} phiếu Tầm Tướng Ký` : "", i.bundles ? `${i.bundles} bó nguyên tố Tầm Tướng Ký` : ""].filter(Boolean).map((t) => `, ${t}`).join("");
+  [i.stones ? `${i.stones} Đá Cường Hóa` : "", i.tickets ? `${i.tickets} phiếu Tầm Tướng Ký` : "", i.bundles ? `${i.bundles} gói nguyên tố Tầm Tướng Ký` : ""].filter(Boolean).map((t) => `, ${t}`).join("");
 
 const PERIOD_NOUN: Record<RankRewardMode, string> = { daily: "ngày", destiny: "chu kỳ", survival: "mùa", arena: "mùa", tamTuongKy: "tuần", pvp: "mùa", trade: "mùa" };
 

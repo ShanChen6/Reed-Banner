@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Element } from "@/core";
 import { BLACK, GO_ONLINE_CLOCKS, PASS, WHITE, isLegal, newGame, opponent, play, playInPlace, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
-import { Button } from "@/components/ui";
+import { Button, RefreshIcon, SkipIcon } from "@/components/ui";
 import { BottomSheet, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { Portrait } from "../art/portraits";
 import { PlayCard } from "../PlayCard";
@@ -315,13 +315,13 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
               {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
               <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                 {!waiting && !result && view.mode === "full" && (
-                  <Button variant="secondary" size="sm" disabled={!canMove} onClick={() => void send(PASS)}>Bỏ lượt</Button>
+                  <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!canMove} onClick={() => void send(PASS)}><SkipIcon className="size-5" /></Button>
                 )}
                 {waiting && <Button variant="secondary" size="sm" disabled={s.busy} onClick={() => void s.resign().then((ok) => ok && s.leave())}>Hủy phòng</Button>}
-                {!waiting && !result && <SurrenderButton consequence="Ván này tính là thua, người kia thắng." onConfirm={() => void s.resign()} />}
-                {result && <Button variant="secondary" size="sm" onClick={s.leave}>Ván mới</Button>}
+                {!waiting && !result && <SurrenderButton iconOnly size="icon" consequence="Ván này tính là thua, người kia thắng." onConfirm={() => void s.resign()} />}
+                {result && <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={s.leave}><RefreshIcon className="size-5" /></Button>}
               </div>
-              <p className="text-center text-caption text-on-wood-soft">
+              <p className="sr-only">
                 {view.ai ? `Có thưởng, độ khó ${LEVEL_NAME[view.ai.level]}: thắng được ${GOLD[view.ai.level]} vàng.` : "Đấu người, giao hữu."} {RULE_NAME[view.mode]}, bàn {view.size}×{view.size}.
               </p>
             </>

@@ -12,7 +12,7 @@ import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQue
 import { DuelLayout } from "../DuelLayout";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
-import { GemIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
+import { FlipIcon, GemIcon, RefreshIcon, SlidersIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
 import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
 import { lineAfterMove, type LineKind } from "./lines";
@@ -473,15 +473,16 @@ export default function TamQuanKyScreen() {
                 <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">
                   {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): nút chuẩn bị ván chung hàng với các thao tác. */}
                   {!started && (
-                    <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden"
+                    <Button variant="secondary" size="icon" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden" title="Chuẩn bị ván"
                       aria-label={`Chuẩn bị ván: ${machine ? `đấu ${rival.name}, ${LEVEL_NAME[level]}` : "hai người"}`}>
-                      Chuẩn bị ván
+                      <SlidersIcon className="size-5" />
                     </Button>
                   )}
-                  <Button variant="secondary" size="sm" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}>Xoay sa bàn</Button>
-                  <Button variant="secondary" size="sm" onClick={restart}>Ván mới</Button>
+                  {/* Nút icon (Shan 17/12/2026): tên ở title và aria-label, nhường chỗ cho bàn cờ. */}
+                  <Button variant="secondary" size="icon" title="Xoay sa bàn" aria-label="Xoay sa bàn" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}><FlipIcon className="size-5" /></Button>
+                  <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={restart}><RefreshIcon className="size-5" /></Button>
                   {started && !result && (
-                    <SurrenderButton consequence={machine ? `Ván này tính là thua, ${rival.name} thắng.` : `${sideName(position.toMove)} đầu hàng, bên kia thắng.`} onConfirm={resign} />
+                    <SurrenderButton iconOnly size="icon" consequence={machine ? `Ván này tính là thua, ${rival.name} thắng.` : `${sideName(position.toMove)} đầu hàng, bên kia thắng.`} onConfirm={resign} />
                   )}
                 </div>
                 {/* Nhật ký sang cột trái, giãn lấp chỗ trống dưới nút; cột phải chỉ còn lời sứ quân (Shan 14/12/2026). */}

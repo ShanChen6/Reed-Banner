@@ -25,10 +25,12 @@ export function DestinyResult({ floor, outcome, state }: {
   const title = completed ? "Chinh phục Tháp Thiên Mệnh!" : won ? `Vượt tầng ${floor}` : `Gục ở tầng ${floor}`;
   const team = state.sides[PLAYER].fighters;
   return (
-    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto rounded-lg bg-wood-lo/90 p-3 text-on-wood">
+    // Điện thoại: phủ cả màn (Shan 17/12/2026, hộp bị cắt mất phần trên khi bàn cờ thấp hơn hộp). Khung tự canh giữa bằng
+    // my-auto thay cho items-center, nên khi cao hơn chỗ chứa vẫn cuộn được từ đầu, không mất phần trên.
+    <div className="absolute inset-0 flex justify-center overflow-y-auto rounded-lg bg-wood-lo/90 p-3 text-on-wood max-sm:fixed max-sm:z-50 max-sm:rounded-none max-sm:bg-black/70">
       <section aria-labelledby="destiny-result-title"
         className={cn(
-          "ui-frame flex w-full max-w-md flex-col gap-3 p-4 text-center sm:p-5",
+          "ui-frame my-auto flex w-full max-w-md flex-col gap-3 p-4 text-center sm:p-5",
           won ? "border-frame-gold/70" : "border-danger/50",
         )}>
         <div>

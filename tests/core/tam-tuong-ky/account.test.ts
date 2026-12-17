@@ -174,6 +174,18 @@ describe("gợi ý theo ngày", () => {
     assert.equal(r.account.tickets, a.tickets);
   });
 
+  it("gợi ý theo yếu tố chọn: yếu tố lạ thì badRequest, yếu tố đã cạn thì không trừ lượt", () => {
+    const a = newTtkAccount(catalog);
+    assert.deepEqual(spendHint(catalog, a, rid(), 1, day, "khong.co"), { ok: false, error: "badRequest" });
+    const pick = a.discovery.discoveredNodeIds[0]!;
+    const r = spendHint(catalog, a, rid(), 2, day, pick);
+    assert.ok(r.ok && r.response.kind === "hint" && r.response.hint?.pick === pick);
+    const all = discoverAll(newTtkAccount(catalog));
+    const none = spendHint(catalog, all, rid(), 1, day, pick);
+    assert.ok(none.ok && none.response.kind === "hint" && none.response.hint === null);
+    assert.equal(hintsLeft(none.account, day), 2);
+  });
+
   it("không còn công thức nào để gợi ý thì không trừ lượt", () => {
     const all = discoverAll(newTtkAccount(catalog));
     const r = spendHint(catalog, all, rid(), 2, day);
