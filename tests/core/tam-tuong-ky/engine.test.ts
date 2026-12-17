@@ -281,7 +281,17 @@ describe("gợi ý", () => {
     const h2 = hintFor(catalog, s, 2);
     assert.ok(h1 && h1.level === 1 && !("ingredientId" in h1));
     assert.ok(h2 && h2.level === 2);
-    assert.deepEqual(Object.keys(h2).sort(), ["hintGroup", "ingredientId", "level"]);
+    assert.deepEqual(Object.keys(h2).filter((k) => k !== "aim").sort(), ["hintGroup", "ingredientId", "level"]);
+  });
+
+  it("gợi ý nêu tướng đang nhắm (chưa tìm) và số lần ghép còn thiếu, chỉ id và số bước", () => {
+    const s = fresh();
+    const h = hintFor(catalog, s, 1);
+    assert.ok(h?.aim, "lúc đầu luôn có tướng để nhắm");
+    assert.equal(catalog.nodes.get(h.aim.heroId)?.kind, "character");
+    assert.ok(!s.discoveredNodeIds.includes(h.aim.heroId));
+    assert.ok(h.aim.stepsLeft >= 1);
+    assert.deepEqual(Object.keys(h.aim).sort(), ["heroId", "stepsLeft"]);
   });
 
   it("gợi ý luôn chỉ tới công thức ghép được ngay và chưa tìm", () => {

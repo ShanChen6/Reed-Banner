@@ -9,9 +9,16 @@ import type { NodeId, Recipe } from "./types";
 
 export type HintLevel = 1 | 2;
 
+/** Tướng mà gợi ý đang dẫn tới (Shan 17/12/2026: gợi ý phải có mục tiêu rõ): node tướng và số lần ghép còn thiếu. Giao
+ *  diện chỉ nói nghề, hệ của tướng, không lộ tên. Không có khi gợi ý rơi về công thức nông nhất (không nhắm tướng nào). */
+export interface HintAim {
+  readonly heroId: NodeId;
+  readonly stepsLeft: number;
+}
+
 export type Hint =
-  | { readonly level: 1; readonly hintGroup: string }
-  | { readonly level: 2; readonly hintGroup: string; readonly ingredientId: NodeId };
+  | { readonly level: 1; readonly hintGroup: string; readonly aim?: HintAim }
+  | { readonly level: 2; readonly hintGroup: string; readonly ingredientId: NodeId; readonly aim?: HintAim };
 
 /** Công thức chưa tìm mà hai nguyên liệu đã có trong sổ. */
 export function makeableRecipes(catalog: Catalog, state: DiscoveryState): readonly Recipe[] {
@@ -56,6 +63,11 @@ function treeOf(catalog: Catalog, nodeId: NodeId, metrics: ReturnType<typeof com
 
 /** Công thức gợi ý: trên cây của tướng chưa tìm còn ít bước nhất; không có thì công thức nông nhất ghép được ngay. */
 export function hintTarget(catalog: Catalog, state: DiscoveryState): Recipe | null {
+  return hintPlan(catalog, state)?.recipe ?? null;
+}
+
+/** Công thức gợi ý kèm tướng đang nhắm (nếu có). */
+function hintPlan(catalog: Catalog, state: DiscoveryState): { recipe: Recipe; aim?: HintAim } | null {
   const metrics = computeMetrics(catalog.pack);
   const known = new Set(state.discoveredNodeIds);
   const found = new Set(state.discoveredRecipeIds);
@@ -68,20 +80,22 @@ export function hintTarget(catalog: Catalog, state: DiscoveryState): Recipe | nu
     })
     .filter((c) => c.next)
     .sort((x, y) => x.left - y.left || x.h.localeCompare(y.h));
-  if (candidates[0]?.next) return candidates[0].next;
-  return (
-    [...makeableRecipes(catalog, state)].sort(
-      (x, y) => (metrics.get(x.result)?.minCombines ?? Infinity) - (metrics.get(y.result)?.minCombines ?? Infinity) || x.id.localeCompare(y.id),
-    )[0] ?? null
-  );
+  const best = candidates[0];
+  if (best?.next) return { recipe: best.next, aim: { heroId: best.h, stepsLeft: best.left } };
+  const shallow = [...makeableRecipes(catalog, state)].sort(
+    (x, y) => (metrics.get(x.result)?.minCombines ?? Infinity) - (metrics.get(y.result)?.minCombines ?? Infinity) || x.id.localeCompare(y.id),
+  )[0];
+  return shallow ? { recipe: shallow } : null;
 }
 
 export function hintFor(catalog: Catalog, state: DiscoveryState, level: HintLevel): Hint | null {
-  const target = hintTarget(catalog, state);
-  if (!target) return null;
+  const plan = hintPlan(catalog, state);
+  if (!plan) return null;
+  const target = plan.recipe;
+  const aim = plan.aim ? { aim: plan.aim } : {};
   const hintGroup = catalog.nodes.get(target.result)?.hintGroup ?? "khac";
-  if (level === 1) return { level: 1, hintGroup };
+  if (level === 1) return { level: 1, hintGroup, ...aim };
   // Lộ nguyên liệu khó đoán hơn trong hai (nguyên tố dễ đoán hơn node trung gian), không nói ô nào.
   const ingredientId = catalog.nodes.get(target.second)?.kind === "element" ? target.first : target.second;
-  return { level: 2, hintGroup, ingredientId };
+  return { level: 2, hintGroup, ingredientId, ...aim };
 }

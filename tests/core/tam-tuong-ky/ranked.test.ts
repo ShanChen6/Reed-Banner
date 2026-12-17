@@ -207,7 +207,7 @@ describe("gợi ý nhắm tướng và dấu còn công thức (chế độ Thư
     const target = hintTarget(catalog, s)!;
     const h = hintFor(catalog, s, 2);
     assert.ok(h && h.level === 2 && [target.first, target.second].includes(h.ingredientId));
-    assert.deepEqual(Object.keys(h).sort(), ["hintGroup", "ingredientId", "level"]);
+    assert.deepEqual(Object.keys(h).filter((k) => k !== "aim").sort(), ["hintGroup", "ingredientId", "level"]);
   });
 
   it("dấu: yếu tố còn là nguyên liệu của công thức chưa tìm; ghép hết thì không còn dấu", () => {

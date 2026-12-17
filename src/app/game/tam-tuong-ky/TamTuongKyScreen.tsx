@@ -26,6 +26,7 @@ import {
   discoveredNodes,
   filterNodes,
   groupsOf,
+  aimText,
   hintText,
   ledger,
   ledgerGroup,
@@ -358,7 +359,7 @@ function NormalMode({ initial, playTabs }: { initial: TtkView | null; playTabs?:
       if (r.response?.kind !== "hint") return;
       const hint = r.response.hint;
       playSound("ttk.hint");
-      setNotice({ tone: "repeat", text: hintText(hint) });
+      setNotice({ tone: "repeat", text: hintText(hint, catalog) });
       const s = ++seq.current;
       setCard({ kind: "hint", hint, seq: s });
       // Gợi ý nguyên liệu: bỏ lọc để ô đó hiện ra, mở trang có nó và đánh dấu đèn gợi ý (HintIcon).
@@ -1484,20 +1485,23 @@ function HintCard({ hint, onUse, onFilterGroup }: { hint: Hint | null; onUse: (i
   const group = HINT_GROUP_NAMES[hint.hintGroup] ?? hint.hintGroup;
   const ingredient = hint.level === 2 ? catalog.nodes.get(hint.ingredientId) : undefined;
   const act = () => (ingredient ? onUse(ingredient.id) : onFilterGroup?.(hint.hintGroup));
+  const aim = aimText(catalog, hint);
   return (
     <button type="button" onClick={act} className={`${CARD_BOX} w-full border-[var(--frame-gold)] hover:border-[var(--frame-gold-hi)] motion-safe:animate-[ttk-reveal_0.3s_ease-out]`}>
       <HintIcon className="size-8 shrink-0" />
       {ingredient && <NodeGlyph node={ingredient} className="size-12" />}
       <span className="min-w-0 flex-1 text-sm">
+        {/* Mục tiêu rõ (Shan 17/12/2026): tướng đang tới gần (nghề, hệ, số lần ghép còn thiếu), rồi bước kế. */}
+        {aim && <span className="block text-caption font-semibold text-[var(--frame-gold-hi)]">Đang tới gần {aim}</span>}
         {ingredient ? (
           <>
-            Thử dùng <strong>{ingredient.nameVi}</strong> trong công thức ra một thứ nhóm <strong>{group}</strong>.
-            <span className="block text-caption text-[var(--ash)]">Bấm để đặt vào ô trước</span>
+            Bước kế dùng <strong>{ingredient.nameVi}</strong>, ra một thứ nhóm <strong>{group}</strong>.
+            <span className="block text-caption text-[var(--ash)] max-sm:hidden">Bấm để đặt vào ô trước</span>
           </>
         ) : (
           <>
-            Còn công thức ra một thứ thuộc nhóm <strong>{group}</strong>.
-            <span className="block text-caption text-[var(--ash)]">Bấm để lọc Vạn Vật Lục theo nhóm này</span>
+            Bước kế ra một thứ thuộc nhóm <strong>{group}</strong>.
+            <span className="block text-caption text-[var(--ash)] max-sm:hidden">Bấm để lọc Vạn Vật Lục theo nhóm này</span>
           </>
         )}
       </span>
