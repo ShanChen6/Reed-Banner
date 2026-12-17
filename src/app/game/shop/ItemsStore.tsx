@@ -189,7 +189,7 @@ function BundleDetail({ view, gold, onView }: { view: TtkRankedView; gold: numbe
         </p>
       </div>
       <p className="text-on-wood-soft">
-        Mỗi bó {TTK_BUNDLE_UNITS} đơn vị nguyên tố tự chọn để ghép ở Tầm Tướng Ký, Tranh tuần. Không giới hạn số bó; giá tăng {TTK_SHOP_STEP} vàng mỗi bó, tối đa{" "}
+        Mỗi bó {TTK_BUNDLE_UNITS} đơn vị nguyên tố tự chọn để ghép ở Tầm Tướng Ký, Đoạt tướng. Không giới hạn số bó; giá tăng {TTK_SHOP_STEP} vàng mỗi bó, tối đa{" "}
         {TTK_SHOP_PRICE_MAX}, sang tuần về giá đầu.
       </p>
       <Button type="button" className="w-full tabular-nums" disabled={busy || gold < price} title={gold < price ? `Cần ${price} vàng` : undefined} onClick={buy}>

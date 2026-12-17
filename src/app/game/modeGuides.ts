@@ -679,7 +679,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   TAM_TUONG_KY: {
     goal: "Ghép yếu tố từ bảy hệ để tìm lại chân dung danh tướng. Không đánh nhau: đây là trò dò công thức. Công thức là biểu trưng của trò chơi, không phải diễn giải sử học.",
     steps: [
-      "Chọn thẻ Hợp nguyên để dò công thức thoải mái, hoặc thẻ Tranh tuần để thi điểm với mọi người.",
+      "Chọn thẻ Hợp nguyên để dò công thức thoải mái, hoặc thẻ Đoạt tướng để thi điểm với mọi người.",
       "Bạn khởi đầu với bảy yếu tố gốc là bảy hệ: Kim, Mộc, Thủy, Hỏa, Thổ, Lôi, Phong.",
       "Chọn hai yếu tố đặt lên đài theo thứ tự, rồi bấm ghép.",
       "Ghép đúng thì ra yếu tố mới (vật liệu, tri thức) hoặc ra tướng. Yếu tố mới vào kho để ghép tiếp ở các bước sau.",
@@ -689,21 +689,21 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Thứ tự có nghĩa: Lôi rồi Mộc khác Mộc rồi Lôi, hai công thức cho hai kết quả.",
       "Mỗi tướng cần một chuỗi nhiều lần ghép: tướng thường 7 lần, tướng đặc biệt 9 lần, tướng lịch sử 12 lần. Tướng không làm nguyên liệu ghép tiếp.",
       "Hợp nguyên: mỗi lượt chơi tốn một phiếu, được 15 lần ghép trong 24 giờ, nguyên liệu không mất. Mỗi ngày có 2 gợi ý; gợi ý chỉ lộ nhóm hoặc một nguyên liệu, không lộ đủ công thức.",
-      "Tranh tuần: mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất, không hoàn lại. Mỗi tuần có 7 tướng đề cử, mỗi ô chỉ hiện lời dẫn và số điểm, tên và chân dung chỉ hiện khi ghép ra.",
-      `Tranh tuần: thiếu nguyên tố thì mua bó ${TTK_BUNDLE_UNITS} đơn vị, không giới hạn số bó. Hai bó đầu tuần ${TTK_SHOP_PRICE} vàng, từ bó thứ ba mỗi bó thêm ${TTK_SHOP_STEP} vàng, tối đa ${TTK_SHOP_PRICE_MAX} vàng một bó; sang tuần giá về lại ${TTK_SHOP_PRICE} vàng.`,
+      "Đoạt tướng: mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất, không hoàn lại. Mỗi tuần có 7 tướng đề cử, mỗi ô chỉ hiện lời dẫn và số điểm, tên và chân dung chỉ hiện khi ghép ra.",
+      `Đoạt tướng: thiếu nguyên tố thì mua bó ${TTK_BUNDLE_UNITS} đơn vị, không giới hạn số bó. Hai bó đầu tuần ${TTK_SHOP_PRICE} vàng, từ bó thứ ba mỗi bó thêm ${TTK_SHOP_STEP} vàng, tối đa ${TTK_SHOP_PRICE_MAX} vàng một bó; sang tuần giá về lại ${TTK_SHOP_PRICE} vàng.`,
       "Cần trình danh, lữ khách không chơi được.",
       "Tìm thấy chân dung chỉ ghi vào Tướng Lục, không thêm tướng vào đội.",
     ],
     rewards: [
       "Bậc Tầm Tướng Ký theo số tướng đã khám phá: Đồng 10, Bạc 20, Vàng 35, Bạch Kim 50, Kim Cương 65, Huyền Thoại 76. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị ở thẻ Ban thưởng, mỗi bậc một lần.",
       "Mở đủ một bộ tướng thì nhận vàng và huy hiệu. Mở một tướng lẻ không có thành tựu.",
-      "Tranh tuần: tướng đề cử thường 100 điểm, đặc biệt 200, lịch sử 300, mỗi tướng tính một lần. Bằng điểm thì ai tiêu ít nguyên liệu hơn đứng trên. Bảng tuần có thưởng theo hạng.",
+      "Đoạt tướng: tướng đề cử thường 100 điểm, đặc biệt 200, lịch sử 300, mỗi tướng tính một lần. Bằng điểm thì ai tiêu ít nguyên liệu hơn đứng trên. Bảng tuần có thưởng theo hạng.",
       "Nguyên liệu thêm kiếm từ thưởng hạng các chế độ và mua ở Cửa Hàng, có giới hạn mỗi tuần. Phiếu cũng đến từ thưởng hạng các chế độ.",
     ],
     tips: [
       "Phiếu phát ít, nên hãy đọc gợi ý trước khi ghép và tận dụng đủ 15 lần ghép của một lượt.",
       "Nghĩ theo nghĩa: hai hệ gặp nhau sinh ra gì (Hỏa gặp Thổ, Thủy gặp Mộc), rồi từ đó dẫn tới nghề và danh hiệu của tướng.",
-      "Dò công thức ở Hợp nguyên trước, rồi mới vào Tranh tuần để khỏi phí nguyên liệu vì ghép sai.",
+      "Dò công thức ở Hợp nguyên trước, rồi mới vào Đoạt tướng để khỏi phí nguyên liệu vì ghép sai.",
     ],
   },
   EXPEDITION: {

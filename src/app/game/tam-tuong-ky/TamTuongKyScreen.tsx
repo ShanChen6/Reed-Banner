@@ -74,7 +74,7 @@ import { combineCue, slotCue } from "./sounds";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
 
 /** Thẻ Bậc thưởng của Tầm Tướng Ký: bậc theo số tướng đã khám phá (cả chế độ Thường và Hạng). */
-// Thẻ Công trạng (Shan 17/12/2026, thay Ban thưởng): Điểm, Đã tiêu, hạng và bảng Tranh tuần cùng bậc thưởng, để màn chơi
+// Thẻ Công trạng (Shan 17/12/2026, thay Ban thưởng): Điểm, Đã tiêu, hạng và bảng Đoạt tướng cùng bậc thưởng, để màn chơi
 // chỉ giữ thứ cần lúc ghép (Phiếu hoặc Túi nguyên tố).
 const TTK_TIER_TAB = [{ value: "tier", label: "Công trạng", icon: TrophyIcon, content: <TtkHonors /> }];
 
@@ -91,7 +91,7 @@ function TtkHonors() {
     <div className="flex flex-col gap-3">
       {view && (
         <section aria-labelledby="ttk-honors-title" className="ui-frame flex flex-col gap-2 p-3 sm:p-4">
-          <h2 id="ttk-honors-title" className="font-serif text-lg font-bold text-[var(--title-on-wood)]">Tranh tuần này</h2>
+          <h2 id="ttk-honors-title" className="font-serif text-lg font-bold text-[var(--title-on-wood)]">Đoạt tướng tuần này</h2>
           <dl className="grid grid-cols-3 gap-2 text-center">
             {([
               ["Điểm", view.points],
@@ -227,7 +227,7 @@ export default function TamTuongKyScreen({
 // Shan 13/12/2026: thẻ chơi đổi tên theo việc và có icon.
 const MODE_TABS = [
   { value: "normal", label: "Hợp nguyên", icon: GemIcon },
-  { value: "ranked", label: "Tranh tuần", icon: CrownIcon },
+  { value: "ranked", label: "Đoạt tướng", icon: CrownIcon },
 ] as const;
 
 const DEFAULT_BANNER = {
@@ -563,7 +563,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
     }
   }, [playSound]);
 
-  if (!view) return <TtkLoading error={loadError} label="Đang mở Tranh tuần…" playTabs={playTabs} />;
+  if (!view) return <TtkLoading error={loadError} label="Đang mở Đoạt tướng…" playTabs={playTabs} />;
 
   const catalog = catalogForPack(view.packId);
   const ready = !pending && slots[0] !== null && slots[1] !== null;
@@ -594,8 +594,8 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
       dock
       playTabs={playTabs}
       banner={{
-        title: `Tầm Tướng Ký – Tranh tuần ${view.week}`,
-        kicker: `Tranh tuần ${view.week}`,
+        title: `Tầm Tướng Ký – Đoạt tướng ${view.week}`,
+        kicker: `Đoạt tướng ${view.week}`,
         description: "Không có gợi ý. Mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất.",
         stats: [{ label: "Túi nguyên tố", value: view.units }],
       }}
@@ -639,7 +639,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             </div>
           </Panel>
 
-          {/* Điện thoại: Tranh tuần chỉ có bảy nguyên tố nên Vạn Vật Lục thu thành một hàng ô trong Đài (bấm để đặt vào ô). */}
+          {/* Điện thoại: Đoạt tướng chỉ có bảy nguyên tố nên Vạn Vật Lục thu thành một hàng ô trong Đài (bấm để đặt vào ô). */}
           <Library nodes={rankedNodes(catalog, view.stock)} counts={view.stock} units={view.units} onPick={(id) => setSlots((s) => pickInto(s, id))} hidden={false} className="max-sm:hidden" />
 
           {/* Điện thoại (Shan 16/12/2026): Đề cử tuần và Bảng tuần vào bảng trượt, mở bằng nút dưới Vạn Vật Lục. */}
@@ -662,7 +662,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
   );
 }
 
-/** Đề cử tuần và Bảng tuần của Tranh tuần: ở cột phải trên máy tính, trong bảng trượt trên điện thoại. */
+/** Đề cử tuần và Bảng tuần của Đoạt tướng: ở cột phải trên máy tính, trong bảng trượt trên điện thoại. */
 /** `board` false: bảng tuần đã ở thẻ Công trạng (bảng trượt điện thoại chỉ còn danh sách đề cử). */
 function FeaturedBody({ view, idPrefix, board = true }: { view: TtkRankedView; idPrefix: string; board?: boolean }) {
   return (
