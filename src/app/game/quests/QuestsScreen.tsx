@@ -46,7 +46,7 @@ export default function QuestsScreen({
   if (!profile) {
     return (
       <Shell>
-        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang tải Nhiệm vụ…" />
+        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang tải Nhiệm vụ…" tabs={4} />
       </Shell>
     );
   }

@@ -37,10 +37,12 @@ function BarracksSkeleton() {
       <div role="status" className="contents">
         <span className="sr-only">Đang mở Doanh Trại…</span>
         <div className="flex flex-wrap items-center gap-2">
+          {/* Điện thoại (Shan 19/12/2026): ba ô icon vuông, nút Hợp Kích ở mép phải, như hàng thẻ thật. */}
           <div className="flex min-w-0 flex-[1_1_22rem] gap-1.5 sm:max-w-[34rem]">
             {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-11 flex-1" />
+              <Skeleton key={i} className="h-11 flex-1 max-sm:w-16 max-sm:flex-none" />
             ))}
+            <Skeleton className="ml-auto h-11 w-24 sm:hidden" />
           </div>
           <div className="ml-auto flex gap-2 max-sm:hidden">
             <Skeleton className="h-10 w-24" />
@@ -51,9 +53,14 @@ function BarracksSkeleton() {
         <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:h-auto xl:min-h-0 xl:flex-1">
           <div className="ui-frame-inset flex flex-col gap-2.5 p-3 xl:min-h-0">
             <Skeleton className="h-7 w-40" />
-            <Skeleton className="h-10" />
-            <Skeleton className="h-10" />
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+            <div className="flex flex-col gap-2.5 max-sm:flex-row max-sm:gap-2">
+              <Skeleton className="h-10 max-sm:h-11 max-sm:flex-1" />
+              <Skeleton className="h-10 max-sm:hidden" />
+              <Skeleton className="size-11 sm:hidden" />
+              <Skeleton className="size-11 sm:hidden" />
+            </div>
+            <Skeleton className="h-5 w-28 sm:hidden" />
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 max-sm:grid-cols-3 max-sm:gap-1.5">
               {Array.from({ length: 6 }, (_, i) => (
                 <Skeleton key={i} className="aspect-[3/4]" />
               ))}
