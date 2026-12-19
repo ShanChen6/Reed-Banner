@@ -97,6 +97,8 @@ test("Thao Luyện: điện thoại xoay ngang có bố cục riêng, thấy tr�
   // Header chung ẩn để bàn cờ vừa chiều cao.
   await expect(page.getByRole("banner").filter({ hasText: "Thao Luyện" })).toBeHidden();
   const height = portrait.width;
+  // Màn vào bằng hiệu ứng trượt lên 6px (.scene-enter); đo khi đang trượt thì dải kỹ năng còn thấp hơn chỗ đứng thật.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "scene-enter").map((a) => a.finished.catch(() => undefined))));
   const boardBox = (await board.boundingBox())!;
   const skillsBox = (await page.locator('[aria-label="Kỹ năng"]:visible').boundingBox())!;
   expect(boardBox.y + boardBox.height, "Bàn cờ nằm trọn trong màn").toBeLessThanOrEqual(height);
