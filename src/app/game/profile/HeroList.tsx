@@ -114,7 +114,7 @@ export default function HeroList({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="barracks-title flex items-center gap-2 font-serif text-xl font-bold">
+        <h2 className="barracks-title flex items-center gap-2 font-serif text-xl font-bold max-sm:text-lg">
           <TeamGlyph className="size-5 text-[var(--frame-gold-hi)]" />
           Tướng quân
         </h2>
@@ -265,7 +265,7 @@ export default function HeroList({
             ref={listRef}
             aria-label="Danh sách tướng quân"
             onKeyDown={onGridKey}
-            className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 pb-1"
+            className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 pb-1 max-sm:grid-cols-3 max-sm:gap-1.5"
           >
             {visible.map((e) => (
               <li key={e.key}>

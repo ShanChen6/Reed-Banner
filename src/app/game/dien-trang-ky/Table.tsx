@@ -199,7 +199,8 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         const opts = Array.from({ length: (isScenic(ph.tile) ? 0 : MAX_LEVEL_ON_BUY) + 1 }, (_, l) => ({ l, cost: price + buildCostBetween(ph.tile, 0, l) })).filter((o) => o.cost <= p.cash);
         return (
           <>
-            {/* Shan 13/12/2026: chọn bậc bằng tranh nhà kèm giá, bấm là mua luôn bậc đó. */}
+            {/* Shan 13/12/2026: chọn bậc bằng tranh nhà kèm giá, bấm là mua luôn bậc đó. Shan 19/12/2026: bỏ tên bậc cho gọn,
+                chỉ còn tranh và giá; tên ở nhãn đọc màn hình và chú thích, bậc nhà giải thích trong Hướng dẫn. */}
             <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Mua đất">
               {opts.map((o) => (
                 <button
@@ -208,17 +209,17 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
                   disabled={!can}
                   onClick={() => onAction({ t: "buy", level: o.l })}
                   aria-label={o.l === 0 ? `Mua đất ${money(o.cost)}` : `Mua và dựng ${LEVEL_NAME[o.l]} ${money(o.cost)}`}
-                  className="ui-frame-inset flex w-[4.75rem] flex-col items-center gap-0.5 rounded-lg border border-frame-line p-1.5 text-on-wood transition hover:border-frame-gold-hi disabled:opacity-50"
+                  title={o.l === 0 ? "Chỉ đất" : LEVEL_NAME[o.l]}
+                  className="ui-frame-inset flex w-[3.5rem] flex-col items-center gap-0.5 rounded-lg border border-frame-line p-1 text-on-wood transition hover:border-frame-gold-hi disabled:opacity-50"
                 >
                   {o.l === 0 ? (
-                    <span aria-hidden className="grid size-10 place-items-center">
-                      <span className="size-7 rounded-sm border-2 border-black/30" style={{ background: colorHex(colorOf(state, seat)) }} />
+                    <span aria-hidden className="grid size-8 place-items-center">
+                      <span className="size-6 rounded-sm border-2 border-black/30" style={{ background: colorHex(colorOf(state, seat)) }} />
                     </span>
                   ) : (
-                    <House level={o.l} element={p.element} color={colorHex(colorOf(state, seat))} className="size-10" />
+                    <House level={o.l} element={p.element} color={colorHex(colorOf(state, seat))} className="size-8" />
                   )}
-                  <span className="text-caption font-semibold leading-tight">{o.l === 0 ? "Chỉ đất" : LEVEL_NAME[o.l]}</span>
-                  <span className="text-caption tabular-nums text-frame-gold">{money(o.cost)}</span>
+                  <span aria-hidden className="text-caption tabular-nums text-frame-gold">{o.cost.toLocaleString("vi-VN")}</span>
                 </button>
               ))}
             </div>
@@ -307,7 +308,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
                   )}
                   <p role="status" aria-live="polite" className={cn("max-w-[34rem] font-semibold", idle && "sr-only")}>{prompt}</p>
                   {status && <div className="text-caption text-on-wood-soft">{status}</div>}
-                  {buttons && <div className="flex flex-wrap justify-center gap-2">{buttons}</div>}
+                  {buttons && <div className="flex flex-wrap items-center justify-center gap-2">{buttons}</div>}
                   {selected !== null && <div className="max-w-[34rem]"><TileInfo state={state} tile={selected} /></div>}
                 </div>
         </div>
@@ -334,7 +335,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
   // Điện thoại (Shan 17/12/2026): lệnh của lượt (mua nhà, nộp tô...) hiện gọn trong lòng bàn, không đè lên các ô; khung
   // bên dưới chỉ còn trạng thái và ô đang xem. Từ 640px giữ khung lệnh cạnh bàn như cũ.
   const phoneCenter = buttons ? (
-    <div className="flex size-full min-h-0 flex-col items-center justify-center gap-1.5 overflow-y-auto text-center text-on-wood sm:hidden [&_[role=group]]:gap-1 [&_[role=group]_button]:w-[3.7rem] [&_[role=group]_button]:p-1 [&_[role=group]_button>:first-child]:size-8">
+    <div className="flex size-full min-h-0 flex-col items-center justify-center gap-1.5 overflow-y-auto text-center text-on-wood sm:hidden [&_[role=group]]:gap-1">
       {pb.view.dice && (
         <div className="flex gap-1.5">
           <Dice n={pb.view.dice[0]} tilt={0} />

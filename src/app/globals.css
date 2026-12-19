@@ -1198,6 +1198,11 @@
   color: var(--on-wood);
   font-family: var(--font-serif);
 }
+/* Doanh Trại điện thoại (Shan 19/12/2026: chữ quá to): lưới ba cột, tên tướng 13px, dòng tên thấp lại. */
+@media (max-width: 639.98px) {
+  .barracks .ui-pick-card__name { min-height: 2rem; font-size: 0.8125rem; }
+  .barracks .ui-pick-card__level { padding-top: 0.75rem; }
+}
 .barracks .barracks-title {
   color: var(--title-on-wood);
   text-shadow: 0 2px 0 color-mix(in srgb, var(--black) 50%, transparent);
@@ -2333,9 +2338,14 @@ html {
   .dtk-omen__flip { animation: none; transform: rotateY(180deg); }
 }
 
+/* Bảng lệnh nằm gọn trong lòng bàn (Shan 19/12/2026: khi chưa toàn màn bảng tràn lên viền bàn). Lòng bàn là hình thoi rộng
+   1,157·s, cao 0,664·s (s = cạnh bàn, cùng công thức với `.dtk-iso`); hộp chữ nhật rộng nửa hình thoi, cao nửa hình thoi thì
+   vừa khít bên trong. Bàn dời lên 1,1rem nên bảng dời theo. */
 .dtk-iso-panel {
-  width: min(23rem, 40cqw);
-  max-height: 74cqh;
+  --dtk-s: min((100cqw - 2rem) / 1.52, (100cqh - 1rem) / 0.9);
+  width: min(26rem, 0.578 * var(--dtk-s));
+  max-height: calc(0.332 * var(--dtk-s));
+  translate: 0 -1.1rem;
   overflow-y: auto;
   padding: 0.75rem;
   background: rgb(28 20 13 / 0.92);
