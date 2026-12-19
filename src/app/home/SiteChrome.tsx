@@ -139,9 +139,9 @@ export function FinalCta({ title, body, cta, secondary }: { title: string; body:
           <DrumFace className="h-auto w-full" />
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/splash/dinh-bo-linh-nien-thieu.webp" alt="" aria-hidden className="pointer-events-none absolute top-1/2 left-6 hidden h-[88%] w-auto -translate-y-1/2 opacity-90 drop-shadow-[0_12px_20px_rgba(0,0,0,0.6)] lg:block" />
+        <img src="/art/splash/dinh-bo-linh-nien-thieu.webp" alt="" aria-hidden loading="lazy" decoding="async" className="pointer-events-none absolute top-1/2 left-6 hidden h-[88%] w-auto -translate-y-1/2 opacity-90 drop-shadow-[0_12px_20px_rgba(0,0,0,0.6)] lg:block" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/splash/dinh-bo-linh-tuong-quan.webp" alt="" aria-hidden className="pointer-events-none absolute top-1/2 right-6 hidden h-[88%] w-auto -translate-y-1/2 opacity-90 drop-shadow-[0_12px_20px_rgba(0,0,0,0.6)] lg:block" />
+        <img src="/art/splash/dinh-bo-linh-tuong-quan.webp" alt="" aria-hidden loading="lazy" decoding="async" className="pointer-events-none absolute top-1/2 right-6 hidden h-[88%] w-auto -translate-y-1/2 opacity-90 drop-shadow-[0_12px_20px_rgba(0,0,0,0.6)] lg:block" />
         <h2 className="fx-gilt-text relative text-heading">{title}</h2>
         <p className="relative mx-auto mt-3 max-w-xl text-lg text-on-wood-soft">{body}</p>
         <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
