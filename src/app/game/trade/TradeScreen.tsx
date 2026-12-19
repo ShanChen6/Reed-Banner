@@ -276,7 +276,8 @@ export default function TradeScreen() {
             />
             </div>
             </div>
-            <div ref={sideRef} className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain">
+            {/* Không làm mờ mép thẻ Chợ (Shan 19/12/2026: dải mờ đáy che mất thẻ hàng, trông như ô trống). */}
+            <div ref={sideRef} className="flex min-h-0 flex-1 flex-col gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain">
               {side === "market" ? (
                 traveling && p.leg ? (
                   <TravelPanel view={view} serverNow={serverNow} fit={fit} />

@@ -5,7 +5,7 @@ import ScrollbarAutoHide from "./ScrollbarAutoHide";
 import { TileDefs } from "./game/art/tiles";
 
 const gameFont = localFont({
-  src: "./fonts/NotoSerif.ttf",
+  src: "./fonts/NotoSerif-vi.woff2",
   variable: "--font-game",
   weight: "100 900",
   display: "swap",

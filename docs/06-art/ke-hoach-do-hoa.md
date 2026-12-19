@@ -232,7 +232,7 @@ Mở rộng quy ước ở [Hình ảnh 2.6](art-bible.md#26-đưa-hình-vào-ga
 
 ### 6.5 Phân phối
 
-- Ảnh trò chơi đặt trong `public/art/` có mã băm trong tên, đặt `Cache-Control: public, max-age=31536000, immutable` (qua `headers()` trong `next.config.ts`). Lần chơi thứ hai gần như không tải lại ảnh.
+- Ảnh và âm thanh trong `public/` (`art/`, `audio/`, `vay-thanh-ky/`) **không** có mã băm trong tên, nên không đặt `immutable`. Từ 19/12/2026 `headers()` trong `next.config.ts` trả `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` (Shan chốt): quay lại trong ngày không hỏi lại máy chủ; thay ảnh cùng tên thì người đã vào có thể thấy bản cũ tối đa 1 ngày. Ảnh qua `next/image` cũng giữ 1 ngày (`images.minimumCacheTTL`).
 - **Không dùng `next/image`** cho atlas và mảnh nhân vật: ảnh đã tối ưu sẵn, và tối ưu ảnh trên Vercel tính vào hạn mức. Chỉ cân nhắc `next/image` cho tranh landing.
 - Repo: ảnh xuất tổng dưới khoảng 50 MB thì để thẳng trong git; lớn hơn thì cân nhắc Git LFS hoặc lưu trữ ngoài (Vercel Blob). Tính lại khi có lô hình đầu.
 - Tùy chọn sau: service worker lưu sẵn tài sản để chơi khi mạng chập chờn (chỉ phần Chơi thử chạy offline được).
