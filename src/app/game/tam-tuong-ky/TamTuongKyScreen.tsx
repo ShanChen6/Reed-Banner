@@ -454,8 +454,9 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
             )}
           </div>
         )}
-        <PlayCard label="Đài Hợp Nguyên" className={`ttk-play ${phone && book ? "hidden" : ""}`}>
-        <div data-phone-fit={phone || undefined} className="ttk-board grid gap-4 lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
+        {/* Điện thoại (Shan 19/12/2026): khung Đài giãn kín tới đáy màn như các thẻ khác. */}
+        <PlayCard label="Đài Hợp Nguyên" className={`ttk-play ${phone && book ? "hidden" : "phone-grow max-sm:flex max-sm:flex-col max-sm:[&>.play-card-body]:flex max-sm:[&>.play-card-body]:flex-1 max-sm:[&>.play-card-body]:flex-col"}`}>
+        <div data-phone-fit={phone || undefined} className="ttk-board grid gap-4 max-sm:flex-1 max-sm:grid-rows-[1fr] lg:grid-cols-[minmax(16rem,26fr)_minmax(20rem,44fr)_minmax(16rem,30fr)]">
           <Altar
             view={view}
             slots={slots}
@@ -476,7 +477,13 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
               setCard(null);
               setNotice(null);
             }}
-            onClear={(i) => setSlots((s) => clearSlot(s, i))}
+            onClear={(i) => {
+              // Bỏ nguyên liệu thì bỏ luôn thẻ công thức của nó (Shan 19/12/2026); ô kia còn yếu tố thì hiện công thức ô kia.
+              const removed = slots[i];
+              const other = slots[i === 0 ? 1 : 0];
+              if (card?.kind === "info" && card.id === removed) setCard(other ? { kind: "info", id: other } : null);
+              setSlots((s) => clearSlot(s, i));
+            }}
             onSwap={() => setSlots(swapSlots)}
             onCombine={combine}
             onHint={setHintAsk}
@@ -1421,7 +1428,8 @@ const CARD_BOX = "relative flex h-28 items-center gap-3 rounded-lg border px-3 t
  * công thức đã tự ghép ra), hoặc gợi ý vừa xin. Chữ cho người đọc màn hình của kết quả, gợi ý vẫn ở ô `aria-live`.
  */
 function AltarCard({ card, state, onUse, onFilterGroup, aimShown = false }: { card: AltarCardState; state?: DiscoveryState; onUse: (id: NodeId) => void; onFilterGroup?: (group: string) => void; aimShown?: boolean }) {
-  if (!card) return <div className={`${CARD_BOX} max-sm:hidden border-dashed border-[var(--frame-line-mid)] text-sm text-[var(--ash)]`}>Bấm một yếu tố ở Vạn Vật Lục để xem công thức đã biết; thứ ghép ra cũng hiện ở đây.</div>;
+  // Điện thoại (Shan 19/12/2026): giữ chỗ thẻ nhưng không chữ, để chọn nguyên liệu hay gợi ý không làm khung Đài đổi cao.
+  if (!card) return <div className={`${CARD_BOX} max-sm:invisible border-dashed border-[var(--frame-line-mid)] text-sm text-[var(--ash)]`}>Bấm một yếu tố ở Vạn Vật Lục để xem công thức đã biết; thứ ghép ra cũng hiện ở đây.</div>;
   if (card.kind === "result") return <ResultCard result={card.result} onUse={onUse} />;
   if (card.kind === "info") return state ? <InfoCard key={card.id} id={card.id} state={state} /> : null;
   return <HintCard key={card.seq} hint={card.hint} onUse={onUse} onFilterGroup={onFilterGroup} aimShown={aimShown} />;
@@ -1438,17 +1446,21 @@ function MiniGlyph({ id }: { id: NodeId }) {
   );
 }
 
+const NARROW_QUERY = "(max-width: 399.98px)";
+
 /** Sổ công thức của yếu tố vừa bấm: tạo từ đâu, dùng để ghép gì (chỉ công thức đã biết), còn công thức chưa tìm không. */
 function InfoCard({ id, state }: { id: NodeId; state: DiscoveryState }) {
   const catalog = useCatalog();
   const [full, setFull] = useState(false);
   const phone = useMediaQuery(PHONE_QUERY);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const node = catalog.nodes.get(id);
   if (!node) return null;
   const book = recipeBook(catalog, state, id);
   const name = (x: NodeId) => nameOf(catalog, x);
-  // Điện thoại: hàng công thức vừa một dòng trong khung (Shan 17/12/2026: bị tràn), phần còn lại ở nút +n.
-  const USED_MAX = phone ? 2 : 4;
+  // Điện thoại: hàng công thức vừa một dòng trong khung (Shan 17/12/2026: bị tràn), phần còn lại ở nút +n. Màn hẹp
+  // dưới 400px (Galaxy A55 360px, Shan 19/12/2026 vẫn tràn) chỉ vừa một ô công thức.
+  const USED_MAX = narrow ? 1 : phone ? 2 : 4;
   const MADE_MAX = phone ? 1 : 2;
   const more = (count: number) => (
     <button type="button" onClick={() => setFull(true)} aria-haspopup="dialog" aria-label={`Xem đủ công thức đã biết của ${node.nameVi}`} title="Xem đủ công thức đã biết" className="shrink-0 rounded-lg border border-[var(--frame-gold)] px-1.5 font-bold text-[var(--frame-gold-hi)] hover:bg-[var(--wood-hi)]">

@@ -29,7 +29,7 @@ export default function ShopScreen() {
     return (
       <ModeScreen label="Cửa Hàng">
         <h1 className="sr-only">Cửa Hàng</h1>
-        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang mở Cửa Hàng…" sections={2} />
+        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang mở Cửa Hàng…" sections={2} tabs={3} />
       </ModeScreen>
     );
 

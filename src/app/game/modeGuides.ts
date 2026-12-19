@@ -20,7 +20,7 @@ import { EXPEDITION_REST_HEAL, EXPEDITION_SCOUT_SIGHT } from "@/core";
 import { DEFEAT_RATIO, ENCOUNTERS_PER_DAY, TOLL_RATIO, TRADE_CAPACITY_LEVELS, TRADE_CAPACITY_MAX, TRADE_DAILY_MILESTONES, TRADE_LEG_MINUTES, TRADE_PASS_MAX, TRADE_SPEED_MAX, TRADE_PASS_RECHARGE_MINUTES, TRADE_START_MONEY } from "@/core/trade";
 import type { PieceType } from "@/core/tam-quan-ky";
 import { TTK_BUNDLE_UNITS, TTK_SHOP_PRICE, TTK_SHOP_PRICE_MAX, TTK_SHOP_STEP } from "@/core/tam-tuong-ky";
-import { BOAT_FARE, BUYOUT_RATE, DTK_GOLD, DTK_TURN_MS, DTK_REWARDS_PER_DAY, FAIR_RATE, FESTIVAL_RATE, HOLD3_RATE, HOLD_RATE, JAIL_BAIL, JAIL_TRIES, LEVEL_NAME, MAX_LEVEL_ON_BUY, RENT_RATE, RUIN_MAX, RUIN_MIN, SALARY, SCENIC_PRICE, SCENIC_RENT, SELL_RATE, START_CASH, TRIBUTE_BASE, TRIBUTE_PER_LEVEL } from "@/core/dien-trang-ky";
+import { BOAT_FARE, BUILD_RATE, BUYOUT_RATE, DTK_GOLD, DTK_TURN_MS, DTK_REWARDS_PER_DAY, FAIR_RATE, FESTIVAL_RATE, HOLD3_RATE, HOLD_RATE, JAIL_BAIL, JAIL_TRIES, LEVEL_NAME, MAX_LEVEL_ON_BUY, RENT_RATE, RUIN_MAX, RUIN_MIN, SALARY, SCENIC_PRICE, SCENIC_RENT, SELL_RATE, START_CASH, TRIBUTE_BASE, TRIBUTE_PER_LEVEL } from "@/core/dien-trang-ky";
 import type { Scene } from "./scene";
 import { strongholdLeader, WORLD_STRONGHOLDS, type StrongholdId } from "./campaign/worldAtlas";
 
@@ -69,7 +69,9 @@ export type GuideIcon =
   | { readonly kind: "formation"; readonly piece: "wild" | "eraser" }
   | { readonly kind: "tqkPiece"; readonly piece: PieceType }
   | { readonly kind: "tile"; readonly tile: TileKind }
-  | { readonly kind: "stronghold"; readonly id: StrongholdId };
+  | { readonly kind: "stronghold"; readonly id: StrongholdId }
+  /** Bậc nhà Điền Trang Ký (0 là đất trống), vẽ bằng tranh nhà như ở bàn. */
+  | { readonly kind: "dtkHouse"; readonly level: number };
 
 export interface GuideItem {
   readonly icon: GuideIcon;
@@ -203,6 +205,22 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Giữ ít tiền mặt phòng thuế và tô bất ngờ; bán đất chỉ được nửa giá.",
       "Mười hai sứ quân mỗi người một lối: Mãnh công mua hăng, Thủ thành giữ tiền, Mưu phá hay mua lại đất để phá thế hùng cứ.",
     ],
+    // Shan 19/12/2026: hộp mua đất chỉ còn tranh và giá, tên và ý nghĩa từng bậc nằm ở đây.
+    items: {
+      title: "Bậc nhà",
+      notes: [
+        `Dừng ở đất trống, hộp mua đất bày tranh từng bậc kèm tổng giá (đất cộng nhà). Bấm một tranh là mua luôn bậc đó; lúc mua dựng được tới ${LEVEL_NAME[MAX_LEVEL_ON_BUY]}.`,
+        "Nhà có kiểu theo hệ và màu theo nhà của bạn; hệ và màu không đổi giá hay tô.",
+      ],
+      list: LEVEL_NAME.map((name, level) => ({
+        icon: { kind: "dtkHouse", level },
+        name: level === 0 ? "Chỉ đất" : name,
+        text:
+          level === 0
+            ? `Mua đất, chưa xây. Tô ${Math.round(RENT_RATE[0]! * 100)}% giá trị ô.`
+            : `Xây tốn ${BUILD_RATE[level] === 1 ? "bằng" : "nửa"} giá đất của khu${level === 5 ? ", chỉ xây khi hùng cứ cả dãy, không bị thiên tai hay mua lại" : level > MAX_LEVEL_ON_BUY ? ", chỉ xây khi dừng lại ở đất mình" : ""}. Tô ${Math.round(RENT_RATE[level]! * 100)}% giá trị ô.`,
+      })),
+    },
   },
   TRADE: {
     goal: `Làm thương nhân thời mười hai sứ quân: mua hàng nơi rẻ, chở tới nơi đắt mà bán. Ai cũng khởi đầu ${TRADE_START_MONEY.toLocaleString("vi-VN")} kim tiền ở một bến chợ ngẫu nhiên; hết tuần, ai lãi nhiều nhất đứng đầu.`,

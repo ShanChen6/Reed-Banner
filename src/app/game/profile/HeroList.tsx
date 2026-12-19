@@ -114,7 +114,7 @@ export default function HeroList({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="barracks-title flex items-center gap-2 font-serif text-xl font-bold">
+        <h2 className="barracks-title flex items-center gap-2 font-serif text-xl font-bold max-sm:text-lg">
           <TeamGlyph className="size-5 text-[var(--frame-gold-hi)]" />
           Tướng quân
         </h2>
@@ -123,8 +123,9 @@ export default function HeroList({
         </span>
       </div>
 
-      <div className="ui-filter-sticky mt-2 flex flex-wrap gap-2">
-        <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center">
+      {/* Điện thoại (Shan 19/12/2026): ô tìm, nút lọc và nút sắp xếp chung một hàng, hai nút chỉ còn icon. */}
+      <div className="ui-filter-sticky mt-2 flex flex-wrap gap-2 max-sm:flex-nowrap">
+        <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center max-sm:basis-auto max-sm:flex-1">
           <SearchGlyph className="pointer-events-none absolute left-3 size-4 text-[var(--on-wood-soft)]" />
           <input
             type="search"
@@ -135,27 +136,27 @@ export default function HeroList({
             className="size-full min-h-10 pointer-coarse:min-h-11 rounded-lg bg-transparent pr-2 pl-9 text-[15px] text-on-wood outline-none placeholder:text-on-wood-soft"
           />
         </label>
-        <div className="flex min-w-0 basis-full gap-2">
+        <div className="flex min-w-0 basis-full gap-2 max-sm:basis-auto max-sm:shrink-0">
           <button
             type="button"
             aria-expanded={panel}
             aria-controls={panelId}
             onClick={() => setPanel(!panel)}
-            className={`barracks-btn flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] whitespace-nowrap ${panel ? "is-on" : ""}`}
+            className={`barracks-btn flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] whitespace-nowrap ${panel ? "is-on" : ""} max-sm:px-0 max-sm:w-11`}
           >
             <FilterGlyph className="size-4" />
-            Bộ lọc
+            <span className="max-sm:sr-only">Bộ lọc</span>
             {active > 0 && (
               <span className="rounded-full bg-[var(--frame-gold-hi)] px-1.5 text-caption font-bold text-primary-foreground tabular-nums">{active}</span>
             )}
           </button>
-          <label className="relative flex min-w-0 flex-1 items-center">
-            <SortGlyph className="pointer-events-none absolute left-2.5 z-10 size-4 text-[var(--on-wood-soft)]" />
+          <label className="relative flex min-w-0 flex-1 items-center barracks-sort max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:rounded-lg">
+            <SortGlyph className="pointer-events-none absolute left-2.5 z-10 size-4 text-[var(--on-wood-soft)] max-sm:static" />
             <Select
               value={sort}
               onChange={(e) => onSort(e.target.value as RosterSort)}
               aria-label="Sắp xếp tướng quân"
-              className="w-full pl-8 text-[15px]"
+              className="w-full pl-8 text-[15px] max-sm:absolute max-sm:inset-0 max-sm:opacity-0"
             >
               {(Object.keys(SORT_NAME) as RosterSort[]).map((s) => (
                 <option key={s} value={s}>
@@ -265,7 +266,7 @@ export default function HeroList({
             ref={listRef}
             aria-label="Danh sách tướng quân"
             onKeyDown={onGridKey}
-            className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 pb-1"
+            className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 pb-1 max-sm:grid-cols-3 max-sm:gap-1.5"
           >
             {visible.map((e) => (
               <li key={e.key}>
