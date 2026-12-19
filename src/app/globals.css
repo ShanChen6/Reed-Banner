@@ -1202,6 +1202,7 @@
 @media (max-width: 639.98px) {
   .barracks .ui-pick-card__name { min-height: 2rem; font-size: 0.8125rem; }
   .barracks .ui-pick-card__level { padding-top: 0.75rem; }
+  .barracks .barracks-sort { min-height: 2.75rem; background: var(--wood); border: 1px solid var(--frame-line); color: var(--on-wood); }
 }
 .barracks .barracks-title {
   color: var(--title-on-wood);

@@ -123,8 +123,9 @@ export default function HeroList({
         </span>
       </div>
 
-      <div className="ui-filter-sticky mt-2 flex flex-wrap gap-2">
-        <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center">
+      {/* Điện thoại (Shan 19/12/2026): ô tìm, nút lọc và nút sắp xếp chung một hàng, hai nút chỉ còn icon. */}
+      <div className="ui-filter-sticky mt-2 flex flex-wrap gap-2 max-sm:flex-nowrap">
+        <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center max-sm:basis-auto max-sm:flex-1">
           <SearchGlyph className="pointer-events-none absolute left-3 size-4 text-[var(--on-wood-soft)]" />
           <input
             type="search"
@@ -135,27 +136,27 @@ export default function HeroList({
             className="size-full min-h-10 pointer-coarse:min-h-11 rounded-lg bg-transparent pr-2 pl-9 text-[15px] text-on-wood outline-none placeholder:text-on-wood-soft"
           />
         </label>
-        <div className="flex min-w-0 basis-full gap-2">
+        <div className="flex min-w-0 basis-full gap-2 max-sm:basis-auto max-sm:shrink-0">
           <button
             type="button"
             aria-expanded={panel}
             aria-controls={panelId}
             onClick={() => setPanel(!panel)}
-            className={`barracks-btn flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] whitespace-nowrap ${panel ? "is-on" : ""}`}
+            className={`barracks-btn flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] whitespace-nowrap ${panel ? "is-on" : ""} max-sm:px-0 max-sm:w-11`}
           >
             <FilterGlyph className="size-4" />
-            Bộ lọc
+            <span className="max-sm:sr-only">Bộ lọc</span>
             {active > 0 && (
               <span className="rounded-full bg-[var(--frame-gold-hi)] px-1.5 text-caption font-bold text-primary-foreground tabular-nums">{active}</span>
             )}
           </button>
-          <label className="relative flex min-w-0 flex-1 items-center">
-            <SortGlyph className="pointer-events-none absolute left-2.5 z-10 size-4 text-[var(--on-wood-soft)]" />
+          <label className="relative flex min-w-0 flex-1 items-center barracks-sort max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:rounded-lg">
+            <SortGlyph className="pointer-events-none absolute left-2.5 z-10 size-4 text-[var(--on-wood-soft)] max-sm:static" />
             <Select
               value={sort}
               onChange={(e) => onSort(e.target.value as RosterSort)}
               aria-label="Sắp xếp tướng quân"
-              className="w-full pl-8 text-[15px]"
+              className="w-full pl-8 text-[15px] max-sm:absolute max-sm:inset-0 max-sm:opacity-0"
             >
               {(Object.keys(SORT_NAME) as RosterSort[]).map((s) => (
                 <option key={s} value={s}>
