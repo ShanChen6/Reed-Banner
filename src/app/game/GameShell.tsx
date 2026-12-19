@@ -7,40 +7,42 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ArenaScreen from "./arena/ArenaScreen";
 import AudioProvider from "./audio/AudioProvider";
 import SceneAudio from "./audio/SceneAudio";
 import UiSounds from "./audio/UiSounds";
-import DemoGame from "./battle/DemoGame";
-import CampaignScreen from "./campaign/CampaignScreen";
-import DailyScreen from "./daily/DailyScreen";
-import FormationScreen from "./formation/FormationScreen";
-import KhaiLoScreen from "./khai-lo/KhaiLoScreen";
-import DoThamScreen from "./do-tham/DoThamScreen";
-import SuLoScreen from "./su-lo/SuLoScreen";
-import TamQuanKyScreen from "./tam-quan-ky/TamQuanKyScreen";
-import VayThanhKyScreen from "./vay-thanh-ky/VayThanhKyScreen";
-import TamTuongKyScreen from "./tam-tuong-ky/TamTuongKyScreen";
-import HonorsScreen from "./leaderboard/HonorsScreen";
 import MenuScene from "./MenuScene";
-import ProfileScreen from "./profile/ProfileScreen";
-import QuestsScreen from "./quests/QuestsScreen";
-import ShopScreen from "./shop/ShopScreen";
+import {
+  ArenaScreen,
+  CampaignScreen,
+  CombosScreen,
+  DailyScreen,
+  DemoGame,
+  DestinyScreen,
+  DienTrangKyScreen,
+  DoThamScreen,
+  ExpeditionScreen,
+  FormationScreen,
+  HonorsScreen,
+  KhaiLoScreen,
+  ProfileScreen,
+  QuestsScreen,
+  ShopScreen,
+  SuLoScreen,
+  SurvivalScreen,
+  TamQuanKyScreen,
+  TamTuongKyScreen,
+  TiersScreen,
+  TradeScreen,
+  TrialScreen,
+  VayThanhKyScreen,
+} from "./sceneScreens";
 import { resolveScene, sceneOfPath, scenePath, SCENE_TITLE, type AuthScene, type Scene } from "./scene";
 import { isScenePath, pushScenePath, SceneContext, SceneLink, type SceneApi } from "./SceneContext";
-import SurvivalScreen from "./survival/SurvivalScreen";
-import TrialScreen from "./trial/TrialScreen";
-import DestinyScreen from "./destiny/DestinyScreen";
-import ExpeditionScreen from "./expedition/ExpeditionScreen";
-import TradeScreen from "./trade/TradeScreen";
-import DienTrangKyScreen from "./dien-trang-ky/DienTrangKyScreen";
 import FullscreenToggle from "./FullscreenToggle";
 import MobileTabBar from "./MobileTabBar";
 import GameHeader from "./header/GameHeader";
 import GameFooter, { FOOTER_SCENES } from "./GameFooter";
 import LoginGate from "./LoginGate";
-import TiersScreen from "./tiers/TiersScreen";
-import CombosScreen from "./combos/CombosScreen";
 
 export interface ShellAccount {
   readonly name: string;
