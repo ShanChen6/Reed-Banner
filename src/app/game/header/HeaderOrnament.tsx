@@ -6,10 +6,11 @@ import Image from "next/image";
 
 const DIR = "/art/ui/header/ornaments";
 
-/** Kích thước thật của ảnh đã cắt, để next/image giữ tỉ lệ. */
+/** Kích thước thật của ảnh, để next/image giữ tỉ lệ. Góc hiện cao khoảng 58px nên lưu cao 160px (đủ nét ở màn 2–3x),
+ * WebP thay PNG 256px: 18 KB thay vì 120 KB cho mỗi lần vào /game (19/12/2026). */
 const ORNAMENTS = {
-  "corner-left": { w: 257, h: 256 },
-  "corner-right": { w: 276, h: 256 },
+  "corner-left": { w: 161, h: 160 },
+  "corner-right": { w: 172, h: 160 },
 } as const;
 
 export type HeaderOrnamentKind = keyof typeof ORNAMENTS;
@@ -18,7 +19,7 @@ export function HeaderOrnament({ kind, className = "" }: { kind: HeaderOrnamentK
   const { w, h } = ORNAMENTS[kind];
   return (
     <Image
-      src={`${DIR}/header-${kind}.png`}
+      src={`${DIR}/header-${kind}.webp`}
       alt=""
       aria-hidden
       width={w}

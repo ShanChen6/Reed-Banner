@@ -51,9 +51,9 @@ const LAYOUT_COLS: Record<ModeSkeletonLayout, string> = {
 };
 
 /** Một cột trong phần chơi: khung lõm cao hết cột, vài dòng ở đầu. */
-function ColumnSkeleton({ rows, art = false }: { rows: number; art?: boolean }) {
+function ColumnSkeleton({ rows, art = false, className }: { rows: number; art?: boolean; className?: string }) {
   return (
-    <div className="ui-frame-inset flex min-h-48 flex-col gap-3 p-3.5 xl:min-h-0">
+    <div className={cn("ui-frame-inset flex min-h-48 flex-col gap-3 p-3.5 xl:min-h-0", className)}>
       {art ? (
         <Skeleton className="min-h-56 flex-1" />
       ) : (
@@ -111,12 +111,18 @@ export function ModeSkeleton({ label = "Đang tải…", tabs = 3, layout = "thr
   guide?: boolean;
 }) {
   const cols = layout === "three" ? 3 : 2;
+  // Điện thoại (Shan 19/12/2026, theo giao diện app): không banner, chỉ dải chip số liệu căn phải; hàng thẻ là các ô icon
+  // vuông, thẻ Hướng dẫn tách về mép phải; dưới là một khung chơi cao kín tới đáy màn (như lớp phone-grow).
   return (
-    <div role="status" className="flex flex-col gap-3.5 xl:min-h-0 xl:flex-1">
+    <div role="status" className="flex flex-col gap-3.5 max-sm:min-h-[calc(100dvh-5.5rem)] max-sm:gap-3 xl:min-h-0 xl:flex-1">
       <Status label={label} />
       {chrome && (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex justify-end gap-2 sm:hidden">
+            <Skeleton className="h-7 w-24 rounded-full" />
+            <Skeleton className="h-7 w-20 rounded-full" />
+          </div>
+          <div className="flex flex-wrap items-end justify-between gap-3 max-sm:hidden">
             <div className="flex min-w-0 flex-col gap-2">
               <Skeleton className="h-7 w-52 max-w-[70vw]" />
               <Skeleton className="h-4 w-96 max-w-[85vw]" />
@@ -129,15 +135,16 @@ export function ModeSkeleton({ label = "Đang tải…", tabs = 3, layout = "thr
           </div>
           <div className="flex gap-2">
             {Array.from({ length: tabs }, (_, i) => (
-              <Skeleton key={i} className="h-11 flex-1" />
+              <Skeleton key={i} className={cn("h-11 flex-1 max-sm:w-12 max-sm:flex-none", i === tabs - 1 && "max-sm:ml-auto")} />
             ))}
           </div>
         </>
       )}
       {guide && <GuideSkeleton />}
-      <div className={cn("grid gap-3.5 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]", LAYOUT_COLS[layout], guide && "sm:hidden")}>
+      <div className={cn("grid gap-3.5 max-sm:flex max-sm:flex-1 max-sm:flex-col xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]", LAYOUT_COLS[layout], guide && "sm:hidden")}>
         {Array.from({ length: cols }, (_, i) => (
-          <ColumnSkeleton key={i} rows={i === 0 ? 3 : 4} art={layout === "map" ? i === 0 : layout === "side" ? i === 1 : false} />
+          <ColumnSkeleton key={i} rows={i === 0 ? 3 : 4} art={layout === "map" ? i === 0 : layout === "side" ? i === 1 : false}
+            className={i === 0 ? "max-sm:flex-1" : "max-sm:hidden"} />
         ))}
       </div>
     </div>
@@ -148,7 +155,13 @@ export function ModeSkeleton({ label = "Đang tải…", tabs = 3, layout = "thr
  * Màn thông tin đang tải (Nhiệm vụ, Ban Thưởng, Hợp Kích, Cửa Hàng): vài khung danh sách. Cao ít nhất một màn hình, để
  * footer nằm dưới không hiện ra giữa màn rồi bị đẩy xuống khi nội dung về (layout nhảy). Có `error` thì hiện câu báo lỗi.
  */
-export function ModeLoading({ error, label = "Đang tải…", sections = 3 }: { error?: string | null; label?: string; sections?: number }) {
+export function ModeLoading({ error, label = "Đang tải…", sections = 3, tabs = 0 }: {
+  error?: string | null;
+  label?: string;
+  sections?: number;
+  /** Điện thoại (Shan 19/12/2026): số ô icon trên hàng thẻ của màn thật (Cửa Hàng 3, Nhiệm vụ 4), vẽ trước các khung. */
+  tabs?: number;
+}) {
   if (error)
     return (
       <p role="alert" className="min-h-dvh py-24 text-center text-on-wood-soft">
@@ -158,6 +171,13 @@ export function ModeLoading({ error, label = "Đang tải…", sections = 3 }: {
   return (
     <div role="status" className="flex min-h-dvh flex-col gap-4 sm:gap-5">
       <Status label={label} />
+      {tabs > 0 && (
+        <div className="ui-frame-inset flex gap-2 p-2 sm:hidden">
+          {Array.from({ length: tabs }, (_, i) => (
+            <Skeleton key={i} className="h-12 flex-1" />
+          ))}
+        </div>
+      )}
       {Array.from({ length: sections }, (_, i) => (
         <FrameSkeleton key={i} rows={i === 0 ? 2 : 3} />
       ))}

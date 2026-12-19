@@ -23,7 +23,7 @@ Nguồn tham khảo: [semantic tokens](https://github.com/ShanChen6/shanverse/bl
 
 ## Font và token
 
-Dùng **Noto Serif** cho toàn bộ giao diện, phù hợp phong cách sử ký của Cờ Lau. Font variable lưu tại `src/app/fonts/NotoSerif.ttf`, tải qua `next/font/local` một lần ở root layout, hỗ trợ đầy đủ ký tự tiếng Việt và kèm giấy phép OFL. Tiêu đề/nội dung phân biệt bằng cỡ chữ và độ đậm. Các alias `font-sans`, `font-serif`, `font-heading`, `font-mono` đều trỏ tới cùng `--font-game`, giữ tương thích với giao diện cũ; không tải thêm family nào.
+Dùng **Noto Serif** cho toàn bộ giao diện, phù hợp phong cách sử ký của Cờ Lau. Font variable (trục độ đậm 100–900) lưu tại `src/app/fonts/NotoSerif-vi.woff2`, khoảng 140 KB: đã cắt chỉ giữ chữ Latin, tiếng Việt, dấu câu, mũi tên, ký hiệu toán và hình học, bỏ trục độ rộng. Bản gốc 1,8 MB (TTF của Google Fonts) nằm trong lịch sử git trước PR này; cắt lại bằng fontTools: `pyftsubset NotoSerif.ttf --unicodes="U+0000-024F,U+02B0-02FF,U+0300-036F,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2190-21FF,U+2200-22FF,U+25A0-25FF,U+2600-26FF" --layout-features='*'` rồi `varLib.instancer` ghim `wdth=100` và lưu woff2. Tải qua `next/font/local` một lần ở root layout, hỗ trợ đầy đủ ký tự tiếng Việt và kèm giấy phép OFL. Tiêu đề/nội dung phân biệt bằng cỡ chữ và độ đậm. Các alias `font-sans`, `font-serif`, `font-heading`, `font-mono` đều trỏ tới cùng `--font-game`, giữ tương thích với giao diện cũ; không tải thêm family nào.
 
 - Tiêu đề section: `text-heading`; tiêu đề lớn: `text-display`; chú thích: `text-caption`.
 - Nội dung và tiêu đề dùng khoảng cách chữ tự nhiên. Nhãn viết hoa dùng tracking 0.02–0.06em. Tránh tracking tùy ý trên tiêu đề tiếng Việt.

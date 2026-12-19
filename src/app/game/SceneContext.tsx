@@ -6,6 +6,7 @@
 
 import { createContext, useContext } from "react";
 import { sceneOfPath, scenePath, type Scene } from "./scene";
+import { prefetchScene } from "./scenePrefetch";
 
 export type SceneParams = Readonly<Record<string, string | undefined>>;
 
@@ -56,11 +57,25 @@ export function SceneLink({
 } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick">) {
   const api = useScene();
   const target = href ?? scenePath(scene ?? "MENU", params);
+  // Nạp trước mã của màn đích ngay khi người chơi có ý bấm (lướt chuột, chạm, focus bằng phím).
+  const warm = () => prefetchScene(scene ?? (target.startsWith("/") ? sceneOfPath(target.split(/[?#]/)[0] ?? target) : null));
   return (
     <a
       {...rest}
       href={target}
       className={className}
+      onPointerEnter={(e) => {
+        warm();
+        rest.onPointerEnter?.(e);
+      }}
+      onPointerDown={(e) => {
+        warm();
+        rest.onPointerDown?.(e);
+      }}
+      onFocus={(e) => {
+        warm();
+        rest.onFocus?.(e);
+      }}
       onClick={(e) => {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();

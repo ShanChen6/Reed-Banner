@@ -10,6 +10,8 @@ import { TileArt } from "./art/tiles";
 import { Glyph } from "./formation/pieces";
 import { pieceArt } from "./tam-quan-ky/parts";
 import { ReachDiagram } from "./tam-quan-ky/ReachDiagram";
+import { House } from "./dien-trang-ky/House";
+import { colorHex } from "@/core/dien-trang-ky";
 import { FactionFlag, STATE_COLOR } from "./campaign/WorldMap";
 import { MODE_GUIDES, type GuideIcon, type GuideItems, type GuideScene, type ModeGuide as ModeGuideData } from "./modeGuides";
 
@@ -30,6 +32,14 @@ function GuideItemIcon({ icon }: { icon: GuideIcon }) {
     return <FactionFlag id={icon.id} color={icon.id === "hoaLu" ? STATE_COLOR.hq : STATE_COLOR.unresolved} className="h-10 w-7 shrink-0" />;
   // eslint-disable-next-line @next/next/no-img-element -- tranh quân nhỏ, cùng ảnh với sa bàn
   if (icon.kind === "tqkPiece") return <img src={pieceArt(icon.piece)} alt="" className={`${box} rounded-full`} />;
+  if (icon.kind === "dtkHouse")
+    return icon.level === 0 ? (
+      <span aria-hidden className={`${box} grid place-items-center`}>
+        <span className="size-7 rounded-sm border-2 border-black/30" style={{ background: colorHex("son") }} />
+      </span>
+    ) : (
+      <House level={icon.level} element="hoa" color={colorHex("son")} className={box} />
+    );
   return (
     <span className={`${box} block`}>
       <Glyph kind={icon.piece} />
