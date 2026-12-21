@@ -19,15 +19,13 @@ describe("Cờ nhận diện trên bản đồ Sử ký", () => {
       );
   });
 
-  it("mỗi sứ quân có tranh ký hiệu thì tệp WebP tồn tại, Hoa Lư giữ nét vẽ mã", () => {
-    assert.equal(FLAG_ART.has("hoaLu"), false);
+  it("cả 13 phe có tranh ký hiệu và tệp WebP tồn tại", () => {
     for (const id of FLAG_ART)
       assert.ok(
         existsSync(`public/art/flags/co-${id}.webp`),
         `thiếu public/art/flags/co-${id}.webp`,
       );
     for (const s of WORLD_STRONGHOLDS)
-      if (s.id !== "hoaLu")
-        assert.ok(FLAG_ART.has(s.id), `${s.id} chưa có tranh ký hiệu`);
+      assert.ok(FLAG_ART.has(s.id), `${s.id} chưa có tranh ký hiệu`);
   });
 });

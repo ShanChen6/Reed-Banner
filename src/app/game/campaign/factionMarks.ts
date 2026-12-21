@@ -4,8 +4,9 @@
 
 import type { StrongholdId } from "./worldAtlas";
 
-/** Sứ quân đã có tranh ký hiệu ở public/art/flags/co-<id>.webp (docs/06-art/prompts/co-su-quan.md); Hoa Lư giữ nét vẽ mã. */
+/** Phe đã có tranh ký hiệu ở public/art/flags/co-<id>.webp (docs/06-art/prompts/co-su-quan.md); ảnh lỗi thì quay về nét vẽ mã. */
 export const FLAG_ART: ReadonlySet<StrongholdId> = new Set<StrongholdId>([
+  "hoaLu",
   "tranLam",
   "phamBachHo",
   "ngoXuongXi",

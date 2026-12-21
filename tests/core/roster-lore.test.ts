@@ -96,4 +96,12 @@ describe("Tiểu sử nhân vật (lore)", () => {
       assert.ok(l.age && l.hometown && l.personality && l.quote, `${c.id} thiếu mục hồ sơ`);
     }
   });
+
+  it("mọi tiểu sử có lời giới thiệu ngắn và đoạn đầy đủ dài hơn", () => {
+    for (const id of ["dinhBoLinh", ...ALL_COMPANIONS.map((c) => c.id), ...SPECIAL_COMPANIONS.map((c) => c.id)]) {
+      const l = loreOf(id)!;
+      assert.ok(l.intro && l.intro.length >= 40 && l.intro.length <= 200, `${id}: lời giới thiệu ${l.intro?.length ?? 0} ký tự`);
+      assert.ok(l.backstory.length > l.intro.length, `${id}: đoạn đầy đủ ngắn hơn lời giới thiệu`);
+    }
+  });
 });

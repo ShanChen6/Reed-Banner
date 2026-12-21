@@ -24,6 +24,9 @@ Kỹ năng nâng theo từng nhân vật nên nằm trong chi tiết tướng s�
 - Tìm theo tên không dấu, không phân biệt hoa thường. Lọc theo hệ, nghề, trong/ngoài đội. Sắp xếp: đội hình trước, cấp giảm/tăng, tên. Không có lực chiến hay phẩm chất vì game chưa có các thuộc tính đó.
 - Bộ lọc ẩn nhân vật đang xem thì chi tiết vẫn giữ người đó và danh sách báo rõ, có nút Bỏ lọc.
 - Chi tiết: tên, cấp, hệ, nghề, trạng thái đội (Thêm vào đội hình = chọn người được thay); tranh với 9 ô trang bị (4 trái, 4 phải, vũ khí dưới); thẻ Tổng quan (kinh nghiệm, Máu/Công/Thủ kèm phần cộng từ đồ, thưởng bộ), Kỹ năng (nâng theo ô), Chi tiết (gốc/trang bị/tổng). Vàng là tài nguyên chung nên ở thanh trên, không nằm trong chỉ số.
+- **Bố cục không cuộn từ 1280px (Shan 22/12/2026):** ba cột danh sách (30%), tranh với 9 ô (cố định, cao bằng cột), ba thẻ Tổng quan/Kỹ năng/Chi tiết (cột tự cuộn khi nội dung dài). Dưới 1280px vẫn xếp dọc như cũ. Hệ và nghề của Đinh Bộ Lĩnh nằm đầu thẻ Tổng quan. Bỏ hàng tiêu đề "Tướng quân 77" ở danh sách (trùng thẻ và dòng đếm). Bộ lọc là bảng nổi đè lên lưới, lọc ngay khi bấm.
+- **Chỉ số:** chỉ Máu, Công, Thủ; không vẽ biểu đồ lục giác. Shan để ngỏ chỉ số mới cho sau này, khối chỉ số là danh sách nên thêm dòng là đủ.
+- **Tiểu sử (thẻ Chi tiết):** ngoại hiệu, một dòng phụ (phe, tuổi, quê, năm mất), lời giới thiệu 1–2 câu (`intro`), nút **Xem chi tiết** mở hộp giấy dó (FrameDialog) có chân dung, tiểu sử đầy đủ chia đoạn, tính cách, câu nói, Quan hệ (bấm tên để sang tướng đó nếu đã có). Đồ đang mặc gom theo phẩm, hệ, bộ.
 - Bấm ô trang bị mở bảng chọn đồ của đúng ô: món đang mặc, món cùng ô trong kho (vũ khí: đúng nghề), ai đang dùng, so sánh chỉ số trước khi thay (`gearComparison`). Món đang ở người khác cần bấm xác nhận chuyển.
 - Điện thoại: danh sách trước, chạm thẻ mở chi tiết có nút "Danh sách tướng sĩ"; quay lại giữ chỗ cuộn, tìm kiếm và bộ lọc. Bảng chọn đồ là tấm trượt từ đáy.
 

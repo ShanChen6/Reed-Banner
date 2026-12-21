@@ -133,18 +133,9 @@ export default function HeroList({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="barracks-title flex items-center gap-2 font-serif text-xl font-bold max-sm:text-lg">
-          <TeamGlyph className="size-5 text-[var(--frame-gold-hi)]" />
-          Tướng quân
-        </h2>
-        <span className="font-serif text-lg font-semibold text-[var(--frame-gold-hi)] tabular-nums" aria-label={`Có ${entries.length} tướng quân`}>
-          {entries.length}
-        </span>
-      </div>
-
+      {/* Bỏ hàng tiêu đề "Tướng quân 77" (Shan 22/12/2026): trùng với thẻ Tướng quân và dòng "77 / 77 tướng quân". */}
       {/* Điện thoại (Shan 19/12/2026): ô tìm, nút lọc và nút sắp xếp chung một hàng, hai nút chỉ còn icon. */}
-      <div ref={barRef} className="ui-filter-sticky lg:relative lg:z-30 mt-2 flex flex-wrap gap-2 max-sm:flex-nowrap">
+      <div ref={barRef} className="ui-filter-sticky lg:relative lg:z-30 flex flex-wrap gap-2 max-sm:flex-nowrap">
         <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center max-sm:basis-auto max-sm:flex-1">
           <SearchGlyph className="pointer-events-none absolute left-3 size-4 text-[var(--on-wood-soft)]" />
           <input
