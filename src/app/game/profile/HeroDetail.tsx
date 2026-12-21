@@ -14,6 +14,7 @@ import {
   equippedItems,
   getGearSet,
   loadoutOf,
+  TIER_INFO,
   MAIN_ID,
   MAIN_SLOT_UNLOCK,
   mainSlotKey,
@@ -600,15 +601,50 @@ function Details({ profile, id, fighter, bare, worn }: { profile: Profile; id: s
         {worn.length === 0 ? (
           <p className="text-sm text-[var(--on-wood-soft)]">Chưa mặc món nào.</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm">
-            {worn.map((it) => (
-              <li key={it.id} className={TIER_CLASS[it.tier]}>
-                {gearText(it)}
-              </li>
-            ))}
-          </ul>
+          <WornGroups worn={worn} />
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Đồ đang mặc gom theo phẩm, hệ và bộ (Shan 22/12/2026): mỗi nhóm một dòng tiêu đề màu phẩm, dưới là chip tên ô kèm
+ * cấp cường hóa (vũ khí kèm nghề). 9 món cùng loại chỉ còn một dòng thay vì lặp lại cụm chữ 9 lần.
+ */
+function WornGroups({ worn }: { worn: readonly GearItem[] }) {
+  const groups = new Map<string, GearItem[]>();
+  for (const it of worn) {
+    const key = `${it.tier}|${it.element}|${it.set}`;
+    groups.set(key, [...(groups.get(key) ?? []), it]);
+  }
+  const ordered = [...groups.values()].sort((a, b) => b[0]!.tier - a[0]!.tier);
+  return (
+    <ul className="flex flex-col gap-2 text-sm">
+      {ordered.map((items) => {
+        const first = items[0]!;
+        const set = getGearSet(first.set)?.name ?? first.set;
+        return (
+          <li key={`${first.tier}|${first.element}|${first.set}`}>
+            <p className={`flex items-center gap-1.5 font-semibold ${TIER_CLASS[first.tier]}`}>
+              <SetEmblem set={first.set} className="size-5" />
+              <span>
+                {TIER_INFO[first.tier].name} hệ {ELEMENT_NAME[first.element]}, bộ {set}
+              </span>
+              <span className="font-normal text-[var(--on-wood-soft)] tabular-nums">– {items.length} món</span>
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-1" aria-label={`${items.length} món ${TIER_INFO[first.tier].name} hệ ${ELEMENT_NAME[first.element]}`}>
+              {items.map((it) => (
+                <li key={it.id} title={gearText(it)} className="barracks-inset rounded-full px-2 py-0.5 text-caption">
+                  {SLOT_NAME[it.slot]}
+                  {it.profession && <span className="text-[var(--on-wood-soft)]"> ({PROFESSION_NAME[it.profession]})</span>}
+                  {it.enhance ? <span className="font-semibold text-[var(--frame-gold-hi)]"> +{it.enhance}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

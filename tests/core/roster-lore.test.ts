@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ALL_COMPANIONS, CHARACTER_LORE, EXPANSION_COMPANIONS, FACTIONS, HERO_COMPANIONS, HISTORICAL_LORE, loreOf, RELATIONS, relatedTo, STARTER_COMPANIONS, WARLORD_COMPANIONS } from "../../src/core";
+import { ALL_COMPANIONS, CHARACTER_LORE, EXPANSION_COMPANIONS, FACTIONS, HERO_COMPANIONS, HISTORICAL_LORE, loreOf, SPECIAL_COMPANIONS, RELATIONS, relatedTo, STARTER_COMPANIONS, WARLORD_COMPANIONS } from "../../src/core";
 
 const nameOf = (id: string) => (id === "dinhBoLinh" ? "Đinh Bộ Lĩnh" : ALL_COMPANIONS.find((c) => c.id === id)!.name);
 describe("Tiểu sử nhân vật (lore)", () => {
@@ -87,5 +87,13 @@ describe("Tiểu sử nhân vật (lore)", () => {
     }
     for (const w of WARLORD_COMPANIONS) assert.equal(loreOf(w.fighter.id)!.faction, w.fighter.id);
     assert.deepEqual(relatedTo("dinhBoLinh").map((p) => `${p.role}: ${p.name}`), ["Con trưởng: Đinh Liễn", "Cha nuôi: Trần Lãm"]);
+  });
+
+  it("mọi nhân vật sở hữu được đều có tiểu sử; 14 Xạ thủ, Sát thủ và hai nhân vật đặc biệt có đủ tuổi, quê, tính cách, câu nói", () => {
+    for (const id of ["dinhBoLinh", ...ALL_COMPANIONS.map((c) => c.id), ...SPECIAL_COMPANIONS.map((c) => c.id)]) assert.ok(loreOf(id), `${id} thiếu tiểu sử`);
+    for (const c of [...EXPANSION_COMPANIONS, ...SPECIAL_COMPANIONS]) {
+      const l = loreOf(c.id)!;
+      assert.ok(l.age && l.hometown && l.personality && l.quote, `${c.id} thiếu mục hồ sơ`);
+    }
   });
 });

@@ -3,7 +3,7 @@
 // Vùng trái của tab Tướng quân: tìm, lọc, sắp xếp và lưới thẻ có vùng cuộn riêng. Trạng thái tìm/lọc/sắp xếp nằm ở
 // Barracks để giữ nguyên khi đổi tab hay mở chi tiết trên điện thoại; ở đây chỉ hiển thị và báo thay đổi.
 
-import { useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { ELEMENTS, PROFESSIONS, type Element, type Profession } from "@/core";
 import { Select, XIcon } from "@/components/ui";
 import { Pagination } from "@/components/ui/Pagination";
@@ -58,6 +58,26 @@ export default function HeroList({
   const [panel, setPanel] = useState(false);
   const panelId = useId();
   const listRef = useRef<HTMLUListElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  // Bảng lọc thả xuống nổi đè lên lưới (Shan 22/12/2026: không đẩy cả màn xuống); lọc chạy ngay khi bấm,
+  // bấm ra ngoài hoặc Esc thì đóng.
+  useEffect(() => {
+    if (!panel) return;
+    const close = (e: PointerEvent) => {
+      if (!barRef.current?.contains(e.target as Node)) setPanel(false);
+    };
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setPanel(false);
+      barRef.current?.querySelector<HTMLButtonElement>("button[aria-controls]")?.focus();
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [panel]);
   const active = filter.elements.length + filter.professions.length + (filter.team === "all" ? 0 : 1);
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
   const hiddenSelected = selected !== null && !shown.some((e) => e.key === selected.key);
@@ -124,7 +144,7 @@ export default function HeroList({
       </div>
 
       {/* Điện thoại (Shan 19/12/2026): ô tìm, nút lọc và nút sắp xếp chung một hàng, hai nút chỉ còn icon. */}
-      <div className="ui-filter-sticky mt-2 flex flex-wrap gap-2 max-sm:flex-nowrap">
+      <div ref={barRef} className="ui-filter-sticky lg:relative lg:z-30 mt-2 flex flex-wrap gap-2 max-sm:flex-nowrap">
         <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center max-sm:basis-auto max-sm:flex-1">
           <SearchGlyph className="pointer-events-none absolute left-3 size-4 text-[var(--on-wood-soft)]" />
           <input
@@ -166,49 +186,57 @@ export default function HeroList({
             </Select>
           </label>
         </div>
-      </div>
-
-      {panel && (
-        <div id={panelId} role="group" aria-label="Bộ lọc tướng quân" className="barracks-inset mt-2 flex flex-col gap-2 rounded-lg p-2.5 text-sm">
-          <FilterRow label="Hệ">
-            {ELEMENTS.map((el) => (
-              <IconToggle
-                key={el}
-                on={filter.elements.includes(el)}
-                label={ELEMENT_NAME[el]}
-                onClick={() => onFilter({ ...filter, elements: toggle(filter.elements, el) })}
-              >
-                <ElementIcon element={el} className="size-5" />
-              </IconToggle>
-            ))}
-          </FilterRow>
-          <FilterRow label="Nghề">
-            {PROFESSIONS.map((p) => (
-              <IconToggle
-                key={p}
-                on={filter.professions.includes(p)}
-                label={PROFESSION_NAME[p]}
-                onClick={() => onFilter({ ...filter, professions: toggle(filter.professions, p) })}
-              >
-                <ProfessionIcon profession={p} className="size-5" />
-              </IconToggle>
-            ))}
-          </FilterRow>
-          <FilterRow label="Đội">
-            {(["all", "in", "out"] as const).map((t) => (
+        {panel && (
+          <div id={panelId} role="group" aria-label="Bộ lọc tướng quân" className="ui-frame absolute top-full right-0 left-0 z-40 mt-1 flex flex-col gap-2 p-2.5 text-sm shadow-lg">
+            <FilterRow label="Hệ">
+              {ELEMENTS.map((el) => (
+                <IconToggle
+                  key={el}
+                  on={filter.elements.includes(el)}
+                  label={ELEMENT_NAME[el]}
+                  onClick={() => onFilter({ ...filter, elements: toggle(filter.elements, el) })}
+                >
+                  <ElementIcon element={el} className="size-5" />
+                </IconToggle>
+              ))}
+            </FilterRow>
+            <FilterRow label="Nghề">
+              {PROFESSIONS.map((p) => (
+                <IconToggle
+                  key={p}
+                  on={filter.professions.includes(p)}
+                  label={PROFESSION_NAME[p]}
+                  onClick={() => onFilter({ ...filter, professions: toggle(filter.professions, p) })}
+                >
+                  <ProfessionIcon profession={p} className="size-5" />
+                </IconToggle>
+              ))}
+            </FilterRow>
+            <FilterRow label="Đội">
+              {(["all", "in", "out"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={filter.team === t}
+                  onClick={() => onFilter({ ...filter, team: t })}
+                  className={`barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-3 ${filter.team === t ? "is-on" : ""}`}
+                >
+                  {t === "all" ? "Tất cả" : TEAM_FILTER_NAME[t]}
+                </button>
+              ))}
+            </FilterRow>
+            {active > 0 && (
               <button
-                key={t}
                 type="button"
-                aria-pressed={filter.team === t}
-                onClick={() => onFilter({ ...filter, team: t })}
-                className={`barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-3 ${filter.team === t ? "is-on" : ""}`}
+                onClick={() => onFilter({ ...filter, elements: [], professions: [], team: "all" })}
+                className="self-end min-h-8 pointer-coarse:min-h-11 rounded-lg px-2 text-sm text-[var(--frame-gold-hi)] underline-offset-2 hover:underline"
               >
-                {t === "all" ? "Tất cả" : TEAM_FILTER_NAME[t]}
+                Xóa lọc
               </button>
-            ))}
-          </FilterRow>
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
 
       {isFiltered(filter) && (
         <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Bộ lọc đang áp dụng">

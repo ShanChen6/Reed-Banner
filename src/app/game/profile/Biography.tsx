@@ -32,7 +32,7 @@ export default function Biography({ id }: { id: string }) {
         </p>
       )}
       {lore.historical && (lore.hometown || lore.lifespan) && (
-        <p className="text-sm text-[var(--on-wood-soft)]">{[lore.hometown, lore.lifespan].filter(Boolean).join(", ")}</p>
+        <p className="text-sm text-[var(--on-wood-soft)] first-letter:uppercase">{[lore.hometown, lore.lifespan].filter(Boolean).join(", ")}</p>
       )}
       <p className="leading-relaxed">{lore.backstory}</p>
       {lore.personality && (
@@ -44,7 +44,7 @@ export default function Biography({ id }: { id: string }) {
       {lore.quote && <blockquote className="border-l-2 border-[var(--frame-gold)] pl-3 italic">“{lore.quote}”</blockquote>}
       {people.length > 0 && (
         <div>
-          <h4 className="text-sm text-[var(--on-wood-soft)]">Người liên quan</h4>
+          <h4 className="text-sm text-[var(--on-wood-soft)]">Quan hệ</h4>
           <ul className="text-sm">
             {people.map((p) => (
               <li key={p.id}>
