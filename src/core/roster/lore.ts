@@ -3,6 +3,7 @@
 // CHỈ là chữ để hiển thị ở tab Chi tiết: không ảnh hưởng chiêu thức, chỉ số, mở khóa hay giá bán. Mọi nhân vật ở đây là
 // HƯ CẤU của game, không phải người có trong sử. `id` không đổi khi đổi tên hiển thị (ở roster.ts).
 
+import { HISTORICAL_LORE } from "./historyLore";
 import { ALL_COMPANIONS } from "./roster";
 
 /** 13 phe: nghĩa quân Hoa Lư và 12 sứ quân. `id` trùng id cứ điểm trên bản đồ Sử ký (ký hiệu cờ ở public/art/flags/co-<id>.webp). */
@@ -44,6 +45,10 @@ export interface CharacterLore {
   readonly backstory: string;
   readonly personality?: string;
   readonly quote?: string;
+  /** Nhân vật có thật (historyLore.ts): chữ tóm theo sổ nguồn, không có tính cách hay câu nói bịa. */
+  readonly historical?: true;
+  /** Năm mất theo sử, ví dụ "mất năm 979"; chỉ nhân vật có thật. */
+  readonly lifespan?: string;
 }
 
 export const CHARACTER_LORE: Readonly<Record<string, CharacterLore>> = {
@@ -277,10 +282,14 @@ export const RELATIONS: readonly Relation[] = [
   { code: "R13", a: "tongTan", b: "loiMinhXa", aIs: "Thầy", bIs: "Học trò", level: "goiMo" },
   { code: "R14", a: "damThao", b: "lucDiep", aIs: "Chị em họ", bIs: "Chị em họ", level: "goiMo" },
   { code: "R15", a: "xichDa", b: "truongViem", aIs: "Đồng đội cũ", bIs: "Đồng đội cũ", level: "goiMo" },
+  // Nhân vật có thật: chỉ quan hệ sử chép (S01 mục 967, S12 mục 969).
+  { code: "H1", a: "dinhBoLinh", b: "dinhLien", aIs: "Cha", bIs: "Con trưởng", level: "chot" },
+  { code: "H2", a: "tranLam", b: "dinhBoLinh", aIs: "Cha nuôi", bIs: "Con nuôi", level: "chot" },
 ];
 
+/** Tiểu sử của mọi nhân vật: hư cấu (CHARACTER_LORE) hoặc có thật (HISTORICAL_LORE). */
 export function loreOf(id: string): CharacterLore | undefined {
-  return CHARACTER_LORE[id];
+  return CHARACTER_LORE[id] ?? HISTORICAL_LORE[id];
 }
 
 export interface RelatedPerson {
@@ -292,7 +301,7 @@ export interface RelatedPerson {
 
 /** Người liên quan đến `id`. Mặc định chỉ mức `chot` (phần người chơi thấy); `goiMo` cho công cụ nội bộ. */
 export function relatedTo(id: string, levels: readonly RelationLevel[] = ["chot"]): readonly RelatedPerson[] {
-  const nameOf = (x: string) => ALL_COMPANIONS.find((c) => c.id === x)?.name ?? x;
+  const nameOf = (x: string) => (x === "dinhBoLinh" ? "Đinh Bộ Lĩnh" : ALL_COMPANIONS.find((c) => c.id === x)?.name ?? x);
   const out: RelatedPerson[] = [];
   for (const r of RELATIONS) {
     if (!levels.includes(r.level)) continue;
