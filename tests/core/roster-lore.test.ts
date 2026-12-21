@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ALL_COMPANIONS, CHARACTER_LORE, EXPANSION_COMPANIONS, FACTIONS, RELATIONS, relatedTo, STARTER_COMPANIONS } from "../../src/core";
+import { ALL_COMPANIONS, CHARACTER_LORE, EXPANSION_COMPANIONS, FACTIONS, HERO_COMPANIONS, HISTORICAL_LORE, loreOf, RELATIONS, relatedTo, STARTER_COMPANIONS, WARLORD_COMPANIONS } from "../../src/core";
 
-const nameOf = (id: string) => ALL_COMPANIONS.find((c) => c.id === id)!.name;
+const nameOf = (id: string) => (id === "dinhBoLinh" ? "Đinh Bộ Lĩnh" : ALL_COMPANIONS.find((c) => c.id === id)!.name);
 describe("Tiểu sử nhân vật (lore)", () => {
   it("đủ 56 nhân vật: 42 tướng thường và 14 Xạ thủ, Sát thủ; mọi id có trong roster", () => {
     const ids = Object.keys(CHARACTER_LORE);
@@ -50,7 +50,7 @@ describe("Tiểu sử nhân vật (lore)", () => {
     assert.equal(new Set(RELATIONS.map((r) => r.code)).size, RELATIONS.length);
     const chot = new Map<string, number>();
     for (const r of RELATIONS) {
-      assert.ok(CHARACTER_LORE[r.a] && CHARACTER_LORE[r.b], r.code);
+      assert.ok(loreOf(r.a) && loreOf(r.b), r.code);
       if (r.level === "chot") for (const id of [r.a, r.b]) chot.set(id, (chot.get(id) ?? 0) + 1);
     }
     for (const [id, n] of chot) assert.ok(n <= 2, `${id} có ${n} mối đã chốt`);
@@ -73,5 +73,19 @@ describe("Tiểu sử nhân vật (lore)", () => {
 
   it("nhân vật lịch sử và sứ quân không có tiểu sử hư cấu", () => {
     for (const id of ["dinhBoLinh", "nguyenBac", "leHoan", "tranLam", "kieuCongHan"]) assert.equal(CHARACTER_LORE[id], undefined);
+  });
+
+  it("nhân vật có thật đủ tiểu sử theo sử: Đinh Bộ Lĩnh, 6 tướng lịch sử, 12 sứ quân", () => {
+    const ids = ["dinhBoLinh", ...HERO_COMPANIONS.map((c) => c.id), ...WARLORD_COMPANIONS.map((c) => c.fighter.id)];
+    assert.deepEqual(Object.keys(HISTORICAL_LORE).sort(), [...ids].sort());
+    for (const id of ids) {
+      const l = loreOf(id)!;
+      assert.equal(l.historical, true, id);
+      assert.ok(l.backstory.length > 0 && l.factionNote.length > 0, id);
+      assert.equal(l.personality, undefined, `${id}: không bịa tính cách người có thật`);
+      assert.equal(l.quote, undefined, `${id}: không bịa câu nói người có thật`);
+    }
+    for (const w of WARLORD_COMPANIONS) assert.equal(loreOf(w.fighter.id)!.faction, w.fighter.id);
+    assert.deepEqual(relatedTo("dinhBoLinh").map((p) => `${p.role}: ${p.name}`), ["Con trưởng: Đinh Liễn", "Cha nuôi: Trần Lãm"]);
   });
 });
