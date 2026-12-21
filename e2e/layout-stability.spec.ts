@@ -88,6 +88,25 @@ test.describe("chống nhảy giao diện", () => {
     });
   }
 
+  // Máy chậm vẽ kịp khung chờ rồi header mới ẩn thì cả màn nhảy lên 48px; đo CLS chỉ bắt được lúc có lúc không,
+  // nên xem thẳng HTML server trả về (tắt JS) là khung chờ đó.
+  test("844×390: Thao Luyện ẩn header từ lần vẽ đầu, hiện lại ở màn chọn đội hình", async ({ page, browser }) => {
+    const viewport = { width: 844, height: 390 };
+    const still = await browser.newContext({ javaScriptEnabled: false, viewport });
+    const waiting = await still.newPage();
+    await waiting.goto(new URL("/game/practice", page.url()).href);
+    await expect(waiting.locator(".scene-enter")).toBeAttached();
+    await expect(waiting.locator("header.game-header")).toBeHidden();
+    await still.close();
+
+    await page.setViewportSize(viewport);
+    await page.goto("/game/practice");
+    await expect(page.getByRole("grid", { name: "Bàn cờ" })).toBeVisible();
+    await expect(page.locator("header.game-header")).toBeHidden();
+    await page.getByRole("button", { name: "Đổi đội hình" }).click();
+    await expect(page.locator("header.game-header")).toBeVisible();
+  });
+
   // Shan 13/12/2026: Do Thám bàn Khó 30×16 tràn khung; cột trái chuẩn bị ván, sa bàn co vừa phần còn lại ở mọi bậc.
   test("1366×768: Do Thám ba bậc đều vừa khung", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });

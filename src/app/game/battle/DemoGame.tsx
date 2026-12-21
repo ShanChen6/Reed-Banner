@@ -1212,7 +1212,8 @@ export default function DemoGame({
     <div
       ref={rootRef}
       // battle-live: đang ở màn trận (cả lúc hiện kết quả); màn ngang thấp ẩn header chung và dồn bàn cờ vừa chiều cao (components.css).
-      className={`${palette} ui-mode-screen ${started ? (stage ? "battle-live battle-staged" : "battle-live ui-mode-fit") : ""}`}
+      // battle-setup: màn chọn đội hình trước trận, header hiện lại.
+      className={`${palette} ui-mode-screen ${started ? (stage ? "battle-live battle-staged" : "battle-live ui-mode-fit") : booting ? "" : "battle-setup"}`}
     >
       {/* Sân khấu cố định 1600×832 co giãn đều khi cửa sổ đủ lớn (Shan chốt 12/12/2026); nhỏ hơn thì bố cục cũ. */}
       <FixedStage fit={stage}>
