@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { AutoReward } from "../../src/core";
 import { lettersOf, periodLabel } from "../../src/app/game/mail/letters";
+import { MailList } from "../../src/app/game/mail/MailList";
 
 const r = (x: Partial<AutoReward> & Pick<AutoReward, "source" | "key" | "period">): AutoReward => ({ gold: 10, at: 1, ...x });
 
@@ -31,5 +34,16 @@ describe("Hòm thư: gom thưởng tự nhận thành thư", () => {
   it("kỳ dạng ngày đổi sang dd/mm/yyyy, dạng khác giữ nguyên", () => {
     assert.equal(periodLabel("2026-12-22"), "22/12/2026");
     assert.equal(periodLabel("c-12"), "c-12");
+  });
+
+  it("hòm thư trống báo chưa có thư và không có nút xóa; có thư thì có nút xóa", () => {
+    const noop = () => {};
+    const html = (letters: ReturnType<typeof lettersOf>) =>
+      renderToStaticMarkup(createElement(MailList, { letters, seen: 0, busy: false, onRead: noop, onDeleteAll: noop }));
+    assert.match(html([]), /Chưa có thư nào/);
+    assert.doesNotMatch(html([]), /Xóa hết thư/);
+    const one = html(lettersOf([r({ source: "rank", key: "daily", period: "2026-11-03" })]));
+    assert.match(one, /Xóa hết thư/);
+    assert.doesNotMatch(one, /Chưa có thư nào/);
   });
 });
