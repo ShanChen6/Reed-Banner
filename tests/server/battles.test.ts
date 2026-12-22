@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  BASE_XP,
   ABANDON_MS,
   applyProfileAction,
   autoProgress,
@@ -18,6 +19,9 @@ import {
   SURVIVAL_RESERVE_HEAL,
   SURVIVAL_REVIVE_FOOD,
   SURVIVAL_REVIVE_HP,
+  SURVIVAL_WAVE_GOLD,
+  SURVIVAL_WIN_WAVES,
+  WIN_GOLD,
   vnWeek,
   type Match,
 } from "../../src/core";
@@ -979,6 +983,38 @@ describe("trận sinh tồn", () => {
         );
       }),
     );
+  });
+
+  it("vượt từ 3 đợt mới thưởng như thắng trận, ít hơn thì như thua nhưng vẫn giữ vàng theo đợt", async () => {
+    const parsed = parseNewBattle({ ...input, survival: true });
+    assert.ok(parsed);
+    const endAt = async (wave: number) => {
+      const store = new MemoryMatchStore();
+      const profiles = new MemoryProfileStore();
+      const deps = { store, profiles, now: T0, seed: 40, newId: () => `m_win_${wave}` };
+      const created = await createBattleFor("g_win", parsed, deps);
+      assert.ok(created.ok);
+      const record = (await store.get(created.id))!;
+      const battle = structuredClone(record.match.battle);
+      battle.sides[1].fighters.forEach((fighter) => (fighter.hp = 0));
+      battle.winner = 0;
+      battle.turn.deadline = null;
+      const seq = record.match.seq + 1;
+      const survival = { ...record.match.survival!, wave };
+      assert.ok(await store.save({ ...record, match: { ...record.match, battle, survival, seq } }, record.match.seq));
+      const ended = await actBattle(created.id, "g_win", { seq, action: { type: "endRun" } }, { ...deps, now: T0 + 100 });
+      assert.ok(ended.ok);
+      const outcome = ended.outcome!;
+      assert.equal(outcome.survival!.cleared, wave);
+      assert.equal(outcome.survival!.gold, SURVIVAL_WAVE_GOLD * wave);
+      return outcome.rewards;
+    };
+    const two = await endAt(SURVIVAL_WIN_WAVES - 1);
+    const three = await endAt(SURVIVAL_WIN_WAVES);
+    assert.equal(two.won, false);
+    assert.equal(three.won, true);
+    assert.equal(three.xp[0]! / two.xp[0]!, BASE_XP.win / BASE_XP.loss);
+    assert.equal(three.gold - two.gold, WIN_GOLD);
   });
 
   it("nghỉ giữa đợt chưa cộng thưởng, sang đợt kế, dừng lại thì ghi kỷ lục và vàng", async () => {

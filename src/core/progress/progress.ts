@@ -370,7 +370,7 @@ export interface BattleRewards {
 export function battleRewards(
   state: BattleState,
   side: SideIndex,
-  /** Ghi đè thắng/thua (sinh tồn tính thắng khi vượt qua ít nhất một đợt). */
+  /** Ghi đè thắng/thua (sinh tồn tính thắng khi vượt đủ SURVIVAL_WIN_WAVES đợt). */
   wonOverride?: boolean,
 ): BattleRewards {
   const own = state.sides[side];

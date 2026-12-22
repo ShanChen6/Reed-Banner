@@ -36,7 +36,8 @@
 
 - Dùng để mua nhân vật kèm, mua trang bị, và đổi lương (**10 vàng = 10 lương**).
 - **Không chặn cày** (Shan chốt 18/10/2026): không có trần vàng hay sách mỗi trận, không giảm dần theo số lượt. Thua trận vẫn **giữ 100%** vàng và sách đã nhặt.
-  - **Đầu hàng** (Shan chốt 23/12/2026; bỏ dở quá 24 giờ áp cùng luật): không có kinh nghiệm và đồ rơi. Trước lượt 5 của phe thì mất cả vàng đã nhặt, từ lượt 5 trở đi thì giữ. Trấn Ải đã vượt ít nhất một đợt thì vẫn thưởng như thường.
+  - **Đầu hàng** (Shan chốt 23/12/2026; bỏ dở quá 24 giờ áp cùng luật): không có kinh nghiệm và đồ rơi. Trước lượt 5 của phe thì mất cả vàng đã nhặt, từ lượt 5 trở đi thì giữ. Trấn Ải đã vượt đợt nào thì theo luật Trấn Ải ở dòng dưới.
+  - **Trấn Ải** (Shan chốt 23/12/2026, `SURVIVAL_WIN_WAVES`): vượt từ 3 đợt mới tính là thắng trận (kinh nghiệm, 20 vàng thắng trận, đồ rơi, nhiệm vụ thắng trận). Dừng ở đợt 1 hoặc 2 thì tính như trận thua. Vàng theo đợt, điểm mùa và kỷ lục không đổi.
   - Chấp nhận được vì BXH xếp theo tiến độ chiến dịch, người cày chỉ đi nhanh hơn chứ không ảnh hưởng ai.
   - Hệ quả: giá cửa hàng phải cân theo **người cày nhiều nhất**, không theo người chơi trung bình.
 

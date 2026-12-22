@@ -16,6 +16,7 @@ import {
   type SurvivalAction,
   type SurvivalView,
 } from "@/core";
+import { SURVIVAL_WIN_WAVES } from "@/core/survival/survival";
 import { CounterStar } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
@@ -392,6 +393,7 @@ function SurvivalBreakReady({
                 <>
                   <p className="text-sm">
                     <strong>Dừng hẳn lượt chơi?</strong> Ghi {survival.cleared} đợt vào bảng; lượt sau phải đánh lại từ đợt 1.
+                    {survival.cleared < SURVIVAL_WIN_WAVES && ` Chưa đủ ${SURVIVAL_WIN_WAVES} đợt nên kinh nghiệm và đồ rơi tính như trận thua.`}
                   </p>
                   <Button disabled={pending} onClick={onEnd} className="min-h-11">Dừng – ghi {survival.cleared} đợt</Button>
                   <Button variant="secondary" disabled={pending} onClick={() => setConfirmEnd(false)} className="min-h-11">Giữ lượt chơi</Button>

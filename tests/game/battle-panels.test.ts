@@ -124,6 +124,8 @@ describe("mảng màn trận tách từ DemoGame", () => {
     const base = { online: true, survivalCleared: null, scenario: false, raid: false, trial: false, destiny: false, daily: false, arena: false, expedition: false, turnNumber: 1 };
     assert.match(surrenderConsequence({ ...base, online: false }), /Thao Luyện/);
     assert.match(surrenderConsequence({ ...base, survivalCleared: 4 }), /đợt 4/);
+    assert.doesNotMatch(surrenderConsequence({ ...base, survivalCleared: 3 }), /trận thua/);
+    assert.match(surrenderConsequence({ ...base, survivalCleared: 2 }), /tính như trận thua/);
     assert.match(surrenderConsequence({ ...base, arena: true }), /trừ điểm hạng/);
     assert.match(surrenderConsequence(base), /tính là thua/);
     assert.match(surrenderConsequence(base), /trước lượt 5 thì mất cả vàng/);

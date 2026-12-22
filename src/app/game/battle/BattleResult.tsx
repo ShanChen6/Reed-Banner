@@ -12,6 +12,7 @@ import {
   type GearItem,
 } from "@/core";
 import { TRIAL_FLOORS } from "@/core/progress/dualTowerState";
+import { SURVIVAL_WIN_WAVES } from "@/core/survival/survival";
 import {
   gearText,
   TIER_CLASS,
@@ -214,6 +215,8 @@ export function BattleResult({
               {outcome.survival.gold > 0 &&
                 `, +${outcome.survival.gold} vàng theo đợt`}
               .{outcome.survival.newBest && " Kỷ lục mới!"}
+              {outcome.survival.cleared < SURVIVAL_WIN_WAVES &&
+                ` Vượt từ ${SURVIVAL_WIN_WAVES} đợt mới thưởng như thắng trận.`}
             </p>
           )}
           {outcome.specialQuest?.joined && (

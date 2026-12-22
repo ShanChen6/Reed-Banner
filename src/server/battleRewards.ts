@@ -22,6 +22,7 @@ import {
   joinSpecialCompanion,
   recordSpecialMatch,
   matchOver,
+  SURVIVAL_WIN_WAVES,
   survivalCleared,
   receiveDrop,
   rollDrop,
@@ -396,7 +397,7 @@ export async function reward(
   if (match.destiny) return rewardDestiny(r, match, deps);
   if (match.trial) return rewardTrial(r, match, deps);
   if (match.daily) return rewardDaily(r, match, match.daily, deps);
-  // Sinh tồn: vượt qua ít nhất một đợt tính là thắng (kinh nghiệm, món rơi).
+  // Sinh tồn: vượt đủ SURVIVAL_WIN_WAVES đợt mới tính là thắng (kinh nghiệm, món rơi, nhiệm vụ thắng trận).
   const cleared = match.survival
     ? survivalCleared(match.survival, match.battle)
     : 0;
@@ -405,7 +406,7 @@ export async function reward(
   const earned = battleRewards(
     match.battle,
     HUMAN,
-    match.survival ? cleared > 0 : undefined,
+    match.survival ? cleared >= SURVIVAL_WIN_WAVES : undefined,
   );
   const rewards = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
   const ids = match.battle.sides[HUMAN].fighters.map((f) => f.id);

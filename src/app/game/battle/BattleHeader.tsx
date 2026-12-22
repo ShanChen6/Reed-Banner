@@ -11,6 +11,7 @@ import {
   type SurvivalView,
   type Profession,
 } from "@/core";
+import { SURVIVAL_WIN_WAVES } from "@/core/survival/survival";
 import {
   DIFFICULTY_NAME,
 } from "./labels";
@@ -87,7 +88,9 @@ export function surrenderConsequence(c: SurrenderContext): string {
   if (!c.online) return "Ván Thao Luyện này tính là thua. Không mất gì, bạn có thể vào ván mới ngay.";
   if (c.survivalCleared !== null)
     return c.survivalCleared > 0
-      ? `Lượt Trấn Ải dừng ở đợt ${c.survivalCleared} đã vượt qua và vẫn ghi điểm theo số đợt đó.`
+      ? `Lượt Trấn Ải dừng ở đợt ${c.survivalCleared} đã vượt qua và vẫn ghi điểm theo số đợt đó.${
+          c.survivalCleared < SURVIVAL_WIN_WAVES ? ` Chưa đủ ${SURVIVAL_WIN_WAVES} đợt nên kinh nghiệm và đồ rơi tính như trận thua.` : ""
+        }`
       : `Lượt Trấn Ải dừng khi chưa vượt đợt nào. ${noReward}`;
   if (c.scenario) return `Nhiệm vụ Bình Loạn tính là thất bại. ${noReward} Bạn có thể đánh lại nhiệm vụ này sau.`;
   if (c.raid) return `Trận Tái đấu sứ quân tính là thua; bậc này chưa được vượt. ${noReward}`;
