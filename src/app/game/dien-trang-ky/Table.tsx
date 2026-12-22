@@ -47,7 +47,7 @@ import { House } from "./House";
 import { OmenCard } from "./OmenCard";
 import { usePlayback } from "./usePlayback";
 import { DTK_RIVAL_INFO } from "./rivals";
-import { eventText, money, tileName } from "./text";
+import { eventText, money, rentPrompt, tileName } from "./text";
 
 export interface TableProps {
   readonly state: DtkState;
@@ -202,13 +202,13 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
       case "build":
         return `Đất của bạn: ${tileName(ph.tile)}, đang là ${LEVEL_NAME[state.plots[ph.tile]!.level]}. Xây thêm không?`;
       case "rent":
-        return ph.amount === 0 ? `Nhà của ${state.players[ph.owner]!.name} đang sửa sau thiên tai, chưa thu tô. Mua lại ${money(ph.buyout)} không?` : `Đất của ${state.players[ph.owner]!.name}: nộp tô ${money(ph.amount)} hoặc mua lại ${money(ph.buyout)}.`;
+        return rentPrompt(state, ph);
       case "pick":
         if (ph.what === "quake") return "Động đất: chọn một ngôi nhà của nhà khác sáng lên, nhà đó sập một bậc.";
         if (ph.what === "storm") return "Bão lũ: chọn một ngôi nhà của nhà khác sáng lên, nhà đó phải sửa 1 tới 3 lượt, không thu tô.";
         return ph.what === "market" ? "Sở Điền Địa: chọn một ô đất trống sáng lên để mua theo giá gốc." : ph.what === "boat" ? `Bến đò: chọn ô muốn tới (tiền đò ${money(BOAT_FARE)}).` : "Hội Cờ Lau: chọn một ô đất của bạn để mở hội.";
       case "raise":
-        return `Cần ${money(ph.amount)}, đang có ${money(p.cash)}. Chọn một hay nhiều ô để bán lại cho triều đình (nửa giá), được bán dư để giữ tiền.`;
+        return `Cần ${money(ph.amount)}, đang có ${money(p.cash)}. Chọn các ô muốn bán (nửa giá), bán dư cũng được.`;
     }
   })();
 
@@ -278,7 +278,9 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         return (
           <>
             <Button size="sm" disabled={!can} onClick={() => onAction({ t: "pay" })}>{ph.amount === 0 ? "Đi tiếp" : `Nộp tô ${money(ph.amount)}`}</Button>
-            <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "buyout" })}>Mua lại {money(ph.buyout)}</Button>
+            {ph.buyout !== null && (
+              <Button size="sm" variant="secondary" disabled={!can || p.cash < ph.buyout} onClick={() => onAction({ t: "buyout" })}>Mua lại {money(ph.buyout)}</Button>
+            )}
           </>
         );
       case "pick":
@@ -339,25 +341,25 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         {/* Bảng lệnh nổi phẳng giữa lòng bàn, không nghiêng theo bàn (Shan 13/12/2026). */}
         {/* Shan 13/12/2026: chỉ hiện bảng khi người xem cần ra lệnh; lượt của máy hay nhà khác chỉ còn xúc xắc và thanh thao tác, thẻ nhà tới lượt sáng lên. */}
         <div className={cn("dtk-iso-panel absolute z-30", idle ? "dtk-iso-panel--idle" : "ui-frame ui-frame--plain")}>
-                <div className="flex size-full min-h-0 flex-col items-center gap-2 overflow-y-auto px-1 py-1 text-center text-on-wood">
-                                    {pb.view.dice && (
-                    <div className="flex gap-2">
+                <div className="flex size-full min-h-0 flex-col items-center gap-2 px-1 py-1 text-center text-on-wood fit-short:gap-1.5 fit-short:p-0">
+                  {/* Màn thấp: quân đã tới ô thì cất xúc xắc, nhường chỗ cho lời hỏi và nút (Shan 23/12/2026). */}
+                  {pb.view.dice && (
+                    <div className={cn("flex gap-2", buttons && ph.k !== "roll" && "fit-short:hidden")}>
                       <Dice n={pb.view.dice[0]} tilt={pb.rolling ? (pb.view.dice[0] * 37) % 50 - 25 : 0} />
                       <Dice n={pb.view.dice[1]} tilt={pb.rolling ? (pb.view.dice[1] * 53) % 50 - 25 : 0} />
                     </div>
                   )}
                   <p role="status" aria-live="polite" className={cn("max-w-[34rem] font-semibold", idle && "sr-only")}>{prompt}</p>
                   {status && <div className="text-caption text-on-wood-soft">{status}</div>}
-                  {buttons && <div className="flex flex-wrap items-center justify-center gap-2">{buttons}</div>}
+                  {buttons && <div className="flex flex-wrap items-center justify-center gap-2 fit-short:gap-1.5 fit-short:[&_button]:px-2.5">{buttons}</div>}
                   {selected !== null && <div className="max-w-[34rem]"><TileInfo state={state} tile={selected} /></div>}
                 </div>
         </div>
         {/* Thao tác phụ ra khỏi bảng lệnh, nằm ở khoảng trống bên trái giữa hai thẻ nhà (Shan 14/12/2026: bảng giữa chỉ còn xúc xắc
-            và lệnh lượt). */}
-        <div className="absolute left-0 top-[27%] z-20 flex w-[min(15rem,22cqw)] flex-col items-stretch gap-2" role="toolbar" aria-label="Thao tác">
-          <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
-            <ScrollTextIcon className="size-4" aria-hidden />
-            Nhật ký
+            và lệnh lượt). Một hàng nút icon, để thẻ nhà nhiều dãy đất cao lên cũng không bị che (23/12/2026). */}
+        <div className="absolute left-0 top-1/2 z-20 flex -translate-y-1/2 gap-2" role="toolbar" aria-label="Thao tác">
+          <Button variant="secondary" size="icon" title="Nhật ký" aria-label="Nhật ký" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
+            <ScrollTextIcon className="size-5" aria-hidden />
           </Button>
           {toolbar}
         </div>

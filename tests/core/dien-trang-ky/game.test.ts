@@ -173,9 +173,30 @@ test("danh thắng đã có chủ thì người khác dừng chỉ nộp tô, kh
   s.phase = { k: "pick", what: "boat" };
   const r = act(s, 0, { t: "pick", tile: 5 });
   assert.ok(r.ok);
-  assert.notEqual(r.state.phase.k, "rent");
-  assert.equal(r.state.plots[5]!.owner, 1);
-  assert.equal(r.state.players[0]!.cash, START_CASH - 50 - SCENIC_RENT[1]);
+  assert.deepEqual(r.state.phase, { k: "rent", tile: 5, owner: 1, amount: SCENIC_RENT[1], buyout: null });
+  assert.equal(act(r.state, 0, { t: "buyout" }).ok, false);
+  const paid = act(r.state, 0, { t: "pay" });
+  assert.ok(paid.ok);
+  assert.equal(paid.state.plots[5]!.owner, 1);
+  assert.equal(paid.state.players[0]!.cash, START_CASH - 50 - SCENIC_RENT[1]);
+});
+
+test("dừng ở đất người khác luôn hỏi trước, thiếu tiền mua lại cũng không tự trừ tô (Shan 23/12/2026)", () => {
+  const s = structuredClone(newDtk({ seats: seats(2), seed: 4 }));
+  s.fairs = [];
+  s.plots[1] = { owner: 1, level: 2 };
+  s.players[0]!.cash = 150;
+  s.phase = { k: "pick", what: "boat" };
+  const r = act(s, 0, { t: "pick", tile: 1 });
+  assert.ok(r.ok);
+  assert.equal(r.state.turn, 0);
+  assert.equal(r.state.players[0]!.cash, 100, "mới trừ tiền đò, chưa trừ tô");
+  assert.deepEqual(r.state.phase, { k: "rent", tile: 1, owner: 1, amount: rentOf(s, 1), buyout: buyoutOf(s, 1) });
+  assert.equal(act(r.state, 0, { t: "buyout" }).ok, false);
+  assert.deepEqual(chooseAction(r.state), { t: "pay" });
+  const paid = act(r.state, 0, { t: "pay" });
+  assert.ok(paid.ok);
+  assert.equal(paid.state.players[0]!.cash, 100 - rentOf(s, 1));
 });
 
 test("Lao Ngục: bị giam, đổ hỏng thì ở lại, nộp tiền chuộc thì ra", () => {

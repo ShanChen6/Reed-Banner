@@ -146,6 +146,7 @@ export function chooseAction(s: DtkState, style: BotStyle = styleOf(s.players[s.
       return level > plot.level ? { t: "build", level } : { t: "skip" };
     }
     case "rent": {
+      if (ph.buyout === null || me.cash < ph.buyout) return { t: "pay" };
       // Mua lại khi thắng ngay được, hoặc khi chủ ô đang giữ thế sắp thắng (cướp một ô của cạnh hay danh thắng của họ).
       if (winsWith(s, ph.tile, seat)) return { t: "buyout" };
       if (nearWin(s, ph.owner) && me.cash - ph.buyout >= ph.amount) return { t: "buyout" };

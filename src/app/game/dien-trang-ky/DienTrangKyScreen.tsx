@@ -19,7 +19,7 @@ import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
 import { Options, TqkLobby, freshSeed } from "../tam-quan-ky/parts";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { FlagIcon, GemIcon, UsersIcon } from "@/components/ui/icons";
+import { FlagIcon, GemIcon, RefreshIcon, UsersIcon } from "@/components/ui/icons";
 import { ElementPicker } from "../vay-thanh-ky/parts";
 import { OrbIcon } from "../vay-thanh-ky/Board";
 import { ELEMENT_NAME } from "../battle/labels";
@@ -425,6 +425,8 @@ function LocalPlay({ fit }: { fit: boolean }) {
             <>
               {!ended && !bot && (
                 <SurrenderButton
+                  iconOnly
+                  size="icon"
                   label="Rời ván"
                   consequence={`${state.players[state.turn]!.name} rời ván, đất về trống.`}
                   onConfirm={() =>
@@ -436,7 +438,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
                   }
                 />
               )}
-              <Button variant="secondary" size="sm" onClick={() => setState(null)}>Ván mới</Button>
+              <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={() => setState(null)}><RefreshIcon className="size-5" /></Button>
             </>
           }
         />
@@ -639,9 +641,9 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
           toolbar={
             <>
               {!ended && !state.players[v.you]!.out && (
-                <SurrenderButton label="Rời ván" consequence="Bạn rời ván như phá sản, đất về trống, hạng tính theo lúc rời." onConfirm={() => void m.resign()} />
+                <SurrenderButton iconOnly size="icon" label="Rời ván" consequence="Bạn rời ván như phá sản, đất về trống, hạng tính theo lúc rời." onConfirm={() => void m.resign()} />
               )}
-              {(ended || state.players[v.you]!.out) && <Button variant="secondary" size="sm" onClick={newGame}>Ván mới</Button>}
+              {(ended || state.players[v.you]!.out) && <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={newGame}><RefreshIcon className="size-5" /></Button>}
             </>
           }
         />

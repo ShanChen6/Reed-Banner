@@ -87,7 +87,8 @@ export type Phase =
   | { readonly k: "roll" }
   | { readonly k: "buy"; readonly tile: number }
   | { readonly k: "build"; readonly tile: number }
-  | { readonly k: "rent"; readonly tile: number; readonly owner: number; readonly amount: number; readonly buyout: number }
+  /** Dừng ở đất người khác: luôn hỏi trước khi trừ tiền (Shan 23/12/2026). `buyout` null là ô không mua lại được. */
+  | { readonly k: "rent"; readonly tile: number; readonly owner: number; readonly amount: number; readonly buyout: number | null }
   | { readonly k: "pick"; readonly what: "market" | "boat" | "festival" | "quake" | "storm" }
   | { readonly k: "raise"; readonly amount: number; readonly payees: readonly Payee[] }
   | { readonly k: "ended" };
@@ -468,15 +469,11 @@ function land(d: DtkState, seat: number): void {
         emit(d, seat, { k: "blessUsed", tile: p.pos, owner: plot.owner });
         return endTurn(d);
       }
-      const buyout = buyoutOf(d, p.pos);
-      // Trang ấp và danh thắng đã có chủ không mua lại được (Shan chốt 27/11).
-      if (plot.level < MAX_LEVEL && !isScenic(p.pos) && p.cash >= buyout) {
-        d.phase = { k: "rent", tile: p.pos, owner: plot.owner, amount, buyout };
-        return;
-      }
-      if (amount === 0) return endTurn(d);
-      emit(d, seat, { k: "rent", tile: p.pos, owner: plot.owner, amount });
-      return charge(d, seat, amount, [{ seat: plot.owner, amount }]);
+      // Trang ấp và danh thắng đã có chủ không mua lại được (Shan chốt 27/11). Đủ tiền hay không vẫn dừng lại hỏi, không tự
+      // trừ tô (Shan 23/12/2026).
+      const buyout = plot.level < MAX_LEVEL && !isScenic(p.pos) ? buyoutOf(d, p.pos) : null;
+      d.phase = { k: "rent", tile: p.pos, owner: plot.owner, amount, buyout };
+      return;
     }
     case "start":
       return endTurn(d);
@@ -697,7 +694,7 @@ export function act(s: DtkState, seat: number, a: DtkAction): DtkResult {
         charge(d, seat, ph.amount, [{ seat: ph.owner, amount: ph.amount }]);
         break;
       }
-      if (a.t !== "buyout" || p.cash < ph.buyout) return bad;
+      if (a.t !== "buyout" || ph.buyout === null || p.cash < ph.buyout) return bad;
       settle(d, seat, [{ seat: ph.owner, amount: ph.buyout }]);
       d.plots[ph.tile]!.owner = seat;
       if (d.festival === ph.tile) d.festival = null;
