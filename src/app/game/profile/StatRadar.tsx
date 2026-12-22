@@ -9,7 +9,7 @@ const AXES: readonly { readonly id: Aptitude; readonly name: string }[] = [
   { id: "def", name: "Thủ" },
   { id: "sustain", name: "Hồi phục" },
   { id: "control", name: "Khống chế" },
-  { id: "strike", name: "Sát thương" },
+  { id: "strike", name: "Sát chiêu" },
   { id: "atk", name: "Công" },
 ];
 const R = 62;
