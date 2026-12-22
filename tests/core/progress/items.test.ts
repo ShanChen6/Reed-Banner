@@ -14,6 +14,7 @@ import {
   type GearItem,
   type Profile,
 } from "../../../src/core";
+import { buildCatalog, newTtkAccount, PACK_1, TTK_MAX_TICKETS } from "../../../src/core/tam-tuong-ky";
 
 const item: GearItem = { id: "g1", slot: "dinhMao", element: "moc", tier: 2, set: "coLau" };
 const ok = (r: ReturnType<typeof applyProfileAction>): Profile => {
@@ -63,6 +64,18 @@ describe("vật phẩm Cửa Hàng", () => {
     assert.equal(p.gold, 1000 - 2 * SHOP_ITEM_PRICE.stone - 3 * SHOP_ITEM_PRICE.xpBook);
     assert.deepEqual(applyProfileAction(p, { type: "buyItem", item: "stone", amount: 999 }), { ok: false, error: "stackFull" });
     assert.equal(parseProfileAction({ type: "buyItem", item: "vang", amount: 1 }), null);
+  });
+
+  it("mua phiếu Tầm Tướng Ký: chỉ khi đã vào chế độ, trừ vàng, không vượt trần", () => {
+    const buy = (amount: number) => parseProfileAction({ type: "buyItem", item: "ttkTicket", amount })!;
+    const price = SHOP_ITEM_PRICE.ttkTicket;
+    assert.deepEqual(applyProfileAction({ ...newProfile(), gold: 10_000 }, buy(1)), { ok: false, error: "invalidItem" });
+    const entered: Profile = { ...newProfile(), gold: 5 * price, tamTuongKy: { ...newTtkAccount(buildCatalog(PACK_1)), tickets: TTK_MAX_TICKETS - 5 } };
+    assert.deepEqual(applyProfileAction(entered, buy(6)), { ok: false, error: "stackFull" });
+    assert.deepEqual(applyProfileAction({ ...entered, gold: price - 1 }, buy(1)), { ok: false, error: "notEnoughGold" });
+    const p = ok(applyProfileAction(entered, buy(5)));
+    assert.equal(p.gold, 0);
+    assert.equal(p.tamTuongKy?.tickets, TTK_MAX_TICKETS);
   });
 
   it("dùng sách cộng kinh nghiệm cho tướng đã có, hết sách thì bỏ trường", () => {

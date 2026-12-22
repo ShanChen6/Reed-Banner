@@ -24,7 +24,7 @@ import {
   type PuzzleState,
   type RewardTier,
 } from "@/core/binh-phap";
-import { claimFormationTier, createRng, type GearItem } from "@/core";
+import { AUTO_CLAIM_GRACE_MS, claimFormationTier, createRng, pushAutoRewards, type GearItem } from "@/core";
 import { updateProfile, type ProfileStore } from "./profiles";
 import { TTK_RANK_BUNDLES, ttkRankTickets } from "@/core/tam-tuong-ky";
 import { withTtkBundles } from "./rankRewards";
@@ -408,8 +408,11 @@ export type ClaimResult =
   | { readonly ok: true; readonly gold: number; readonly tier: RewardTier; readonly rank: number; readonly winners: number; readonly tickets?: number }
   | { readonly ok: false; readonly error: FormationError };
 
-/** Nhận thưởng của một kỳ đã khép lại. Đúng một lần mỗi ván: cờ nhận đặt trước khi cộng vàng, hỏng thì hoàn lại. */
-export async function claimFormation(deps: FormationDeps, ownerId: string, levelId: unknown, period: unknown): Promise<ClaimResult> {
+/**
+ * Nhận thưởng của một kỳ đã khép lại. Đúng một lần mỗi ván: cờ nhận đặt trước khi cộng vàng, hỏng thì hoàn lại.
+ * `auto`: server tự nhận thay (thưởng bỏ quên), ghi thêm một dòng vào hộp báo cùng lần cộng vàng.
+ */
+export async function claimFormation(deps: FormationDeps, ownerId: string, levelId: unknown, period: unknown, auto = false): Promise<ClaimResult> {
   if (!deps.enabled) return { ok: false, error: "featureDisabled" };
   if (typeof levelId !== "string" || !rankedLevel(levelId)) return { ok: false, error: "unknownLevel" };
   if (!(await deps.isSignedIn(ownerId))) return { ok: false, error: "loginRequired" };
@@ -425,13 +428,34 @@ export async function claimFormation(deps: FormationDeps, ownerId: string, level
   // Đại trận là chế độ theo tuần: kèm bó Tầm Tướng Ký (Design Freeze P-11).
   const bundles = deps.ttkBundles && levelId === "dai-tran" ? TTK_RANK_BUNDLES[reward.tier] : 0;
   const tickets = ticketsOf(deps, levelId, reward.tier);
-  const updated = await updateProfile(deps.profiles, ownerId, (p) => ({ ok: true as const, profile: withTtkBundles({ ...p, gold: p.gold + reward.gold }, bundles, tickets) }), deps.now);
+  const updated = await updateProfile(deps.profiles, ownerId, (p) => {
+    const profile = withTtkBundles({ ...p, gold: p.gold + reward.gold }, bundles, tickets);
+    const item = { source: "formation" as const, key: levelId, period, gold: reward.gold, ...withTickets(tickets), ...(bundles > 0 ? { bundles } : {}), at: deps.now };
+    return { ok: true as const, profile: auto ? pushAutoRewards(profile, [item]) : profile };
+  }, deps.now);
   if (!updated.ok) {
     await deps.store.release(entry.id);
     console.error("Không cộng được thưởng Trận Đồ", entry.id);
     return { ok: false, error: "conflict" };
   }
   return { ok: true, gold: reward.gold, tier: reward.tier, rank, winners, ...withTickets(tickets) };
+}
+
+/**
+ * Tự nhận ván thắng Trận Đồ bỏ quên: kỳ đã khép quá AUTO_CLAIM_GRACE_MS mà chưa nhận. Kỳ vừa khép thì để người chơi tự
+ * bấm. Trả số ván đã tự nhận.
+ */
+export async function autoClaimFormation(deps: FormationDeps, ownerId: string): Promise<number> {
+  if (!deps.enabled || !deps.secret || !(await deps.isSignedIn(ownerId))) return 0;
+  let n = 0;
+  for (const l of RANKED_LEVELS) {
+    const period = periodKey(l.id, deps.now)!;
+    for (const e of await deps.store.unclaimed(ownerId, l.id, period, CLAIM_LIST)) {
+      if (!periodClosed(l.id, e.period, deps.now - AUTO_CLAIM_GRACE_MS)) continue;
+      if ((await claimFormation(deps, ownerId, l.id, e.period, true)).ok) n++;
+    }
+  }
+  return n;
 }
 
 /** Phiếu Tầm Tướng Ký kèm thưởng Trận Đồ (P-10b): Đại trận theo tuần, hai bậc còn lại theo ngày. */

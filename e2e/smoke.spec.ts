@@ -241,6 +241,9 @@ test.describe("tài khoản đã đăng nhập", () => {
     await quay.getByRole("tab", { name: /Vật phẩm/ }).click();
     await page.getByRole("list", { name: "Vật phẩm bày bán" }).getByRole("button", { name: /^Lương thực/ }).click();
     await expect(page.getByRole("dialog").getByRole("button", { name: /^Mua 1 phần Lương thực/ })).toBeVisible();
+    // Ô số lượng: khách chưa có vàng nên không tăng được số và nút Mua khóa.
+    await expect(page.getByRole("dialog").getByRole("textbox", { name: "Số lượng" })).toHaveValue("1");
+    await expect(page.getByRole("dialog").getByRole("button", { name: /^Mua 1 phần Lương thực/ })).toBeDisabled();
     expectClean(problems);
   });
 

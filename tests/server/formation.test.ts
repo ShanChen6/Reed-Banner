@@ -10,6 +10,7 @@ import {
 } from "../../src/core/binh-phap";
 import {
   MemoryFormationStore,
+  autoClaimFormation,
   claimFormation,
   claimFormationTierReward,
   formationOverview,
@@ -314,6 +315,18 @@ describe("Trận Đồ xếp hạng: bảng và thưởng", () => {
     assert.equal((await loadProfile(d.profiles, w.owner)).profile.gold - (await loadProfile(new MemoryProfileStore(), "x")).profile.gold, r.gold);
     assert.deepEqual(await claimFormation(next, w.owner, "thuong", period), { ok: false, error: "alreadyClaimed" });
     assert.equal((await formationOverview(next, w.owner)).levels.find((l) => l.level === "thuong")!.claimable.length, 0);
+  });
+
+  it("ván thắng bỏ quên: kỳ khép chưa đủ một ngày thì chờ, quá một ngày thì tự nhận và ghi thư", async () => {
+    const d = deps();
+    const w = (await winners(d, "thuong", Array.from({ length: 6 }, (_, i) => `nguoi-${i}`)))[0]!;
+    const period = periodKey("thuong", d.now)!;
+    assert.equal(await autoClaimFormation(at(d, T0 + DAY), w.owner), 0);
+    assert.equal(await autoClaimFormation(at(d, T0 + 2 * DAY), w.owner), 1);
+    const p = (await loadProfile(d.profiles, w.owner)).profile;
+    assert.deepEqual(p.autoRewards?.map((i) => [i.source, i.key, i.period, i.gold]), [["formation", "thuong", period, p.gold]]);
+    assert.deepEqual(await claimFormation(at(d, T0 + 2 * DAY), w.owner, "thuong", period), { ok: false, error: "alreadyClaimed" });
+    assert.equal(await autoClaimFormation(at(d, T0 + 2 * DAY), w.owner), 0);
   });
 
   it("bật Tầm Tướng Ký: thưởng kèm phiếu theo bậc ngày, người đã vào chế độ mới được cộng", async () => {

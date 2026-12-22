@@ -3,7 +3,7 @@
 
 import { useId } from "react";
 
-export type ItemArtId = "food" | "stone" | "xpBook" | "ttkBundle";
+export type ItemArtId = "food" | "stone" | "xpBook" | "ttkBundle" | "ttkTicket";
 
 const ITEM_ART: Readonly<Record<ItemArtId, string>> = {
   food: "/art/items/food.webp",
@@ -11,6 +11,8 @@ const ITEM_ART: Readonly<Record<ItemArtId, string>> = {
   xpBook: "/art/items/xp-book.webp",
   // Bó Tầm Tướng Ký (Cửa Hàng): túi lụa đỏ đựng bảy viên ngọc bảy hệ, Shan vẽ 15/12/2026.
   ttkBundle: "/art/items/ttk-bundle.webp",
+  // Phiếu Tầm Tướng Ký: tờ giấy dó ấn son, Shan vẽ 23/12/2026.
+  ttkTicket: "/art/items/ttk-ticket.webp",
 };
 
 export function ItemIcon({
