@@ -46,7 +46,7 @@ Cộng trong `applyProfileAction` khi nhận thưởng, cho người đã vào T
 
 Phiếu thưởng hạng cộng lúc nhận thưởng (`withTtkBundles` ở `src/server/rankRewards.ts`, Trận Đồ ở `claimFormation`), cùng lúc với vàng và bó; danh sách chờ nhận và phản hồi nhận có trường `tickets`.
 
-Trần 20 phiếu (nâng từ 10 ngày 21/11/2026). Vàng của nhiệm vụ và điểm danh giữ nguyên. Không bán phiếu.
+Trần 20 phiếu (nâng từ 10 ngày 21/11/2026). Vàng của nhiệm vụ và điểm danh giữ nguyên. Từ 23/12/2026 Cửa Hàng bán phiếu 300 vàng (thao tác hồ sơ `buyItem` với `ttkTicket`), chỉ cho người đã vào chế độ, không vượt trần.
 
 ## 4. Thành tựu bộ (A-13, P-20)
 

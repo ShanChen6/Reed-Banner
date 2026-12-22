@@ -1,7 +1,7 @@
 "use client";
 
-// Quầy Vật phẩm của Cửa Hàng (Shan 15/12/2026): lưới ô như Kho đồ, bấm một ô mở hộp chi tiết (mô tả, đang có, nút mua
-// theo gói). Danh mục ở ../items/catalog.ts; lương còn ghi tinh thần theo mức lương (moraleOf, MORALE_DAMAGE của @/core).
+// Quầy Vật phẩm của Cửa Hàng (Shan 15/12/2026): lưới ô như Kho đồ, bấm một ô mở hộp chi tiết (mô tả, đang có, ô số
+// lượng và nút Mua riêng, Shan 23/12/2026). Danh mục ở ../items/catalog.ts; lương còn ghi tinh thần theo mức lương (moraleOf, MORALE_DAMAGE của @/core).
 // Bó Tầm Tướng Ký (7 đơn vị nguyên tố, giá tăng dần trong tuần) mua qua API Tầm Tướng Ký, chỉ hiện khi chế độ đang mở.
 
 import { useEffect, useState } from "react";
@@ -9,14 +9,17 @@ import { MORALE_DAMAGE, moraleOf, type Morale, type Profile, type ProfileAction 
 import { TTK_BUNDLE_UNITS, TTK_SHOP_PRICE_MAX, TTK_SHOP_STEP } from "@/core/tam-tuong-ky";
 import { FrameDialog } from "@/components/game-ui";
 import { Button, Select } from "@/components/ui";
+import { QuantityField } from "@/components/ui/QuantityField";
 import { cn } from "@/lib/cn";
 import { ItemIcon, type ItemArtId } from "../art/items";
-import { ITEMS, type ItemDef } from "../items/catalog";
+import { ITEMS, TTK_TICKET_ITEM, type ItemDef } from "../items/catalog";
 import { buyBundleApi, ERROR_TEXT as TTK_ERROR, fetchRanked, newRequestId, type TtkRankedView } from "../tam-tuong-ky/client";
 import { SceneLink } from "../SceneContext";
 import { ShopCell, ShopGrid } from "./ShopGrid";
 
 const MORALE_NAME: Record<Morale, string> = { eager: "Hăng hái", normal: "Bình thường", hungry: "Đói", starving: "Cạn lương" };
+
+const GOLD = new Intl.NumberFormat("vi-VN");
 
 const damageText = (m: Morale) => {
   const pct = Math.round((MORALE_DAMAGE[m] - 1) * 100);
@@ -58,7 +61,9 @@ export default function ItemsStore({
   const entries: Entry[] = [
     ...ITEMS.map((item): Entry => ({ kind: "item", id: item.id, item })),
     ...(ttk ? [{ kind: "ttk", id: "ttkBundle" } as const] : []),
-  ].filter((e) => kind === "all" || (kind === "mode") === (e.kind === "ttk"));
+    // Phiếu Tầm Tướng Ký chỉ bán cho người đã vào chế độ (Shan cho bán 23/12/2026).
+    ...(profile.tamTuongKy ? [{ kind: "item", id: "ttkTicket", item: TTK_TICKET_ITEM } as const] : []),
+  ].filter((e) => kind === "all" || (kind === "mode") === (e.kind === "ttk" || e.id === "ttkTicket"));
   const current = entries.find((e) => e.id === open) ?? null;
 
   return (
@@ -101,6 +106,7 @@ export default function ItemsStore({
       />
       <FrameDialog
         narrow
+        reading
         open={current !== null}
         title={current?.kind === "ttk" ? "Gói nguyên tố Tầm Tướng Ký" : (current?.item.name ?? "")}
         onClose={() => setOpen(null)}
@@ -116,8 +122,11 @@ function ItemDetail({ item, profile, busy, onAction }: { item: ItemDef; profile:
   const have = item.have(profile);
   const room = item.max - have;
   const affordable = Math.floor(profile.gold / item.price);
-  // Gói mua: 1, 10 và vừa đầy (lương) — bỏ gói trùng hoặc vượt chỗ trống.
-  const packs = [1, 10, ...(item.id === "food" ? [room] : [])].filter((n, i, a) => n > 0 && n <= room && a.indexOf(n) === i);
+  // Mua được nhiều nhất: vừa chỗ trống và vừa số vàng; thiếu vàng cho cả một món thì vẫn để 1 và khóa nút Mua.
+  const limit = Math.max(1, Math.min(room, affordable));
+  const [count, setCount] = useState(1);
+  const n = Math.min(count, limit);
+  const cost = n * item.price;
   const morale = item.id === "food" ? moraleOf(have) : null;
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -128,7 +137,7 @@ function ItemDetail({ item, profile, busy, onAction }: { item: ItemDef; profile:
           <br />
           <span className="text-caption text-on-wood-soft">
             Đang có <b className="text-on-wood">{have}</b>
-            {item.id === "food" && `/${item.max}`}
+            {(item.id === "food" || item.id === "ttkTicket") && `/${item.max}`}
           </span>
         </p>
       </div>
@@ -139,26 +148,29 @@ function ItemDetail({ item, profile, busy, onAction }: { item: ItemDef; profile:
           {MORALE_NAME[morale]}, {damageText(morale)}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-2">
-        {room <= 0 ? (
-          <span className="col-span-2 text-caption text-on-wood-soft">Đã đầy.</span>
-        ) : (
-          packs.map((n) => (
-            <Button
-              key={n}
-              type="button"
-              variant={n === 1 ? "primary" : "secondary"}
-              disabled={busy || affordable < n}
-              title={affordable < n ? `Cần ${n * item.price} vàng` : undefined}
-              aria-label={`Mua ${n} ${item.unit} ${item.name}, ${n * item.price} vàng`}
-              onClick={() => onAction(item.buy(n))}
-              className="tabular-nums"
-            >
-              {item.id === "food" && n === room && n > 10 ? "Đầy" : `Mua ${n}`} – {n * item.price}
-            </Button>
-          ))
-        )}
-      </div>
+      {room <= 0 ? (
+        <p className="text-caption text-on-wood-soft">Đã đầy.</p>
+      ) : (
+        <>
+          <QuantityField value={n} max={limit} disabled={busy || affordable < 1} onChange={setCount} />
+          <p className="flex items-baseline justify-between gap-2 border-t border-frame-line-soft pt-3">
+            <span className="text-on-wood-soft">Tổng cộng</span>
+            <b className={cn("text-base tabular-nums", affordable < 1 ? "text-danger" : "text-frame-gold")}>{GOLD.format(cost)} vàng</b>
+          </p>
+          <Button
+            type="button"
+            className="w-full"
+            disabled={busy || affordable < 1}
+            aria-label={`Mua ${n} ${item.unit} ${item.name}, ${cost} vàng`}
+            onClick={() => {
+              onAction(item.buy(n));
+              setCount(1);
+            }}
+          >
+            {affordable < 1 ? "Không đủ vàng" : "Mua"}
+          </Button>
+        </>
+      )}
     </div>
   );
 }

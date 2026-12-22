@@ -29,7 +29,7 @@ import { Select, XIcon } from "@/components/ui";
 import { Pagination, useFitPageSize } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ItemIcon, type ItemArtId } from "../art/items";
-import { ITEMS } from "../items/catalog";
+import { BAG_ITEMS } from "../items/catalog";
 import { GearIcon, GearActionIcon } from "../art/gear";
 import { gearText, PROFESSION_NAME, SLOT_NAME, TIER_CLASS } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
@@ -97,7 +97,7 @@ export default function Armory({
   const pageItems = items.slice(from, from + bagPage);
   const empties = Math.max(0, Math.min(bagPage, cells - from) - pageItems.length);
   // Kệ Vật phẩm cùng khuôn với trang bị: lưới ô vuông đủ một trang, ô trống, phân trang khi nhiều hơn một trang.
-  const goods = ITEMS.map((g) => ({ g, n: g.have(profile) })).filter((x) => x.n > 0);
+  const goods = BAG_ITEMS.map((g) => ({ g, n: g.have(profile) })).filter((x) => x.n > 0);
   const goodPages = Math.max(1, Math.ceil(goods.length / bagPage));
   const goodCurrent = Math.min(goodPage, goodPages - 1);
   const goodSlice = goods.slice(goodCurrent * bagPage, (goodCurrent + 1) * bagPage);
@@ -162,7 +162,7 @@ export default function Armory({
             }}
             className={`barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-3 text-[15px] ${itemShelf ? "is-on" : ""}`}
           >
-            Vật phẩm <span className="text-sm opacity-75 tabular-nums">{ITEMS.filter((g) => g.have(profile) > 0).length}</span>
+            Vật phẩm <span className="text-sm opacity-75 tabular-nums">{BAG_ITEMS.filter((g) => g.have(profile) > 0).length}</span>
           </button>
           {!itemShelf && slots.length > 1 && (
             <Select
@@ -430,7 +430,7 @@ function GoodPanel({
   onAction: (a: ProfileAction) => Promise<string | null>;
   onEnhance: () => void;
 }) {
-  const g = ITEMS.find((x) => x.id === id);
+  const g = BAG_ITEMS.find((x) => x.id === id);
   if (!g) return <p className="py-6 text-center text-[15px] text-[var(--on-wood-soft)]">Chọn một vật phẩm để xem số đang có và cách dùng.</p>;
   const have = g.have(profile);
   const heroes = ownedIds(profile);
@@ -443,7 +443,7 @@ function GoodPanel({
           <h3 className="barracks-title font-serif text-lg font-bold">{g.name}</h3>
           <p className="text-[15px] tabular-nums">
             Đang có <b className="text-title-on-wood">{have}</b> {g.unit}
-            {g.id === "food" && ` / ${g.max}`}
+            {(g.id === "food" || g.id === "ttkTicket") && ` / ${g.max}`}
           </p>
         </div>
       </div>
@@ -479,6 +479,11 @@ function GoodPanel({
         </SceneLink>
       )}
       <p className="text-sm"><b>Dùng ở:</b> {g.use}</p>
+      {g.id === "ttkTicket" && (
+        <SceneLink scene="TAM_TUONG_KY" className="barracks-btn is-action flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-4">
+          Sang Tầm Tướng Ký
+        </SceneLink>
+      )}
       <SceneLink scene="SHOP" className="barracks-btn flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 self-start rounded-lg px-4">
         <ShopGlyph className="size-4" /> Mua thêm ở Cửa Hàng, {g.price} vàng/{g.unit}
       </SceneLink>

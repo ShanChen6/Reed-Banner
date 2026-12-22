@@ -1,7 +1,7 @@
 "use client";
 
 // Thanh header chung của màn chơi /game, ba cột: trái là nút về Chiến trường (màn chính), giữa là bảng tên phân
-// cảnh (Doanh Trại, Cửa Hàng, chế độ chơi...), phải là vàng hiện có và menu tài khoản (Doanh Trại, cài đặt âm thanh,
+// cảnh (Doanh Trại, Cửa Hàng, chế độ chơi...), phải là vàng hiện có và menu tài khoản (có Hòm thư) (Doanh Trại, Hòm thư, cài đặt âm thanh,
 // đăng nhập/đăng xuất). Tranh phong cảnh trải hết chiều dài thanh. GameShell dựng một lần cho mọi phân cảnh; tab
 // riêng của từng màn vẫn nằm trong màn đó. Màu lấy từ token chung trong theme.css (lớp .game-header).
 

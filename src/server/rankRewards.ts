@@ -5,6 +5,8 @@
 
 import { TTK_RANK_BUNDLES, grantBundles, grantTickets, ttkRankTickets } from "@/core/tam-tuong-ky";
 import {
+  AUTO_CLAIM_GRACE_MS,
+  pushAutoRewards,
   RANK_REWARD_MODES,
   WEEKLY_RANK_REWARD_MODES,
   type Profile,
@@ -184,8 +186,11 @@ export type ClaimRankRewardResult =
   | { readonly ok: true; readonly gold: number; readonly tier: RewardTier; readonly rank: number; readonly participants: number; readonly bundles?: number; readonly tickets?: number; readonly stones?: number }
   | { readonly ok: false; readonly error: RankRewardError };
 
-/** Nhận thưởng một kỳ đã khép: ghi sổ trước (đúng một bên thắng khi gọi song song) rồi cộng vàng; cộng hỏng thì hoàn sổ. */
-export async function claimRankReward(deps: RankRewardDeps, ownerId: string, mode: unknown, period: unknown): Promise<ClaimRankRewardResult> {
+/**
+ * Nhận thưởng một kỳ đã khép: ghi sổ trước (đúng một bên thắng khi gọi song song) rồi cộng vàng; cộng hỏng thì hoàn sổ.
+ * `auto`: server tự nhận thay (thưởng bỏ quên), ghi thêm một dòng vào hộp báo cùng lần cộng vàng.
+ */
+export async function claimRankReward(deps: RankRewardDeps, ownerId: string, mode: unknown, period: unknown, auto = false): Promise<ClaimRankRewardResult> {
   if (!(await deps.isSignedIn(ownerId))) return { ok: false, error: "loginRequired" };
   if (!isMode(mode)) return { ok: false, error: "unknownMode" };
   if (typeof period !== "string") return { ok: false, error: "badRequest" };
@@ -203,7 +208,10 @@ export async function claimRankReward(deps: RankRewardDeps, ownerId: string, mod
   const updated = await updateProfile(
     deps.profiles,
     ownerId,
-    (p) => ({ ok: true as const, profile: withTtkBundles({ ...p, gold: p.gold + reward.gold, stones: p.stones + (stones.stones ?? 0) }, extras.bundles ?? 0, extras.tickets ?? 0) }),
+    (p) => {
+      const profile = withTtkBundles({ ...p, gold: p.gold + reward.gold, stones: p.stones + (stones.stones ?? 0) }, extras.bundles ?? 0, extras.tickets ?? 0);
+      return { ok: true as const, profile: auto ? pushAutoRewards(profile, [{ source: "rank", key: mode, period, gold: reward.gold, ...extras, ...stones, at: deps.now }]) : profile };
+    },
     deps.now,
   );
   if (!updated.ok) {
@@ -212,6 +220,28 @@ export async function claimRankReward(deps: RankRewardDeps, ownerId: string, mod
     return { ok: false, error: "conflict" };
   }
   return { ok: true, gold: reward.gold, tier: reward.tier, rank: st.rank, participants: st.participants, ...extras, ...stones };
+}
+
+/**
+ * Tự nhận thưởng hạng bỏ quên: các kỳ đã khép quá AUTO_CLAIM_GRACE_MS mà vẫn còn trong khung nhận và chưa nhận. Kỳ vừa
+ * khép thì để người chơi tự bấm. Trả số kỳ đã tự nhận.
+ */
+export async function autoClaimRankRewards(deps: RankRewardDeps, ownerId: string): Promise<number> {
+  if (!(await deps.isSignedIn(ownerId))) return 0;
+  let n = 0;
+  for (const source of deps.sources) {
+    const open = new Set(source.closedPeriods(deps.now, CLAIM_WINDOW_PERIODS));
+    const due = source.closedPeriods(deps.now - AUTO_CLAIM_GRACE_MS, CLAIM_WINDOW_PERIODS).filter((p) => open.has(p));
+    if (due.length === 0) continue;
+    const claimed = await deps.claims.claimed(ownerId, source.mode, due);
+    for (const period of due) {
+      if (claimed.has(period)) continue;
+      const st = await source.standing(period, ownerId);
+      if (!st || !rankRewardGold(source.mode, st.rank, st.participants)) continue;
+      if ((await claimRankReward(deps, ownerId, source.mode, period, true)).ok) n++;
+    }
+  }
+  return n;
 }
 
 /** Đá Cường Hóa kèm một bậc thưởng (chỉ Hành Thương Ký); bỏ trường khi 0. */

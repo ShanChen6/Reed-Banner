@@ -164,6 +164,7 @@ import {
 | `Alert` | error/warning/success/info; role alert cho lỗi, status cho thông báo |
 | `Badge` | default/muted/success/warning/danger |
 | `Divider` | Đường ngăn có chữ ở giữa |
+| `QuantityField` | Import riêng từ `@/components/ui/QuantityField` (client). Ô số lượng: bớt, gõ số, thêm, "Tối đa"; số báo ra luôn nằm trong `min`..`max`. Nút hành động (Mua, Bán...) đặt riêng ở nơi gọi, tổng tiền ghi cạnh nút. Dùng ở Cửa Hàng (quầy Vật phẩm), Hành Thương Ký; chỗ chọn số lượng mới thì dùng lại, không tự làm ô khác |
 | `Pagination`, `usePagedItems`, `PageControls` | Import riêng từ `@/components/ui/Pagination`. `Pagination` cho API cursor (busy, nhãn, className); `usePagedItems(items, pageSize)` + `PageControls` cắt trang danh sách có sẵn ở client, hiện "Trang x/y", ẩn khi chỉ một trang. Trải `{...paged.listProps}` lên phần tử bọc danh sách để trang ít mục (trang cuối) giữ chiều cao trang đầy, nút phân trang và khối bên dưới không nhảy |
 
 `Button` mặc định `type="button"`; nút gửi form phải đặt `type="submit"`. Dùng link thật khi điều hướng; không bọc link bên trong button. `Pagination` nhận hasPrevious/hasNext/onPrevious/onNext; logic cursor và truy vấn nằm ở màn gọi. Danh sách dài (thẻ bán, túi đồ, lưới tướng) cắt trang bằng `usePagedItems` thay vì bắt người chơi cuộn; đặt `key` theo bộ lọc để về trang đầu khi đổi lọc.

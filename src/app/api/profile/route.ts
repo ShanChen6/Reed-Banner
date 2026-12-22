@@ -1,15 +1,19 @@
-// GET /api/profile: hồ sơ tiến trình của người chơi hiện tại (chưa có thì là hồ sơ mới).
+// GET /api/profile: hồ sơ tiến trình của người chơi hiện tại (chưa có thì là hồ sơ mới), đã tự nhận thưởng bỏ quên.
 // POST /api/profile `{ action }`: nâng kỹ năng, mua nhân vật, trang bị…; server tự kiểm tra luật.
 
 import { NextResponse, type NextRequest } from "next/server";
 import { applyProfileAction, newProfile, parseProfileAction } from "@/core";
-import { guestOf, newGuestId, readJson, setGuestCookie } from "@/server/http";
+import { formationDeps, guestOf, newGuestId, rankRewardDeps, readJson, setGuestCookie } from "@/server/http";
+import { openProfile } from "@/server/autoRewards";
 import { loadProfile, updateProfile } from "@/server/profiles";
 import { profileStore } from "@/server/store";
 
 export async function GET(request: NextRequest) {
   const owner = await guestOf(request);
-  const stored = owner ? await loadProfile(profileStore(), owner) : { profile: newProfile(), version: 0 };
+  // Người đã có hồ sơ: tự nhận thưởng bỏ quên trước khi trả (thư báo nằm trong profile.autoRewards).
+  const stored = owner
+    ? await openProfile({ profiles: profileStore(), rank: rankRewardDeps, formation: formationDeps, now: Date.now() }, owner)
+    : { profile: newProfile(), version: 0 };
   return NextResponse.json(stored, { headers: { "cache-control": "no-store" } });
 }
 
