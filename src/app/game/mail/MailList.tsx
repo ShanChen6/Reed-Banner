@@ -1,5 +1,6 @@
 // Danh sách thư trong Hòm thư; chưa có thư thì báo trống, không có nút xóa.
 
+import { MAIL_KEEP_DAYS } from "@/core";
 import { Button, MailIcon } from "@/components/ui";
 import { CoinGlyph } from "../header/HeaderGold";
 import { periodLabel, type Letter } from "./letters";
@@ -22,7 +23,7 @@ export function MailList({ letters, seen, busy, onRead, onDeleteAll }: {
   return (
     <>
       <p className="text-sm text-on-wood-soft">
-        Thưởng tướng quân quên nhận được doanh trại nhận thay và gửi về đây. Vàng, phiếu đã cộng sẵn; đọc xong có thể xóa thư.
+        Thưởng tướng quân quên nhận được doanh trại nhận thay và gửi về đây. Vàng, phiếu đã cộng sẵn; đọc xong có thể xóa thư. Thư tự xóa sau {MAIL_KEEP_DAYS} ngày.
       </p>
       <ul className="flex flex-col gap-2">
         {letters.map((l) => (

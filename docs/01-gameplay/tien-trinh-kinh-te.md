@@ -45,7 +45,7 @@
 
 ### 2.1 Thưởng bỏ quên và Hòm thư (Shan chốt 22/12/2026)
 
-Thưởng đã đủ điều kiện mà người chơi quên bấm nhận thì server **tự nhận thay, phát đủ 100%**, rồi gửi một lá thư vào **Hòm thư** ở header để báo (mẫu "Thư hệ thống"). Vàng, phiếu, gói nguyên tố, Đá Cường Hóa cộng ngay lúc tự nhận; thư chỉ để báo, đọc xong xóa được. Có thư mới thì lá mới nhất tự mở khi vào game.
+Thưởng đã đủ điều kiện mà người chơi quên bấm nhận thì server **tự nhận thay, phát đủ 100%**, rồi gửi một lá thư vào **Hòm thư** ở header để báo (mẫu "Thư hệ thống"). Vàng, phiếu, gói nguyên tố, Đá Cường Hóa cộng ngay lúc tự nhận; thư chỉ để báo, đọc xong xóa được, và tự xóa sau 30 ngày kể từ lúc gửi (`MAIL_KEEP_DAYS`, Shan 23/12/2026). Có thư mới thì lá mới nhất tự mở khi vào game.
 
 | Nguồn | Khi nào tự nhận |
 | --- | --- |

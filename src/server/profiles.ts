@@ -61,12 +61,12 @@ export async function updateProfile<E>(
 }
 
 /**
- * Ghi các nhiệm vụ kỳ cũ được tự nhận khi người chơi mở game (GET /api/profile). Không có gì để nhận thì không ghi.
+ * Ghi các nhiệm vụ kỳ cũ được tự nhận và bỏ thư quá hạn khi người chơi mở game (GET /api/profile). Không có gì đổi thì không ghi.
  * Ghi hỏng (đụng request khác) thì trả hồ sơ đã đọc; lần ghi sau vẫn tự nhận.
  */
 export async function loadSettledProfile(store: ProfileStore, ownerId: string, now: number): Promise<StoredProfile> {
   const cur = await loadProfile(store, ownerId);
-  if (settleForgottenQuests(cur.profile, now).items.length === 0) return cur;
+  if (settleForgottenQuests(cur.profile, now).profile === cur.profile) return cur;
   const r = await updateProfile(store, ownerId, (p) => ({ ok: true as const, profile: p }), now);
   return r.ok ? r.stored : cur;
 }

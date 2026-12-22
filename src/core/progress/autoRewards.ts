@@ -22,6 +22,10 @@ export interface AutoReward {
 /** Giữ tối đa chừng này dòng trong Hòm thư; dòng cũ nhất rơi trước (vàng vẫn đã cộng). */
 export const AUTO_REWARDS_MAX = 60;
 
+/** Thư tự xóa sau chừng này ngày kể từ lúc gửi, đã đọc hay chưa (Shan 23/12/2026); vàng vẫn đã cộng. */
+export const MAIL_KEEP_DAYS = 30;
+const MAIL_KEEP_MS = MAIL_KEEP_DAYS * 24 * 60 * 60 * 1000;
+
 /** Thưởng hạng và Trận Đồ chỉ tự nhận khi kỳ đã khép quá mốc này, để người chơi còn tự bấm nhận. */
 export const AUTO_CLAIM_GRACE_MS = 24 * 60 * 60 * 1000;
 
@@ -65,11 +69,23 @@ export function pushAutoRewards<P extends { readonly autoRewards?: readonly Auto
 /** Mã một dòng để xóa thư: nguồn, khóa, kỳ (mỗi dòng là duy nhất vì mỗi kỳ chỉ nhận một lần). */
 export const autoRewardId = (r: Pick<AutoReward, "source" | "key" | "period">) => `${r.source}:${r.key}:${r.period}`;
 
-/** Xóa các dòng (thư) người chơi đã đọc; id lạ bị bỏ qua. Vàng đã cộng từ lúc tự nhận nên xóa không mất gì. */
-export function deleteAutoRewards<P extends { readonly autoRewards?: readonly AutoReward[] }>(profile: P, ids: readonly string[]): P {
-  const drop = new Set(ids);
-  const rest = (profile.autoRewards ?? []).filter((r) => !drop.has(autoRewardId(r)));
+/** Giữ lại các dòng thỏa `keep`; không bỏ dòng nào thì trả đúng hồ sơ cũ, hết dòng thì bỏ cả trường. */
+function keepAutoRewards<P extends { readonly autoRewards?: readonly AutoReward[] }>(profile: P, keep: (r: AutoReward) => boolean): P {
+  const all = profile.autoRewards ?? [];
+  const rest = all.filter(keep);
+  if (rest.length === all.length) return profile;
   const next = { ...profile, autoRewards: rest };
   if (rest.length === 0) delete (next as { autoRewards?: readonly AutoReward[] }).autoRewards;
   return next;
+}
+
+/** Xóa các dòng (thư) người chơi đã đọc; id lạ bị bỏ qua. Vàng đã cộng từ lúc tự nhận nên xóa không mất gì. */
+export function deleteAutoRewards<P extends { readonly autoRewards?: readonly AutoReward[] }>(profile: P, ids: readonly string[]): P {
+  const drop = new Set(ids);
+  return keepAutoRewards(profile, (r) => !drop.has(autoRewardId(r)));
+}
+
+/** Bỏ thư đã gửi quá MAIL_KEEP_DAYS ngày. */
+export function expireAutoRewards<P extends { readonly autoRewards?: readonly AutoReward[] }>(profile: P, now: number): P {
+  return keepAutoRewards(profile, (r) => now - r.at <= MAIL_KEEP_MS);
 }
