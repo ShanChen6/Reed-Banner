@@ -1,13 +1,13 @@
 "use client";
 
-// Hòm thư ở header (Shan chốt 22/12/2026, mẫu "Thư hệ thống"): thưởng bỏ quên server đã tự nhận thay được gửi thành thư.
-// Vàng, phiếu đã cộng sẵn; thư chỉ để báo, đọc xong thì xóa. Có thư mới (tự nhận sau lần xem trước) thì tự mở lá thư
-// mới nhất. Nút hòm thư chỉ hiện khi còn thư. Danh sách thư đến từ sự kiện PROFILE_MAIL_EVENT mỗi lần tải hồ sơ.
+// Hòm thư (Shan chốt 22/12/2026, mẫu "Thư hệ thống"; mục trong menu avatar theo Shan 23/12): thưởng bỏ quên server đã
+// tự nhận thay được gửi thành thư. Vàng, phiếu đã cộng sẵn; thư chỉ để báo, đọc xong thì xóa. Có thư mới (tự nhận sau lần
+// xem trước) thì tự mở lá thư mới nhất. Danh sách thư đến từ sự kiện PROFILE_MAIL_EVENT mỗi lần tải hồ sơ.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AutoReward } from "@/core";
 import { FrameDialog } from "@/components/game-ui";
-import { Button, ChevronLeftIcon, MailIcon, ScrollTextIcon } from "@/components/ui";
+import { Button, ChevronLeftIcon, MailIcon } from "@/components/ui";
 import { PROFILE_MAIL_EVENT, sendProfileAction } from "../battle/online";
 import { ItemIcon } from "../art/items";
 import { CoinGlyph } from "../header/HeaderGold";
@@ -33,7 +33,8 @@ function writeSeen(at: number) {
   }
 }
 
-export default function MailBox() {
+/** Thư trong hồ sơ, số thư chưa xem và hộp Hòm thư; menu avatar dựng nút mở, hộp tự mở khi có thư mới. */
+export function useMailBox() {
   const [rewards, setRewards] = useState<readonly AutoReward[]>([]);
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
@@ -78,31 +79,17 @@ export default function MailBox() {
     setReading(null);
   };
 
-  if (letters.length === 0) return null;
   const unread = letters.filter((l) => l.at > seen).length;
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title="Hòm thư"
-        aria-label={`Hòm thư, ${letters.length} thư`}
-        className="game-header-btn game-header-chip relative grid size-10 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
-      >
-        <MailIcon className="size-5 text-[var(--frame-gold)]" />
-        <span aria-hidden className={`absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full px-1 text-caption leading-5 font-bold tabular-nums ${unread > 0 ? "bg-[var(--lacquer)] text-white" : "bg-wood-inset text-on-wood-soft"}`}>
-          {letters.length}
-        </span>
-      </button>
-      <FrameDialog open={open} title={letter ? letter.title : "Hòm thư"} onClose={close} reading narrow={!!letter}>
-        {letter ? (
-          <LetterView letter={letter} busy={busy} onBack={() => setReading(null)} onDelete={() => void remove(letter.ids)} />
-        ) : (
-          <MailList letters={letters} seen={seen} busy={busy} onRead={setReading} onDeleteAll={() => void remove(letters.flatMap((l) => l.ids))} />
-        )}
-      </FrameDialog>
-    </>
+  const dialog = (
+    <FrameDialog open={open} title={letter ? letter.title : "Hòm thư"} onClose={close} reading narrow={!!letter}>
+      {letter ? (
+        <LetterView letter={letter} busy={busy} onBack={() => setReading(null)} onDelete={() => void remove(letter.ids)} />
+      ) : (
+        <MailList letters={letters} seen={seen} busy={busy} onRead={setReading} onDeleteAll={() => void remove(letters.flatMap((l) => l.ids))} />
+      )}
+    </FrameDialog>
   );
+  return { count: letters.length, unread, show: () => setOpen(true), dialog };
 }
 
 function MailList({ letters, seen, busy, onRead, onDeleteAll }: {
@@ -157,7 +144,7 @@ function LetterView({ letter, busy, onBack, onDelete }: { letter: Letter; busy: 
         <ul aria-label="Thưởng đã nhận" className="flex flex-wrap gap-2">
           <Reward icon={<CoinGlyph className="size-7 shrink-0" />} amount={letter.gold} label="vàng" />
           {letter.stones > 0 && <Reward icon={<ItemIcon id="stone" className="size-7" />} amount={letter.stones} label="Đá Cường Hóa" />}
-          {letter.tickets > 0 && <Reward icon={<ScrollTextIcon className="size-6" />} amount={letter.tickets} label="phiếu Tầm Tướng Ký" />}
+          {letter.tickets > 0 && <Reward icon={<ItemIcon id="ttkTicket" className="size-7" />} amount={letter.tickets} label="phiếu Tầm Tướng Ký" />}
           {letter.bundles > 0 && <Reward icon={<ItemIcon id="ttkBundle" className="size-7" />} amount={letter.bundles} label="gói nguyên tố" />}
         </ul>
         <div className="flex items-center justify-end gap-2 font-serif text-sm italic">

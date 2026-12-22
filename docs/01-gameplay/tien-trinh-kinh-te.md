@@ -51,7 +51,7 @@ Thưởng đã đủ điều kiện mà người chơi quên bấm nhận thì s
 | Thưởng hạng (Nhật Lệnh, Quần Hùng, Trấn Ải, Tháp Thiên Mệnh, Tầm Tướng Ký, Hành Thương Ký) | Kỳ đã khép **quá 1 ngày** mà chưa nhận, còn trong khung 7 kỳ. Dò mỗi ngày một lần khi mở game. Chỉ tài khoản đã ghi danh. |
 | Ván thắng Trận Đồ | Kỳ đã khép quá 1 ngày mà chưa nhận. Dò cùng lúc với thưởng hạng. |
 
-Điểm danh không tự làm (là việc người chơi chủ động). Mốc lãi ngày Hành Thương Ký chưa tự nhận. Tháp Thiên Mệnh tự nhận thưởng chu kỳ cũ từ trước (không gửi thư). Code: `src/core/progress/autoRewards.ts`, `settleForgottenQuests` (profile.ts), `src/server/autoRewards.ts`, `src/app/game/mail/`.
+Điểm danh không tự làm (là việc người chơi chủ động). Mốc lãi ngày Hành Thương Ký chưa tự nhận. Tháp Thiên Mệnh tự nhận thưởng chu kỳ cũ từ trước (không gửi thư). Hòm thư là một mục trong menu avatar (chấm son ở avatar khi có thư chưa xem, Shan 23/12/2026). Code: `src/core/progress/autoRewards.ts`, `settleForgottenQuests` (profile.ts), `src/server/autoRewards.ts`, `src/app/game/mail/`.
 
 ## 3. Cửa hàng
 

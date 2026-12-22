@@ -11,7 +11,7 @@ import { FrameDialog } from "@/components/game-ui";
 import { Button, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ItemIcon, type ItemArtId } from "../art/items";
-import { ITEMS, type ItemDef } from "../items/catalog";
+import { ITEMS, TTK_TICKET_ITEM, type ItemDef } from "../items/catalog";
 import { buyBundleApi, ERROR_TEXT as TTK_ERROR, fetchRanked, newRequestId, type TtkRankedView } from "../tam-tuong-ky/client";
 import { SceneLink } from "../SceneContext";
 import { ShopCell, ShopGrid } from "./ShopGrid";
@@ -58,7 +58,9 @@ export default function ItemsStore({
   const entries: Entry[] = [
     ...ITEMS.map((item): Entry => ({ kind: "item", id: item.id, item })),
     ...(ttk ? [{ kind: "ttk", id: "ttkBundle" } as const] : []),
-  ].filter((e) => kind === "all" || (kind === "mode") === (e.kind === "ttk"));
+    // Phiếu Tầm Tướng Ký không bán: ô chỉ cho xem số đang có và cách nhận (Shan 23/12/2026).
+    ...(profile.tamTuongKy ? [{ kind: "item", id: "ttkTicket", item: TTK_TICKET_ITEM } as const] : []),
+  ].filter((e) => kind === "all" || (kind === "mode") === (e.kind === "ttk" || e.id === "ttkTicket"));
   const current = entries.find((e) => e.id === open) ?? null;
 
   return (
@@ -90,7 +92,7 @@ export default function ItemsStore({
           const n = e.item.have(profile);
           return (
             <ShopCell
-              label={`${e.item.name}, ${e.item.price} vàng một ${e.item.unit}, đang có ${n}`}
+              label={e.item.buy ? `${e.item.name}, ${e.item.price} vàng một ${e.item.unit}, đang có ${n}` : `${e.item.name}, không bán, đang có ${n}`}
               selected={open === e.id}
               onClick={() => setOpen(e.id)}
               icon={<ItemIcon id={e.id} className="size-full" />}
@@ -114,6 +116,26 @@ export default function ItemsStore({
 
 function ItemDetail({ item, profile, busy, onAction }: { item: ItemDef; profile: Profile; busy: boolean; onAction: (a: ProfileAction) => void }) {
   const have = item.have(profile);
+  const buy = item.buy;
+  if (!buy)
+    return (
+      <div className="flex flex-col gap-3 text-sm">
+        <div className="flex items-center gap-3">
+          <ItemIcon id={item.id} className="size-20 shrink-0" />
+          <p className="text-on-wood tabular-nums">
+            Không bán ở Cửa Hàng
+            <br />
+            <span className="text-caption text-on-wood-soft">
+              Đang có <b className="text-on-wood">{have}</b>/{item.max} {item.unit}
+            </span>
+          </p>
+        </div>
+        <p className="text-on-wood-soft">{item.text}</p>
+        <p className="text-caption text-on-wood-soft">
+          Dùng ở <SceneLink scene="TAM_TUONG_KY" className="ui-link text-frame-gold underline underline-offset-2">Tầm Tướng Ký</SceneLink>.
+        </p>
+      </div>
+    );
   const room = item.max - have;
   const affordable = Math.floor(profile.gold / item.price);
   // Gói mua: 1, 10 và vừa đầy (lương) — bỏ gói trùng hoặc vượt chỗ trống.
@@ -151,7 +173,7 @@ function ItemDetail({ item, profile, busy, onAction }: { item: ItemDef; profile:
               disabled={busy || affordable < n}
               title={affordable < n ? `Cần ${n * item.price} vàng` : undefined}
               aria-label={`Mua ${n} ${item.unit} ${item.name}, ${n * item.price} vàng`}
-              onClick={() => onAction(item.buy(n))}
+              onClick={() => onAction(buy(n))}
               className="tabular-nums"
             >
               {item.id === "food" && n === room && n > 10 ? "Đầy" : `Mua ${n}`} – {n * item.price}
