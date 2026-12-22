@@ -16,7 +16,7 @@ export function FrameDialog({ open, title, onClose, children, className, narrow 
   className?: string;
   /** Hộp hẹp (28rem) cho nội dung ngắn như chi tiết nhiệm vụ. */
   narrow?: boolean;
-  /** Hộp chỉ để đọc: đóng bằng nút X ở góc phải, không có nút "Xong". */
+  /** Hộp chỉ để đọc, hoặc đã có nút chính riêng (Mua, Bán): đóng bằng nút X ở góc phải, không có nút "Xong". */
   reading?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
