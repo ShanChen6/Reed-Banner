@@ -9,7 +9,7 @@ import { accountStore } from "@/server/store";
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "badRequest" }, { status: 400 });
   const deps = formationDeps();
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner) return NextResponse.json({ error: deps.enabled ? "loginRequired" : "featureDisabled" }, { status: deps.enabled ? 401 : 403 });
   const body = (await readJson(request)) as { level?: unknown } | null;
   const account = await accountStore().get(owner);

@@ -2,7 +2,7 @@
 // thì trả JSON `{ to }` hoặc `{ error }` để trang không phải tải lại khi sai; form thường thì chuyển hướng như trước.
 
 import { NextResponse, type NextRequest } from "next/server";
-import { formText, LOGIN_MAX_AGE, sameOrigin, setAccountCookie } from "@/server/http";
+import { formText, sameOrigin, setLoginCookie } from "@/server/http";
 import { safeReturnTo } from "@/server/oauth";
 import { login, type PasswordError } from "@/server/password";
 import { accountStore } from "@/server/store";
@@ -19,6 +19,6 @@ export async function POST(request: NextRequest) {
   const r = await login(accountStore(), { username, password: formText(form, "password") }, Date.now());
   if (!r.ok) return fail(r.error);
   const res = json ? NextResponse.json({ to: returnTo }, { headers: { "cache-control": "no-store" } }) : NextResponse.redirect(new URL(returnTo, request.nextUrl.origin), 303);
-  setAccountCookie(res, r.accountId, LOGIN_MAX_AGE);
+  await setLoginCookie(res, r.accountId);
   return res;
 }

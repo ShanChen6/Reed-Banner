@@ -5,7 +5,7 @@ import { claimFormation, formationHttpStatus } from "@/server/formation";
 import { formationDeps, guestOf, readJson, sameOrigin } from "@/server/http";
 
 export async function POST(request: NextRequest) {
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!sameOrigin(request)) return NextResponse.json({ error: "badRequest" }, { status: 400 });
   if (!owner) {
     const enabled = formationDeps().enabled;

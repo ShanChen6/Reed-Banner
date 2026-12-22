@@ -65,6 +65,7 @@
   - Danh tính đã thuộc một tài khoản (đăng nhập ở máy khác): chuyển sang tài khoản đó; khách đang dùng trên máy này bị bỏ lại.
   - Đang ở tài khoản đã đăng nhập mà đăng nhập thêm nhà cung cấp kia: gắn cả hai vào cùng tài khoản.
   - Đăng xuất: xóa cookie; lần chơi sau là khách mới.
+  - **Đổi hoặc đặt lại mật khẩu thì đăng xuất mọi máy** (Shan chốt 23/12/2026): cookie mang số phiên của tài khoản (`accounts.session_version`), đổi mật khẩu thì số này tăng một trong cùng câu lệnh. Mỗi request so số trong cookie với database (`src/server/cookieOwner.ts`), lệch thì coi như chưa đăng nhập. Cookie phát trước đó không ghi số, tính là 0 nên không ai bị đăng xuất khi cập nhật.
 - **Tên đăng nhập + mật khẩu** (Shan đồng ý 19/10/2026, bản chưa có email; `src/server/password.ts`):
   - Lưu như một danh tính nhà cung cấp `password` trong bảng `identities` (subject là tên đăng nhập, cột `password_hash`). Mỗi tài khoản tối đa một tên đăng nhập; đăng ký khi đang là khách hoặc đã đăng nhập Google/GitHub thì gắn vào chính tài khoản đó.
   - Tên đăng nhập 3–20 ký tự `a-z 0-9 . _`, không phân biệt hoa thường. Mật khẩu từ 8 ký tự, băm scrypt (N=16384, muối riêng), lưu kèm tham số để sau này đổi được.

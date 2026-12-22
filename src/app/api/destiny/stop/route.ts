@@ -4,7 +4,7 @@ import { stopDestinyRun } from "@/server/destiny";
 import { guestOf, serverDeps } from "@/server/http";
 
 export async function POST(request: NextRequest) {
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner) return NextResponse.json({ stopped: false });
   const result = await stopDestinyRun(owner, serverDeps());
   return NextResponse.json(result, {

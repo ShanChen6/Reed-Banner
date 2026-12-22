@@ -44,7 +44,7 @@ export function LoginScene({
     <AuthCard title="Trình danh" subtitle="Trình danh hiệu để vào trại. Chiến công theo bạn tới mọi nơi đặt chân." oauthError={q.oauthError}>
       <div className="mt-5 flex flex-col gap-3">
         <Notice show={q.emailVerified}>Thư tín đã xác nhận. Xin trình danh hiệu để vào trại.</Notice>
-        <Notice show={q.passwordChanged}>Đã đổi mật lệnh. Xin trình danh lại bằng mật lệnh mới.</Notice>
+        <Notice show={q.passwordChanged}>Đã đổi mật lệnh và đăng xuất mọi máy. Xin trình danh lại bằng mật lệnh mới.</Notice>
         <ProviderButtons providers={providers} />
         <Divider>{providers.length > 0 ? "hoặc trình danh hiệu và mật lệnh" : "Trình danh hiệu và mật lệnh"}</Divider>
         <LoginForm username={q.username} error={q.error} messages={PASSWORD_ERROR} />
@@ -159,7 +159,7 @@ export function AccountScene({
       <p className="text-sm">
         Danh hiệu: <span className="font-semibold">{account.username}</span>
       </p>
-      <Notice show={q.passwordReset}>Đã đặt mật lệnh mới.</Notice>
+      <Notice show={q.passwordReset}>Đã đặt mật lệnh mới. Các máy khác đã bị đăng xuất.</Notice>
       <SceneLink scene="CHANGE_PASSWORD" className={buttonVariants({ variant: "secondary", className: "self-start" })}>
         Đổi mật lệnh
       </SceneLink>
@@ -293,10 +293,10 @@ export function AccountScene({
   );
 }
 
-/** Đổi mật lệnh thành màn riêng cùng thư cuộn với Trình danh (Shan 23/12/2026); đổi xong phải trình danh lại. */
+/** Đổi mật lệnh thành màn riêng cùng thư cuộn với Trình danh (Shan 23/12/2026); đổi xong mọi máy phải trình danh lại. */
 export function ChangePasswordScene({ q, username }: { q: AuthParams; username: string | null }) {
   return (
-    <AuthCard title="Đổi mật lệnh" subtitle={username ? `Danh hiệu ${username}. Đổi xong xin trình danh lại bằng mật lệnh mới.` : undefined}>
+    <AuthCard title="Đổi mật lệnh" subtitle={username ? `Danh hiệu ${username}. Đổi xong, mọi máy phải trình danh lại bằng mật lệnh mới.` : undefined}>
       <div className="mt-5 flex flex-col gap-3">
         {username ? (
           <ChangePasswordForm username={username} error={q.error} />

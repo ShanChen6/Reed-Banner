@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const board = request.nextUrl.searchParams.get("board") ?? "campaign";
   if (!isBoardId(board))
     return NextResponse.json({ error: "badRequest" }, { status: 400 });
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   // Bảng xếp hạng của chế độ online có thưởng: khách không xem (Shan, 01/11/2026).
   if (!owner || !(await isSignedInAccount(owner))) return loginRequiredResponse();
   const season = request.nextUrl.searchParams.get("season");

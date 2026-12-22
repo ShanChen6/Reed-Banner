@@ -6,7 +6,7 @@ import { guestOf, respond, serverDeps } from "@/server/http";
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner) return respond({ ok: false, error: "notFound" });
   return respond(await getBattle(id, owner, serverDeps()));
 }

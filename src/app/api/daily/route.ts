@@ -9,7 +9,7 @@ import { dailyStore } from "@/server/store";
 export async function GET(request: NextRequest) {
   const secret = process.env.SESSION_SECRET;
   if (!secret) return NextResponse.json({ error: "unavailable" }, { status: 503 });
-  const viewer = guestOf(request);
+  const viewer = await guestOf(request);
   // Nhật Lệnh có bảng xếp hạng và thưởng: khách không xem đề và bảng.
   if (!viewer || !(await isSignedInAccount(viewer))) return loginRequiredResponse();
   const now = Date.now();

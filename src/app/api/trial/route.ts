@@ -8,6 +8,6 @@ export async function GET(request: NextRequest) {
   const deps = serverDeps();
   if (!deps.trialEnabled)
     return NextResponse.json({ enabled: false, error: "featureDisabled" }, { headers: { "cache-control": "no-store" } });
-  const overview = await trialOverview(deps.profiles, guestOf(request), trialRegistry());
+  const overview = await trialOverview(deps.profiles, await guestOf(request), trialRegistry());
   return NextResponse.json(overview, { headers: { "cache-control": "no-store" } });
 }

@@ -337,8 +337,13 @@ describe("dịch vụ trận online", () => {
 
   it("cookie khách có chữ ký, sửa id thì không hợp lệ", () => {
     const id = newGuestId();
-    const v = signGuest(id, "k");
-    assert.equal(verifyGuest(v, "k"), id);
+    const v = signGuest(id, 0, "k");
+    assert.deepEqual(verifyGuest(v, "k"), { id, version: 0 });
+    // Số phiên nằm trong phần được ký: sửa số hay bỏ số đều hỏng.
+    const v2 = signGuest(id, 2, "k");
+    assert.deepEqual(verifyGuest(v2, "k"), { id, version: 2 });
+    assert.equal(verifyGuest(v2.replace(".2.", ".3."), "k"), null);
+    assert.equal(verifyGuest(v2.replace(".2.", "."), "k"), null);
     assert.equal(verifyGuest(v.replace("g_", "g_x"), "k"), null);
     assert.equal(verifyGuest(v, "khac"), null);
     assert.equal(verifyGuest(undefined, "k"), null);
