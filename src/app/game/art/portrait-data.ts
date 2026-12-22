@@ -121,11 +121,21 @@ export const NPC_PORTRAIT_IDS: ReadonlySet<string> = new Set([
   "story-tuong-bo-hai",
   "tien-du-healer",
   "tien-du-vanguard",
+  // Tùy tướng của sứ quân ở Tái đấu đã có chân dung riêng (Shan vẽ 23/12/2026).
+  "binhKieu-pho",
+  "binhKieu-y",
+  "duongLam-pho",
+  "duongLam-y",
+  "tamDai-pho",
+  "tamDai-phap",
+  "teGiang-pho",
+  "teGiang-quan",
 ]);
 
 /**
  * Phó tướng, lang y, quân sư đi cùng 12 sứ quân ở Tái đấu (id trong `src/core/campaign/warlords.ts`, `hero: false`) mượn
  * tranh NPC Bình Loạn: cùng cứ điểm nếu đã có tranh, không thì người cùng nghề ở phe gần nhất (Shan báo thiếu hình 23/12/2026).
+ * Ai có chân dung riêng trong `NPC_PORTRAIT_IDS` thì chỉ mượn hình động trong trận.
  */
 export const AIDE_ART: Readonly<Record<string, string>> = {
   "binhKieu-pho": "ngo-951-soldier",
@@ -154,7 +164,7 @@ export const AIDE_ART: Readonly<Record<string, string>> = {
 export const artIdOf = (id: string): string => AIDE_ART[id] ?? id;
 
 export function portraitUrl(rawId: string): string | null {
-  const id = artIdOf(rawId);
+  const id = NPC_PORTRAIT_IDS.has(rawId) ? rawId : artIdOf(rawId);
   if (NPC_PORTRAIT_IDS.has(id)) return `/art/npc/${id}.webp`;
   return PHOTOS[id] ?? null;
 }

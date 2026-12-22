@@ -9,11 +9,7 @@ export type ModeIconKind =
   | "practice" | "play" | "campaign" | "trial" | "destiny" | "survival" | "daily" | "arena"
   | "formation" | "clear-path" | "scout" | "maze" | "tam-tuong-ky" | "expedition" | "three-armies" | "go" | "trade" | "tycoon";
 
-/** Chế độ chưa có ảnh biểu tượng: ModeIcon không vẽ gì (TODO tranh: public/art/modes/<slug>.webp). */
-const NO_ICON: ReadonlySet<ModeIconKind> = new Set<ModeIconKind>(["three-armies", "go"]);
-
 /** Biểu tượng chế độ (ảnh vẽ, tách nền sẵn). */
 export function ModeIcon({ kind, className }: { kind: ModeIconKind; className?: string }) {
-  if (NO_ICON.has(kind)) return null;
   return <Image src={`/art/modes/${kind}.webp`} alt="" aria-hidden width={64} height={64} className={className} />;
 }
