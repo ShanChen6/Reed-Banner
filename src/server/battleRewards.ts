@@ -124,7 +124,7 @@ export async function rewardCampaignV2(
     settlement.verdict.status === "succeeded";
   const quit = match.forfeited && !completed;
   const earned = battleRewards(match.battle, HUMAN, completed);
-  const rewards = quit ? forfeitRewards(earned) : earned;
+  const rewards = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
   const ids = match.battle.sides[HUMAN].fighters.map((fighter) => fighter.id);
   const rolled = quit ? null : rollDrop(
     createRng(dropSeed(r.id)),
@@ -407,7 +407,7 @@ export async function reward(
     HUMAN,
     match.survival ? cleared > 0 : undefined,
   );
-  const rewards = quit ? forfeitRewards(earned) : earned;
+  const rewards = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
   const ids = match.battle.sides[HUMAN].fighters.map((f) => f.id);
   const rolled = quit ? null : rollDrop(
     createRng(dropSeed(r.id)),

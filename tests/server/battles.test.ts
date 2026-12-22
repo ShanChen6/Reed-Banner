@@ -211,10 +211,28 @@ describe("dịch vụ trận online", () => {
     assert.equal(await store.save(stale, view.seq), false);
   });
 
+  it("đầu hàng trước lượt 5 không cộng vàng đã nhặt, từ lượt 5 thì cộng", async () => {
+    for (const [number, gold] of [[8, 0], [9, 30]] as const) {
+      const { store, profiles, id } = await setup();
+      const before = (await loadProfile(profiles, "g_1")).profile.gold;
+      const rec = (await store.get(id))!;
+      const battle = structuredClone(rec.match.battle);
+      battle.sides[0].gold = 10;
+      battle.turn.number = number;
+      battle.turn.deadline = null;
+      const seq = rec.match.seq + 1;
+      assert.ok(await store.save({ ...rec, match: { ...rec.match, battle, seq } }, rec.match.seq));
+      const r = await actBattle(id, "g_1", { seq, action: { type: "surrender" } }, { store, profiles, now: T0 + 1000 });
+      assert.ok(r.ok && r.outcome);
+      assert.equal(r.outcome.rewards.gold, gold);
+      assert.equal((await loadProfile(profiles, "g_1")).profile.gold, before + gold);
+    }
+  });
+
   it("trận kết thúc thì cộng thưởng vào hồ sơ đúng một lần", async () => {
     const { store, profiles, id } = await setup();
     const before = (await loadProfile(profiles, "g_1")).version;
-    // Bỏ trận quá 24 giờ: xử thua, vẫn nhận kinh nghiệm cơ bản.
+    // Bỏ trận quá 24 giờ: xử thua.
     const later = T0 + ABANDON_MS + 1000;
     const r = await getBattle(id, "g_1", { store, profiles, now: later });
     assert.ok(r.ok && r.view.battle.winner === 1 && r.view.forfeited);

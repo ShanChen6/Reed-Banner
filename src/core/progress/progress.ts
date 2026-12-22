@@ -390,10 +390,23 @@ export function battleRewards(
   return { won, xp: own.fighters.map(() => each), gold };
 }
 
+/** Bỏ trận từ lượt này trở đi thì giữ vàng đã nhặt; sớm hơn thì mất, để không nhặt vàng rồi đầu hàng lặp lại (Shan 23/12/2026). */
+export const FORFEIT_GOLD_TURN = 5;
+
+/** `turnNumber` là `turn.number` của trận, đếm lượt cả hai phe; lượt của mỗi phe là một nửa, làm tròn lên. */
+export function forfeitKeepsGold(turnNumber: number): boolean {
+  return Math.ceil(turnNumber / 2) >= FORFEIT_GOLD_TURN;
+}
+
 /**
  * Bỏ trận (đầu hàng, hoặc bỏ đi quá lâu): không có kinh nghiệm, để không đầu hàng ngay lấy thưởng trận thua hết ván này tới
- * ván khác (Shan 23/12/2026). Vàng đã nhặt trên bàn vẫn giữ. Món rơi và nhiệm vụ "Đánh trận" cũng không tính, xem server.
+ * ván khác (Shan 23/12/2026). Vàng đã nhặt trên bàn chỉ giữ khi trận đã tới lượt FORFEIT_GOLD_TURN. Món rơi và nhiệm vụ
+ * "Đánh trận" cũng không tính, xem server.
  */
-export function forfeitRewards(rewards: BattleRewards): BattleRewards {
-  return { ...rewards, xp: rewards.xp.map(() => 0) };
+export function forfeitRewards(rewards: BattleRewards, turnNumber: number): BattleRewards {
+  return {
+    ...rewards,
+    xp: rewards.xp.map(() => 0),
+    gold: forfeitKeepsGold(turnNumber) ? rewards.gold : 0,
+  };
 }

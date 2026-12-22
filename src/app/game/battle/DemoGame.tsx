@@ -656,6 +656,7 @@ export default function DemoGame({
     daily: dailyDay !== null,
     arena: arenaFoe !== null,
     expedition: expeditionMatch,
+    turnNumber: state.turn.number,
   });
   /** Đầu hàng: dừng hoạt ảnh đang diễn (để không ghi đè kết quả), rồi chốt thua ở server hoặc ngay trên máy. */
   const surrender = useCallback(() => {

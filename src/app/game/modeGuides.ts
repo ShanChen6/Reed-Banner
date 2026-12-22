@@ -5,6 +5,7 @@
 import { ARENA_ATTACKS_PER_DAY, ARENA_WIN_GOLD } from "@/core/arena/arena";
 import { PVP_BOT_AFTER_MS, PVP_DRAFT_BANS_PER_SIDE, PVP_GOLD_DAILY_CAP, PVP_GOLD_LOSS, PVP_GOLD_WIN, PVP_TEAM_MIN_HEROES, PVP_TEAM_SOLO_MS } from "@/core/pvp";
 import { DAILY_GOLD } from "@/core/daily/daily";
+import { FORFEIT_GOLD_TURN } from "@/core/progress/progress";
 import { CHECKIN_DAY_GOLD, CHECKIN_MILESTONES } from "@/core/progress/quests";
 import { SURVIVAL_BOSS_EVERY, SURVIVAL_WAVE_GOLD } from "@/core/survival/survival";
 import { TRIAL_FLOORS } from "@/core/progress/dualTowerState";
@@ -168,7 +169,7 @@ const BATTLE_ITEMS: GuideItems = {
     `Đánh 3 đấu 3: người vừa ra tay phải nghỉ một lượt, máy sáng sẵn người kế tiếp, bạn chạm chân dung để đổi người khác. Đòn ${TILE_NAME.kiem} đánh vào đối thủ đứng đối diện; đối diện đã gục thì đánh người gần nhất. Đánh 1 đấu 1 thì máu mỗi bên gấp đôi.`,
     `Lương chung cả đội, bắt đầu ${FOOD_START} và tụt ${FOOD_UPKEEP} mỗi lượt của phe mình. Từ 70 trở lên đội hăng hái, đánh mạnh thêm 15%. Dưới 30 là đói: sát thương giảm 25%, năng lượng từ ${TILE_NAME.amDuong} còn một nửa. Cạn lương thì sát thương còn một nửa và mỗi lượt mất 3% máu.`,
     "Nguyên tố: đánh hệ mình khắc thì thêm 25% sát thương, đánh hệ khắc mình thì giảm 25%, đánh hệ mình sinh ra thì thêm 10%. Kim khắc Mộc, Mộc khắc Thổ và Phong, Thủy khắc Hỏa, Hỏa khắc Kim, Thổ khắc Thủy và Lôi, Lôi khắc Thủy, Phong khắc Thổ.",
-    "Đầu hàng thì trận tính là thua, không có kinh nghiệm và không có đồ rơi; vàng đã nhặt trên bàn vẫn giữ. Trấn Ải vẫn giữ thưởng của các đợt đã vượt.",
+    `Đầu hàng thì trận tính là thua, không có kinh nghiệm và không có đồ rơi. Đầu hàng trước lượt ${FORFEIT_GOLD_TURN} thì mất cả vàng đã nhặt trên bàn, từ lượt ${FORFEIT_GOLD_TURN} trở đi thì giữ. Trấn Ải vẫn giữ thưởng của các đợt đã vượt.`,
     `Từ lượt ${SPIRIT_DECAY_START_TURN} của phe, Tinh thần từng tướng giảm dần: máu hồi và khiên mới nhận yếu đi, còn 20% từ lượt 44. Trận càng dài càng nên dồn sát thương thay vì chờ hồi máu.`,
     "Bàn hết nước đi thì tự xáo lại, không tính lượt. Đối thủ do máy điều khiển chịu đúng luật như bạn.",
   ],
