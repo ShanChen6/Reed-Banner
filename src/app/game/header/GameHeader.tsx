@@ -1,7 +1,7 @@
 "use client";
 
 // Thanh header chung của màn chơi /game, ba cột: trái là nút về Chiến trường (màn chính), giữa là bảng tên phân
-// cảnh (Doanh Trại, Cửa Hàng, chế độ chơi...), phải là vàng hiện có và menu tài khoản (Doanh Trại, cài đặt âm thanh,
+// cảnh (Doanh Trại, Cửa Hàng, chế độ chơi...), phải là Hòm thư (khi có thư thưởng tự nhận), vàng hiện có và menu tài khoản (Doanh Trại, cài đặt âm thanh,
 // đăng nhập/đăng xuất). Tranh phong cảnh trải hết chiều dài thanh. GameShell dựng một lần cho mọi phân cảnh; tab
 // riêng của từng màn vẫn nằm trong màn đó. Màu lấy từ token chung trong theme.css (lớp .game-header).
 
@@ -10,6 +10,7 @@ import { SCENE_TITLE, type Scene } from "../scene";
 import { SceneLink } from "../SceneContext";
 import HeaderAccountMenu from "./HeaderAccountMenu";
 import HeaderGold from "./HeaderGold";
+import MailBox from "../mail/MailBox";
 import { HeaderOrnament } from "./HeaderOrnament";
 
 // Cửa sổ cực thấp (điện thoại xoay ngang, bàn phím ảo đang mở): thanh gọn còn 48px và không dính đỉnh, cuộn xuống là
@@ -24,6 +25,7 @@ export default function GameHeader({ scene, account }: { scene: Scene; account: 
         {scene === "MENU" ? <span /> : <HomeButton />}
         <SceneTitle title={SCENE_TITLE[scene]} />
         <div className="flex min-w-0 items-center justify-end gap-1.5 md:gap-3">
+          <MailBox />
           <HeaderGold scene={scene} />
           <span aria-hidden className="hidden h-7 w-px shrink-0 bg-[var(--frame-bronze)]/60 md:block" />
           <HeaderAccountMenu scene={scene} account={account} />

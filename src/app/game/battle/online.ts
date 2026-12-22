@@ -221,6 +221,8 @@ export interface ProfileResponse {
 
 /** Sự kiện trên window báo vàng trong hồ sơ vừa đổi (detail là số vàng mới), để thanh header cập nhật theo. */
 export const PROFILE_GOLD_EVENT = "colau:profile-gold";
+/** Thư thưởng tự nhận (profile.autoRewards) mỗi lần tải hoặc đổi hồ sơ, cho Hòm thư ở header. */
+export const PROFILE_MAIL_EVENT = "colau:profile-mail";
 
 async function callProfile(init?: RequestInit): Promise<ProfileResponse> {
   try {
@@ -230,7 +232,10 @@ async function callProfile(init?: RequestInit): Promise<ProfileResponse> {
       cache: "no-store",
     });
     const body = (await res.json()) as ProfileResponse;
-    if (body.profile) window.dispatchEvent(new CustomEvent(PROFILE_GOLD_EVENT, { detail: body.profile.gold }));
+    if (body.profile) {
+      window.dispatchEvent(new CustomEvent(PROFILE_GOLD_EVENT, { detail: body.profile.gold }));
+      window.dispatchEvent(new CustomEvent(PROFILE_MAIL_EVENT, { detail: body.profile.autoRewards ?? [] }));
+    }
     return body;
   } catch {
     return { error: "network" };

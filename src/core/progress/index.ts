@@ -4,6 +4,7 @@ export * from "./inventory";
 export * from "./campaignState";
 export * from "./dualTowerState";
 export * from "./quests";
+export * from "./autoRewards";
 export * from "./achievements";
 export * from "./leaderboard";
 export * from "./rankRewards";

@@ -41,9 +41,10 @@ export default function HeaderGold({ scene }: { scene: Scene }) {
   );
 }
 
-function CoinGlyph() {
+/** Đồng vàng vẽ bằng SVG, dùng ở header và ở thư Hòm thư. */
+export function CoinGlyph({ className = "size-6 shrink-0 md:size-8" }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className="size-6 shrink-0 md:size-8">
+    <svg aria-hidden viewBox="0 0 24 24" className={className}>
       <defs>
         <radialGradient id="hdr-coin" cx="38%" cy="32%" r="70%">
           <stop offset="0" stopColor="#ffe9a8" />

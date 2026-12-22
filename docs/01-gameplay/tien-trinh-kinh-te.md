@@ -41,6 +41,18 @@
 
 - Mỗi ô vàng: **3 vàng**; thắng trận thêm **20 vàng** (điểm xuất phát 19/10/2026, khoảng 70 vàng mỗi trận thắng). Đội có Mưu sĩ +10% vàng, đội có Quân sư +10% kinh nghiệm; không cộng dồn.
 
+### 2.1 Thưởng bỏ quên và Hòm thư (Shan chốt 22/12/2026)
+
+Thưởng đã đủ điều kiện mà người chơi quên bấm nhận thì server **tự nhận thay, phát đủ 100%**, rồi gửi một lá thư vào **Hòm thư** ở header để báo (mẫu "Thư hệ thống"). Vàng, phiếu, gói nguyên tố, Đá Cường Hóa cộng ngay lúc tự nhận; thư chỉ để báo, đọc xong xóa được. Có thư mới thì lá mới nhất tự mở khi vào game.
+
+| Nguồn | Khi nào tự nhận |
+| --- | --- |
+| Nhiệm vụ ngày/tuần | Lần ghi hồ sơ đầu tiên sau khi sang ngày/tuần (mở game, xong trận, điểm danh...), trước khi tiến độ kỳ cũ bị xóa. Phiếu Tầm Tướng Ký kèm như khi tự bấm. Áp cả lữ khách. |
+| Thưởng hạng (Nhật Lệnh, Quần Hùng, Trấn Ải, Tháp Thiên Mệnh, Tầm Tướng Ký, Hành Thương Ký) | Kỳ đã khép **quá 1 ngày** mà chưa nhận, còn trong khung 7 kỳ. Dò mỗi ngày một lần khi mở game. Chỉ tài khoản đã ghi danh. |
+| Ván thắng Trận Đồ | Kỳ đã khép quá 1 ngày mà chưa nhận. Dò cùng lúc với thưởng hạng. |
+
+Điểm danh không tự làm (là việc người chơi chủ động). Mốc lãi ngày Hành Thương Ký chưa tự nhận. Tháp Thiên Mệnh tự nhận thưởng chu kỳ cũ từ trước (không gửi thư). Code: `src/core/progress/autoRewards.ts`, `settleForgottenQuests` (profile.ts), `src/server/autoRewards.ts`, `src/app/game/mail/`.
+
 ## 3. Cửa hàng
 
 - Bán nhân vật kèm (xem [Danh sách nhân vật](../03-characters/danh-sach-nhan-vat.md)) và trang bị cố định giá cao (xem [Trang bị](../04-equipment/trang-bi.md)).

@@ -42,11 +42,14 @@ import {
   claimQuest,
   DAILY_QUESTS,
   NEW_QUESTS,
+  WEEKLY_QUESTS,
   parseQuests,
   type QuestError,
   type QuestState,
 } from "./quests";
 import { achievementById, achievementProgress } from "./achievements";
+import { deleteAutoRewards, parseAutoRewards, pushAutoRewards, type AutoReward } from "./autoRewards";
+import { vnDay, vnWeek } from "../vnTime";
 import { grantTickets, parseTtkAccount, type TtkAccount } from "../tam-tuong-ky/account";
 import { parseExpedition, type ExpeditionState } from "../expedition/state";
 import { parseSpecialQuests, type SpecialQuestState } from "./specialQuests";
@@ -122,6 +125,10 @@ export interface Profile {
   readonly modeTiers?: Readonly<Record<string, readonly string[]>>;
   /** Trận Đồ: bộ sưu tập địa danh đã khai thông. Chưa có địa danh nào thì không có. */
   readonly formation?: FormationCollectionState;
+  /** Thưởng bỏ quên server đã tự nhận thay, chờ người chơi xem hộp báo. Không có dòng nào thì không có. */
+  readonly autoRewards?: readonly AutoReward[];
+  /** Ngày (giờ VN) server đã dò thưởng hạng và Trận Đồ bỏ quên lần gần nhất, để mỗi ngày chỉ dò một lần. */
+  readonly autoClaimDay?: string;
 }
 
 export interface SurvivalState {
@@ -386,6 +393,11 @@ export function parseProfile(raw: unknown): Profile {
   const formation = parseFormationCollection(p.formation);
   if (formation) (next as { formation?: FormationCollectionState }).formation = formation;
   else delete (next as { formation?: FormationCollectionState }).formation;
+  const autoRewards = parseAutoRewards(p.autoRewards);
+  if (autoRewards.length) (next as { autoRewards?: readonly AutoReward[] }).autoRewards = autoRewards;
+  else delete (next as { autoRewards?: readonly AutoReward[] }).autoRewards;
+  if (typeof p.autoClaimDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.autoClaimDay)) (next as { autoClaimDay?: string }).autoClaimDay = p.autoClaimDay;
+  else delete (next as { autoClaimDay?: string }).autoClaimDay;
   return Array.isArray(p.team) && validTeam(next, p.team)
     ? { ...next, team: p.team }
     : next;
@@ -434,7 +446,9 @@ export type ProfileAction =
   /** Mua vật phẩm ở Cửa Hàng: Đá Cường Hóa hoặc sách kinh nghiệm. */
   | { readonly type: "buyItem"; readonly item: ShopItemId; readonly amount: number }
   /** Dùng sách kinh nghiệm cho một tướng đã có. */
-  | { readonly type: "useXpBook"; readonly character: string; readonly amount: number };
+  | { readonly type: "useXpBook"; readonly character: string; readonly amount: number }
+  /** Xóa thư thưởng tự nhận đã đọc trong Hòm thư (id theo autoRewardId). */
+  | { readonly type: "deleteMail"; readonly ids: readonly string[] };
 
 /**
  * Vật phẩm bán ở Cửa Hàng (Shan 19/11/2026). Đá Cường Hóa cộng vào `stones`; sách kinh nghiệm vào `xpBooks`, mỗi cuốn
@@ -575,6 +589,38 @@ function ttkTicketsFor(action: { readonly type: "checkIn" } | { readonly type: "
 }
 
 /**
+ * Tự nhận nhiệm vụ ngày/tuần đã xong mà chưa bấm nhận khi kỳ của nó đã qua (trước khi rollQuests xóa tiến độ kỳ cũ):
+ * cộng vàng, phiếu Tầm Tướng Ký như khi tự bấm và ghi dòng vào `autoRewards`. Gọi lại nhiều lần không cộng trùng vì
+ * nhiệm vụ đã vào `claimed` của kỳ cũ.
+ */
+export function settleForgottenQuests(profile: Profile, now: number): { readonly profile: Profile; readonly items: readonly AutoReward[] } {
+  const q = profile.quests;
+  const items: AutoReward[] = [];
+  let claimed = q.claimed;
+  let tickets = 0;
+  const take = (defs: typeof DAILY_QUESTS, stats: QuestState["dayStats"], period: string) => {
+    for (const def of defs) {
+      if ((stats[def.stat] ?? 0) < def.target || claimed.includes(def.id)) continue;
+      claimed = [...claimed, def.id];
+      const t = profile.tamTuongKy ? ttkTicketsFor({ type: "claimQuest", id: def.id }, { ...q, claimed }) : 0;
+      tickets += t;
+      items.push({ source: "quest", key: def.id, period, gold: def.gold, ...(t > 0 ? { tickets: t } : {}), at: now });
+    }
+  };
+  if (q.day && q.day !== vnDay(now)) take(DAILY_QUESTS, q.dayStats, q.day);
+  if (q.week && q.week !== vnWeek(now)) take(WEEKLY_QUESTS, q.weekStats, q.week);
+  if (items.length === 0) return { profile, items };
+  const gold = items.reduce((s, r) => s + r.gold, 0);
+  const next: Profile = {
+    ...profile,
+    gold: profile.gold + gold,
+    quests: { ...q, claimed },
+    ...(profile.tamTuongKy && tickets > 0 ? { tamTuongKy: grantTickets(profile.tamTuongKy, tickets) } : {}),
+  };
+  return { profile: pushAutoRewards(next, items), items };
+}
+
+/**
  * `now` là giờ server (ms), cần cho điểm danh và nhiệm vụ theo ngày; các thao tác khác không dùng.
  */
 export function applyProfileAction(
@@ -599,6 +645,7 @@ export function applyProfileAction(
       },
     };
   }
+  if (action.type === "deleteMail") return { ok: true, profile: deleteAutoRewards(profile, action.ids) };
   if (action.type === "claimAchievement") {
     const def = achievementById(action.id);
     if (!def) return { ok: false, error: "noQuest" };
@@ -693,6 +740,10 @@ export function parseProfileAction(x: unknown): ProfileAction | null {
   if (a.type === "sell")
     return typeof a.item === "string" ? { type: "sell", item: a.item } : null;
   if (a.type === "checkIn") return { type: "checkIn" };
+  if (a.type === "deleteMail")
+    return Array.isArray(a.ids) && a.ids.length <= 100 && a.ids.every((id) => typeof id === "string")
+      ? { type: "deleteMail", ids: a.ids as string[] }
+      : null;
   if (a.type === "collectPlaces")
     return Array.isArray(a.ids) && a.ids.length <= 100 && a.ids.every((id) => typeof id === "string")
       ? { type: "collectPlaces", ids: a.ids as string[] }
