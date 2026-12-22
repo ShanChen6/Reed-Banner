@@ -21,6 +21,7 @@ import {
   noticeFor,
   pickInto,
   padPage,
+  pairMemory,
   pickerGrid,
   putInto,
   recipeBook,
@@ -54,6 +55,23 @@ function discoverAll(): DiscoveryState {
   }
   return s;
 }
+
+describe("Tầm Tướng Ký: nhắc cặp đã ghép", () => {
+  const catalog = buildCatalog(SLICE_PACK);
+  const start = initialDiscovery(catalog);
+  const recipe = makeableRecipes(catalog, start)[0]!;
+
+  it("chưa ghép thì không nhắc, ghép ra rồi thì nêu tên thành phẩm", () => {
+    assert.equal(pairMemory(catalog, start, [], [recipe.first, recipe.second]), null);
+    const done = { ...start, discoveredRecipeIds: [recipe.id] };
+    assert.deepEqual(pairMemory(catalog, done, [], [recipe.first, recipe.second]), { kind: "known", name: catalog.nodes.get(recipe.result)!.nameVi });
+  });
+
+  it("cặp không ra gì vẫn nhắc như trước; ô trống thì không", () => {
+    assert.deepEqual(pairMemory(catalog, start, ["x>y"], ["x", "y"]), { kind: "failed" });
+    assert.equal(pairMemory(catalog, start, ["x>y"], ["x", null]), null);
+  });
+});
 
 describe("Đài Hợp Nguyên: chọn ô", () => {
   it("bấm lần lượt điền ô trước rồi ô sau; đủ hai ô thì thay ô sau", () => {

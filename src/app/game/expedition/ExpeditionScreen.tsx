@@ -529,9 +529,9 @@ function SetupView(props: {
       );
     };
     return (
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-4">
-        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4" aria-labelledby="exp-maps-title">
-          <h2 id="exp-maps-title" className="font-serif text-xl font-bold">Sa bàn</h2>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-4 landscape-short:gap-2">
+        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4 landscape-short:gap-2 landscape-short:p-2.5" aria-labelledby="exp-maps-title">
+          <h2 id="exp-maps-title" className="font-serif text-xl font-bold landscape-short:sr-only">Sa bàn</h2>
           <ul className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
             {maps.map((m) => {
               const best = Math.max(0, ...m.tiers.filter((t) => t.stars > 0).map((t) => t.tier));
@@ -570,10 +570,10 @@ function SetupView(props: {
           </p>
         </section>
 
-        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4" aria-labelledby="exp-armies-title">
+        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4 landscape-short:gap-2 landscape-short:p-2.5" aria-labelledby="exp-armies-title">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="exp-armies-title" className="font-serif text-xl font-bold">Hai đạo quân</h2>
-            <div className="flex gap-2">
+            <h2 id="exp-armies-title" className="font-serif text-xl font-bold landscape-short:sr-only">Hai đạo quân</h2>
+            <div className="flex gap-2 landscape-short:w-full landscape-short:[&>*]:flex-1 landscape-short:[&>*]:whitespace-nowrap landscape-short:[&>*]:px-1">
               <Button variant="secondary" size="sm" disabled={heroes.length < 5} onClick={autoSplit}>Tự chia theo cấp</Button>
               <Button variant="secondary" size="sm" disabled={main.length + second.length === 0} onClick={() => { setMain([]); setSecond([]); }}>Bỏ chia hết</Button>
             </div>
@@ -583,22 +583,22 @@ function SetupView(props: {
             return (
               <div key={a} className="flex min-h-0 flex-1 flex-col gap-1.5">
                 <h3 className="text-sm font-semibold" style={{ color: ARMY_COLOR[a] }}>{ARMY_NAME[a]}, {ids.length}/3</h3>
-                <ul aria-label={ARMY_NAME[a]} className="ui-lineup grid min-h-0 flex-1 grid-cols-3 gap-2">
+                <ul aria-label={ARMY_NAME[a]} className="ui-lineup grid min-h-0 flex-1 grid-cols-3 gap-2 landscape-short:auto-rows-[minmax(0,1fr)]">
                   {[0, 1, 2].map((i) => slot(a, ids[i], `${a}-${ids[i] ?? `empty-${i}`}`))}
                 </ul>
               </div>
             );
           })}
           {owned.length < 5 && <p className="text-sm text-danger">Cần ít nhất 5 tướng ngoài Đinh Bộ Lĩnh.</p>}
-          <Button variant="primary" size="lg" disabled={props.busy || !ready} onClick={props.onStart}>
-            {props.busy ? "Đang xuất quân…" : `Xuất quân: ${map.name}, ${info.name}`}
+          <Button variant="primary" size="lg" className="shrink-0 landscape-short:min-h-11 landscape-short:py-1" disabled={props.busy || !ready} onClick={props.onStart}>
+            {props.busy ? "Đang xuất quân…" : <>Xuất quân<span className="landscape-short:sr-only">: {map.name}, {info.name}</span></>}
           </Button>
           <p className={`text-center text-sm ${props.runsLeft > 0 ? "text-on-wood-soft" : "text-danger"}`}>{runsNote}</p>
         </section>
 
-        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4" aria-labelledby="exp-heroes-title">
-          <h2 id="exp-heroes-title" className="font-serif text-xl font-bold">Chọn tướng</h2>
-          <p className="text-caption text-on-wood-soft">Bấm tướng: vào Đạo Chính, bấm lần nữa sang Biệt Đạo, lần ba bỏ ra.</p>
+        <section className="ui-frame flex min-h-0 flex-col gap-3 p-4 landscape-short:gap-2 landscape-short:p-2.5" aria-labelledby="exp-heroes-title">
+          <h2 id="exp-heroes-title" className="font-serif text-xl font-bold landscape-short:sr-only">Chọn tướng</h2>
+          <p className="text-caption text-on-wood-soft landscape-short:sr-only">Bấm tướng: vào Đạo Chính, bấm lần nữa sang Biệt Đạo, lần ba bỏ ra.</p>
           {heroGrid}
         </section>
       </div>

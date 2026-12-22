@@ -24,7 +24,7 @@ async function setup() {
 }
 
 describe("việc định kỳ (Postgres qua PGlite)", () => {
-  it("chốt trận bỏ dở quá 24 giờ và cộng thưởng một lần, không đụng trận còn mới", async () => {
+  it("chốt trận bỏ dở quá 24 giờ một lần, không có kinh nghiệm như đầu hàng, không đụng trận còn mới", async () => {
     const { db, store, profiles } = await setup();
     let n = 0;
     const deps = { store, profiles, seed: 7, newId: () => `m_${++n}` };
@@ -35,8 +35,9 @@ describe("việc định kỳ (Postgres qua PGlite)", () => {
     assert.deepEqual(ids, ["m_1"]);
     assert.equal(await settleAbandoned(ids, { store, profiles, now }), 1);
     assert.ok((await store.get("m_1"))!.match.forfeited);
-    assert.ok((await loadProfile(profiles, "g_old")).profile.main.xp > 0);
-    // Đã cộng thưởng thì lần sau không còn trong danh sách.
+    // Bỏ trận tính như đầu hàng: thua, không có kinh nghiệm (Shan 23/12/2026).
+    assert.equal((await loadProfile(profiles, "g_old")).profile.main.xp, 0);
+    // Đã chốt thì lần sau không còn trong danh sách.
     assert.deepEqual(await staleMatchIds(db, now - ABANDON_MS, 10), []);
   });
 

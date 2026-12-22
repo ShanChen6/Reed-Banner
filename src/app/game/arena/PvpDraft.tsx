@@ -7,30 +7,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ELEMENTS, MAIN_ID, PROFESSIONS, PVP_DRAFT_TURN_MS, type DraftBan, type Element, type Profession } from "@/core";
 import type { PvpDraftView } from "@/server/pvpDraft";
 import { Alert, Button, ChoiceChip } from "@/components/ui";
-import { FrameInset, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { FrameInset, ModeSkeleton, OrnateFrame, SectionTitle } from "@/components/game-ui";
 import { cn } from "@/lib/cn";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import HeroGrid from "./HeroGrid";
 import LeaderBuildPicker from "./LeaderBuildPicker";
+import { call, type Json } from "./pvpApi";
 
 const POLL_MS = 1000;
-
-type Json = Record<string, unknown>;
-
-async function call(url: string, body?: unknown): Promise<{ status: number; data: Json }> {
-  try {
-    const res = await fetch(url, {
-      ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
-      headers: { "content-type": "application/json" },
-      cache: "no-store",
-    });
-    return { status: res.status, data: (await res.json().catch(() => ({}))) as Json };
-  } catch {
-    return { status: 0, data: { error: "network" } };
-  }
-}
 
 const ERROR_TEXT: Record<string, string> = {
   network: "Tin báo đứt quãng, chưa liên lạc được máy chủ. Xin kiểm tra mạng rồi thử lại.",
@@ -99,7 +85,7 @@ export default function PvpDraftScreen({ id, onMatch, onExit }: { id: string; on
   };
 
   const choices = useMemo(() => view?.choices ?? [], [view]);
-  if (!view) return <p role="status" className="text-on-wood-soft">Đang vào phòng cấm chọn…</p>;
+  if (!view) return <ModeSkeleton chrome={false} />;
 
   const mine = view.turn?.mine ?? false;
   const remain = view.turn ? Math.max(0, Math.ceil((view.turn.deadline - (clockNow + offset)) / 1000)) : 0;

@@ -181,6 +181,17 @@ export function recipeBook(catalog: Catalog, state: DiscoveryState, id: NodeId):
   };
 }
 
+/** Cặp đang đặt đã từng ghép: `failed` là không ra gì, `known` là đã ra thành phẩm `name`. */
+export type PairMemory = { readonly kind: "failed" } | { readonly kind: "known"; readonly name: string };
+
+/** Cặp `[a, b]` đúng thứ tự này đã ghép chưa (Shan 23/12/2026: cặp nào ghép rồi cũng phải báo, dù ra gì hay không). */
+export function pairMemory(catalog: Catalog, state: DiscoveryState, failed: readonly string[] | undefined, [a, b]: Slots): PairMemory | null {
+  if (a === null || b === null) return null;
+  const recipe = catalog.pack.recipes.find((r) => r.first === a && r.second === b);
+  if (recipe) return state.discoveredRecipeIds.includes(recipe.id) ? { kind: "known", name: nameOf(catalog, recipe.result) } : null;
+  return (failed ?? []).includes(`${a}>${b}`) ? { kind: "failed" } : null;
+}
+
 /** Một dòng lịch sử ghép (5 dòng gần nhất): bấm để đặt lại đúng cặp vào hai ô. `result` null khi không ra gì. */
 export interface HistoryEntry {
   readonly first: NodeId;

@@ -38,17 +38,22 @@ export function DuelLayout({
 }) {
   const expanded = usePlayCardExpanded();
   // Chừa chỗ cho thanh đầu trang (trang thường) hoặc bảng tên và viền khung (phóng to).
-  const reserve = expanded ? "7.5rem" : "8.5rem";
+  // Điện thoại xoay ngang: khung và thanh đầu trang đều mỏng hơn, chừa ít lại để bàn cao gần hết màn (Shan 23/12/2026).
+  const reserve = expanded
+    ? "[--duel-reserve:7.5rem] landscape-short:[--duel-reserve:3.5rem]"
+    : "[--duel-reserve:8.5rem] [--duel-frame:3.5rem] landscape-short:[--duel-reserve:5.5rem] landscape-short:[--duel-frame:1.75rem]";
   // Trong khung vừa màn hình (máy tính, ModeScreen fit="scroll") bàn còn co theo phần dưới thẻ (100cqh, chừa viền
   // khung vùng chơi); ngoài khung đó cqh tính theo cửa sổ nên chỉ còn giới hạn theo 100dvh.
-  const byWindow = `calc((100dvh - ${reserve}) * ${aspect})`;
-  const style = { "--duel-board-max": expanded ? byWindow : `min(${byWindow}, calc((100cqh - 3.5rem) * ${aspect}))` } as CSSProperties;
+  const byWindow = `calc((100dvh - var(--duel-reserve)) * ${aspect})`;
+  const style = { "--duel-board-max": expanded ? byWindow : `min(${byWindow}, calc((100cqh - var(--duel-frame)) * ${aspect}))` } as CSSProperties;
   const body = (
     <div
       style={style}
       className={cn(
         "grid min-w-0 gap-3 [grid-template-areas:'rc'_'b'_'lc'_'le'_'re'] lg:items-start lg:gap-x-5",
         "lg:grid-cols-[minmax(14rem,19rem)_minmax(0,1fr)_minmax(14rem,19rem)] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'lc_b_rc'_'le_b_re']",
+        "landscape-short:gap-x-3 landscape-short:grid-cols-[minmax(9rem,1fr)_minmax(0,var(--duel-board-max))_minmax(9rem,1fr)]",
+        reserve,
         className,
       )}
     >
@@ -65,7 +70,7 @@ export function DuelLayout({
   // Phóng to thì khung toàn cảnh đã có viền, không lồng thêm khung.
   if (expanded) return body;
   return (
-    <OrnateFrame aria-label="Vùng chơi" flush className="p-2 sm:p-4">
+    <OrnateFrame aria-label="Vùng chơi" flush className="p-2 sm:p-4 landscape-short:p-2">
       {body}
     </OrnateFrame>
   );
@@ -111,13 +116,13 @@ export function DuelSideCard({
       style={{ "--side": accent } as CSSProperties}
       aria-current={active ? "step" : undefined}
       className={cn(
-        "relative flex flex-col gap-2 overflow-hidden rounded-[var(--radius-card,0.75rem)] border p-3 transition-colors max-sm:p-2",
+        "relative flex flex-col gap-2 overflow-hidden rounded-[var(--radius-card,0.75rem)] border p-3 transition-colors max-sm:p-2 landscape-short:p-2",
         "bg-[linear-gradient(135deg,color-mix(in_srgb,var(--side)_38%,transparent),color-mix(in_srgb,var(--side)_12%,transparent)_70%)]",
         active ? "border-frame-gold shadow-[0_0_0_1px_var(--frame-gold),0_0_18px_-4px_var(--frame-gold)]" : "border-frame-line",
       )}
     >
-      <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:text-center">
-        <div className="shrink-0 lg:self-center">{portrait}</div>
+      <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:text-center landscape-short:flex-row landscape-short:flex-wrap landscape-short:items-center landscape-short:gap-2 landscape-short:text-left">
+        <div className="shrink-0 lg:self-center landscape-short:[&>*]:size-10">{portrait}</div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="truncate text-lg font-bold text-title-on-wood max-sm:text-base">{name}</p>
           {sub && <p className="text-caption text-on-wood-soft">{sub}</p>}
@@ -126,7 +131,7 @@ export function DuelSideCard({
           </p>
         </div>
         {clock != null && (
-          <p className={cn("shrink-0 font-mono text-2xl tabular-nums lg:text-3xl", active ? "text-on-wood" : "text-on-wood-soft")}>{clock}</p>
+          <p className={cn("shrink-0 font-mono text-2xl tabular-nums lg:text-3xl landscape-short:text-xl", active ? "text-on-wood" : "text-on-wood-soft")}>{clock}</p>
         )}
       </div>
       {children}

@@ -31,7 +31,7 @@ import {
   pvpFirstSide,
   pvpHasHumans,
   pvpHeartbeat,
-  pvpLogAppend,
+  pvpRecord,
   PROFESSIONS,
   ELEMENTS,
   type Element,
@@ -726,6 +726,8 @@ export interface PvpMatchView {
   readonly battle: Omit<PvpState["battle"], "boardRng" | "aiRng">;
   /** Diễn biến gần nhất (tối đa 80 mục), mã tăng dần để client bỏ mục đã đọc. */
   readonly log: PvpState["log"];
+  /** Các lần ra tay gần nhất với đủ sự kiện, để máy của người hỏi diễn lại nước đi của cả hai phe. */
+  readonly moves: NonNullable<PvpState["moves"]>;
   readonly winner: 0 | 1 | null;
   /** Kết quả điểm sau trận, chỉ của chính người hỏi. */
   readonly result: PvpSettled | null;
@@ -769,6 +771,7 @@ function viewOf(rec: PvpMatchRecord, owner: string, now: number): PvpMatchView {
     clock: { side: clock.side, actor: clock.actor, mine: clock.player === owner, deadline: clock.deadline, remainingMs: clock.remainingMs },
     battle,
     log: rec.state.log,
+    moves: rec.state.moves ?? [],
     winner: rec.state.battle.winner,
     result: rec.results?.find((r) => r.player === owner) ?? null,
   };
@@ -857,7 +860,7 @@ async function withMatch(
     let status = rec.status;
     if (status === "active") {
       const caught = pvpCatchUp(state, deps.now);
-      state = pvpLogAppend(caught.state, caught.events);
+      state = pvpRecord(caught.state, caught.events);
       events.push(...caught.events);
       // Tín hiệu của người hỏi tính sau khi đã chạy bù, để lượt mất kết nối đã qua không bị che.
       const hb = pvpHeartbeat(state, owner, deps.now);
@@ -870,7 +873,7 @@ async function withMatch(
           await deps.pvp.saveMatch({ ...rec, state, status, seq: rec.seq + 1, updatedAt: deps.now }, rec.seq);
           return { ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}) };
         }
-        state = pvpLogAppend(r.state, r.events);
+        state = pvpRecord(r.state, r.events);
         events.push(...r.events);
       } else if (apply) {
         return { ok: false, error: "battleOver" };

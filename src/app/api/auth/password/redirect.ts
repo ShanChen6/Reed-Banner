@@ -6,7 +6,7 @@ import type { PasswordError } from "@/server/password";
 
 export function formError(
   request: NextRequest,
-  page: "/game/login" | "/game/register" | "/game/account" | "/game/forgot-password",
+  page: "/game/login" | "/game/register" | "/game/account" | "/game/change-password" | "/game/forgot-password",
   error: PasswordError,
   username = "",
   returnTo = "/game",

@@ -7,7 +7,7 @@ import { mailEnabled } from "@/server/mail";
 import { enabledProviders } from "@/server/oauth";
 import { currentUser } from "@/server/session";
 import { expeditionFlag, tradeFlag, formationRankedEnabled, tamTuongKyEnabled, tamTuongKyPack2Enabled, tamTuongKyPack3Enabled, tamTuongKyRankedEnabled, towerFeatureFlags } from "@/server/featureFlags";
-import { AccountScene, ForgotPasswordScene, LoginScene, RegisterScene, ResetPasswordScene } from "../auth/AuthScenes";
+import { AccountScene, ChangePasswordScene, ForgotPasswordScene, LoginScene, RegisterScene, ResetPasswordScene } from "../auth/AuthScenes";
 import { readAuthParams, type AuthSearchParams } from "../auth/params";
 import GameShell from "../GameShell";
 import { sceneOfSlug, SCENE_TITLE } from "../scene";
@@ -53,6 +53,7 @@ export default async function GamePage({
         account
           ? {
               ACCOUNT: <AccountScene q={auth} account={account} linkable={providers.filter((p) => !account.providers.includes(p))} mail={mail} />,
+              CHANGE_PASSWORD: <ChangePasswordScene q={auth} username={account.username} />,
               ...recovery,
             }
           : {

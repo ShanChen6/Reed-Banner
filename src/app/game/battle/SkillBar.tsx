@@ -59,11 +59,11 @@ export function SkillBar({
       className={
         stacked
           ? "hidden grid-cols-6 gap-1 lg:grid"
-          : "grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:items-stretch sm:gap-1.5 lg:hidden landscape-short:grid landscape-short:grid-cols-6 landscape-short:gap-1"
+          : "battle-skills grid grid-cols-6 gap-1 sm:gap-1.5 lg:hidden landscape-short:gap-1"
       }
       aria-label="Kỹ năng"
     >
-      <span className={`w-full text-caption text-on-wood-soft ${stacked ? "col-span-6" : "max-sm:sr-only landscape-short:sr-only"}`}>
+      <span className={stacked ? "col-span-6 text-caption text-on-wood-soft" : "sr-only"}>
         Kỹ năng của {actor.name}:
       </span>
       {skills.map((def, i) => {
@@ -81,13 +81,13 @@ export function SkillBar({
               setWhirlAim(null);
               setPendingWhirl(null);
             }}
-            className={`relative flex w-full items-center rounded-lg p-1 text-caption leading-tight ${stacked ? "h-11 flex-col justify-center p-0.5" : "min-h-11 max-sm:h-12 max-sm:flex-col max-sm:justify-center max-sm:p-0.5 sm:gap-1.5 sm:text-left sm:w-[4.5rem] sm:flex-col sm:gap-0.5 sm:text-center landscape-short:w-auto landscape-short:flex-col landscape-short:gap-0 landscape-short:p-0.5 landscape-short:text-center"} border ${aiming ? "border-frame-gold bg-frame-gold/15 text-title-on-wood" : "border-frame-line-soft bg-wood-panel hover:border-frame-gold"} ${
+            className={`relative flex w-full items-center rounded-lg p-1 text-caption leading-tight ${stacked ? "h-11 flex-col justify-center p-0.5" : "min-h-11 max-sm:h-12 max-sm:flex-col max-sm:justify-center max-sm:p-0.5 sm:flex-col sm:gap-0.5 sm:text-center landscape-short:justify-center landscape-short:p-0.5"} border ${aiming ? "border-frame-gold bg-frame-gold/15 text-title-on-wood" : "border-frame-line-soft bg-wood-panel hover:border-frame-gold"} ${
               disabled && !aiming ? "opacity-40 grayscale" : ""
             }`}
             title={`${skillText(def)}, phím ${i + 1}`}
           >
             {/* Điện thoại: sáu kỹ năng một hàng chỉ icon (Shan 16/12/2026: hai hàng kèm hiệu ứng làm màn trận phải cuộn); tên ở title và trình đọc màn hình. */}
-            <SkillIcon def={def} className={stacked ? "size-8 3xl:size-9" : "size-9 shrink-0 sm:size-10 landscape-short:size-6"} />
+            <SkillIcon def={def} className={stacked ? "size-8 3xl:size-9" : "size-9 shrink-0 sm:size-10 landscape-short:size-8"} />
             {/* Cột trái máy tính: 6 kỹ năng một hàng (Shan chọn 29/11/2026), ô hẹp nên bỏ số phím (còn trong title), giữ giá năng lượng ở góc dưới. */}
             <span className={stacked ? "sr-only" : "absolute left-1 top-1 rounded-br-lg bg-black/70 px-1 text-[11px] font-bold text-white max-sm:hidden"}>
               {i + 1}
@@ -96,7 +96,7 @@ export function SkillBar({
               {comboSkillCost(actor,def)}
             </span>
             {/* Cột trái máy tính chỉ giữ icon (Shan 28/11/2026): tên đọc khi rê chuột (title) và cho trình đọc màn hình. */}
-            <span className={stacked ? "sr-only" : "line-clamp-2 min-w-0 max-sm:sr-only sm:text-center landscape-short:w-full landscape-short:truncate landscape-short:pr-0"}>{def.name}</span>
+            <span className={stacked ? "sr-only" : "line-clamp-2 min-w-0 max-sm:sr-only sm:text-center landscape-short:sr-only"}>{def.name}</span>
           </button>
         );
       })}

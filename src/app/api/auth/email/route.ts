@@ -10,7 +10,7 @@ import { sendLater } from "../password/redirect";
 export async function POST(request: NextRequest) {
   const form = await request.formData();
   const origin = request.nextUrl.origin;
-  const id = guestOf(request);
+  const id = await guestOf(request);
   const url = new URL("/game/account", origin);
   const r =
     sameOrigin(request) && id && mailEnabled()

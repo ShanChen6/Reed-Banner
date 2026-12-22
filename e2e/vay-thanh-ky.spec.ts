@@ -9,11 +9,23 @@ async function clickPoint(page: Page, size: number, x: number, y: number) {
   await page.mouse.click(box.x + ((x + 1) / (size + 1)) * box.width, box.y + ((y + 1) / (size + 1)) * box.height);
 }
 
+/** Trả tệp mạng KataGo trong repo thay vì tải 27 MB từ Vercel Blob, để mỗi lần test không trừ vào hạn mức tải của kho. */
+async function serveLocalNet(page: Page) {
+  await page.route("**/tianwu-human-*.svgo", (route) =>
+    route.fulfill({
+      path: "models/vay-thanh-ky/tianwu-human-b18c384.svgo",
+      contentType: "application/octet-stream",
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+}
+
 const stones = (page: Page) => page.getByTestId("vtk-board").locator("[data-stone]");
 
 test("Vây Thành Kỳ: đặt quân, sứ quân đáp lại, đất đổi nền theo hệ", async ({ page }) => {
   test.skip(isPhone(), "Điện thoại đặt quân bằng hai lần chạm; luồng giống máy tính, kiểm một lần.");
   const problems = watchProblems(page);
+  await serveLocalNet(page);
   await page.goto("/game/go");
   await playMode(page);
   await page.getByRole("group", { name: "Nguyên tố của bạn" }).getByRole("button", { name: "Lôi" }).click();

@@ -7,11 +7,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Element } from "@/core";
-import { BLACK, GO_ONLINE_CLOCKS, PASS, WHITE, isLegal, newGame, opponent, play, playInPlace, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
+import { BLACK, GO_ONLINE_CLOCKS, PASS, WHITE, isLegal, newGame, play, playInPlace, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
 import { Button, RefreshIcon, SkipIcon } from "@/components/ui";
-import { BottomSheet, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { BottomSheet, OrnateFrame, ResultModal, RoomCode, SurrenderButton } from "@/components/game-ui";
+import { PlayerAvatar } from "../AccountContext";
 import { Portrait } from "../art/portraits";
+import { ELEMENT_NAME } from "../battle/labels";
 import { PlayCard } from "../PlayCard";
+import { ReplayBar, useReplay } from "../Replay";
+import { WaitingHall } from "../WaitingHall";
 import { LEVEL_NAME, LEVELS, Options, RivalPicker, RivalPortraits, TqkLobby, rivalById } from "../tam-quan-ky/parts";
 import { Board } from "./Board";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
@@ -58,7 +62,9 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
 
   const moves = useMemo(() => (view ? [...view.moves] : []), [view]);
   const last = useMemo(() => (view ? positionOf(view.size, view.mode, moves) : null), [view, moves]);
-  const shown = useMemo(() => (last && pending !== null && isLegal(last, pending) ? play(last, pending).position : last), [last, pending]);
+  const replayed = useReplay(moves.length, view?.result != null);
+  const live = useMemo(() => (last && pending !== null && isLegal(last, pending) ? play(last, pending).position : last), [last, pending]);
+  const shown = useMemo(() => (view && live && !replayed.atEnd ? positionOf(view.size, view.mode, moves.slice(0, replayed.at)) : live), [view, live, moves, replayed.atEnd, replayed.at]);
   const result = view?.result ?? null;
   const waiting = view?.status === "waiting";
   useMatchMusic("vay_thanh_ky", view?.status === "playing" && !result);
@@ -267,6 +273,21 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
     );
   }
 
+  if (waiting) {
+    return (
+      <WaitingHall
+        title="Chờ đối thủ vào phòng"
+        note="Gửi mã này cho bạn bè. Khi họ vào phòng, đồng hồ của bạn bắt đầu chạy. Mã hết hạn sau 30 phút."
+        mine={[{ key: "me", art: <PlayerAvatar className="size-full" />, name: "Bạn", note: `Hệ ${ELEMENT_NAME[view.elements[view.you]]}, ${sideOrder(view.you)}` }]}
+        foes={[{ key: "foe" }]}
+      >
+        <RoomCode code={view.code ?? ""} testId="vtk-room-code" />
+        <Button variant="secondary" disabled={s.busy} onClick={() => void s.resign().then((ok) => ok && s.leave())}>Hủy phòng</Button>
+        {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
+      </WaitingHall>
+    );
+  }
+
   const side = (c: Color, tall: boolean) => (
     <PlayerCard
       key={c}
@@ -275,9 +296,9 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
       color={c}
       name={names(c)}
       captures={shown.captures[c]}
-      active={!result && !waiting && shown.toPlay === c}
-      status={!result && !waiting && shown.toPlay === c ? (aiRival && c !== view.you && s.busy ? "đang nghĩ" : "tới lượt") : undefined}
-      portrait={aiRival && c === opponent(view.you) ? <Portrait id={aiRival.id} element={aiRival.element} profession={aiRival.profession} className="size-7 shrink-0" /> : undefined}
+      active={!result && shown.toPlay === c}
+      status={!result && shown.toPlay === c ? (aiRival && c !== view.you && s.busy ? "đang nghĩ" : "tới lượt") : undefined}
+      portrait={c === view.you ? <PlayerAvatar className="size-7 shrink-0" /> : aiRival ? <Portrait id={aiRival.id} element={aiRival.element} profession={aiRival.profession} className="size-7 shrink-0" /> : undefined}
       clock={view.clockMs > 0 ? s.timeLeft(c) : undefined}
     />
   );
@@ -300,27 +321,20 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
               interactive={canMove}
               onPlay={(p) => void send(p)}
               onPass={view.mode === "full" ? () => void send(PASS) : undefined}
-              dead={result?.score?.dead ?? []}
+              dead={(replayed.atEnd && result?.score?.dead) || []}
               label={`Bàn cờ vây ${view.size} nhân ${view.size}, ${aiRival ? `đấu ${aiRival.name}` : "đấu người"}.`}
             />
           }
           controls={
             <>
               <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? ""}</p>
-              {waiting && (
-                <div className="ui-frame-inset flex w-full flex-col items-center gap-2 p-3 text-center" role="status">
-                  <p className="font-semibold text-on-wood">Mã phòng</p>
-                  <p className="font-mono text-3xl font-bold tracking-[0.3em] text-frame-gold" data-testid="vtk-room-code">{view.code}</p>
-                  <p className="text-caption text-on-wood-soft">Gửi mã này cho bạn bè. Khi họ vào phòng, đồng hồ của bạn bắt đầu chạy. Mã hết hạn sau 30 phút.</p>
-                </div>
-              )}
+              {result && moves.length > 0 && <ReplayBar replay={replayed} />}
               {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
               <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
-                {!waiting && !result && view.mode === "full" && (
+                {!result && view.mode === "full" && (
                   <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!canMove} onClick={() => void send(PASS)}><SkipIcon className="size-5" /></Button>
                 )}
-                {waiting && <Button variant="secondary" size="sm" disabled={s.busy} onClick={() => void s.resign().then((ok) => ok && s.leave())}>Hủy phòng</Button>}
-                {!waiting && !result && <SurrenderButton iconOnly size="icon" consequence="Ván này tính là thua, người kia thắng." onConfirm={() => void s.resign()} />}
+                {!result && <SurrenderButton iconOnly size="icon" consequence="Ván này tính là thua, người kia thắng." onConfirm={() => void s.resign()} />}
                 {result && <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={s.leave}><RefreshIcon className="size-5" /></Button>}
               </div>
               <p className="sr-only">
@@ -331,7 +345,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
         />
 
         {outcome && (
-          <ResultModal open={!dismissed} tone={outcome.tone} kicker={aiRival ? `Vây Thành Kỳ, đấu ${aiRival.name}` : "Vây Thành Kỳ, đấu người"} title={outcome.title} onDismiss={() => setDismissed(true)}
+          <ResultModal open={!dismissed} tone={outcome.tone} kicker={aiRival ? `Vây Thành Kỳ, đấu ${aiRival.name}` : "Vây Thành Kỳ, đấu người"} title={outcome.title} onDismiss={() => setDismissed(true)} dismissLabel="Xem lại ván"
             actions={<Button size="lg" autoFocus onClick={s.leave}>Ván mới</Button>}>
             <p>{outcome.text}</p>
             {result?.score && <ScoreLines score={result.score} names={nameMap} />}

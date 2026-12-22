@@ -19,7 +19,7 @@ test("Hành Thương Ký: mua hàng ở chợ rồi xuất hành sang điểm k�
   const label = (await card.getAttribute("aria-label")) ?? "";
   const name = TRADE_ITEMS.map((i) => i.name).filter((n) => label.startsWith(`${n}, `)).sort((a, b) => b.length - a.length)[0]!;
   await card.click();
-  await page.getByRole("spinbutton", { name: `Số ${name}` }).fill("3");
+  await page.getByRole("dialog").getByRole("textbox", { name: "Số lượng" }).fill("3");
   await page.getByRole("button", { name: "Mua", exact: true }).last().click();
   await expect(page.getByText(`Đã mua 3 ${name}.`)).toBeVisible({ timeout: 10_000 });
 

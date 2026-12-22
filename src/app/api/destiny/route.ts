@@ -5,7 +5,7 @@ import { guestOf, isSignedInAccount, loginRequiredResponse, serverDeps } from "@
 
 export async function GET(request: NextRequest) {
   const deps = serverDeps();
-  const viewer = guestOf(request);
+  const viewer = await guestOf(request);
   // Cờ tắt thì giữ phản hồi featureDisabled như trước; cờ bật thì khách không xem (chế độ online có xếp hạng và thưởng).
   if (deps.destinyEnabled && (!viewer || !(await isSignedInAccount(viewer)))) return loginRequiredResponse();
   return NextResponse.json(

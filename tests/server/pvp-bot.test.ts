@@ -62,12 +62,17 @@ describe("Thư Hùng đấu máy khi chờ lâu", () => {
     await pvp.applyResult("b", "duel", { delta: 2000, won: true, counted: true, forgiven: 0, day: "x", now: T0 });
     await pvpEnqueue("a", "duel", mk(T0));
     await pvpEnqueue("b", "duel", mk(T0));
-    let t = T0;
     let id: string | null = null;
-    for (; t <= T0 + PVP_BOT_AFTER_MS + 5000 && !id; t += 5000) {
-      id = (await pvpOverview("a", mk(t))).matchId ?? (await pvpOverview("b", mk(t + 1))).matchId;
+    const poll = async (t: number) => (await pvpOverview("a", mk(t))).matchId ?? (await pvpOverview("b", mk(t + 1))).matchId;
+    for (let t = T0; t < T0 + PVP_BOT_AFTER_MS; t += 5000) {
+      id = await poll(t);
+      assert.equal(id, null);
     }
-    assert.equal(id, null);
+    // Chờ đủ lâu thì khoảng điểm mở hết: hai người gặp nhau, không ai bị ghép với máy.
+    for (let t = T0 + PVP_BOT_AFTER_MS; t <= T0 + PVP_BOT_AFTER_MS + 5000 && !id; t += 5000) id = await poll(t);
+    const rec = (await pvp.getMatch(id!))!;
+    assert.notEqual(rec.state.vsBot, true);
+    assert.deepEqual([...rec.owners].sort(), ["a", "b"]);
   });
 
   it("đấu máy xong: không đổi điểm hạng, không vào bảng mùa, vẫn có vàng giảm theo số máy", async () => {

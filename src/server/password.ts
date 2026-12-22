@@ -117,6 +117,7 @@ export async function login(store: AccountStore, input: { username: string; pass
   return check(store, username, input.password, now);
 }
 
+/** Đổi mật khẩu: mọi máy đang đăng nhập tài khoản này bị đăng xuất, kể cả máy đang đổi (Shan 23/12/2026). */
 export async function changePassword(
   store: AccountStore,
   accountId: string,
@@ -129,6 +130,6 @@ export async function changePassword(
   if (bad) return { ok: false, error: bad };
   const r = await check(store, username, input.current, now);
   if (!r.ok) return r;
-  await store.updatePassword(username, { hash: await hashPassword(input.password) });
+  await store.replacePassword(username, await hashPassword(input.password));
   return { ok: true, accountId };
 }

@@ -91,8 +91,24 @@ export class DrizzleAccountStore implements AccountStore {
   async updatePassword(username: string, patch: PasswordPatch): Promise<void> {
     await this.db
       .update(identities)
-      .set({ passwordHash: patch.hash, failedCount: patch.failedCount, lockedUntil: patch.lockedUntil })
+      .set({ failedCount: patch.failedCount, lockedUntil: patch.lockedUntil })
       .where(and(eq(identities.provider, PASSWORD_PROVIDER), eq(identities.subject, username)));
+  }
+
+  async replacePassword(username: string, hash: string): Promise<void> {
+    // Một câu lệnh cho cả hai bảng, để không có lúc mật khẩu đã đổi mà phiên cũ vẫn dùng được.
+    await this.db.execute(sql`
+      with changed as (
+        update identities set password_hash = ${hash}, failed_count = 0, locked_until = null
+        where provider = ${PASSWORD_PROVIDER} and subject = ${username}
+        returning account_id
+      )
+      update accounts set session_version = session_version + 1 where id in (select account_id from changed)`);
+  }
+
+  async sessionVersion(accountId: string): Promise<number> {
+    const [row] = await this.db.select({ version: accounts.sessionVersion }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
+    return row?.version ?? 0;
   }
 
   async accountByEmail(email: string): Promise<string | null> {

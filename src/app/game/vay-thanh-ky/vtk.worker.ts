@@ -42,6 +42,9 @@ async function download(url: string, id: number): Promise<ArrayBuffer> {
   if (cache) {
     try {
       await cache.put(url, new Response(bytes.slice().buffer, { headers: { "content-type": "application/octet-stream" } }));
+      // Bỏ bản cất theo địa chỉ cũ để không chiếm ổ đĩa của người chơi.
+      const current = new URL(url, self.location.href).href;
+      for (const saved of await cache.keys()) if (saved.url !== current) await cache.delete(saved);
     } catch {
       // Không cất được: lần sau tải lại.
     }

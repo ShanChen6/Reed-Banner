@@ -333,7 +333,11 @@ describe("lưu trận vào Postgres (PGlite, cùng migration với Neon)", () =>
     await store.updatePassword("shan", { failedCount: 3 });
     await store.updatePassword("shan", { lockedUntil: 99 });
     assert.deepEqual(await store.getPassword("shan"), { accountId: "g_1", hash: "h1", failedCount: 3, lockedUntil: 99 });
-    await store.updatePassword("shan", { hash: "h3", failedCount: 0, lockedUntil: null });
+    assert.equal(await store.sessionVersion("g_1"), 0);
+    assert.equal(await store.sessionVersion("g_khach"), 0);
+    await store.createPassword("g_khac", "khac", "h", 12);
+    await store.replacePassword("shan", "h3");
+    assert.deepEqual([await store.sessionVersion("g_1"), await store.sessionVersion("g_khac")], [1, 0]);
     assert.deepEqual(await store.getPassword("shan"), { accountId: "g_1", hash: "h3", failedCount: 0, lockedUntil: null });
     const acc = await store.get("g_1");
     assert.equal(acc?.username, "shan");

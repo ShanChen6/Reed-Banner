@@ -92,7 +92,6 @@ function setup(opts: { ctx?: boolean; manifest?: unknown } = {}) {
       return new ArrayBuffer(8);
     },
     loadManifest: async () => opts.manifest ?? MANIFEST,
-    ext: ".ogg",
     random: () => 0.5,
     now: () => clock,
     parseManifest,
@@ -141,7 +140,7 @@ describe("AudioEngine", () => {
     await s.engine.unlock();
     assert.equal(s.engine.play("formation.place"), false);
     await new Promise((r) => setTimeout(r, 5));
-    assert.ok(s.fetched.some((u) => u.startsWith("/audio/sfx/formation/place_") && u.endsWith(".ogg")));
+    assert.ok(s.fetched.some((u) => u.startsWith("/audio/sfx/formation/place_") && u.endsWith(".m4a")));
     s.tick(100);
     assert.equal(s.engine.play("formation.place"), true);
     assert.ok(fetched.length > 0);
@@ -345,15 +344,15 @@ describe("manifest và cài đặt", () => {
     assert.equal(m.version, 1);
     for (const [id, e] of Object.entries(m.sfx)) {
       assert.ok((CUE_IDS as readonly string[]).includes(id), `cue lạ: ${id}`);
-      for (const f of e.files) assert.ok(existsSync(`public/audio/${f}.ogg`) && existsSync(`public/audio/${f}.m4a`), `thiếu tệp ${f}`);
+      for (const f of e.files) assert.ok(existsSync(`public/audio/${f}.m4a`), `thiếu tệp ${f}`);
     }
     for (const [id, e] of Object.entries(m.ambience)) {
       assert.ok((AMBIENCE_IDS as readonly string[]).includes(id), `âm nền lạ: ${id}`);
-      assert.ok(existsSync(`public/audio/${e.file}.ogg`) && existsSync(`public/audio/${e.file}.m4a`), `thiếu tệp ${e.file}`);
+      assert.ok(existsSync(`public/audio/${e.file}.m4a`), `thiếu tệp ${e.file}`);
     }
     for (const [id, e] of Object.entries(m.music)) {
       assert.ok((MUSIC_IDS as readonly string[]).includes(id), `nhạc lạ: ${id}`);
-      for (const f of [e.file, e.layer].filter(Boolean) as string[]) assert.ok(existsSync(`public/audio/${f}.ogg`) && existsSync(`public/audio/${f}.m4a`), `thiếu tệp ${f}`);
+      for (const f of [e.file, e.layer].filter(Boolean) as string[]) assert.ok(existsSync(`public/audio/${f}.m4a`), `thiếu tệp ${f}`);
     }
   });
 

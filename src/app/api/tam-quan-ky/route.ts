@@ -28,7 +28,7 @@ function deps(): TqkDeps {
 
 async function owner(request: NextRequest): Promise<string | NextResponse> {
   if (!tamQuanKyServerEnabled()) return NextResponse.json({ error: "featureDisabled" }, { status: 503, headers: noStore });
-  const id = guestOf(request);
+  const id = await guestOf(request);
   if (!id || !(await isSignedInAccount(id))) return loginRequiredResponse();
   return id;
 }

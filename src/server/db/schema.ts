@@ -46,6 +46,8 @@ export const accounts = pgTable(
     lastLoginAt: bigint("last_login_at", { mode: "number" }).notNull(),
     /** Email đã xác nhận (chữ thường), để lấy lại mật khẩu. Mỗi email thuộc tối đa một tài khoản. */
     email: text("email"),
+    /** Số phiên ghi trong cookie đăng nhập. Đổi hoặc đặt lại mật khẩu thì tăng một, mọi cookie cũ hết hiệu lực. */
+    sessionVersion: integer("session_version").notNull().default(0),
   },
   (t) => [uniqueIndex("accounts_email_idx").on(t.email)],
 );

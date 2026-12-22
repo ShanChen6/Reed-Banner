@@ -1,7 +1,7 @@
 // Hồ sơ tiến trình trên server: đọc, áp thao tác của người chơi, cộng thưởng cuối trận. Ghi kèm điều kiện
 // version (Neon HTTP không có transaction tương tác): hai request cùng lúc thì một bên đọc lại rồi thử lại.
 
-import { newProfile, parseProfile, type Profile } from "@/core";
+import { newProfile, parseProfile, settleForgottenQuests, type Profile } from "@/core";
 
 export interface StoredProfile {
   readonly profile: Profile;
@@ -42,7 +42,8 @@ export type UpdateResult<E> = { readonly ok: true; readonly stored: StoredProfil
 
 /**
  * Đọc, đổi, ghi kèm điều kiện version; bị request khác ghi trước thì đọc lại và thử tối đa 3 lần.
- * `change` trả về lỗi thì không ghi gì.
+ * `change` trả về lỗi thì không ghi gì. Trước khi đổi, nhiệm vụ kỳ đã qua mà chưa nhận được tự nhận (settleForgottenQuests),
+ * nên không thao tác nào (trận xong, điểm danh…) làm mất thưởng nhiệm vụ khi sang ngày.
  */
 export async function updateProfile<E>(
   store: ProfileStore,
@@ -52,9 +53,20 @@ export async function updateProfile<E>(
 ): Promise<UpdateResult<E>> {
   for (let i = 0; i < MAX_TRIES; i++) {
     const cur = await loadProfile(store, ownerId);
-    const r = change(cur.profile);
+    const r = change(settleForgottenQuests(cur.profile, now).profile);
     if (!r.ok) return r;
     if (await store.put(ownerId, r.profile, cur.version, now)) return { ok: true, stored: { profile: r.profile, version: cur.version + 1 } };
   }
   return { ok: false, error: "conflict" };
+}
+
+/**
+ * Ghi các nhiệm vụ kỳ cũ được tự nhận và bỏ thư quá hạn khi người chơi mở game (GET /api/profile). Không có gì đổi thì không ghi.
+ * Ghi hỏng (đụng request khác) thì trả hồ sơ đã đọc; lần ghi sau vẫn tự nhận.
+ */
+export async function loadSettledProfile(store: ProfileStore, ownerId: string, now: number): Promise<StoredProfile> {
+  const cur = await loadProfile(store, ownerId);
+  if (settleForgottenQuests(cur.profile, now).profile === cur.profile) return cur;
+  const r = await updateProfile(store, ownerId, (p) => ({ ok: true as const, profile: p }), now);
+  return r.ok ? r.stored : cur;
 }

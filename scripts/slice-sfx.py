@@ -3,12 +3,12 @@
 
 Công cụ tạo nhạc/âm thanh hay trả về một đoạn 1 phút gồm nhiều tiếng lặp (thay vì một tiếng ngắn). Script tìm các tiếng gõ (tăng đột ngột
 sau một quãng yên), chấm điểm theo độ tách biệt với phần trước và độ tắt dần phía sau, chọn N tiếng tốt nhất, cắt đúng độ dài, làm mờ
-đầu và đuôi, chuẩn hóa đỉnh -3 dBFS, đơn âm, rồi xuất .ogg (Opus) và .m4a (AAC) theo quy ước `public/audio/` của game.
+đầu và đuôi, chuẩn hóa đỉnh -3 dBFS, đơn âm, rồi xuất .m4a (AAC) theo quy ước `public/audio/` của game.
 
 Dùng:  python3 scripts/slice-sfx.py <tệp vào> <thư mục ra> <tên cue> [số biến thể=3] [độ dài giây=0.28] [tách biệt tối thiểu dB=20] [tắt dần tối thiểu dB=8]
 Ví dụ: python3 scripts/slice-sfx.py ~/Downloads/place.mp3 public/audio/sfx/formation place 3 0.28
-       -> place_a.ogg/.m4a, place_b..., place_c...
-Cần: ffmpeg (có libopus, aac), numpy.
+       -> place_a.m4a, place_b..., place_c...
+Cần: ffmpeg (có aac), numpy.
 In ra thời điểm và điểm số từng tiếng được chọn để nghe lại khi cần đổi.
 """
 import subprocess
@@ -92,7 +92,6 @@ def main() -> None:
         base = out_dir / f"{name}_{tag}"
         wav = base.with_suffix(".wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", str(wav)], input=clip.astype("<f4").tobytes(), check=True)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "libopus", "-b:a", "64k", str(base.with_suffix(".ogg"))], check=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(base.with_suffix(".m4a"))], check=True)
         wav.unlink()
         print(f"{base.name}: {onset / SR:.2f}s, điểm {sc:.0f} (tách biệt {iso:.0f} dB, tắt dần {dec:.0f} dB), {n / SR:.2f}s")

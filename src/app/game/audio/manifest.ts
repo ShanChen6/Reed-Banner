@@ -1,4 +1,4 @@
-// Manifest âm thanh: `public/audio/manifest.json` ánh xạ mã cue/nhạc tới tệp (không kèm đuôi; engine chọn .ogg hoặc .m4a theo trình duyệt).
+// Manifest âm thanh: `public/audio/manifest.json` ánh xạ mã cue/nhạc tới tệp (không kèm đuôi; mọi tệp là .m4a).
 // Chưa có tệp (manifest rỗng) thì mọi cue im lặng, không báo lỗi. Thêm âm thanh = thêm tệp + một dòng ở đây.
 
 export interface CueEntry {

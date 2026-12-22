@@ -10,7 +10,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } fr
 import { ELEMENTS, type Element } from "@/core";
 import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, MAX_PLAYERS, act, chooseAction, concludeByAssets, freeColor, newDtk, resign, seatOrder, styleOf, timeoutAction, DTK_TURN_MS, type BotStyle, type DtkAction, type DtkColor, type DtkState, type Seat } from "@/core/dien-trang-ky";
 import { Button, ChoiceChip, Input } from "@/components/ui";
-import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton, usePhoneFill } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, RoomCode, SurrenderButton, TURN_URGENT_SECONDS, usePhoneFill } from "@/components/game-ui";
+import { NameAvatar, PlayerAvatar } from "../AccountContext";
 import { Portrait } from "../art/portraits";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
@@ -18,7 +19,7 @@ import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
 import { Options, TqkLobby, freshSeed } from "../tam-quan-ky/parts";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { FlagIcon, GemIcon, UsersIcon } from "@/components/ui/icons";
+import { FlagIcon, GemIcon, RefreshIcon, UsersIcon } from "@/components/ui/icons";
 import { ElementPicker } from "../vay-thanh-ky/parts";
 import { OrbIcon } from "../vay-thanh-ky/Board";
 import { ELEMENT_NAME } from "../battle/labels";
@@ -418,11 +419,14 @@ function LocalPlay({ fit }: { fit: boolean }) {
           controls={(seat) => !state.players[seat]!.bot}
           onAction={onAction}
           onPlaying={setPlaying}
-          status={turnLeft !== null ? `Còn ${Math.ceil(turnLeft / 1000)} giây, quá giờ thì tự đổ và chỉ đi tới ô.` : undefined}
+          timer={seatTimer(turnLeft)}
+          status={urgentText(turnLeft)}
           toolbar={
             <>
               {!ended && !bot && (
                 <SurrenderButton
+                  iconOnly
+                  size="icon"
                   label="Rời ván"
                   consequence={`${state.players[state.turn]!.name} rời ván, đất về trống.`}
                   onConfirm={() =>
@@ -434,7 +438,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
                   }
                 />
               )}
-              <Button variant="secondary" size="sm" onClick={() => setState(null)}>Ván mới</Button>
+              <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={() => setState(null)}><RefreshIcon className="size-5" /></Button>
             </>
           }
         />
@@ -455,6 +459,14 @@ function LocalPlay({ fit }: { fit: boolean }) {
     </PlayCard>
   );
 }
+
+// ---------- giờ của lượt ----------
+
+/** Vòng giờ quanh thẻ nhà đang đi; `left` tính bằng ms, null là ván không giới hạn giờ. */
+const seatTimer = (left: number | null) => (left === null ? undefined : { left: left / 1000, total: DTK_TURN_MS / 1000 });
+
+/** Vòng giờ đã cho biết còn bao lâu; chữ số chỉ hiện ở những giây cuối. */
+const urgentText = (left: number | null) => (left !== null && left <= TURN_URGENT_SECONDS * 1000 ? `Còn ${Math.ceil(left / 1000)} giây, quá giờ thì tự đổ và chỉ đi tới ô.` : null);
 
 // ---------- máy chủ ----------
 
@@ -609,8 +621,8 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
   const status = ended
     ? null
     : turnSeat === v.you
-      ? m.turnLeft !== null ? `Còn ${Math.ceil(m.turnLeft / 1000)} giây.` : null
-      : `Chờ ${state.players[turnSeat]!.name}${m.turnLeft !== null ? `, còn ${Math.ceil(m.turnLeft / 1000)} giây` : ""}.`;
+      ? urgentText(m.turnLeft)
+      : `Chờ ${state.players[turnSeat]!.name}.`;
   const newGame = () => {
     m.leave();
     setDismissed(false);
@@ -621,6 +633,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
         <Table
           state={state}
           me={v.you}
+          timer={seatTimer(m.turnLeft)}
           controls={(seat) => seat === v.you}
           onAction={(a) => void m.act(a)}
           busy={m.busy}
@@ -628,9 +641,9 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
           toolbar={
             <>
               {!ended && !state.players[v.you]!.out && (
-                <SurrenderButton label="Rời ván" consequence="Bạn rời ván như phá sản, đất về trống, hạng tính theo lúc rời." onConfirm={() => void m.resign()} />
+                <SurrenderButton iconOnly size="icon" label="Rời ván" consequence="Bạn rời ván như phá sản, đất về trống, hạng tính theo lúc rời." onConfirm={() => void m.resign()} />
               )}
-              {(ended || state.players[v.you]!.out) && <Button variant="secondary" size="sm" onClick={newGame}>Ván mới</Button>}
+              {(ended || state.players[v.you]!.out) && <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={newGame}><RefreshIcon className="size-5" /></Button>}
             </>
           }
         />
@@ -661,8 +674,7 @@ function Lobby({ v, m, errorLine }: { v: DtkView; m: ReturnType<typeof useServer
   return (
     <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Phòng chờ">
       <div>
-        <p className="text-caption text-on-wood-soft">Mã phòng</p>
-        <p className="font-mono text-3xl font-bold tracking-[0.3em] text-frame-gold">{v.code}</p>
+        <RoomCode code={v.code ?? ""} />
         <p className="text-caption text-on-wood-soft">{v.host ? "Gửi mã này cho bạn bè để họ vào phòng." : "Chờ chủ phòng khai cuộc."}</p>
       </div>
       <ul className="flex flex-col gap-1.5" aria-label="Ghế trong phòng">
@@ -671,12 +683,18 @@ function Lobby({ v, m, errorLine }: { v: DtkView; m: ReturnType<typeof useServer
           return (
             <li key={i} className="ui-frame-inset flex items-center gap-2 p-2">
               <span aria-hidden className="size-4 shrink-0 rounded-full border border-black/40" style={{ background: DTK_COLORS.find((c) => c.id === s.color)?.hex }} />
-              {info && <Portrait id={info.id} element={info.element} profession={info.profession} className="size-8 shrink-0" />}
+              {info ? <Portrait id={info.id} element={info.element} profession={info.profession} className="size-8 shrink-0" /> : i === v.you ? <PlayerAvatar className="size-8 shrink-0" /> : <NameAvatar name={s.name} className="size-8 shrink-0 text-sm" />}
               <span className="flex-1 text-on-wood">{s.name}{i === v.you ? " (bạn)" : ""}{i === 0 ? ", chủ phòng" : ""}{info ? `, máy ${info.style}` : ""}</span>
               {v.host && i > 0 && <Button size="sm" variant="secondary" disabled={m.busy} onClick={() => void m.removeSeat(i)}>Mời ra</Button>}
             </li>
           );
         })}
+        {v.seats.length < MAX_PLAYERS && (
+          <li className="ui-frame-inset flex animate-pulse items-center gap-2 border-dashed p-2 text-on-wood-soft motion-reduce:animate-none">
+            <span aria-hidden className="size-8 shrink-0 rounded-full border-2 border-dashed border-frame-gold/40" />
+            Còn {MAX_PLAYERS - v.seats.length} ghế trống, đang chờ bạn bè vào
+          </li>
+        )}
       </ul>
       {v.seats[v.you] && (
         <ColorPicker

@@ -1,7 +1,7 @@
 "use client";
 
 // Menu tài khoản ở góc phải thanh header: avatar + tên thật lấy từ phiên (GameShell nhận từ currentUser() ở
-// server, không gọi lại API), bấm mở danh sách: Doanh Trại, Tài khoản, Cài đặt (âm thanh), Đăng xuất; khách thì
+// server, không gọi lại API), bấm mở danh sách: Doanh Trại, Hòm thư, Tài khoản, Cài đặt (âm thanh), Đăng xuất; khách thì
 // Đăng nhập/Đăng ký thay cho Tài khoản/Đăng xuất.
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,6 +10,8 @@ import { scenePath, type Scene } from "../scene";
 import { SceneLink } from "../SceneContext";
 import { useFullscreen } from "../FullscreenToggle";
 import AudioSettings from "./AudioSettings";
+import { MailIcon } from "@/components/ui";
+import { useMailBox } from "../mail/MailBox";
 
 export default function HeaderAccountMenu({ scene, account }: { scene: Scene; account: ShellAccount | null }) {
   const [open, setOpen] = useState(false);
@@ -20,6 +22,7 @@ export default function HeaderAccountMenu({ scene, account }: { scene: Scene; ac
   const panelId = useId();
   const name = account?.name ?? "Lữ khách";
   const fullscreen = useFullscreen();
+  const mail = useMailBox();
 
   // Đổi phân cảnh thì đóng menu (bấm một mục trong menu cũng đổi phân cảnh).
   if (openedAt !== scene) {
@@ -58,9 +61,14 @@ export default function HeaderAccountMenu({ scene, account }: { scene: Scene; ac
         onClick={() => setOpen((v) => !v)}
         className="game-header-btn game-header-account flex h-11 min-w-11 items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 sm:pr-2"
       >
-        <AccountAvatar account={account} />
-        <span className="hidden max-w-[6.5rem] truncate font-serif text-sm font-semibold lg:block xl:max-w-[8rem] xl:text-base">{name}</span>
+        <span className="relative shrink-0">
+          <AccountAvatar account={account} />
+          {/* Chấm son ở avatar: có thư chưa xem trong Hòm thư. */}
+          {mail.unread > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-[var(--wood)] bg-[var(--lacquer)]" />}
+        </span>
+        <span className="header-user-name hidden max-w-[6.5rem] truncate font-serif text-sm font-semibold lg:block xl:max-w-[8rem] xl:text-base">{name}</span>
         <span className="sr-only lg:hidden">{`Tài khoản: ${name}`}</span>
+        {mail.unread > 0 && <span className="sr-only">{`, ${mail.unread} thư mới`}</span>}
         <svg
           aria-hidden
           viewBox="0 0 20 20"
@@ -97,6 +105,17 @@ export default function HeaderAccountMenu({ scene, account }: { scene: Scene; ac
               </svg>
               Doanh Trại
             </SceneLink>
+          </li>
+          <li>
+            <button type="button" onClick={() => { setOpen(false); mail.show(); }} className={item}>
+              <MailIcon className="size-[18px] shrink-0 text-[var(--frame-bronze-hi)]" />
+              <span className="flex-1">Hòm thư</span>
+              {mail.count > 0 && (
+                <span className={`grid min-w-6 place-items-center rounded-full px-1.5 text-caption leading-5 font-bold tabular-nums ${mail.unread > 0 ? "bg-[var(--lacquer)] text-white" : "bg-wood-inset text-[var(--on-wood-soft)]"}`}>
+                  {mail.count}
+                </span>
+              )}
+            </button>
           </li>
           {account && (
             <li>
@@ -168,6 +187,7 @@ export default function HeaderAccountMenu({ scene, account }: { scene: Scene; ac
           )}
         </ul>
       </div>
+      {mail.dialog}
     </div>
   );
 }

@@ -6,6 +6,6 @@ import { formationDeps, guestOf } from "@/server/http";
 
 export async function GET(request: NextRequest) {
   const deps = formationDeps();
-  const overview = await formationOverview(deps, guestOf(request));
+  const overview = await formationOverview(deps, await guestOf(request));
   return NextResponse.json({ ...overview, now: deps.now }, { headers: { "cache-control": "no-store" } });
 }

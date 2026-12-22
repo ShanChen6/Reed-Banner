@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { completeLogin, credentials, decodePending, isProvider, redirectUri, withLoginError } from "@/server/oauth";
-import { guestOf, LOGIN_MAX_AGE, PENDING_COOKIE, setAccountCookie } from "@/server/http";
+import { guestOf, PENDING_COOKIE, setLoginCookie } from "@/server/http";
 import { accountStore } from "@/server/store";
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ provider: string }> }) {
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ provide
     pending: decodePending(request.cookies.get(PENDING_COOKIE)?.value),
     code: q.get("code"),
     state: q.get("state"),
-    current: guestOf(request),
+    current: await guestOf(request),
     creds,
     redirect: redirectUri(request.nextUrl.origin, provider),
     store: accountStore(),
@@ -27,6 +27,6 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ provide
   const target = result.ok ? result.returnTo : withLoginError(result.returnTo);
   const res = NextResponse.redirect(new URL(target, request.nextUrl.origin));
   res.cookies.set(PENDING_COOKIE, "", { path: "/api/auth", maxAge: 0 });
-  if (result.ok) setAccountCookie(res, result.accountId, LOGIN_MAX_AGE);
+  if (result.ok) await setLoginCookie(res, result.accountId);
   return res;
 }

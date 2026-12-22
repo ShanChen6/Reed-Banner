@@ -217,14 +217,16 @@ export function settle(start: Match, now: number): MatchStep {
   let m = start;
   const events: BattleEvent[] = [];
   if (m.survival && !m.survival.done && survivalPauseExpired(m, now)) {
-    // Sinh tồn bỏ dở không xử thua: lượt chơi dừng ở đợt cuối đã vượt qua và vẫn ghi điểm.
+    // Sinh tồn bỏ dở: lượt chơi dừng ở đợt cuối đã vượt qua và vẫn ghi điểm. Chưa vượt đợt nào thì tính như đầu hàng.
     const battle = structuredClone(m.battle);
+    const forfeited = m.forfeited || survivalCleared(m.survival, battle) === 0;
     if (battle.winner === null) battle.winner = AI_SIDE;
     battle.turn.deadline = null;
     return {
       match: {
         ...m,
         battle,
+        forfeited,
         seq: m.seq + 1,
         survival: { ...m.survival, done: true },
       },

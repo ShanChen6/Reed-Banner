@@ -27,19 +27,26 @@ export const TRADE_SELL_RATIO = 0.9;
  */
 export const normalSpeed = (speed: number | undefined): number => (speed !== undefined && Number.isFinite(speed) && speed >= 1 ? Math.min(120, Math.floor(speed)) : 1);
 
-/** Khung giá tuyệt đối (đếm từ 0 giờ VN 01/01/1970), đổi mỗi 5 phút (chia `speed` khi thử). */
+/**
+ * Phiên giá không ngắn hơn 30 giây dù thử nhanh tới đâu (Shan 23/12/2026: 12 giây chưa kịp chọn số lượng giá đã đổi).
+ * Đường đi và lộ phiếu vẫn nhanh đủ `speed` lần.
+ */
+export const MIN_SLOT_MS = 30_000;
+const slotSpeed = (speed: number | undefined): number => Math.min(TRADE_SLOT_MS / MIN_SLOT_MS, normalSpeed(speed));
+
+/** Khung giá tuyệt đối (đếm từ 0 giờ VN 01/01/1970), đổi mỗi 5 phút (chia `speed` khi thử, không dưới 30 giây). */
 export function tradeSlot(now: number, speed = 1): number {
-  return Math.floor((now + VN_UTC_OFFSET_MS) / (TRADE_SLOT_MS / normalSpeed(speed)));
+  return Math.floor((now + VN_UTC_OFFSET_MS) / (TRADE_SLOT_MS / slotSpeed(speed)));
 }
 
 /** Thời điểm mở khung giá kế tiếp. */
 export function nextSlotAt(now: number, speed = 1): number {
-  const len = TRADE_SLOT_MS / normalSpeed(speed);
+  const len = TRADE_SLOT_MS / slotSpeed(speed);
   return (tradeSlot(now, speed) + 1) * len - VN_UTC_OFFSET_MS;
 }
 
 /** Khóa kho của mùa: chạy thử dùng kho riêng, để khi về tốc độ thật kho không kẹt ở số khung lớn hơn. */
-export const marketSeason = (season: string, speed = 1): string => (normalSpeed(speed) === 1 ? season : `${season}~x${normalSpeed(speed)}`);
+export const marketSeason = (season: string, speed = 1): string => (slotSpeed(speed) === 1 ? season : `${season}~x${slotSpeed(speed)}`);
 
 /** Băm FNV-1a 32 bit, để mọi hạt giống suy ra từ chuỗi (mùa, điểm, món). */
 export function hashSeed(...parts: readonly (string | number)[]): number {

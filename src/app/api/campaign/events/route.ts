@@ -7,7 +7,7 @@ import {
   completeCampaignEvent,
   parseCampaignEventInput,
 } from "@/server/campaignEvents";
-import { guestOf, newGuestId, readJson, setAccountCookie } from "@/server/http";
+import { guestOf, newGuestId, readJson, setGuestCookie } from "@/server/http";
 import { profileStore } from "@/server/store";
 
 export async function POST(request: NextRequest) {
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       { error: "badRequest" },
       { status: 400, headers: { "cache-control": "no-store" } },
     );
-  const existing = guestOf(request);
+  const existing = await guestOf(request);
   const ownerId = existing ?? newGuestId();
   const result = await completeCampaignEvent(
     profileStore(),
@@ -36,6 +36,6 @@ export async function POST(request: NextRequest) {
           headers: { "cache-control": "no-store" },
         },
       );
-  if (!existing) setAccountCookie(res, ownerId);
+  if (!existing) setGuestCookie(res, ownerId);
   return res;
 }

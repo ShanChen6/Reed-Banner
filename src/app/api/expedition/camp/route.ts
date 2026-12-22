@@ -5,7 +5,7 @@ import { guestOf, serverDeps } from "@/server/http";
 import { expeditionStatus } from "../status";
 
 export async function POST(request: NextRequest) {
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner) return NextResponse.json({ ok: false, error: "noRun" }, { status: 422 });
   const result = await campExpeditionArmies(owner, serverDeps());
   return NextResponse.json(result, { status: expeditionStatus(result), headers: { "cache-control": "no-store" } });

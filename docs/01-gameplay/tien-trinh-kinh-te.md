@@ -36,10 +36,24 @@
 
 - Dùng để mua nhân vật kèm, mua trang bị, và đổi lương (**10 vàng = 10 lương**).
 - **Không chặn cày** (Shan chốt 18/10/2026): không có trần vàng hay sách mỗi trận, không giảm dần theo số lượt. Thua trận vẫn **giữ 100%** vàng và sách đã nhặt.
+  - **Đầu hàng** (Shan chốt 23/12/2026; bỏ dở quá 24 giờ áp cùng luật): không có kinh nghiệm và đồ rơi. Trước lượt 5 của phe thì mất cả vàng đã nhặt, từ lượt 5 trở đi thì giữ. Trấn Ải đã vượt đợt nào thì theo luật Trấn Ải ở dòng dưới.
+  - **Trấn Ải** (Shan chốt 23/12/2026, `SURVIVAL_WIN_WAVES`): vượt từ 3 đợt mới tính là thắng trận (kinh nghiệm, 20 vàng thắng trận, đồ rơi, nhiệm vụ thắng trận). Dừng ở đợt 1 hoặc 2 thì tính như trận thua. Vàng theo đợt, điểm mùa và kỷ lục không đổi.
   - Chấp nhận được vì BXH xếp theo tiến độ chiến dịch, người cày chỉ đi nhanh hơn chứ không ảnh hưởng ai.
   - Hệ quả: giá cửa hàng phải cân theo **người cày nhiều nhất**, không theo người chơi trung bình.
 
 - Mỗi ô vàng: **3 vàng**; thắng trận thêm **20 vàng** (điểm xuất phát 19/10/2026, khoảng 70 vàng mỗi trận thắng). Đội có Mưu sĩ +10% vàng, đội có Quân sư +10% kinh nghiệm; không cộng dồn.
+
+### 2.1 Thưởng bỏ quên và Hòm thư (Shan chốt 22/12/2026)
+
+Thưởng đã đủ điều kiện mà người chơi quên bấm nhận thì server **tự nhận thay, phát đủ 100%**, rồi gửi một lá thư vào **Hòm thư** ở header để báo (mẫu "Thư hệ thống"). Vàng, phiếu, gói nguyên tố, Đá Cường Hóa cộng ngay lúc tự nhận; thư chỉ để báo, đọc xong xóa được, và tự xóa sau 30 ngày kể từ lúc gửi (`MAIL_KEEP_DAYS`, Shan 23/12/2026). Có thư mới thì lá mới nhất tự mở khi vào game.
+
+| Nguồn | Khi nào tự nhận |
+| --- | --- |
+| Nhiệm vụ ngày/tuần | Lần ghi hồ sơ đầu tiên sau khi sang ngày/tuần (mở game, xong trận, điểm danh...), trước khi tiến độ kỳ cũ bị xóa. Phiếu Tầm Tướng Ký kèm như khi tự bấm. Áp cả lữ khách. |
+| Thưởng hạng (Nhật Lệnh, Quần Hùng, Trấn Ải, Tháp Thiên Mệnh, Tầm Tướng Ký, Hành Thương Ký) | Kỳ đã khép **quá 1 ngày** mà chưa nhận, còn trong khung 7 kỳ. Dò mỗi ngày một lần khi mở game. Chỉ tài khoản đã ghi danh. |
+| Ván thắng Trận Đồ | Kỳ đã khép quá 1 ngày mà chưa nhận. Dò cùng lúc với thưởng hạng. |
+
+Điểm danh không tự làm (là việc người chơi chủ động). Mốc lãi ngày Hành Thương Ký chưa tự nhận. Tháp Thiên Mệnh tự nhận thưởng chu kỳ cũ từ trước (không gửi thư). Hòm thư là một mục trong menu avatar (chấm son ở avatar khi có thư chưa xem, Shan 23/12/2026). Code: `src/core/progress/autoRewards.ts`, `settleForgottenQuests` (profile.ts), `src/server/autoRewards.ts`, `src/app/game/mail/`.
 
 ## 3. Cửa hàng
 
@@ -48,5 +62,7 @@
 - **Nhân vật kèm** (Claude đặt 19–20/10/2026, chờ Shan duyệt): 37 tướng thường giá 1 500 hoặc 3 000 vàng ([danh sách](../03-characters/danh-sach-nhan-vat.md#4-tướng-thường)) và 12 sứ quân giá 3 000 vàng, mỗi sứ quân mở bán sau khi qua màn chiến dịch của người đó ([danh sách](../03-characters/danh-sach-nhan-vat.md#6-sứ-quân)). Mua hết tốn khoảng 120 000 vàng, đủ dài cho người cày nhiều nhất. Mua bằng thao tác `buyCompanion` trên hồ sơ (server trừ vàng, kiểm tra màn đã qua); cửa hàng lọc được theo nghề và hệ.
 
 - **Màn Cửa Hàng** (`/game/shop`, 31/10/2026): một trang riêng gom mua tướng (`buyCompanion`), trang bị Lục/Lam (`buyGear`) và vật phẩm (lương Bình Loạn, `buyFood`). Không thêm luật hay giá mới; chỉ dùng lại các thao tác hồ sơ sẵn có. Tab "Đội hình & cửa hàng" ở Hồ sơ vẫn giữ để đổi đội.
+
+- **Phiếu Tầm Tướng Ký** (Shan cho bán 23/12/2026, giao Claude đặt giá): **300 vàng** một phiếu, bằng giá gói nguyên tố đầu tuần, khoảng bốn trận thắng. Chỉ bán cho người đã vào Tầm Tướng Ký, giữ tối đa 20 phiếu.
 
 > TODO: danh sách trang bị cố định của cửa hàng và giá.

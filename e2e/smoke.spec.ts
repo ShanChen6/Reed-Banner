@@ -139,6 +139,10 @@ test("Thao Luyện: máy tính dùng sân khấu cố định co giãn đều, c
     await expect(stage, `${size.width}×${size.height}: có sân khấu`).toBeVisible();
     const box = (await board.boundingBox())!;
     expect(box.y + box.height, `${size.width}×${size.height}: thấy trọn bàn cờ`).toBeLessThanOrEqual(size.height);
+    // Sáu nút kỹ năng trong cột Phe bạn không đè lên nhau.
+    const skills = await page.locator('button[title*=", phím "]:visible').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
+    expect(skills.length).toBe(6);
+    for (let i = 1; i < 6; i++) expect(skills[i]!.left, `${size.width}×${size.height}: kỹ năng ${i + 1} không đè nút trước`).toBeGreaterThanOrEqual(skills[i - 1]!.right - 1);
     const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     expect(extra, `${size.width}×${size.height}: không cuộn trang`).toBeLessThanOrEqual(1);
   }
@@ -241,6 +245,9 @@ test.describe("tài khoản đã đăng nhập", () => {
     await quay.getByRole("tab", { name: /Vật phẩm/ }).click();
     await page.getByRole("list", { name: "Vật phẩm bày bán" }).getByRole("button", { name: /^Lương thực/ }).click();
     await expect(page.getByRole("dialog").getByRole("button", { name: /^Mua 1 phần Lương thực/ })).toBeVisible();
+    // Ô số lượng: khách chưa có vàng nên không tăng được số và nút Mua khóa.
+    await expect(page.getByRole("dialog").getByRole("textbox", { name: "Số lượng" })).toHaveValue("1");
+    await expect(page.getByRole("dialog").getByRole("button", { name: /^Mua 1 phần Lương thực/ })).toBeDisabled();
     expectClean(problems);
   });
 

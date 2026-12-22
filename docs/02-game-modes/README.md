@@ -115,8 +115,8 @@ balance và release: [T06.04](dual-tower/06-04-final-acceptance.md).
   - Sau mỗi đợt thắng: active còn sống +20% max HP, reserve còn sống +10%; lương +25 (tối đa 100).
   - Hồi sinh: tự động sau 2 đợt hoặc trả 40 lương ở BREAK, 30% máu và 0 năng lượng; mỗi BREAK tối đa 1 người, tự động được ưu tiên.
   - Cả ba active gục thì lượt chơi kết thúc ngay, kể cả khi còn reserve.
-- **Lưu tiến độ (17/11/2026):** lúc nghỉ giữa đợt có thể tạm nghỉ và quay lại sau, ở thiết bị nào cũng được; tiến độ giữ tới hết mùa tuần. Đang đánh dở một đợt mà bỏ quá 24 giờ thì không xử thua: lượt chơi kết thúc ở đợt cuối cùng đã hoàn thành, và điểm vẫn được ghi. Mỗi người một lượt chơi mở. Chi tiết ở [Rules & State Machine](survival/02-rules-state-machine.md).
-- Điểm = số đợt đã vượt qua.
+- **Lưu tiến độ (17/11/2026):** lúc nghỉ giữa đợt có thể tạm nghỉ và quay lại sau, ở thiết bị nào cũng được; tiến độ giữ tới hết mùa tuần. Đang đánh dở một đợt mà bỏ quá 24 giờ thì lượt chơi kết thúc ở đợt cuối cùng đã hoàn thành, và điểm vẫn được ghi; chưa vượt đợt nào thì tính như đầu hàng. Mỗi người một lượt chơi mở. Chi tiết ở [Rules & State Machine](survival/02-rules-state-machine.md).
+- Điểm = số đợt đã vượt qua. Vượt từ 3 đợt mới thưởng như thắng trận: [tiến trình và kinh tế](../01-gameplay/tien-trinh-kinh-te.md).
 - **Bậc và thưởng bậc (Shan 18/11/2026, mốc Claude đề xuất, chờ duyệt):** bậc theo kỷ lục số đợt vượt trong một lượt chơi (`profile.survival.best`), cùng tên bậc, vàng và phẩm món với Quần Hùng (`SURVIVAL_TIERS`, `src/core/arena/arena.ts`). Lần đầu đạt mỗi bậc nhận vàng và một món hệ Đinh Bộ Lĩnh, mỗi bậc một lần (`profile.survivalTiers`), nhận rồi nút khóa; ở thẻ Công trạng màn Trấn Ải. API POST `/api/survival/tier` `{ tier }` (chỉ tài khoản đăng nhập), server đọc kỷ lục trong hồ sơ.
 
   | Bậc | Đồng | Bạc | Vàng | Bạch Kim | Kim Cương | Huyền Thoại |

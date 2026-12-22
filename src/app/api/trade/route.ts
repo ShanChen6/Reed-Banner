@@ -42,7 +42,7 @@ function deps(): TradeDeps {
 
 async function owner(request: NextRequest): Promise<string | NextResponse> {
   if (!tradeFlag()) return NextResponse.json({ error: "featureDisabled" }, { status: 503, headers: noStore });
-  const id = guestOf(request);
+  const id = await guestOf(request);
   if (!id || !(await isSignedInAccount(id))) return loginRequiredResponse();
   return id;
 }

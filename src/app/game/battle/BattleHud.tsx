@@ -47,11 +47,14 @@ export function TurnClock({
   mine,
   extra,
   waiting,
+  ally = false,
 }: {
   seconds: number | null;
   mine: boolean;
   extra: boolean;
   waiting: boolean;
+  /** Đấu ba người: đang là lượt của đồng đội. */
+  ally?: boolean;
 }) {
   const total = TURN_MS / 1000;
   const left = seconds ?? total;
@@ -62,7 +65,9 @@ export function TurnClock({
       ? extra
         ? "Lượt thêm của bạn"
         : "Lượt của bạn"
-      : "Đối thủ đang đi";
+      : ally
+        ? "Đồng đội đang đi"
+        : "Đối thủ đang đi";
   return (
     <div
       className={`mx-auto flex w-full max-w-md items-center gap-2 ui-frame-inset rounded-full px-3 py-0.5 ${
@@ -100,7 +105,7 @@ export function TurnClock({
 }
 
 /** Dải trên bàn cờ của sinh tồn: đợt đang đánh và báo trước đợt kế. */
-const TIMER_LABELS = ["Đang chờ máy chủ…", "Lượt thêm của bạn", "Lượt của bạn", "Đối thủ đang đi"] as const;
+const TIMER_LABELS = ["Đang chờ máy chủ…", "Lượt thêm của bạn", "Lượt của bạn", "Đồng đội đang đi", "Đối thủ đang đi"] as const;
 
 export function WaveBanner({
   survival,
@@ -111,7 +116,7 @@ export function WaveBanner({
 }) {
   const { current, next } = survival;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 ui-frame-inset rounded-lg px-3 py-1.5 text-sm">
+    <div className="battle-wave flex flex-wrap items-center gap-x-4 gap-y-1 ui-frame-inset rounded-lg px-3 py-1.5 text-sm">
       <span className="font-bold">
         Đợt {survival.wave}
         {current.boss && <span className="text-stat-hp">, trùm</span>}

@@ -7,12 +7,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BLUE, RED, inCheck, legalMovesFrom, play, type Color, type Level, type Move, type Position } from "@/core/tam-quan-ky";
 import { Button, FlipIcon, RefreshIcon } from "@/components/ui";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { BottomSheet, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { BottomSheet, ResultModal, RoomCode, SurrenderButton } from "@/components/game-ui";
+import { NameAvatar, PlayerAvatar } from "../AccountContext";
 import { DuelLayout } from "../DuelLayout";
+import { WaitingHall } from "../WaitingHall";
 import { PlayCard } from "../PlayCard";
+import { ReplayBar, useReplay } from "../Replay";
 import { lineAfterMove, type LineKind } from "./lines";
 import { KIND_NAME } from "./pieces";
-import { BOARD_ASPECT, BO_LINH, Board, captureOf, LEVEL_NAME, LEVELS, MapThumbs, MoveList, Options, RivalPicker, RivalPortraits, TqkLobby, SelectedPanel, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
+import { BOARD_ASPECT, BO_LINH, Board, captureOf, LEVEL_NAME, LEVELS, MapThumbs, MoveList, Options, RivalPicker, RivalPortraits, TqkLobby, SelectedPanel, SIDE_ART, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
 import { SERVER_ERROR, useServerMatch, type ServerKind } from "./useServerMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_DELAY_MS, clockTickDue, moveSounds, playInTurn, resultCue } from "./sounds";
@@ -59,7 +62,9 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
   const positions = useMemo(() => positionsFor(moves), [moves]);
   const last = positions[positions.length - 1]!;
   const result = view?.result ?? null;
+  const replayed = useReplay(positions.length - 1, !!result);
   const shown: Position = useMemo(() => {
+    if (!replayed.atEnd) return positions[replayed.at]!;
     if (pending && !last.result) {
       try {
         return play(last, pending);
@@ -68,7 +73,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
       }
     }
     return result ? { ...last, result } : last;
-  }, [last, pending, result]);
+  }, [last, pending, result, positions, replayed.atEnd, replayed.at]);
   const rival = rivalById(view?.rival ?? rivalId);
   const you = view?.you ?? RED;
   const online = (view?.mode ?? (kind === "online" ? "online" : "ai")) === "online";
@@ -187,9 +192,9 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
 
   const setup = (
     <div className="flex flex-col gap-4">
-      <RivalPicker value={rivalId} onChange={onRival} />
       {kind === "reward" ? (
         <>
+          <RivalPicker value={rivalId} onChange={onRival} />
           <Options label="Bạn cầm quân" value={human} onChange={setHuman}
             options={[{ value: RED, label: `Đỏ, quân ${BO_LINH} (đi trước)` }, { value: BLUE, label: `Xanh, quân ${rivalById(rivalId).name}` }]} />
           <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
@@ -204,7 +209,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
           <Options label="Đồng hồ mỗi bên" value={clock} onChange={setClock} options={ONLINE_CLOCKS.map((m) => ({ value: m, label: `${m} phút` }))} />
           {mapPicker}
           <p className="text-caption text-on-wood-soft">
-            Người mở phòng cầm Đỏ (quân {BO_LINH}), người vào bằng mã cầm Xanh. Đấu giao hữu, không có vàng.
+            Người mở phòng cầm quân Đỏ và đi trước, người vào bằng mã cầm quân Xanh. Đấu giao hữu, không có vàng.
           </p>
           <div className="flex flex-wrap items-end gap-3">
             <Button disabled={s.busy} onClick={() => void s.host(clock, rivalId)}>Mở phòng</Button>
@@ -244,7 +249,8 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
       <TqkLobby
         left={
           <>
-            <RivalPortraits value={rivalId} onChange={onRival} />
+            {/* Luận kỳ đấu với người thật nên không có sứ quân để chọn (Shan 23/12/2026). */}
+            {kind === "reward" && <RivalPortraits value={rivalId} onChange={onRival} />}
             <MapThumbs value={map.id} onChange={onMap} />
           </>
         }
@@ -262,7 +268,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
             <>
               <Options label="Đồng hồ mỗi bên" value={clock} onChange={setClock} options={ONLINE_CLOCKS.map((m) => ({ value: m, label: `${m} phút` }))} />
               <p className="text-caption text-on-wood-soft">
-                Người mở phòng cầm Đỏ (quân {BO_LINH}), người vào bằng mã cầm Xanh. Đấu giao hữu, không có vàng.
+                Người mở phòng cầm quân Đỏ và đi trước, người vào bằng mã cầm quân Xanh. Đấu giao hữu, không có vàng.
               </p>
               {s.error && <p role="alert" className="font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
             </>
@@ -309,7 +315,22 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
     );
   }
 
-  const checkNow = !result && !waiting && inCheck(shown, shown.toMove);
+  if (waiting) {
+    return (
+      <WaitingHall
+        title="Chờ đối thủ vào phòng"
+        note="Gửi mã này cho bạn bè. Khi họ vào phòng, đồng hồ quân Đỏ bắt đầu chạy. Mã hết hạn sau 30 phút."
+        mine={[{ key: "me", art: <PlayerAvatar className="size-full" />, name: "Bạn", note: you === RED ? "Quân Đỏ, đi trước" : "Quân Xanh" }]}
+        foes={[{ key: "foe", note: you === RED ? "Quân Xanh" : "Quân Đỏ" }]}
+      >
+        <RoomCode code={view.code ?? ""} testId="tqk-room-code" />
+        <Button variant="secondary" disabled={s.busy} onClick={() => void s.resign().then((ok) => ok && s.leave())}>Hủy phòng</Button>
+        {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
+      </WaitingHall>
+    );
+  }
+
+  const checkNow = !result && inCheck(shown, shown.toMove);
   const selectedStack = selected !== null ? shown.board[selected] : null;
 
   const bottom: Color = flipped ? BLUE : RED;
@@ -318,10 +339,11 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
     <TqkSide
       color={c}
       name={playerName(c)}
-      sub={!online && c !== you ? `${c === RED ? "Quân Đỏ" : "Quân Xanh"}, độ khó ${LEVEL_NAME[view.level ?? "medium"]}` : undefined}
+      portrait={c === you ? <PlayerAvatar className={SIDE_ART} /> : online ? <NameAvatar name={playerName(c)} className={SIDE_ART} /> : undefined}
+      sub={online ? (c === RED ? "Quân Đỏ" : "Quân Xanh") : c !== you ? `${c === RED ? "Quân Đỏ" : "Quân Xanh"}, độ khó ${LEVEL_NAME[view.level ?? "medium"]}` : undefined}
       rival={rival}
       clock={view.clockMs > 0 ? formatClock(s.timeLeft(c)) : null}
-      active={shown.toMove === c && !result && !waiting}
+      active={shown.toMove === c && !result}
       status={c !== you && (s.busy || pending) ? "Đang tính nước…" : "Tới lượt"}
       check={checkNow && shown.toMove === c}
       hqHold={shown.hqHold[c]}
@@ -336,26 +358,19 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
         rightCard={side(top)}
         leftExtra={
           <>
-            {waiting && (
-              <div className="ui-frame-inset flex flex-col gap-2 p-3" role="status">
-                <p className="font-semibold text-on-wood">Mã phòng</p>
-                <p data-testid="tqk-room-code" className="font-mono text-3xl font-bold tracking-[0.3em] text-frame-gold">{view.code}</p>
-                <p className="text-caption text-on-wood-soft">Gửi mã này cho bạn bè. Khi họ vào phòng, đồng hồ quân Đỏ bắt đầu chạy. Mã hết hạn sau 30 phút.</p>
-              </div>
-            )}
             {bottom === RED && <Speech speech={speech} />}
             {selectedStack && <SelectedPanel stack={selectedStack} unit={unit} onUnit={(u) => { setUnit(u); setChoice(null); }} />}
             {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
             <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">
               <Button variant="secondary" size="icon" title="Xoay sa bàn" aria-label="Xoay sa bàn" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}><FlipIcon className="size-5" /></Button>
-              {waiting && <Button variant="secondary" size="sm" disabled={s.busy} onClick={() => void s.resign().then((ok) => ok && s.leave())}>Hủy phòng</Button>}
-              {!waiting && !result && (
+              {!result && (
                 <SurrenderButton iconOnly size="icon" consequence={online ? "Ván này tính là thua, người kia thắng." : `Ván này tính là thua, ${rival.name} thắng, không có vàng.`} onConfirm={() => void s.resign()} />
               )}
               {result && <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={s.leave}><RefreshIcon className="size-5" /></Button>}
             </div>
             {/* Nhật ký sang cột trái, giãn lấp chỗ trống dưới nút (Shan 14/12/2026). */}
-            <MoveList positions={positions} moves={moves} fill />
+            {result && moves.length > 0 && <ReplayBar replay={replayed} />}
+            <MoveList positions={positions} moves={moves} fill replay={result ? replayed : undefined} />
           </>
         }
         rightExtra={
@@ -386,8 +401,9 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
           selected={selected}
           targets={targets}
           // Chỉ đánh dấu nước vừa đi của đối thủ (Shan 16/12/2026), nước mình vừa đi thì không.
-          lastMove={!pending && moves.length && shown.toMove === you ? moves[moves.length - 1]! : null}
-          capture={pending ? null : captureOf(positions, moves)}
+          // Xem lại ván thì đánh dấu nước vừa đi của cả hai bên.
+          lastMove={!replayed.atEnd ? (moves[replayed.at - 1] ?? null) : !pending && moves.length && shown.toMove === you ? moves[moves.length - 1]! : null}
+          capture={pending ? null : captureOf(positions.slice(0, replayed.at + 1), moves.slice(0, replayed.at))}
           onSquare={onSquare}
           pieceLabel={pieceLabel}
         />
@@ -400,6 +416,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
             kicker={online ? "Tam Quân Kỳ, đấu người" : "Tam Quân Kỳ, có thưởng"}
             title={outcome.title}
             onDismiss={() => setDismissed(true)}
+            dismissLabel="Xem lại ván"
             actions={<Button size="lg" autoFocus onClick={s.leave}>Ván mới</Button>}
           >
             <p>{outcome.text}</p>

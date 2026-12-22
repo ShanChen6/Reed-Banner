@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import {
   CHASE_PASSIVES,
   COMBO_PASSIVES,
+  LEADER_PROFESSIONS,
   MAIN_ID,
   PLAYABLE_COMPANIONS,
   withComboPassive,
@@ -25,6 +26,7 @@ import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { PassiveIcon } from "../art/passives";
 import { Portrait } from "../art/portraits";
 import { SkillIcon } from "../art/skills";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import HeroGrid from "../arena/HeroGrid";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import { SIGNAL_NAME, type PassiveRef } from "../battle/SkillDetails";
@@ -151,8 +153,8 @@ export default function CombosScreen() {
             const m = id ? team.find((t) => t.id === id) : undefined;
             const active = slot === i;
             return (
-              <div key={i} className={cn("ui-frame-inset flex flex-col gap-2 rounded-lg p-3 xl:p-2", active && "ring-2 ring-frame-gold")}>
-                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); if (phone) setSheet(true); }} className="flex min-h-14 items-center gap-3 text-left xl:min-h-12">
+              <div key={i} className={cn("ui-frame-inset flex items-center gap-2 rounded-lg p-3 xl:p-2", active && "ring-2 ring-frame-gold")}>
+                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); if (phone) setSheet(true); }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left xl:min-h-12">
                   {m ? (
                     <>
                       <Portrait id={m.id} element={m.fighter.element} profession={m.fighter.profession} className="size-14 shrink-0 xl:size-12" />
@@ -168,6 +170,14 @@ export default function CombosScreen() {
                     <span className="w-full text-center text-on-wood-soft">{active && !phone ? `Tướng ${i + 1}: chọn ở lưới bên dưới` : `Tướng ${i + 1}: bấm để chọn`}</span>
                   )}
                 </button>
+                {/* Hệ, nghề Đinh Bộ Lĩnh đổi ngay ở ô của ông (Shan 23/12/2026), chỉ để tính trên trang này. Hai ô icon đứng cạnh tên,
+                    tên hệ nghề đã có ở dòng phụ, để ô không cao lên khi chọn ông. */}
+                {id === MAIN_ID && leader && (
+                  <div className="flex shrink-0 gap-2">
+                    <ElementDropdown label="Hệ của Đinh Bộ Lĩnh" allLabel={null} value={leader.element} onChange={(element) => element && setBuild({ ...leader, element })} />
+                    <ProfessionDropdown label="Nghề của Đinh Bộ Lĩnh" allLabel={null} alignEnd={i !== 0 || phone} professions={LEADER_PROFESSIONS} value={leader.profession} onChange={(profession) => profession && setBuild({ ...leader, profession })} />
+                  </div>
+                )}
               </div>
             );
           })}

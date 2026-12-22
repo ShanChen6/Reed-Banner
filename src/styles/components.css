@@ -927,3 +927,79 @@
 @media (prefers-reduced-motion: reduce) {
   .tqk-fx { display: none; }
 }
+
+/* Vòng thời gian chạy quanh thẻ đang tới lượt (TurnRing, Shan 23/12/2026): chỉ vẽ phần viền nhờ mask, không đẩy bố cục. */
+@property --turn-left {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+.ui-turn-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 3px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(var(--frame-gold-hi, var(--frame-gold)) calc(var(--turn-left) * 1turn), transparent 0);
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+  transition: --turn-left 300ms linear;
+}
+.ui-turn-ring[data-urgent] {
+  background: conic-gradient(var(--stat-hp) calc(var(--turn-left) * 1turn), transparent 0);
+}
+
+/* Màn chờ tìm trận, chờ bạn vào phòng (WaitingHall). */
+.ui-waiting-hall {
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+  min-height: 24rem;
+  padding: 1.5rem 1rem;
+  /* Lớp gỗ tối phủ giữa màn để vòng giờ và chữ đọc rõ trên tranh. */
+  background:
+    radial-gradient(45% 75% at 50% 50%, color-mix(in srgb, var(--wood-inset) 82%, transparent) 35%, transparent),
+    var(--wood) url("/art/ui/waiting-hall.webp") center / cover no-repeat;
+  text-shadow: 0 1px 3px var(--wood-inset), 0 0 8px var(--wood-inset);
+}
+@media (width >= 48rem) {
+  .ui-waiting-hall {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    flex: 1;
+  }
+}
+.ui-waiting-seat {
+  display: flex;
+  min-width: 0;
+  width: 7rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  text-align: center;
+}
+.ui-waiting-seat__art {
+  display: grid;
+  width: 5.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--jade);
+  border-radius: 999px;
+  color: var(--on-wood-soft);
+  background: var(--wood-inset);
+}
+.ui-waiting-seat__art[data-foe] { border-color: var(--lacquer-hi); }
+.ui-waiting-seat__art > * { width: 100%; height: 100%; }
+.ui-waiting-seat[data-empty] { animation: ui-waiting-search 2.2s ease-in-out infinite; }
+.ui-waiting-seat[data-empty] .ui-waiting-seat__art { border-style: dashed; }
+.ui-waiting-spin { animation: ui-waiting-turn 2.4s linear infinite; }
+@keyframes ui-waiting-search {
+  50% { opacity: 0.45; }
+}
+@keyframes ui-waiting-turn {
+  to { rotate: 1turn; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-waiting-seat[data-empty], .ui-waiting-spin { animation: none; }
+}

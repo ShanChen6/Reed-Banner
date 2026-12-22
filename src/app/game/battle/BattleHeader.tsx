@@ -3,12 +3,15 @@
 
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
+  FORFEIT_GOLD_TURN,
+  forfeitKeepsGold,
   type BattleState,
   type Difficulty,
   type Profile,
   type SurvivalView,
   type Profession,
 } from "@/core";
+import { SURVIVAL_WIN_WAVES } from "@/core/survival/survival";
 import {
   DIFFICULTY_NAME,
 } from "./labels";
@@ -68,23 +71,35 @@ export interface SurrenderContext {
   readonly daily: boolean;
   readonly arena: boolean;
   readonly expedition: boolean;
+  /** `turn.number` của trận: đầu hàng sớm thì mất cả vàng đã nhặt. */
+  readonly turnNumber: number;
+}
+
+/** Thưởng còn lại khi đầu hàng lúc này. */
+function forfeitNote(turnNumber: number): string {
+  return forfeitKeepsGold(turnNumber)
+    ? "Bạn giữ vàng đã nhặt, không nhận kinh nghiệm và trang bị."
+    : `Đầu hàng trước lượt ${FORFEIT_GOLD_TURN} thì mất cả vàng đã nhặt, không nhận kinh nghiệm và trang bị.`;
 }
 
 /** Câu hậu quả trong hộp thoại Đầu hàng, theo luật từng chế độ. */
 export function surrenderConsequence(c: SurrenderContext): string {
+  const noReward = forfeitNote(c.turnNumber);
   if (!c.online) return "Ván Thao Luyện này tính là thua. Không mất gì, bạn có thể vào ván mới ngay.";
   if (c.survivalCleared !== null)
     return c.survivalCleared > 0
-      ? `Lượt Trấn Ải dừng ở đợt ${c.survivalCleared} đã vượt qua và vẫn ghi điểm theo số đợt đó.`
-      : "Lượt Trấn Ải dừng khi chưa vượt đợt nào.";
-  if (c.scenario) return "Nhiệm vụ Bình Loạn tính là thất bại. Bạn có thể đánh lại nhiệm vụ này sau.";
-  if (c.raid) return "Trận Tái đấu sứ quân tính là thua; bậc này chưa được vượt.";
+      ? `Lượt Trấn Ải dừng ở đợt ${c.survivalCleared} đã vượt qua và vẫn ghi điểm theo số đợt đó.${
+          c.survivalCleared < SURVIVAL_WIN_WAVES ? ` Chưa đủ ${SURVIVAL_WIN_WAVES} đợt nên kinh nghiệm và đồ rơi tính như trận thua.` : ""
+        }`
+      : `Lượt Trấn Ải dừng khi chưa vượt đợt nào. ${noReward}`;
+  if (c.scenario) return `Nhiệm vụ Bình Loạn tính là thất bại. ${noReward} Bạn có thể đánh lại nhiệm vụ này sau.`;
+  if (c.raid) return `Trận Tái đấu sứ quân tính là thua; bậc này chưa được vượt. ${noReward}`;
   if (c.trial) return "Trận tính là thua, tầng này chưa được vượt. Bạn về lại tầng vừa đánh để đổi đội.";
   if (c.destiny) return "Trận tầng này tính là thua như khi bị hạ, theo luật Tháp Thiên Mệnh.";
   if (c.daily) return "Trận Nhật Lệnh hôm nay tính là thua (vẫn nhận vàng của trận thua) và không đánh lại được.";
-  if (c.arena) return "Trận Quần Hùng tính là thua và bị trừ điểm hạng như khi thua.";
-  if (c.expedition) return "Trận trên sa bàn Viễn Chinh tính là thua: đạo quân này rút về và gục.";
-  return "Trận này tính là thua.";
+  if (c.arena) return `Trận Quần Hùng tính là thua và bị trừ điểm hạng như khi thua. ${noReward}`;
+  if (c.expedition) return `Trận trên sa bàn Viễn Chinh tính là thua: đạo quân này rút về và gục. ${noReward}`;
+  return `Trận này tính là thua. ${noReward}`;
 }
 
 export function BattleHeader({
@@ -185,7 +200,7 @@ export function BattleTools({
       )}
       {/* Trận online: máy chủ đã chốt độ khó lúc dựng trận nên đổi ở đây không có tác dụng; chỉ trận offline đổi được. */}
       {!online && (
-        <label className={`flex items-center gap-2 text-caption text-on-wood-soft ${compact ? "" : "max-sm:ml-auto"}`}>
+        <label className={`flex items-center gap-2 text-caption text-on-wood-soft ${compact ? "max-sm:hidden" : "max-sm:ml-auto"}`}>
           <span className={compact ? "sr-only" : "max-sm:sr-only landscape-short:sr-only"}>Độ khó</span>
           <Select uiSize="sm" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
             {DIFFICULTIES.map((d) => (

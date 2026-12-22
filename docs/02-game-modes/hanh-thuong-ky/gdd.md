@@ -52,7 +52,7 @@ Shan chốt 27/11/2026: **40 món**, chia năm nhóm (nông sản, hải sản, 
 
 ### Chạy thử nhanh
 
-`TRADE_SPEED` (số nguyên 2–120, để trống là giờ thật): phiên giá ngắn đi chừng đó lần, đường đi nhanh chừng đó lần, lộ phiếu hồi nhanh chừng đó lần. Ví dụ 10: phiên 30 giây, chặng gần 6 giây, lộ phiếu hồi mỗi phút. Chạy thử dùng kho riêng (khóa mùa thêm `~x10`) nên tắt đi kho thật không bị đụng; đoàn hàng và điểm mùa vẫn chung. Màn hiện "chạy thử nhanh ×N" ở đầu trang. Thử xong thì xóa biến để về giờ thật.
+`TRADE_SPEED` (số nguyên 2–120, để trống là giờ thật): phiên giá ngắn đi chừng đó lần nhưng không dưới 30 giây (Shan 23/12/2026: 12 giây chưa kịp chọn số lượng), đường đi nhanh chừng đó lần, lộ phiếu hồi nhanh chừng đó lần. Ví dụ 10: phiên 30 giây, chặng gần 6 giây, lộ phiếu hồi mỗi phút. Chạy thử dùng kho riêng (khóa mùa thêm `~x10`) nên tắt đi kho thật không bị đụng; đoàn hàng và điểm mùa vẫn chung. Màn hiện "chạy thử nhanh ×N" ở đầu trang. Thử xong thì xóa biến để về giờ thật.
 
 ## 5. Đi đường và gặp nạn
 

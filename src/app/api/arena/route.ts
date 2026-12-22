@@ -11,7 +11,7 @@ import { guestOf, isSignedInAccount, loginRequiredResponse, readJson } from "@/s
 import { arenaStore, leaderboardStore, profileStore } from "@/server/store";
 
 async function handle(request: NextRequest, command: ArenaCommand, tier?: string) {
-  const existing = guestOf(request);
+  const existing = await guestOf(request);
   // Quần Hùng là chế độ online có bảng xếp hạng và thưởng: khách không vào (không tạo khách mới ở đây).
   if (!existing || !(await isSignedInAccount(existing))) return loginRequiredResponse();
   const owner = existing;

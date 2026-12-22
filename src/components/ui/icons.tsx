@@ -73,6 +73,16 @@ export function ScrollTextIcon(props: IconProps) {
   );
 }
 
+/** Lucide `mail`: Hòm thư ở header. */
+export function MailIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect width="20" height="16" x="2" y="4" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </Icon>
+  );
+}
+
 /** Lucide `book-open`: thẻ Sử ký. */
 export function BookOpenIcon(props: IconProps) {
   return (
@@ -230,6 +240,26 @@ export function SkipIcon(props: IconProps) {
     <Icon {...props}>
       <path d="M21 4v16" />
       <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" />
+    </Icon>
+  );
+}
+
+/** Lucide `play`: tự chạy. */
+export function PlayIcon(props: IconProps) {
+  return <Icon {...props}><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></Icon>;
+}
+
+/** Lucide `pause`: dừng. */
+export function PauseIcon(props: IconProps) {
+  return <Icon {...props}><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></Icon>;
+}
+
+/** Lucide `copy`: chép vào bộ nhớ tạm. */
+export function CopyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect width="14" height="14" x="8" y="8" rx="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
     </Icon>
   );
 }

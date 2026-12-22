@@ -34,6 +34,7 @@ import {
 import type { SkAction } from "@/core/su-lo";
 import type { OtherCaravan, TradeView } from "@/server/trade";
 import { Alert, Button, ChoiceChip, ClockIcon, Input, MapIcon, Select, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
+import { QuantityField } from "@/components/ui/QuantityField";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, usePhoneFill } from "@/components/game-ui";
 import { RANK_REWARD_GOLD, RANK_REWARD_STONES, REWARD_TIERS } from "@/core";
@@ -748,7 +749,7 @@ function Market(props: {
           )}
         </>
       )}
-      <FrameDialog narrow open={picked !== null && pickedQuote !== undefined} title={picked ? `${tab === "buy" ? "Mua" : "Bán"} ${tradeItem(picked).name}` : ""} onClose={() => setPicked(null)}>
+      <FrameDialog narrow reading open={picked !== null && pickedQuote !== undefined} title={picked ? `${tab === "buy" ? "Mua" : "Bán"} ${tradeItem(picked).name}` : ""} onClose={() => setPicked(null)}>
         {picked && pickedQuote && (
           <TradeBox
             id={picked}
@@ -871,31 +872,18 @@ function TradeBox(props: {
     props.tab === "sell" && props.q.full ? "chợ ứ, phiên này không thu thêm" : null,
   ].filter(Boolean);
   return (
-    <div className="flex flex-col gap-2 rounded-control border border-frame-gold ui-surface-wood p-3 text-sm">
+    <div className="flex flex-col gap-3 text-sm">
       <p>
         <b>{it.name}</b>: {notes.join("; ")}.
       </p>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="mr-auto text-caption text-on-wood-soft">
-          {props.amount} × {money(price)} = <b className="text-on-wood">{money(props.amount * price)}</b>
-        </span>
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={Math.max(1, props.max)}
-          aria-label={`Số ${it.name}`}
-          className="w-20"
-          value={props.amount}
-          onChange={(e) => props.setAmount(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
-        />
-        <Button size="sm" variant="secondary" disabled={disabled} onClick={() => props.setAmount(Math.max(1, props.max))}>
-          Tối đa
-        </Button>
-        <Button size="sm" disabled={disabled || props.amount > props.max} onClick={props.onGo}>
-          {props.tab === "buy" ? "Mua" : "Bán"}
-        </Button>
-      </div>
+      <QuantityField value={props.amount} max={props.max} disabled={disabled} onChange={props.setAmount} />
+      <p className="flex items-baseline justify-between gap-2 border-t border-frame-line-soft pt-3">
+        <span className="text-on-wood-soft">Tổng cộng ({props.amount} × {money(price)})</span>
+        <b className="text-base tabular-nums text-frame-gold">{money(props.amount * price)} kim tiền</b>
+      </p>
+      <Button className="w-full" disabled={disabled || props.amount > props.max} onClick={props.onGo}>
+        {props.tab === "buy" ? "Mua" : "Bán"}
+      </Button>
     </div>
   );
 }
@@ -906,7 +894,7 @@ function Meetings({ view, busy, run }: { view: TradeView; busy: boolean; run: (a
   return (
     <div className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pr-1">
       <p className="text-caption text-on-wood-soft">
-        Đoàn đi cùng chặng (chiều nào cũng được) trùng giờ từ 5 phút là gặp nhau. Không cần cùng vào game, hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần; lời ngỏ tự hủy khi một bên xuất hành chặng mới.
+        Đoàn đi cùng chặng (chiều nào cũng được) trùng giờ từ 20 giây là gặp nhau. Không cần cùng vào game, hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần; lời ngỏ tự hủy khi một bên xuất hành chặng mới.
       </p>
       {view.offers.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -989,20 +977,20 @@ function BundleEditor({ label, source, value, onChange }: { label: string; sourc
     <fieldset className="flex flex-col gap-1">
       <legend className="text-caption font-semibold">{label}</legend>
       {ids.map((id) => (
-        <label key={id} className="flex items-center gap-2 text-sm">
+        <div key={id} className="flex flex-wrap items-center gap-2 text-sm">
           <span className="min-w-0 flex-1">
             {tradeItem(id).name} (có {source[id]})
           </span>
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={source[id]}
-            className="w-20"
+          <QuantityField
             value={value.items[id] ?? 0}
-            onChange={(e) => onChange({ ...value, items: { ...value.items, [id]: Math.min(source[id] ?? 0, Math.max(0, Math.floor(Number(e.target.value) || 0))) } })}
+            min={0}
+            max={source[id] ?? 0}
+            label={`${label}: ${tradeItem(id).name}`}
+            hideLabel
+            showMax={false}
+            onChange={(n) => onChange({ ...value, items: { ...value.items, [id]: n } })}
           />
-        </label>
+        </div>
       ))}
       <label className="flex items-center gap-2 text-sm">
         <span className="min-w-0 flex-1">Kim tiền</span>

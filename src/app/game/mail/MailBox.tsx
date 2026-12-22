@@ -1,0 +1,142 @@
+"use client";
+
+// Hòm thư (Shan chốt 22/12/2026, mẫu "Thư hệ thống"; mục trong menu avatar theo Shan 23/12): thưởng bỏ quên server đã
+// tự nhận thay được gửi thành thư. Vàng, phiếu đã cộng sẵn; thư chỉ để báo, đọc xong thì xóa. Có thư mới (tự nhận sau lần
+// xem trước) thì tự mở lá thư mới nhất. Danh sách thư đến từ sự kiện PROFILE_MAIL_EVENT mỗi lần tải hồ sơ.
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { AutoReward } from "@/core";
+import { FrameDialog } from "@/components/game-ui";
+import { Button, ChevronLeftIcon } from "@/components/ui";
+import { PROFILE_MAIL_EVENT, sendProfileAction } from "../battle/online";
+import { ItemIcon } from "../art/items";
+import { CoinGlyph } from "../header/HeaderGold";
+import { ParchmentScroll, ScrollSeal } from "../scroll/ParchmentScroll";
+import { lettersOf, type Letter } from "./letters";
+import { MailList } from "./MailList";
+
+/** Mốc `at` của thư mới nhất người chơi đã thấy, lưu ở trình duyệt để không tự mở lại thư đã xem. */
+const SEEN_KEY = "colau:mail-seen";
+
+function readSeen(): number {
+  try {
+    return Number(window.localStorage.getItem(SEEN_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeSeen(at: number) {
+  try {
+    window.localStorage.setItem(SEEN_KEY, String(at));
+  } catch {
+    // Chế độ riêng tư chặn localStorage: lần sau thư cũ tự mở lại, không hỏng gì.
+  }
+}
+
+/** Thư trong hồ sơ, số thư chưa xem và hộp Hòm thư; menu avatar dựng nút mở, hộp tự mở khi có thư mới. */
+export function useMailBox() {
+  const [rewards, setRewards] = useState<readonly AutoReward[]>([]);
+  const [open, setOpen] = useState(false);
+  const [reading, setReading] = useState<string | null>(null);
+  const [seen, setSeen] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const letters = useMemo(() => lettersOf(rewards), [rewards]);
+  const letter = letters.find((l) => l.id === reading) ?? null;
+
+  useEffect(() => {
+    const onMail = (e: Event) => setRewards((e as CustomEvent<readonly AutoReward[]>).detail);
+    window.addEventListener(PROFILE_MAIL_EVENT, onMail);
+    return () => window.removeEventListener(PROFILE_MAIL_EVENT, onMail);
+  }, []);
+
+  // Thư mới hơn lần xem trước: mở ngay lá mới nhất, như thư hệ thống báo thưởng mùa giải.
+  useEffect(() => {
+    const newest = letters[0];
+    if (!newest) return;
+    const last = readSeen();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng bộ mốc đã xem từ localStorage khi có thư
+    setSeen(last);
+    if (newest.at > last) {
+      setReading(newest.id);
+      setOpen(true);
+      writeSeen(newest.at);
+    }
+  }, [letters]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setReading(null);
+    if (letters[0]) {
+      writeSeen(letters[0].at);
+      setSeen(letters[0].at);
+    }
+  }, [letters]);
+
+  const remove = async (ids: readonly string[]) => {
+    setBusy(true);
+    await sendProfileAction({ type: "deleteMail", ids });
+    setBusy(false);
+    setReading(null);
+  };
+
+  const unread = letters.filter((l) => l.at > seen).length;
+  const dialog = (
+    <FrameDialog open={open} title={letter ? letter.title : "Hòm thư"} onClose={close} reading narrow={!!letter}>
+      {letter ? (
+        <LetterView letter={letter} busy={busy} onBack={() => setReading(null)} onDelete={() => void remove(letter.ids)} />
+      ) : (
+        <MailList letters={letters} seen={seen} busy={busy} onRead={setReading} onDeleteAll={() => void remove(letters.flatMap((l) => l.ids))} />
+      )}
+    </FrameDialog>
+  );
+  return { count: letters.length, unread, show: () => setOpen(true), dialog };
+}
+
+function LetterView({ letter, busy, onBack, onDelete }: { letter: Letter; busy: boolean; onBack: () => void; onDelete: () => void }) {
+  return (
+    <>
+      <ParchmentScroll label={letter.title} bodyClassName="ui-on-paper flex flex-col gap-3 px-5 py-4">
+        <p className="font-serif">Tướng quân thân mến,</p>
+        <p className="text-sm leading-relaxed">{letter.body}</p>
+        {letter.lines.length > 0 && (
+          <ul className="list-disc pl-5 text-sm">
+            {letter.lines.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
+        <ul aria-label="Thưởng đã nhận" className="flex flex-wrap gap-2">
+          <Reward icon={<CoinGlyph className="size-7 shrink-0" />} amount={letter.gold} label="vàng" />
+          {letter.stones > 0 && <Reward icon={<ItemIcon id="stone" className="size-7" />} amount={letter.stones} label="Đá Cường Hóa" />}
+          {letter.tickets > 0 && <Reward icon={<ItemIcon id="ttkTicket" className="size-7" />} amount={letter.tickets} label="phiếu Tầm Tướng Ký" />}
+          {letter.bundles > 0 && <Reward icon={<ItemIcon id="ttkBundle" className="size-7" />} amount={letter.bundles} label="gói nguyên tố" />}
+        </ul>
+        <div className="flex items-center justify-end gap-2 font-serif text-sm italic">
+          Thư hệ thống
+          <span className="relative block size-12 shrink-0">
+            <ScrollSeal className="inset-0" />
+          </span>
+        </div>
+      </ParchmentScroll>
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <Button variant="ghost" className="min-h-11 gap-1 px-3" onClick={onBack}>
+          <ChevronLeftIcon className="size-4" />
+          Hòm thư
+        </Button>
+        <Button disabled={busy} className="min-h-11 px-8" onClick={onDelete}>
+          Xóa thư
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function Reward({ icon, amount, label }: { icon: React.ReactNode; amount: number; label: string }) {
+  return (
+    <li className="flex items-center gap-1.5 rounded-lg border border-[var(--frame-bronze)]/50 bg-white/30 px-2 py-1 text-sm font-semibold tabular-nums">
+      {icon}
+      {amount} <span className="font-normal">{label}</span>
+    </li>
+  );
+}

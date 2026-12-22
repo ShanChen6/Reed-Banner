@@ -4,13 +4,13 @@
 Gemini TTS (gói miễn phí) giới hạn số yêu cầu mỗi ngày, nên gộp cả bộ câu của một nhân vật vào MỘT yêu cầu, các câu cách nhau bằng
 dòng trống, rồi dùng script này cắt theo quãng lặng. Script tìm các quãng lặng, chọn (số câu - 1) quãng dài nhất làm chỗ cắt, cắt bỏ
 khoảng lặng đầu và cuối mỗi câu (chừa 60 ms), làm mờ 8 ms hai đầu, đưa mọi câu về cùng mức to (RMS -20 dBFS, đỉnh tối đa -1 dBFS), đơn âm,
-rồi xuất .ogg (Opus) và .m4a (AAC) theo quy ước `public/audio/` của game.
+rồi xuất .m4a (AAC) theo quy ước `public/audio/` của game.
 
 Dùng:  python3 scripts/slice-voice.py <tệp vào> <thư mục ra> <id nhân vật> [nhãn các câu, cách nhau dấu phẩy] [lặng tối thiểu giây=0.35]
 Mặc định nhãn (8 câu theo thứ tự): quote (câu đặc trưng), enter (vào trận), hit (ra đòn), cast (ra chiêu), ultimate (tuyệt chiêu), hurt (bị thương), healed (được chữa), win (thắng trận).
 Ví dụ: python3 scripts/slice-voice.py ~/Downloads/haVan.wav public/audio/voice/haVan haVan
-       -> haVan_quote.ogg/.m4a, haVan_enter..., haVan_win...
-Cần: ffmpeg (có libopus, aac), numpy.
+       -> haVan_quote.m4a, haVan_enter..., haVan_win...
+Cần: ffmpeg (có aac), numpy.
 Script in thời điểm và độ dài từng câu. Nếu số quãng lặng tìm được ít hơn số câu - 1, hạ ngưỡng và thử lại; nếu vẫn thiếu thì báo lỗi
 (khi đó tạo lại bằng cách thêm "[pause]" hoặc dòng trống giữa các câu trong văn bản gửi Gemini).
 """
@@ -98,7 +98,6 @@ def main() -> None:
         base = out_dir / f"{ident}_{label}"
         wav = base.with_suffix(".wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", str(wav)], input=clip.astype("<f4").tobytes(), check=True)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "libopus", "-b:a", "48k", str(base.with_suffix(".ogg"))], check=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "aac", "-b:a", "64k", str(base.with_suffix(".m4a"))], check=True)
         wav.unlink()
         start = (bounds[k] * HOP + a) / SR

@@ -11,6 +11,7 @@
 import { ELEMENTS, type Element } from "@/core/battle/elements";
 import { WARLORD_ENCOUNTERS } from "@/core/campaign/warlords";
 import {
+  BOARD_SIZE,
   DTK_GOLD,
   DTK_REWARDS_PER_DAY,
   LORD_STYLE,
@@ -430,10 +431,14 @@ export function parseDtkAction(v: unknown): DtkAction | null {
       const level = int(a.level);
       return level === null ? null : { t: a.t, level };
     }
-    case "pick":
-    case "sell": {
+    case "pick": {
       const tile = int(a.tile);
       return tile === null ? null : { t: a.t, tile };
+    }
+    case "sell": {
+      if (!Array.isArray(a.tiles) || a.tiles.length === 0 || a.tiles.length > BOARD_SIZE) return null;
+      const tiles = a.tiles.map(int);
+      return tiles.every((t): t is number => t !== null) ? { t: a.t, tiles } : null;
     }
     default:
       return null;

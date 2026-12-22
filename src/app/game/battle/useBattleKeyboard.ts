@@ -24,7 +24,7 @@ export interface BattleKeyboard {
   readonly setWhirlAim: Dispatch<SetStateAction<WhirlAim>>;
   readonly skills: readonly SkillDef[];
   readonly spinWhirl: (turns: number) => void;
-  readonly state: BattleState;
+  readonly state: BattleState | null;
   readonly switchActor: (step: 1 | -1) => void;
   readonly trySwap: (from: Pos, to: Pos) => void;
   readonly whirlAim: WhirlAim;
@@ -55,7 +55,7 @@ export function useBattleKeyboard({
 }: BattleKeyboard): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!myTurn) return;
+      if (!myTurn || !state) return;
       const dirs: Record<string, [number, number]> = {
         ArrowUp: [-1, 0],
         w: [-1, 0],

@@ -7,5 +7,5 @@ import { guestOf, readJson, respondTamTuongKy, sameOrigin, tamTuongKyDeps } from
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "badRequest" }, { status: 400 });
   const body = (await readJson(request)) as { requestId?: unknown; level?: unknown; pick?: unknown } | null;
-  return respondTamTuongKy(await hintTamTuongKy(tamTuongKyDeps(), guestOf(request), body?.requestId, body?.level, body?.pick));
+  return respondTamTuongKy(await hintTamTuongKy(tamTuongKyDeps(), await guestOf(request), body?.requestId, body?.level, body?.pick));
 }
