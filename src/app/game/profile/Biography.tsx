@@ -39,8 +39,8 @@ export default function Biography({
     <img src={`/art/flags/co-${faction.id}.webp`} alt="" className="size-6 shrink-0 object-contain" draggable={false} />
   );
   const note = lore.historical
-    ? "Nhân vật có trong sử. Tiểu sử tóm theo sử sách; nghề, nguyên tố và chiêu thức là phần sáng tác của game."
-    : "Nhân vật hư cấu của game, không phải người có trong sử.";
+    ? "Tiểu sử theo sử sách; nghề, hệ và chiêu thức do game đặt."
+    : "Nhân vật hư cấu.";
   return (
     <section aria-label="Tiểu sử" className="barracks-inset flex flex-col gap-2 rounded-lg p-3">
       <p>

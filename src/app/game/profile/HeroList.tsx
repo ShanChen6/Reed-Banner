@@ -6,7 +6,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { ELEMENTS, PROFESSIONS, type Element, type Profession } from "@/core";
 import { Select, XIcon } from "@/components/ui";
-import { Pagination } from "@/components/ui/Pagination";
+import { Pagination, useFitPageSize } from "@/components/ui/Pagination";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { HeroPickCard } from "../art/HeroPickCard";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
@@ -26,9 +27,10 @@ const TEAM_FILTER_NAME: Readonly<Record<Exclude<TeamFilter, "all">, string>> = {
   out: "Ngoài đội hình",
 };
 
-/** Số tướng hiện mỗi đợt ở danh sách Tướng quân. */
-/** Số tướng một trang của lưới (Shan 18/11/2026: phân trang thay cho nút "Hiện thêm"). */
+/** Số tướng một trang khi danh sách không nằm trong khung cao cố định (điện thoại, máy tính bảng dọc): năm hàng ba cột. */
 const HERO_PAGE = 15;
+/** Danh sách đứng cạnh phần chi tiết trong khung cao cố định: số tướng mỗi trang tính theo chỗ trống, không cuộn. */
+const SIDE_BY_SIDE = "(min-width: 1024px)";
 
 const toggle = <T,>(list: readonly T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -84,18 +86,21 @@ export default function HeroList({
   const focusKey = shown.some((e) => e.key === selectedKey) ? selectedKey : (shown[0]?.key ?? null);
   // Có thể có hàng chục tướng: chia trang để lưới không dài trên điện thoại. Đổi tướng đang chọn (kể cả chọn từ nơi
   // khác) thì mở trang có tướng đó; đổi lọc hoặc sắp xếp thì về trang có tướng đang chọn, không có thì trang đầu.
+  // Shan 23/12/2026: trang cố định 15 tướng làm hàng cuối dở dang và phải cuộn. Trong khung cố định thì lấp đủ các hàng vừa chỗ.
+  const fit = useMediaQuery(SIDE_BY_SIDE);
+  const { areaRef, pageSize } = useFitPageSize(fit, HERO_PAGE);
   const selectedAt = shown.findIndex((e) => e.key === selectedKey);
-  const pageOfSelected = selectedAt >= 0 ? Math.floor(selectedAt / HERO_PAGE) : 0;
-  const pages = Math.max(1, Math.ceil(shown.length / HERO_PAGE));
+  const pageOfSelected = selectedAt >= 0 ? Math.floor(selectedAt / pageSize) : 0;
+  const pages = Math.max(1, Math.ceil(shown.length / pageSize));
   const [page, setPage] = useState(pageOfSelected);
-  const signature = `${selectedKey ?? ""}|${shown.map((e) => e.key).join(",")}`;
+  const signature = `${pageSize}|${selectedKey ?? ""}|${shown.map((e) => e.key).join(",")}`;
   const [seen, setSeen] = useState(signature);
   if (seen !== signature) {
     setSeen(signature);
     setPage(pageOfSelected);
   }
   const current = Math.min(page, pages - 1);
-  const visible = shown.slice(current * HERO_PAGE, (current + 1) * HERO_PAGE);
+  const visible = shown.slice(current * pageSize, (current + 1) * pageSize);
 
   // Lưới dùng roving tabindex: Tab vào một thẻ, mũi tên đi trong lưới, Home/End về đầu/cuối.
   const onGridKey = (ev: KeyboardEvent<HTMLUListElement>) => {
@@ -270,7 +275,7 @@ export default function HeroList({
         </p>
       )}
 
-      <div ref={scrollRef} className="barracks-scroll mt-2 min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1" tabIndex={-1}>
+      <div ref={scrollRef} className="mt-2 flex min-h-0 flex-1 flex-col" tabIndex={-1}>
         {shown.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-[15px] text-[var(--on-wood-soft)]">
             <p>{entries.length === 0 ? "Chưa có tướng quân nào." : "Không tìm thấy tướng quân phù hợp."}</p>
@@ -281,6 +286,7 @@ export default function HeroList({
             )}
           </div>
         ) : (
+          <div ref={areaRef} className="lg:min-h-0 lg:flex-1 lg:overflow-hidden">
           <ul
             ref={listRef}
             aria-label="Danh sách tướng quân"
@@ -293,11 +299,12 @@ export default function HeroList({
               </li>
             ))}
           </ul>
+          </div>
         )}
         {pages > 1 && (
           <Pagination
             label="Trang tướng quân"
-            className="py-3"
+            className="shrink-0 pt-3"
             hasPrevious={current > 0}
             hasNext={current < pages - 1}
             onPrevious={() => setPage(current - 1)}

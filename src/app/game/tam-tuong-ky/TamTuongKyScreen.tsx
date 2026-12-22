@@ -13,9 +13,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { PROFESSION_DISPLAY_NAME, type Element, type Profession } from "@/core/battle";
 import { HINT_GROUP_NAMES, catalogForPack, heroStepsLeft, openIngredients, pickRecipes, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
 import { AtlasCorners } from "../campaign/AtlasFrame";
-import { ElementIcon, HintIcon, ProfessionIcon } from "../art/icons";
+import { ELEMENT_COLOR, ElementIcon, HintIcon, ProfessionIcon } from "../art/icons";
 import { personalSkillArtFile } from "../art/skills";
 import { Portrait } from "../art/portraits";
+import { ProfileArt } from "../art/ProfileArt";
+import Biography from "../profile/Biography";
 import {
   EMPTY_SLOTS,
   TIER_NAME,
@@ -37,6 +39,8 @@ import {
   rankedNodes,
   sectionOf,
   noticeFor,
+  pairMemory,
+  type PairMemory,
   pickInto,
   padPage,
   pickerGrid,
@@ -333,7 +337,7 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
   const found = entries.filter((e) => e.found).length;
   const left = view?.session?.combinesLeft ?? 0;
   const ready = !pending && slots[0] !== null && slots[1] !== null && left > 0;
-  const tried = triedPair(view?.triedPairs, slots);
+  const tried = state ? pairMemory(catalog, state, view?.triedPairs, slots) : null;
   const aimLeft = aimId && state ? heroStepsLeft(catalog, state, aimId) : null;
   const aim = aimId && aimLeft !== null ? { id: aimId, text: `${aimWho(catalog, aimId)}, còn ${aimLeft} lần ghép` } : null;
   const showAim = (id: NodeId) => {
@@ -534,7 +538,6 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
   );
 }
 
-/** Hai ô đang đặt đúng một cặp đã ghép trước đây mà không ra gì. */
 /**
  * Bọc `setSlots` để phát `ttk.slot`/`ttk.unslot` khi người chơi đổi ô (luật ở `slotCue`). Tính tiếng ngoài hàm cập nhật
  * để chế độ dev chạy hàm cập nhật hai lần cũng chỉ một tiếng. `silent` dùng khi màn tự dọn ô sau lần ghép.
@@ -552,18 +555,14 @@ function useSlotSound() {
     };
 }
 
-function triedPair(list: readonly string[] | undefined, [a, b]: Slots): boolean {
-  return a !== null && b !== null && (list ?? []).includes(`${a}>${b}`);
-}
-
 /**
- * Cảnh báo khi đặt lại cặp đã ghép (Shan, 04/11/2026): lần đầu ghép sai vẫn mất, lần sau báo trước. Không nói thẳng
- * là công thức sai, chỉ nhắc đã thử và cái giá nếu ghép lại.
+ * Cảnh báo khi đặt lại một cặp đã ghép (Shan 04/11 và 23/12/2026). Cặp không ra gì: nhắc đã thử và cái giá nếu ghép lại,
+ * không nói thẳng là công thức sai. Cặp đã ra thành phẩm: nêu tên thành phẩm để không ghép lại nhầm.
  */
-function TriedWarning({ cost }: { cost: string }) {
+function PairWarning({ memory, failCost, knownCost }: { memory: PairMemory; failCost: string; knownCost: string }) {
   return (
     <p role="note" className="rounded-lg border border-[var(--lacquer-hi)] px-3 py-2 text-sm">
-      Bạn đã ghép cặp này ở lần trước. Ghép lại vẫn {cost}.
+      {memory.kind === "failed" ? `Bạn đã ghép cặp này ở lần trước. Ghép lại vẫn ${failCost}.` : `Cặp này đã ghép ra ${memory.name}. Ghép lại ${knownCost}.`}
     </p>
   );
 }
@@ -620,7 +619,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
 
   const catalog = catalogForPack(view.packId);
   const ready = !pending && slots[0] !== null && slots[1] !== null;
-  const tried = triedPair(view.triedPairs, slots);
+  const tried = pairMemory(catalog, view.discovery, view.triedPairs, slots);
   const combine = () => {
     const [a, b] = slots;
     if (a === null || b === null || !ready) return;
@@ -677,7 +676,7 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             <button type="button" disabled={!ready} aria-busy={pending} onClick={combine} className={buttonVariants({ className: "min-h-12 text-lg tracking-[0.12em] uppercase" })}>
               Hợp Nguyên
             </button>
-            {tried && <TriedWarning cost="tiêu nguyên liệu" />}
+            {tried && <PairWarning memory={tried} failCost="tiêu nguyên liệu" knownCost="vẫn tiêu nguyên liệu" />}
             <div aria-live="polite" role="status" className={card && notice && notice.tone !== "invalid" ? "sr-only" : `min-h-12 rounded-lg border border-[var(--frame-line-mid)] px-3 py-2 text-sm ${notice ? "" : "max-sm:sr-only"}`}>
               {notice?.text ?? "Đoán tướng từ lời dẫn, rồi ghép theo công thức đã học ở Hợp nguyên."}
             </div>
@@ -738,7 +737,7 @@ function FeaturedBody({ view, idPrefix, board = true }: { view: TtkRankedView; i
 }
 
 /** Điện thoại: thanh ghép cố định ở đáy để đặt đủ hai ô xong bấm ngay, không phải cuộn lên. */
-function MobileBar({ slots, ready, tried, onCombine }: { slots: Slots; ready: boolean; tried: boolean; onCombine: () => void }) {
+function MobileBar({ slots, ready, tried, onCombine }: { slots: Slots; ready: boolean; tried: PairMemory | null; onCombine: () => void }) {
   const catalog = useCatalog();
   const label = (id: NodeId | null) => (id ? nameOf(catalog, id) : "…");
   return (
@@ -747,7 +746,7 @@ function MobileBar({ slots, ready, tried, onCombine }: { slots: Slots; ready: bo
       <div className="mx-auto flex max-w-xl items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-sm" aria-hidden>
           {label(slots[0])} <span className="text-[var(--ash)]">+</span> {label(slots[1])}
-          {tried && <span className="block text-caption text-[var(--ash)]">Đã ghép cặp này ở lần trước</span>}
+          {tried && <span className="block truncate text-caption text-[var(--ash)]">{tried.kind === "failed" ? "Đã ghép cặp này ở lần trước" : `Đã ghép ra ${tried.name}`}</span>}
         </p>
         <button type="button" disabled={!ready} onClick={onCombine} className={buttonVariants({ className: "min-h-11 shrink-0 px-5" })}>
           Hợp Nguyên
@@ -1236,7 +1235,7 @@ function Altar(props: {
   pending: boolean;
   notice: Notice | null;
   recent: readonly HistoryEntry[];
-  tried: boolean;
+  tried: PairMemory | null;
   card: AltarCardState;
   state: DiscoveryState;
   onUseResult: (id: NodeId) => void;
@@ -1297,7 +1296,7 @@ function Altar(props: {
         </button>
       )}
       {/* Cảnh báo đặt dưới nút để nút Hợp Nguyên không nhảy khi đặt lại một cặp đã thử (mục 7.4). */}
-      {session && props.tried && <TriedWarning cost="trừ 1 lần ghép" />}
+      {session && props.tried && <PairWarning memory={props.tried} failCost="trừ 1 lần ghép" knownCost="không trừ lần ghép, cũng không ra thứ mới" />}
       {/* Khi thẻ dưới hai ô đã nói kết quả hoặc gợi ý, ô thông báo chỉ còn cho máy đọc màn hình (không lặp chữ); khung
           ngoài vẫn giữ chỗ để phần dưới không nhảy lên xuống sau mỗi lần ghép (Shan 20/11/2026). */}
       {/* Điện thoại: không có thông báo thì không hiện ô chữ hướng dẫn mặc định (Shan 17/12/2026), chỉ còn cho trình đọc màn hình. */}
@@ -1420,8 +1419,8 @@ function Slot({ label, id, busy, onClear, onOpen }: { label: string; id: NodeId 
   );
 }
 
-/** Khung chung của thẻ dưới hai ô: cao cố định để đổi loại thẻ không đẩy bố cục. */
-const CARD_BOX = "relative flex h-28 items-center gap-3 rounded-lg border px-3 text-left";
+/** Khung chung của thẻ dưới hai ô: cao 7rem, màn thấp thì co lại nhưng không thấp hơn nội dung. */
+const CARD_BOX = "relative flex basis-28 items-center gap-3 rounded-lg border px-3 py-2.5 text-left";
 
 /**
  * Thẻ dưới hai ô (mục 7.5; mở rộng 06/11/2026): kết quả lần ghép vừa rồi, sổ công thức của yếu tố vừa bấm (chỉ
@@ -1482,7 +1481,7 @@ function InfoCard({ id, state }: { id: NodeId; state: DiscoveryState }) {
             <span>nguyên tố gốc</span>
           ) : (
             book.madeFrom.slice(0, MADE_MAX).map(([a, b], i) => (
-              <span key={i} aria-hidden className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--frame-line-mid)] px-1">
+              <span key={i} aria-hidden className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--frame-line-mid)] px-2 py-0.5">
                 <MiniGlyph id={a} />+<MiniGlyph id={b} />
               </span>
             ))
@@ -1493,7 +1492,7 @@ function InfoCard({ id, state }: { id: NodeId; state: DiscoveryState }) {
           <span className="shrink-0 text-[var(--ash)]">Dùng ghép</span>
           {book.usedIn.length === 0 && <span aria-hidden className="text-[var(--ash)]">chưa có</span>}
           {book.usedIn.slice(0, USED_MAX).map((r, i) => (
-            <span key={i} aria-hidden className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--frame-line-mid)] px-1">
+            <span key={i} aria-hidden className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--frame-line-mid)] px-2 py-0.5">
               <MiniGlyph id={r.first === id ? r.second : r.first} />→<MiniGlyph id={r.result} />
             </span>
           ))}
@@ -1893,62 +1892,37 @@ function LedgerTile({ entry, onOpen, aim = false }: { entry: LedgerEntry; onOpen
   );
 }
 
-/** Khung chi tiết tướng đã tìm (hộp thoại gốc của trình duyệt: Esc để đóng, giữ focus trong khung). */
+/** Chi tiết tướng đã tìm (Shan 23/12/2026: mô tả như trong Doanh Trại): tranh lớn, nghề, hệ, dấu tích và tiểu sử. */
 function HeroDetail({ entry, onClose }: { entry: LedgerEntry | null; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (entry && !d.open) d.showModal();
-    if (!entry && d.open) d.close();
-  }, [entry]);
+  const hero = entry?.found ? entry : null;
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      aria-label={entry?.found ? entry.name : "Chi tiết tướng"}
-      className="campaign-atlas m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-[var(--frame-gold)] ui-surface-wood p-0 text-[var(--on-wood)] backdrop:bg-black/70"
-    >
-      {entry?.found && (
-        <div className="flex flex-col gap-3 p-4">
-          <LedgerCard entry={entry} />
-          <button type="button" onClick={onClose} className={buttonVariants({ variant: "secondary", className: "self-end" })}>
-            Đóng
-          </button>
+    <FrameDialog reading open={hero !== null} title={hero?.name ?? ""} onClose={onClose}>
+      {hero && (
+        <div className="barracks grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div
+            className="barracks-stage relative h-64 overflow-hidden rounded-lg sm:h-auto sm:min-h-80"
+            style={{ ["--stage-tint" as string]: `${ELEMENT_COLOR[hero.info.element]}66` }}
+          >
+            <ProfileArt
+              id={hero.characterId}
+              element={hero.info.element}
+              profession={hero.info.profession}
+              className="absolute inset-0 m-auto size-full object-contain object-bottom p-2"
+              fallbackClassName="absolute inset-0 m-auto size-40"
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <ul className="flex flex-wrap gap-1.5 text-sm" aria-label="Phẩm, nghề và hệ">
+              <li className="barracks-pill">{TIER_NAME[hero.tier]}</li>
+              <li className="barracks-pill"><ProfessionIcon profession={hero.info.profession} /> {PROFESSION_DISPLAY_NAME[hero.info.profession]}</li>
+              <li className="barracks-pill"><ElementIcon element={hero.info.element} /> {ELEMENT_NAME[hero.info.element]}</li>
+            </ul>
+            {hero.symbols.length > 0 && <p className="text-sm">Dấu tích: {hero.symbols.join(", ")}</p>}
+            <Biography id={hero.characterId} name={hero.name} element={hero.info.element} profession={hero.info.profession} />
+          </div>
         </div>
       )}
-    </dialog>
-  );
-}
-
-function LedgerCard({ entry }: { entry: LedgerEntry }) {
-  if (!entry.found)
-    return (
-      <div className="flex items-center gap-3 rounded-lg border border-dashed border-[var(--frame-line-mid)] p-3 opacity-80">
-        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--wood-lo)] font-serif text-2xl text-[var(--ash)]">?</span>
-        <div>
-          <p className="font-serif font-bold">Tướng chưa tìm thấy</p>
-          <p className="text-caption text-[var(--ash)]">{TIER_NAME[entry.tier]}</p>
-        </div>
-      </div>
-    );
-  const { info } = entry;
-  return (
-    <article
-      className="flex items-start gap-3 rounded-lg border border-[var(--frame-gold)] bg-[var(--wood-hi)] p-3"
-    >
-      <Portrait id={entry.characterId} element={info.element} profession={info.profession} className="size-14 shrink-0" />
-      <div className="min-w-0">
-        <h3 className="font-serif font-bold text-[var(--title-on-wood)]">{entry.name}</h3>
-        <p className="text-caption text-[var(--ash)]">{TIER_NAME[entry.tier]}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="flex items-center gap-1"><ProfessionIcon profession={info.profession} /> {PROFESSION_DISPLAY_NAME[info.profession]}</span>
-          <span className="flex items-center gap-1"><ElementIcon element={info.element} /> {ELEMENT_NAME[info.element]}</span>
-        </p>
-        {entry.symbols.length > 0 && <p className="mt-1 text-caption">Dấu tích: {entry.symbols.join(", ")}</p>}
-      </div>
-    </article>
+    </FrameDialog>
   );
 }
 

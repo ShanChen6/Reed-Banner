@@ -9,6 +9,7 @@
 
 import type { Element, Profession } from "@/core";
 import { ALL_COMPANIONS } from "@/core/roster/roster";
+import { artIdOf } from "../../art/portrait-data";
 import { MAGE_PARTS, type Rig } from "./types";
 import { DAO_LAM } from "./dao-lam";
 import { TRAN_CUONG } from "./tran-cuong";
@@ -191,7 +192,7 @@ const RIGS: Readonly<Record<string, Rig>> = {
 };
 
 export function rigOf(id: string): Rig | null {
-  return RIGS[id] ?? null;
+  return RIGS[artIdOf(id)] ?? null;
 }
 
 /**
@@ -216,4 +217,9 @@ export function rigIds(): readonly string[] {
 /** Đường dẫn ảnh của một lớp. */
 export function partUrl(rig: Rig, part: string): string {
   return `/art/characters/${rig.dir}/${part}.webp`;
+}
+
+/** Ảnh đứng nguyên người (cao 384px), hiện tạm trên sân khấu trong lúc nạp các lớp hình động. */
+export function standingUrl(rig: Rig): string {
+  return `/art/characters/${rig.dir}/standing.webp`;
 }

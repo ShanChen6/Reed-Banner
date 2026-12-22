@@ -1,0 +1,73 @@
+// Màn thấp và máy tính bảng cầm dọc (Shan 23/12/2026): Pixel 7 của project mobile cao 839px nên không bắt được các lỗi này.
+// Kiểm bằng vị trí thật của phần tử, không so ảnh.
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { SCENES } from "../src/app/game/scene";
+import { expectNoHorizontalOverflow, registerAccount } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  test.skip(test.info().project.name !== "desktop", "Tự đặt cỡ màn, chỉ chạy ở project desktop");
+  // Bảng Hướng dẫn tự mở lần đầu trên điện thoại che màn: coi như đã xem.
+  await page.addInitScript((scenes) => localStorage.setItem("co-lau:guide-sheet-seen", JSON.stringify(scenes)), [...SCENES]);
+});
+
+/** Phần tử nằm trọn trong cửa sổ, không phải cuộn. */
+async function expectInWindow(page: Page, target: Locator, what: string) {
+  const box = (await target.boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(box, what).not.toBeNull();
+  expect(box.y, `${what}: mép trên`).toBeGreaterThanOrEqual(-1);
+  expect(box.y + box.height, `${what}: mép dưới`).toBeLessThanOrEqual(height + 1);
+  expect(box.x + box.width, `${what}: mép phải`).toBeLessThanOrEqual(width + 1);
+}
+
+/** Hai phần tử không đè lên nhau. */
+async function expectApart(a: Locator, b: Locator, what: string) {
+  const [p, q] = [(await a.boundingBox())!, (await b.boundingBox())!];
+  const over = Math.min(p.x + p.width, q.x + q.width) - Math.max(p.x, q.x);
+  const down = Math.min(p.y + p.height, q.y + q.height) - Math.max(p.y, q.y);
+  expect(Math.min(over, down), what).toBeLessThanOrEqual(1);
+}
+
+for (const { width, height, board } of [
+  { width: 390, height: 664, board: 280 },
+  { width: 360, height: 640, board: 230 },
+  { width: 844, height: 390, board: 360 },
+  { width: 750, height: 342, board: 300 },
+  { width: 768, height: 1024, board: 400 },
+]) {
+  test(`${width}×${height}: trận đấu gói trong một màn, bàn cờ đủ lớn`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/game/practice");
+    const grid = page.getByRole("grid", { name: "Bàn cờ" });
+    await expect(grid).toBeVisible();
+    const skills = page.getByLabel("Kỹ năng", { exact: true }).filter({ visible: true }).getByRole("button");
+    await expect(skills).toHaveCount(6);
+    for (let i = 0; i < 6; i++) await expectInWindow(page, skills.nth(i), `kỹ năng ${i + 1}`);
+    await expectInWindow(page, grid, "bàn cờ");
+    expect((await grid.boundingBox())!.width, "bề ngang bàn cờ").toBeGreaterThanOrEqual(board);
+    await expectApart(page.getByRole("timer").filter({ visible: true }), page.getByRole("button", { name: "Đầu hàng" }).filter({ visible: true }), "nút Đầu hàng đè thanh giờ");
+    await expectNoHorizontalOverflow(page);
+  });
+}
+
+test("844×390: Nhiệm vụ, Tam Quân Kỳ, Viễn Chinh dùng được khi xoay ngang", async ({ page }) => {
+  await registerAccount(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+
+  await page.goto("/game/quests");
+  await expect(page.getByRole("heading", { name: "Nhiệm vụ tuần" })).toBeVisible();
+  expect((await page.locator("#quests-panel").boundingBox())!.height, "khung Nhiệm vụ").toBeGreaterThan(200);
+
+  await page.goto("/game/three-armies");
+  await page.getByRole("tab", { name: "Luyện kỳ" }).click();
+  await page.getByRole("button", { name: "Vào trận" }).filter({ visible: true }).first().click();
+  const board = page.getByRole("region", { name: "Vùng chơi" }).last().locator("svg").first();
+  await expect(board).toBeVisible();
+  await expect.poll(async () => page.evaluate(() => Math.max(...[...document.querySelectorAll('[aria-label="Vùng chơi"] svg, [aria-label="Vùng chơi"] [role="grid"]')].map((e) => e.getBoundingClientRect().height))), { message: "chiều cao sa bàn" }).toBeGreaterThan(230);
+
+  await page.goto("/game/expedition");
+  await page.getByRole("tab").first().click();
+  const start = page.getByRole("button", { name: /^Xuất quân/ });
+  await expectInWindow(page, start, "nút Xuất quân");
+  await expectApart(start, page.getByRole("list", { name: "Biệt Đạo" }), "nút Xuất quân đè ô tướng");
+});

@@ -2,7 +2,7 @@ import { Alert, buttonVariants } from "@/components/ui";
 import { ModeScreen, OptionRow, OrnateFrame, SectionTitle } from "@/components/game-ui";
 // Các phân cảnh tài khoản, dựng ở server từ cookie rồi truyền vào màn chơi: LOGIN (Google, GitHub, tên đăng
 // nhập + mật khẩu, hoặc chơi tiếp với tư cách khách), REGISTER (tài khoản mới giữ trận và tiến độ của khách),
-// ACCOUNT (nhà cung cấp đã liên kết, liên kết thêm, đặt hoặc đổi mật khẩu, email, đăng xuất), FORGOT_PASSWORD
+// ACCOUNT (nhà cung cấp đã liên kết, liên kết thêm, đặt mật khẩu, email, đăng xuất), CHANGE_PASSWORD, FORGOT_PASSWORD
 // và RESET_PASSWORD (lấy lại mật khẩu qua email). Form vẫn là HTML thường gửi tới /api/auth/*: đăng nhập xong
 // server chuyển về `returnTo` (tải lại trang để đọc cookie mới).
 
@@ -15,7 +15,8 @@ import { AvatarPicker } from "./AvatarPicker";
 import { AuthCard, Divider } from "./AuthCard";
 import { AuthSceneLink, OnArrival, ProviderButtons, ReturnLink } from "./AuthLinks";
 import type { readAuthParams } from "./params";
-import { ChangePasswordForm, EmailForm, ForgotPasswordForm, LoginForm, RegisterForm, ResetPasswordForm } from "./PasswordForms";
+import { LoginForm } from "./LoginForm";
+import { ChangePasswordForm, EmailForm, ForgotPasswordForm, PASSWORD_ERROR, RegisterForm, ResetPasswordForm } from "./PasswordForms";
 import { PROVIDER_NAME, ProviderLogo } from "./ProviderLogo";
 
 type AuthParams = ReturnType<typeof readAuthParams>;
@@ -43,9 +44,10 @@ export function LoginScene({
     <AuthCard title="Trình danh" subtitle="Trình danh hiệu để vào trại. Chiến công theo bạn tới mọi nơi đặt chân." oauthError={q.oauthError}>
       <div className="mt-5 flex flex-col gap-3">
         <Notice show={q.emailVerified}>Thư tín đã xác nhận. Xin trình danh hiệu để vào trại.</Notice>
+        <Notice show={q.passwordChanged}>Đã đổi mật lệnh. Xin trình danh lại bằng mật lệnh mới.</Notice>
         <ProviderButtons providers={providers} />
         <Divider>{providers.length > 0 ? "hoặc trình danh hiệu và mật lệnh" : "Trình danh hiệu và mật lệnh"}</Divider>
-        <LoginForm username={q.username} error={q.error} />
+        <LoginForm username={q.username} error={q.error} messages={PASSWORD_ERROR} />
         {mail && (
           <p className="-mt-1 text-right text-sm">
             <AuthSceneLink scene="FORGOT_PASSWORD" className="ui-link text-on-wood-soft hover:text-primary hover:underline">
@@ -157,17 +159,10 @@ export function AccountScene({
       <p className="text-sm">
         Danh hiệu: <span className="font-semibold">{account.username}</span>
       </p>
-      {(q.passwordChanged || q.passwordReset) && (
-        <OnArrival>
-          <Alert tone="success">{q.passwordReset ? "Đã đặt mật lệnh mới." : "Đã đổi mật lệnh."}</Alert>
-        </OnArrival>
-      )}
-      <details open={q.error !== null} className="ui-frame-inset px-3 py-2">
-        <summary className="cursor-pointer font-semibold text-on-wood pointer-coarse:py-3">Đổi mật lệnh</summary>
-        <div className="mt-3">
-          <ChangePasswordForm error={q.error} />
-        </div>
-      </details>
+      <Notice show={q.passwordReset}>Đã đặt mật lệnh mới.</Notice>
+      <SceneLink scene="CHANGE_PASSWORD" className={buttonVariants({ variant: "secondary", className: "self-start" })}>
+        Đổi mật lệnh
+      </SceneLink>
     </>
   ) : (
     <details open={q.error !== null} className="ui-frame-inset px-3 py-2">
@@ -295,6 +290,26 @@ export function AccountScene({
         </OrnateFrame>
       </div>
     </ModeScreen>
+  );
+}
+
+/** Đổi mật lệnh thành màn riêng cùng thư cuộn với Trình danh (Shan 23/12/2026); đổi xong phải trình danh lại. */
+export function ChangePasswordScene({ q, username }: { q: AuthParams; username: string | null }) {
+  return (
+    <AuthCard title="Đổi mật lệnh" subtitle={username ? `Danh hiệu ${username}. Đổi xong xin trình danh lại bằng mật lệnh mới.` : undefined}>
+      <div className="mt-5 flex flex-col gap-3">
+        {username ? (
+          <ChangePasswordForm username={username} error={q.error} />
+        ) : (
+          <Alert className="text-sm">Tài khoản này chưa có mật lệnh. Thêm danh hiệu và mật lệnh ở trang Tài khoản.</Alert>
+        )}
+        <p className="text-center text-sm text-on-wood-soft">
+          <SceneLink scene="ACCOUNT" className="ui-link font-semibold text-primary hover:underline">
+            Về Tài khoản
+          </SceneLink>
+        </p>
+      </div>
+    </AuthCard>
   );
 }
 

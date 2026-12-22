@@ -1,6 +1,7 @@
 "use client";
+import { useState } from "react";
 import { Button, choiceVariants } from "@/components/ui";
-
+import { FrameDialog, HoverCard } from "@/components/game-ui";
 
 // Màn chờ trước trận: xem hai đội, chọn nguyên tố, nghề, trang bị mẫu và độ khó rồi vào trận. Luôn là nền
 // sơn mài tối (không theo giao diện sáng/tối) để chữ màu phẩm trang bị đọc được.
@@ -27,9 +28,10 @@ import { CounterStar, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, LeaderFlag, ProfessionIcon } from "../art/icons";
 import { stageBackdropUrl } from "../art/portrait-data";
 import { Portrait } from "../art/portraits";
-import SkillDetails from "./SkillDetails";
+import { ActiveSkillCard, fighterPassives, PassiveCard, passiveDef } from "./SkillDetails";
+import { PassiveIcon } from "../art/passives";
 import { SkillIcon } from "../art/skills";
-import { skillText, DIFFICULTY_NAME, ELEMENT_NAME, PROFESSION_NAME, TIER_CLASS, TIER_COLOR_NAME } from "./labels";
+import { DIFFICULTY_NAME, ELEMENT_NAME, PROFESSION_NAME, TIER_CLASS, TIER_COLOR_NAME } from "./labels";
 
 export type LobbyMode = "practice" | "progress";
 
@@ -40,6 +42,9 @@ export interface LobbyGear {
 
 const chip = (on: boolean) =>
   choiceVariants({ size: "sm", className: `rounded-full${on ? " is-selected" : ""}` });
+
+/** Ô một kỹ năng hoặc bị động trong hàng biểu tượng. */
+const SKILL_CELL = "flex size-full flex-col items-center gap-1 rounded-lg border border-frame-line-soft bg-wood-inset p-1.5 text-center hover:border-frame-gold";
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -53,16 +58,18 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   );
 }
 
-function TeamRow({ fighters, label, align, foes = [] }: {
+function TeamRow({ fighters, label, align, foes = [], action }: {
   fighters: readonly Fighter[];
   label: string;
   align: "start" | "end";
   /** Đội bên kia, để gắn ★ cho người khắc hệ. */
   foes?: readonly CounterFoe[];
+  /** Nút cạnh nhãn phe (đổi phó tướng). */
+  action?: React.ReactNode;
 }) {
   return (
     <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 ${align === "end" ? "sm:items-end" : "sm:items-start"}`}>
-      <span className="text-kicker text-on-wood-soft">{label}</span>
+      <div className="flex min-h-9 items-center gap-3"><span className="text-kicker text-on-wood">{label}</span>{action}</div>
       <div className={`flex gap-2 ${align === "end" ? "sm:flex-row-reverse" : ""}`}>
         {fighters.map((f, i) => (
           <div key={f.id} className="flex w-[4.5rem] flex-col items-center gap-0.5 text-center sm:w-24">
@@ -112,6 +119,8 @@ export default function SetupLobby({
   onStart,
   onResume,
   onReturn,
+  teamPanel,
+  notice,
 }: {
   online: boolean;
   mode: LobbyMode;
@@ -136,13 +145,19 @@ export default function SetupLobby({
   onStart: () => void;
   onResume?: () => void;
   onReturn: () => void;
+  /** Khối chọn phó tướng (Giao Tranh), mở trong hộp từ nút "Đổi phó tướng". */
+  teamPanel?: React.ReactNode;
+  /** Lời báo khi không mở lại được trận dở. */
+  notice?: string | null;
 }) {
+  const [picking, setPicking] = useState(false);
   const practice = mode === "practice";
   const leader = teams[0][0];
   const stage = stageBackdropUrl(element);
   return (
     <div className="relative mx-auto flex w-full flex-col gap-4 text-on-wood">
-      {/* Banner: tranh sân khấu theo hệ đang chọn, đổi hệ là đổi nền (Shan 18/11/2026). */}
+      {/* Banner: tranh sân khấu theo hệ đang chọn, đổi hệ là đổi nền (Shan 18/11/2026). Hai đội đứng ngay trên banner để cả
+          sảnh vừa một màn hình máy tính (Shan 23/12/2026). */}
       <header className="relative isolate overflow-hidden rounded-lg border border-frame-line">
         {stage && (
           <>
@@ -152,36 +167,41 @@ export default function SetupLobby({
             <div aria-hidden className="ui-mode-banner-shade absolute inset-0 -z-10" />
           </>
         )}
-        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
-          <div className="max-w-xl">
-            <p className="text-kicker text-frame-gold">{online ? "Giao Tranh" : "Thao Luyện"}</p>
-            <h2 className="ui-title-on-wood font-serif text-2xl font-bold sm:text-3xl">Chuẩn bị xuất trận</h2>
-            <p className="mt-1 text-sm text-on-wood">
-              {online
-                ? `Đội theo hồ sơ của bạn (Đinh Bộ Lĩnh cấp ${level}). Máy chủ xử lý từng nước đi, mỗi lượt 30 giây; tải lại trang vẫn tiếp tục được trận.`
-                : practice
-                  ? "Cả hai đội cấp 30, mọi kỹ năng cấp tối đa, mặc trang bị mẫu. Không lưu gì, cứ thử thoải mái."
-                  : "Đội theo hồ sơ lưu trên trình duyệt này; thắng thua đều nhận kinh nghiệm, vàng và đồ rơi."}
-            </p>
-          </div>
-          {!online && (
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Chế độ">
-              {(["practice", "progress"] as const).map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => onMode(m)} className={`${chip(mode === m)} min-h-11 backdrop-blur-sm`}>
-                  {m === "practice" ? "Luyện tập, tối đa" : `Tiến trình, cấp ${level}`}
-                </button>
-              ))}
+        <div className="flex flex-col gap-3 p-3 sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="ui-title-on-wood font-serif text-2xl font-bold">Chuẩn bị xuất trận</h2>
+              {!online && (
+                <p className="mt-1 text-sm text-on-wood">
+                  {practice
+                    ? "Cả hai đội cấp 30, mọi kỹ năng cấp tối đa, mặc trang bị mẫu. Không lưu gì, cứ thử thoải mái."
+                    : "Đội theo hồ sơ lưu trên trình duyệt này; thắng thua đều nhận kinh nghiệm, vàng và đồ rơi."}
+                </p>
+              )}
             </div>
-          )}
+            {!online && (
+              <div className="flex shrink-0 flex-wrap gap-2" role="radiogroup" aria-label="Chế độ">
+                {(["practice", "progress"] as const).map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => onMode(m)} className={`${chip(mode === m)} min-h-11 backdrop-blur-sm`}>
+                    {m === "practice" ? "Luyện tập, tối đa" : `Tiến trình, cấp ${level}`}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {/* Thế trận: hai phe hai bên, huy hiệu VS ở giữa. */}
+          <section aria-label="Thế trận" className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <TeamRow fighters={teams[0]} label="Phe bạn" align="start" foes={teams[1]}
+              action={teamPanel && (
+                <Button variant="secondary" size="sm" type="button" onClick={() => setPicking(true)} className="min-h-9 pointer-coarse:min-h-11">Đổi phó tướng</Button>
+              )} />
+            <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-full border-2 border-frame-gold bg-lacquer font-serif text-lg font-bold text-paper-hi shadow-lg">VS</span>
+            <TeamRow fighters={teams[1]} label="Đối thủ" align="end" />
+          </section>
         </div>
       </header>
-
-      {/* Thế trận: hai phe hai bên, huy hiệu VS ở giữa. */}
-      <section aria-label="Thế trận" className="ui-frame-inset grid items-center gap-3 rounded-lg p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:p-4">
-        <TeamRow fighters={teams[0]} label="Phe bạn" align="start" foes={teams[1]} />
-        <span aria-hidden className="mx-auto grid size-14 place-items-center rounded-full border-2 border-frame-gold bg-lacquer font-serif text-xl font-bold text-paper-hi shadow-lg">VS</span>
-        <TeamRow fighters={teams[1]} label="Đối thủ" align="end" />
-      </section>
+      {notice && <p role="status" className="ui-frame-inset rounded-lg px-3 py-2 text-sm text-on-wood">{notice}</p>}
+      {teamPanel && <FrameDialog open={picking} title="Đổi phó tướng" onClose={() => setPicking(false)}>{teamPanel}</FrameDialog>}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -213,14 +233,29 @@ export default function SetupLobby({
               <p className="mt-1.5 text-caption text-on-wood-soft">{PROFESSION_PERK[profession]}</p>
             </Row>
 
-            <Row title="Kỹ năng" hint="3 nghề, 2 hệ, 1 tuyệt chiêu">
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <Row title="Kỹ năng">
+              {/* Chỉ bày biểu tượng: rê chuột hoặc chạm vào để đọc mô tả (Shan 23/12/2026: mô tả bên dưới bị trùng). */}
+              <ul className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
                 {characterSkills(profession, element).map((def) => {
                   const locked = !practice && level < MAIN_SLOT_UNLOCK[def.slot!]!;
                   return (
-                    <li key={def.id} title={`${skillText(def)}${locked ? ` (mở ở cấp ${MAIN_SLOT_UNLOCK[def.slot!]})` : ""}`} className={`flex flex-col items-center gap-1 rounded-lg border border-frame-line-soft bg-wood-inset p-1.5 text-center ${locked ? "opacity-45" : ""}`}>
-                      <SkillIcon def={def} className="size-10" />
-                      <span className="line-clamp-2 w-full text-caption leading-tight">{def.name}</span>
+                    <li key={def.id}>
+                      <HoverCard label={`${def.name}${locked ? `, mở ở cấp ${MAIN_SLOT_UNLOCK[def.slot!]}` : ""}`} className={`${SKILL_CELL} ${locked ? "opacity-45" : ""}`}
+                        content={<ul><ActiveSkillCard def={def} /></ul>}>
+                        <SkillIcon def={def} className="size-10" />
+                        <span className="line-clamp-2 w-full text-caption leading-tight">{def.name}</span>
+                      </HoverCard>
+                    </li>
+                  );
+                })}
+                {fighterPassives({ profession, element }, PROFESSION_COMBO[profession]).map(({ passive }) => {
+                  const d = passiveDef(passive);
+                  return (
+                    <li key={passive.id}>
+                      <HoverCard label={`Bị động ${d.name}`} className={SKILL_CELL} content={<ul><PassiveCard passive={passive} /></ul>}>
+                        <PassiveIcon id={passive.id} name={d.name} className="size-10" />
+                        <span className="line-clamp-2 w-full text-caption leading-tight">{d.name}</span>
+                      </HoverCard>
                     </li>
                   );
                 })}
@@ -274,8 +309,6 @@ export default function SetupLobby({
               <p className="text-caption text-on-wood-soft">Cả hai đội mặc đủ 9 món cùng hệ; đối thủ không có thưởng bộ.</p>
             </section>
           )}
-
-          <SkillDetails fighter={{ profession, element }} skills={characterSkills(profession, element)} passive={PROFESSION_COMBO[profession]} />
         </div>
 
         {/* Thẻ ra trận: dính bên phải trên máy tính để nút Vào trận luôn trong tầm mắt. */}
@@ -309,9 +342,7 @@ export default function SetupLobby({
                 Đang tạo trận…
               </>
             ) : (
-              <>
-                <LeaderFlag className="size-6" /> Vào trận
-              </>
+              "Vào trận"
             )}
           </Button>
           {canReturn && (

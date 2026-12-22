@@ -63,6 +63,7 @@ import { SurvivalWaveResult } from "./SurvivalWaveResult";
 import { BoardCrest } from "../art/tiles";
 
 import SetupLobby from "./SetupLobby";
+import ShopPanel from "./ShopPanel";
 import {
   actOnline,
   createOnline,
@@ -76,8 +77,9 @@ import {
 } from "./online";
 
 import BattleStage from "../stage/BattleStage";
+import { preloadStage } from "../stage/preload";
 
-import { FixedStage, MODE_CONTENT_WIDTH, OrnateFrame, useFixedStage } from "@/components/game-ui";
+import { FixedStage, ModeSkeleton, MODE_CONTENT_WIDTH, OrnateFrame, useFixedStage } from "@/components/game-ui";
 import { createCueBus, stageCues } from "../stage/director";
 import {
   PLAYER,
@@ -106,7 +108,8 @@ import {
   whirlHint,
   useStageVisible,
 } from "./BattleHud";
-import { FLOAT_STAGGER_MS, prefersReducedMotion, type Float } from "./FighterCard";
+import { prefersReducedMotion, type Float } from "./FighterCard";
+import { floatsDuration, floatsFor } from "./floats";
 import { CampaignResult } from "./CampaignResult";
 import { SkillBar } from "./SkillBar";
 import { useBattleKeyboard } from "./useBattleKeyboard";
@@ -116,7 +119,6 @@ import { PlayCard } from "../PlayCard";
 import { BattleHeader, BattleTools, surrenderConsequence } from "./BattleHeader";
 import { ProgressSection } from "./ProgressSection";
 
-const FLOAT_MS = 1100;
 
 const SWIPE_PX = 12;
 
@@ -149,6 +151,10 @@ export default function DemoGame({
   const [started, setStarted] = useState(false);
   /** Chơi thử chưa vào trận đầu: chưa hiện màn chờ. */
   const [booting, setBooting] = useState(!online);
+  /** Chế độ khác vừa tạo trận rồi chuyển sang đây (`autoResume`): chờ tải trận, không chớp qua sảnh chuẩn bị (Shan 23/12/2026). */
+  const [resuming, setResuming] = useState(online && autoResume);
+  /** Lý do dừng ở sảnh khi không mở lại được trận. */
+  const [notice, setNotice] = useState<string | null>(null);
   const [element, setElement] = useState<Element>("moc");
   const [gear, setGear] = useState<DemoGear>(MAX_GEAR);
   const [profession, setProfession] = useState<Profession>("tuongSi");
@@ -328,45 +334,12 @@ export default function DemoGame({
   }, []);
 
   const showNumbers = useCallback((events: readonly BattleEvent[]) => {
-    const order = new Map<string, number>();
-    const next = events.flatMap((e): Float[] => {
-      if (e.type !== "damage" && e.type !== "heal") return [];
-      const items: [string, Float["tone"]][] =
-        e.type === "heal"
-          ? e.amount > 0
-            ? [[`+${e.amount}`, "heal"]]
-            : []
-          : [
-              ...(e.absorbed > 0
-                ? [[`${e.absorbed}`, "shield"] as [string, Float["tone"]]]
-                : []),
-              ...(e.amount > 0
-                ? [[`-${e.amount}`, "damage"] as [string, Float["tone"]]]
-                : []),
-            ];
-      return items.map(([text, tone]) => {
-        const key = `${e.side}:${e.fighter}`;
-        const n = order.get(key) ?? 0;
-        order.set(key, n + 1);
-        return {
-          id: floatId.current++,
-          side: e.side,
-          fighter: e.fighter,
-          text,
-          tone,
-          order: n,
-        };
-      });
-    });
+    const next = floatsFor(events, () => floatId.current++);
     if (next.length === 0) return 0;
     const ids = new Set(next.map((f) => f.id));
     setFloats((f) => [...f, ...next]);
-    const last = Math.max(...next.map((f) => f.order));
-    const duration = FLOAT_MS + last * FLOAT_STAGGER_MS + 100;
-    window.setTimeout(
-      () => setFloats((f) => f.filter((x) => !ids.has(x.id))),
-      duration,
-    );
+    const duration = floatsDuration(next);
+    window.setTimeout(() => setFloats((f) => f.filter((x) => !ids.has(x.id))), duration);
     return prefersReducedMotion() ? 0 : duration;
   }, []);
 
@@ -393,6 +366,14 @@ export default function DemoGame({
     for (const id of pacingTimeouts.current) window.clearTimeout(id);
     pacingTimeouts.current.clear();
   }, []);
+
+  // Sảnh chuẩn bị: nạp trước hình động của hai đội để vào trận là thấy nhân vật cử động. Điện thoại không có sân khấu thì thôi.
+  const stageVisible = useStageVisible();
+  const lineup = started || booting || !stageVisible ? "" : preview.sides.flatMap((x) => x.fighters.map((f) => `${f.id}/${f.element}/${f.profession}`)).join();
+  useEffect(() => {
+    if (lineup) preloadStage(preview.sides.flatMap((x) => x.fighters));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ nạp lại khi đổi người, hệ hoặc nghề
+  }, [lineup]);
 
   // Chơi online: tải hồ sơ trên server, chọn sẵn nguyên tố và nghề đã dùng lần trước.
   useEffect(() => {
@@ -1039,9 +1020,10 @@ export default function DemoGame({
   const beginOnline = (res: OnlineResponse) => {
     clockOffset.current = res.now - Date.now();
     if (!res.view || !res.id)
-      return flash(
+      return setNotice(
         ONLINE_ERROR_TEXT[res.error ?? "network"] ?? "Chưa bày được trận. Xin thử lại.",
       );
+    setNotice(null);
     seq.current = res.view.seq;
     setRaidBoss(res.view.raidBoss ?? null);
     setSpecialQuestId(res.view.specialQuest ?? null);
@@ -1087,10 +1069,15 @@ export default function DemoGame({
     } catch {
       id = null;
     }
-    if (!id) return flash("Không có trận dở");
+    setNotice(null);
+    if (!id) {
+      setResuming(false);
+      return setNotice("Không có trận nào đang dở. Chọn đội rồi bấm Vào trận.");
+    }
     setPending(true);
     void fetchOnline(id).then((res) => {
       setPending(false);
+      setResuming(false);
       if (res.error === "notFound") {
         try {
           window.localStorage.removeItem(ONLINE_BATTLE_KEY);
@@ -1130,7 +1117,6 @@ export default function DemoGame({
   };
 
   // Game chỉ có một giao diện (gỗ tối), không có chế độ sáng.
-  const stageVisible = useStageVisible();
   const palette =
     "text-on-wood";
 
@@ -1213,7 +1199,7 @@ export default function DemoGame({
       ref={rootRef}
       // battle-live: đang ở màn trận (cả lúc hiện kết quả); màn ngang thấp ẩn header chung và dồn bàn cờ vừa chiều cao (components.css).
       // battle-setup: màn chọn đội hình trước trận, header hiện lại.
-      className={`${palette} ui-mode-screen ${started ? (stage ? "battle-live battle-staged" : "battle-live ui-mode-fit") : booting ? "" : "battle-setup"}`}
+      className={`${palette} ui-mode-screen ${started ? (stage ? "battle-live battle-staged" : "battle-live ui-mode-fit") : booting || resuming ? "" : "battle-setup"}`}
     >
       {/* Sân khấu cố định 1600×832 co giãn đều khi cửa sổ đủ lớn (Shan chốt 12/12/2026); nhỏ hơn thì bố cục cũ. */}
       <FixedStage fit={stage}>
@@ -1278,8 +1264,11 @@ export default function DemoGame({
           <WaveBanner survival={survival} resting={atBreak} />
         )}
 
-        {!started && !booting && (
+        {resuming && <ModeSkeleton chrome={false} />}
+        {!started && !booting && !resuming && (
           <SetupLobby
+            notice={notice}
+            teamPanel={online ? <ShopPanel compact profile={profile} locked={false} onAction={profileAction} /> : undefined}
             online={online}
             mode={mode}
             onMode={(m) => {
@@ -1325,11 +1314,11 @@ export default function DemoGame({
         )}
 
         <div
-          className={`battle-fill flex flex-col gap-3 md:flex-row md:items-start landscape-short:flex-row landscape-short:items-start landscape-short:gap-2 ${started ? "" : "hidden"}`}
+          className={`battle-fill flex flex-col gap-3 battle-cols:flex-row battle-cols:items-start landscape-short:flex-row landscape-short:items-start landscape-short:gap-2 ${started ? "" : "hidden"}`}
         >
           {side(PLAYER)}
 
-          <div className="battle-center order-2 mx-auto flex w-full min-w-0 flex-1 flex-col gap-2 md:order-none landscape-short:order-none landscape-short:gap-1.5 xl:max-w-[46rem] 3xl:max-w-[56rem]">
+          <div className="battle-center order-2 mx-auto flex w-full min-w-0 flex-1 flex-col gap-2 battle-cols:order-none landscape-short:order-none xl:max-w-[46rem] 3xl:max-w-[56rem]">
             {/* Máy tính, máy tính bảng: thanh giờ ở giữa, nút trong trận chỉ icon ở bên phải (thanh đầu trận ẩn khi đang đánh). */}
             {turnClock && (
               <div className="flex items-center gap-2 landscape-short:hidden">
@@ -1348,7 +1337,7 @@ export default function DemoGame({
                 Toàn màn hình: hộp .battle-board-box giãn hết chiều cao còn lại, bàn cờ vừa hộp (globals.css). */}
             <div className="battle-board-box">
             <div
-              className="battle-board relative mx-auto mt-3 w-full landscape-short:mt-2 landscape-short:max-w-[calc((100dvh-8rem)*var(--board-ratio))] rounded-lg border border-[var(--primary)] bg-[var(--decorative-frame)] p-1 shadow-lg max-sm:-mx-1 max-sm:w-[calc(100%+0.5rem)] sm:border-2 sm:p-1.5 lg:max-w-[max(34rem,calc((100dvh-21rem)*var(--board-ratio)))]"
+              className="battle-board relative mx-auto mt-3 w-full rounded-lg border border-[var(--primary)] bg-[var(--decorative-frame)] p-1 shadow-lg max-sm:-mx-1 max-sm:w-[calc(100%+0.5rem)] sm:border-2 sm:p-1.5 lg:max-w-[max(34rem,calc((100dvh-21rem)*var(--board-ratio)))]"
               style={{ "--board-ratio": board.cols / board.rows } as React.CSSProperties}
             >
               <BoardCrest className="pointer-events-none absolute -top-4 left-1/2 z-10 h-8 w-40 -translate-x-1/2 md:-top-5 md:h-10 md:w-52" />
@@ -1511,14 +1500,12 @@ export default function DemoGame({
         </div>
         </PlayCard>
 
-        {/* Giao Tranh online: chỉ giữ chọn đội nhanh và lối sang Doanh Trại (trang bị, kỹ năng chỉnh ở đó). Lúc đang đánh thì ẩn hẳn
-            để bàn cờ không bị đẩy xuống; hết trận cũng ẩn, màn kết thúc chỉ còn kết quả. Chơi thử Tiến trình (offline) vẫn đủ panel
-            khi đang đánh vì hồ sơ nằm trên trình duyệt. */}
-        {mode === "progress" && !(started && (online || state.winner !== null)) && (
+        {/* Chơi thử Tiến trình (offline): đủ panel cả khi đang đánh vì hồ sơ nằm trên trình duyệt; hết trận thì ẩn, màn kết thúc
+            chỉ còn kết quả. Giao Tranh đổi phó tướng bằng hộp mở từ sảnh, trang bị và kỹ năng chỉnh ở Doanh Trại. */}
+        {mode === "progress" && !online && !(started && state.winner !== null) && (
           <ProgressSection
             changeProfile={changeProfile}
             element={element}
-            online={online}
             profession={profession}
             profile={profile}
             profileAction={profileAction}

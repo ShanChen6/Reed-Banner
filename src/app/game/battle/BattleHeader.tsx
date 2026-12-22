@@ -70,6 +70,8 @@ export interface SurrenderContext {
   readonly expedition: boolean;
 }
 
+const NO_REWARD = "Đầu hàng thì không nhận kinh nghiệm và trang bị.";
+
 /** Câu hậu quả trong hộp thoại Đầu hàng, theo luật từng chế độ. */
 export function surrenderConsequence(c: SurrenderContext): string {
   if (!c.online) return "Ván Thao Luyện này tính là thua. Không mất gì, bạn có thể vào ván mới ngay.";
@@ -77,14 +79,14 @@ export function surrenderConsequence(c: SurrenderContext): string {
     return c.survivalCleared > 0
       ? `Lượt Trấn Ải dừng ở đợt ${c.survivalCleared} đã vượt qua và vẫn ghi điểm theo số đợt đó.`
       : "Lượt Trấn Ải dừng khi chưa vượt đợt nào.";
-  if (c.scenario) return "Nhiệm vụ Bình Loạn tính là thất bại. Bạn có thể đánh lại nhiệm vụ này sau.";
-  if (c.raid) return "Trận Tái đấu sứ quân tính là thua; bậc này chưa được vượt.";
+  if (c.scenario) return `Nhiệm vụ Bình Loạn tính là thất bại. ${NO_REWARD} Bạn có thể đánh lại nhiệm vụ này sau.`;
+  if (c.raid) return `Trận Tái đấu sứ quân tính là thua; bậc này chưa được vượt. ${NO_REWARD}`;
   if (c.trial) return "Trận tính là thua, tầng này chưa được vượt. Bạn về lại tầng vừa đánh để đổi đội.";
   if (c.destiny) return "Trận tầng này tính là thua như khi bị hạ, theo luật Tháp Thiên Mệnh.";
   if (c.daily) return "Trận Nhật Lệnh hôm nay tính là thua (vẫn nhận vàng của trận thua) và không đánh lại được.";
-  if (c.arena) return "Trận Quần Hùng tính là thua và bị trừ điểm hạng như khi thua.";
-  if (c.expedition) return "Trận trên sa bàn Viễn Chinh tính là thua: đạo quân này rút về và gục.";
-  return "Trận này tính là thua.";
+  if (c.arena) return `Trận Quần Hùng tính là thua và bị trừ điểm hạng như khi thua. ${NO_REWARD}`;
+  if (c.expedition) return `Trận trên sa bàn Viễn Chinh tính là thua: đạo quân này rút về và gục. ${NO_REWARD}`;
+  return `Trận này tính là thua. ${NO_REWARD}`;
 }
 
 export function BattleHeader({
@@ -185,7 +187,7 @@ export function BattleTools({
       )}
       {/* Trận online: máy chủ đã chốt độ khó lúc dựng trận nên đổi ở đây không có tác dụng; chỉ trận offline đổi được. */}
       {!online && (
-        <label className={`flex items-center gap-2 text-caption text-on-wood-soft ${compact ? "" : "max-sm:ml-auto"}`}>
+        <label className={`flex items-center gap-2 text-caption text-on-wood-soft ${compact ? "max-sm:hidden" : "max-sm:ml-auto"}`}>
           <span className={compact ? "sr-only" : "max-sm:sr-only landscape-short:sr-only"}>Độ khó</span>
           <Select uiSize="sm" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
             {DIFFICULTIES.map((d) => (

@@ -57,6 +57,7 @@ Cách làm:
 - Lần sau đặt lại **đúng cặp đó, đúng thứ tự** vào hai ô: màn hiện cảnh báo trước khi bấm (thanh dưới trên điện thoại kèm dòng “Đã ghép cặp này ở lần trước”). Nút giữ nguyên chữ “Hợp Nguyên” (Shan đổi ngày 06/11/2026; trước đó nút đổi thành “Vẫn hợp nguyên”, điện thoại “Vẫn ghép”).
   - Thường: “Bạn đã ghép cặp này ở lần trước. Ghép lại vẫn trừ 1 lần ghép.”
   - Hạng: “Bạn đã ghép cặp này ở lần trước. Ghép lại vẫn tiêu nguyên liệu.”
+- Cặp đã ghép ra thành phẩm cũng có nhắc, nêu tên thành phẩm (Shan 23/12/2026). Hợp nguyên: ghép lại không trừ lần ghép; Đoạt tướng: vẫn tiêu nguyên liệu.
 - Lời cảnh báo không nói công thức sai, chỉ nhắc đã thử và cái giá nếu ghép lại. Người chơi vẫn được ghép lại, và vẫn bị trừ như lần đầu.
 - Cặp nào về sau có công thức (như Phong + Lôi ở mục 1, hoặc gói mới) thì tự bỏ khỏi cảnh báo.
 

@@ -188,7 +188,7 @@ export function chooseAction(s: DtkState, style: BotStyle = styleOf(s.players[s.
       if (!mine.length) return { t: "bankrupt" };
       const loose = mine.filter((i) => !holdsRegion(s, i, seat));
       const pool = loose.length ? loose : mine;
-      return { t: "sell", tile: pool.reduce((a, b) => (sellOf(s, b) < sellOf(s, a) ? b : a)) };
+      return { t: "sell", tiles: [pool.reduce((a, b) => (sellOf(s, b) < sellOf(s, a) ? b : a))] };
     }
   }
 }

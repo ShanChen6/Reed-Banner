@@ -7,6 +7,7 @@
 import { PASS, chooseMove, createRng, guessDead, isOver, replay, type BoardSize, type Level, type Mode } from "@/core/co-vay";
 import type { Network } from "./katago/network";
 import { analyse, chooseMove as netChoose, deadStones, type NetStyle } from "./katago/player";
+import { rivalStyle, styleBias } from "./rivalStyle";
 
 export type Brain = "net" | "mcts";
 
@@ -22,11 +23,12 @@ export const rankLabel = (rank: string) => rank.replace(/(\d+)k$/, "$1 kyu").rep
 
 type Common = { id: number; size: BoardSize; mode: Mode; moves: number[]; seed: number; brain: Brain };
 export type EngineRequest =
-  | (Common & { kind: "move"; level: Level })
+  | (Common & { kind: "move"; level: Level; rival?: string })
   | (Common & { kind: "dead" })
   | { id: number; kind: "load-net"; url: string };
 export type EngineResponse =
-  | { id: number; kind: "move"; move: number; resign: boolean }
+  /** `certainty`: xác suất nước mạng thấy rõ nhất, để màn chơi đặt nhịp nghĩ; MCTS không có. */
+  | { id: number; kind: "move"; move: number; resign: boolean; certainty?: number }
   | { id: number; kind: "dead"; dead: number[] }
   | { id: number; kind: "net-progress"; loaded: number; total: number }
   | { id: number; kind: "net-ready" }
@@ -47,7 +49,11 @@ function netMove(request: Extract<EngineRequest, { kind: "move" }>, net: Network
   if (analysis.winrate < 0.03 && pos.moveNumber > area * 0.4) return { id: request.id, kind: "move", move: PASS, resign: true };
   // Người chơi vừa bỏ lượt mà máy đang dẫn: bỏ lượt theo để đếm điểm.
   if (pos.passes === 1 && analysis.score > 0) return { id: request.id, kind: "move", move: PASS, resign: false };
-  return { id: request.id, kind: "move", move: netChoose(analysis, style.temperature, createRng(request.seed)), resign: false };
+  // Trình của độ khó do mạng giữ; tính cách sứ quân nghiêng cách chọn giữa những nước hợp trình đó.
+  const rival = rivalStyle(request.rival);
+  const bias = (point: number) => styleBias(rival.personality, pos, point, analysis.ownership, analysis.score);
+  const move = netChoose(analysis, style.temperature * rival.temperature, createRng(request.seed), bias);
+  return { id: request.id, kind: "move", move, resign: false, certainty: Math.max(...analysis.probs) };
 }
 
 export function handle(request: EngineRequest): EngineResponse {

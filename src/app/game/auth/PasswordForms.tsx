@@ -45,20 +45,6 @@ function EmailField({ label = "Địa chỉ thư (email, không bắt buộc)", 
   return <Field label={label} name="email" type="email" autoComplete="email" maxLength={EMAIL_MAX} required={required} />;
 }
 
-export function LoginForm({ username, error }: { username: string; error: PasswordError | null }) {
-  return (
-    <form action="/api/auth/password/login" method="post" className="flex flex-col gap-3">
-      <ErrorLine error={error} />
-      <ReturnToInput />
-      <Field label="Danh hiệu (tên đăng nhập)" name="username" defaultValue={username} autoComplete="username" required autoCapitalize="none" />
-      <Field label="Mật lệnh (mật khẩu)" name="password" type="password" autoComplete="current-password" required />
-      <Button type="submit">
-        Vào trại
-      </Button>
-    </form>
-  );
-}
-
 /** Đăng ký mới, hoặc (khi đã đăng nhập Google/GitHub) thêm tên đăng nhập vào tài khoản đang dùng. */
 export function RegisterForm({
   returnTo,
@@ -112,10 +98,12 @@ export function RegisterForm({
   );
 }
 
-export function ChangePasswordForm({ error }: { error: PasswordError | null }) {
+export function ChangePasswordForm({ username, error }: { username: string; error: PasswordError | null }) {
   return (
     <form action="/api/auth/password/change" method="post" className="flex flex-col gap-3">
       <ErrorLine error={error} text={{ wrong: "Mật lệnh hiện tại không đúng." }} />
+      {/* Cho trình quản lý mật khẩu biết đang đổi mật lệnh của danh hiệu nào. */}
+      <input type="text" name="username" value={username} autoComplete="username" readOnly hidden />
       <Field label="Mật lệnh hiện tại" name="current" type="password" autoComplete="current-password" required />
       <Field label={`Mật lệnh mới (từ ${PASSWORD_MIN} ký tự)`} name="password" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} />
       <Field label="Nhắc lại mật lệnh mới" name="confirm" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} />

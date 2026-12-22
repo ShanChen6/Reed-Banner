@@ -139,7 +139,7 @@ test("thiếu tiền thì bán đất nửa giá, bán hết vẫn thiếu thì 
   s.players[0]!.cash = 100;
   s.players[0]!.pos = 38;
   s.phase = { k: "raise", amount: 150, payees: [{ seat: 1, amount: 150 }] };
-  const sold = act(s, 0, { t: "sell", tile: 1 });
+  const sold = act(s, 0, { t: "sell", tiles: [1] });
   assert.ok(sold.ok);
   assert.equal(sold.state.plots[1]!.owner, null);
   assert.equal(sellOf(s, 1), 45);
@@ -338,4 +338,32 @@ test("quá giờ: tự đổ và đi tới ô, không mua, không xây, không c
   }
   assert.equal(bought, 0);
   assert.equal(s.phase.k, "ended");
+});
+
+test("bán nhiều ô một lúc, được bán dư số đang thiếu; lệnh có ô lạ hoặc lặp thì từ chối cả lệnh", () => {
+  const s = structuredClone(newDtk({ seats: seats(3), seed: 11 }));
+  for (const i of [1, 2, 3]) s.plots[i] = { owner: 0, level: 1 };
+  s.plots[4] = { owner: 1, level: 1 };
+  s.players[0]!.cash = 100;
+  s.phase = { k: "raise", amount: 130, payees: [{ seat: 1, amount: 130 }] };
+  assert.equal(act(s, 0, { t: "sell", tiles: [] }).ok, false);
+  assert.equal(act(s, 0, { t: "sell", tiles: [1, 1] }).ok, false);
+  assert.equal(act(s, 0, { t: "sell", tiles: [1, 4] }).ok, false);
+  const got = [1, 2, 3].reduce((n, i) => n + sellOf(s, i), 0);
+  const r = act(s, 0, { t: "sell", tiles: [1, 2, 3] });
+  assert.ok(r.ok);
+  assert.equal(r.state.players[0]!.cash, 100 + got - 130);
+  assert.equal(r.state.turn, 1);
+});
+
+test("lương vòng ghi sau nước đi để quân tới nơi rồi mới hiện lương", () => {
+  let s = newDtk({ seats: seats(2), seed: 5 });
+  for (let i = 0; i < 400 && s.phase.k !== "ended" && !s.log.some((e) => e.k === "salary"); i++) {
+    const r = act(s, s.turn, chooseAction(s));
+    assert.ok(r.ok);
+    s = r.state;
+  }
+  const at = s.log.findIndex((e) => e.k === "salary");
+  assert.ok(at > 0);
+  assert.equal(s.log[at - 1]!.k, "move");
 });

@@ -123,7 +123,38 @@ export const NPC_PORTRAIT_IDS: ReadonlySet<string> = new Set([
   "tien-du-vanguard",
 ]);
 
-export function portraitUrl(id: string): string | null {
+/**
+ * Phó tướng, lang y, quân sư đi cùng 12 sứ quân ở Tái đấu (id trong `src/core/campaign/warlords.ts`, `hero: false`) mượn
+ * tranh NPC Bình Loạn: cùng cứ điểm nếu đã có tranh, không thì người cùng nghề ở phe gần nhất (Shan báo thiếu hình 23/12/2026).
+ */
+export const AIDE_ART: Readonly<Record<string, string>> = {
+  "binhKieu-pho": "ngo-951-soldier",
+  "binhKieu-y": "tien-du-healer",
+  "duongLam-pho": "ngo-951-field-commander",
+  "duongLam-y": "phu-liet-healer",
+  "tamDai-pho": "hoa-lu-raider-chief",
+  "tamDai-phap": "do-dong-lookout",
+  "phongChau-pho": "phong-chau-vanguard",
+  "phongChau-muu": "phong-chau-strategist",
+  "hoiHo-pho": "hoi-ho-bank-guard",
+  "hoiHo-phap": "hoi-ho-ritualist",
+  "sieuLoai-pho": "sieu-loai-vanguard",
+  "sieuLoai-quan": "sieu-loai-strategist",
+  "tienDu-pho": "tien-du-vanguard",
+  "tienDu-y": "tien-du-healer",
+  "teGiang-pho": "ngo-951-soldier",
+  "teGiang-quan": "ngo-951-strategist",
+  "tayPhuLiet-pho": "phu-liet-vanguard",
+  "tayPhuLiet-muu": "phu-liet-scout",
+  "doDong-pho": "do-dong-vanguard",
+  "doDong-quan": "do-dong-strategist",
+};
+
+/** Id dùng để tra tranh: tùy tướng của sứ quân mượn tranh NPC, còn lại là chính id đó. */
+export const artIdOf = (id: string): string => AIDE_ART[id] ?? id;
+
+export function portraitUrl(rawId: string): string | null {
+  const id = artIdOf(rawId);
   if (NPC_PORTRAIT_IDS.has(id)) return `/art/npc/${id}.webp`;
   return PHOTOS[id] ?? null;
 }

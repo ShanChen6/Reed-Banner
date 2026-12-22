@@ -577,6 +577,23 @@ describe("trận sinh tồn", () => {
     assert.deepEqual(saved!.match.survival!.roster.reserveIds, ["haVan"]);
   });
 
+  it("đầu hàng ngay: không kinh nghiệm, không rơi đồ, không tính nhiệm vụ đánh trận", async () => {
+    // Nhiều trận liền vì trận thua chỉ rơi đồ khoảng ba phần mười.
+    const store = new MemoryMatchStore();
+    const profiles = new MemoryProfileStore();
+    for (let i = 0; i < 12; i++) {
+      const deps = { store, profiles, now: T0 + i * 10_000, seed: i, newId: () => `m_quit_${i}` };
+      const created = await createBattleFor("g_quit", parseNewBattle(input)!, deps);
+      assert.ok(created.ok);
+      const r = await actBattle(created.id, "g_quit", { seq: created.view.seq, action: { type: "surrender" } }, { store, profiles, now: deps.now + 1000 });
+      assert.ok(r.ok);
+      assert.deepEqual(r.outcome?.rewards, { won: false, xp: [0, 0, 0], gold: 0 });
+      assert.equal(r.outcome?.drop, null);
+    }
+    const { profile } = await loadProfile(profiles, "g_quit");
+    assert.deepEqual(profile.quests, newProfile().quests);
+  });
+
   it("đầu hàng giữa đợt: lượt Trấn Ải kết thúc, ghi kết quả như khi bị hạ", async () => {
     const store = new MemoryMatchStore();
     const profiles = new MemoryProfileStore();

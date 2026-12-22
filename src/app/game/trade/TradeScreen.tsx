@@ -906,7 +906,7 @@ function Meetings({ view, busy, run }: { view: TradeView; busy: boolean; run: (a
   return (
     <div className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pr-1">
       <p className="text-caption text-on-wood-soft">
-        Đoàn đi cùng chặng (chiều nào cũng được) trùng giờ từ 5 phút là gặp nhau. Không cần cùng vào game, hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần; lời ngỏ tự hủy khi một bên xuất hành chặng mới.
+        Đoàn đi cùng chặng (chiều nào cũng được) trùng giờ từ 20 giây là gặp nhau. Không cần cùng vào game, hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần; lời ngỏ tự hủy khi một bên xuất hành chặng mới.
       </p>
       {view.offers.length > 0 && (
         <ul className="flex flex-col gap-2">

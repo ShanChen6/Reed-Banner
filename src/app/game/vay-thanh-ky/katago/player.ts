@@ -51,9 +51,10 @@ export function analyse(net: Network, size: number, mode: Mode, moves: readonly 
 /**
  * Samples a move the way a human of that rank might: the policy is sharpened
  * by `temperature` (1 = as is) and the unlikely tail (beyond 95% of the mass)
- * is cut so Tianwu never plays something absurd.
+ * is cut so Tianwu never plays something absurd. `bias` (character style) then
+ * tilts the choice between the moves that survived the cut.
  */
-export function chooseMove(analysis: Analysis, temperature: number, rng: () => number): number {
+export function chooseMove(analysis: Analysis, temperature: number, rng: () => number, bias?: (point: number) => number): number {
   const { probs } = analysis;
   const P = probs.length - 1;
   const weighted = [...probs].map((p, i) => ({ move: i === P ? PASS : i, w: p > 0 ? p ** (1 / temperature) : 0 }));
@@ -68,6 +69,7 @@ export function chooseMove(analysis: Analysis, temperature: number, rng: () => n
     if (mass >= 0.95) break;
   }
   if (kept.length === 0) return PASS;
+  if (bias) for (const item of kept) if (item.move !== PASS) item.w *= bias(item.move);
   const keptTotal = kept.reduce((s, x) => s + x.w, 0);
   let r = rng() * keptTotal;
   for (const item of kept) {

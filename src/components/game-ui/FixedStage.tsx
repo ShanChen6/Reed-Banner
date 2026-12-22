@@ -12,6 +12,9 @@ export const STAGE_WIDTH = 1600;
 export const STAGE_HEIGHT = 832;
 export const STAGE_MIN_SCALE = 0.7;
 
+/** Cửa sổ chắc chắn nhỏ hơn ngưỡng (1600×832 nhân 0,7, chưa kể header). */
+const TOO_SMALL = `(max-width: ${STAGE_WIDTH * STAGE_MIN_SCALE - 1}px), (max-height: ${Math.floor(STAGE_HEIGHT * STAGE_MIN_SCALE)}px)`;
+
 export interface StageFit {
   /** Hệ số co giãn của khung thiết kế. */
   readonly scale: number;
@@ -21,6 +24,8 @@ export interface StageFit {
 
 /** Đo cửa sổ thành chuỗi "hệ số|chiều cao" (giá trị nguyên thủy để useSyncExternalStore so được), "" khi không dùng sân khấu. */
 function stageKey(): string {
+  // Điện thoại: trình duyệt nới innerWidth khi nội dung tràn ngang, làm hệ số nhảy qua lại quanh ngưỡng và màn vẽ lại mãi.
+  if (window.matchMedia(TOO_SMALL).matches) return "";
   const header = document.querySelector("header.game-header")?.getBoundingClientRect().height ?? 0;
   const width = window.innerWidth;
   const height = Math.max(0, window.innerHeight - header);

@@ -389,3 +389,11 @@ export function battleRewards(
   );
   return { won, xp: own.fighters.map(() => each), gold };
 }
+
+/**
+ * Bỏ trận (đầu hàng, hoặc bỏ đi quá lâu): không có kinh nghiệm, để không đầu hàng ngay lấy thưởng trận thua hết ván này tới
+ * ván khác (Shan 23/12/2026). Vàng đã nhặt trên bàn vẫn giữ. Món rơi và nhiệm vụ "Đánh trận" cũng không tính, xem server.
+ */
+export function forfeitRewards(rewards: BattleRewards): BattleRewards {
+  return { ...rewards, xp: rewards.xp.map(() => 0) };
+}

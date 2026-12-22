@@ -23,10 +23,21 @@ import { warrior } from "./warrior";
 
 export type { Puppet } from "./kit";
 
+/** Nạp các lớp hình, lỗi mạng thì thử lại hai lần rồi mới báo hỏng (khi đó sân khấu giữ ảnh đứng yên). */
+async function loadParts(urls: string[], left = 2): Promise<Record<string, Texture>> {
+  try {
+    return await Assets.load<Texture>(urls);
+  } catch (error) {
+    if (left === 0) throw error;
+    await new Promise((resolve) => setTimeout(resolve, left === 2 ? 500 : 2000));
+    return loadParts(urls, left - 1);
+  }
+}
+
 export async function loadPuppet(rig: Rig, still: boolean): Promise<Puppet> {
   const names = partsOf(rig);
   const urls = names.map((p) => partUrl(rig, p));
-  const loaded = await Assets.load<Texture>(urls);
+  const loaded = await loadParts(urls);
   const tex = Object.fromEntries(names.map((p, i) => [p, loaded[urls[i]!]!]));
   return rig.skeleton === "mage"
     ? mage(rig, tex as Record<(typeof MAGE_PARTS)[number], Texture>, still)

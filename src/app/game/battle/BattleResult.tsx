@@ -3,6 +3,7 @@
 
 import {
   companionById,
+  MAIN_ID,
   RAID_TIER_INFO,
   raidBossById,
   specialQuestById,
@@ -27,8 +28,9 @@ import {
   type DemoMode,
   type Outcome,
 } from "./demoSetup";
-import { fighterName } from "./battleLog";
 import { DestinyResult } from "./DestinyResult";
+
+const fighterName = (id: string) => (id === MAIN_ID ? "Đinh Bộ Lĩnh" : (companionById(id)?.name ?? id));
 
 export interface BattleResultProps {
   readonly arenaFoe: { readonly name: string; readonly rating: number } | null;

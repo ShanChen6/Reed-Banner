@@ -4,7 +4,7 @@ import { MODE_TEXT } from "../../src/app/game/modeInfo";
 import { GUIDE_SCENES, MODE_GUIDES } from "../../src/app/game/modeGuides";
 
 const lines = Object.entries(MODE_GUIDES).flatMap(([scene, g]) =>
-  [g.goal, ...g.steps, ...g.rules, ...g.rewards, ...g.tips, ...(g.items?.notes ?? []), ...(g.items?.list.map((i) => i.text) ?? [])].map((text) => ({ scene, text })),
+  [g.goal, ...g.steps, ...(g.modes ?? []), ...g.rules, ...g.rewards, ...g.tips, ...(g.items?.notes ?? []), ...(g.items?.list.map((i) => i.text) ?? [])].map((text) => ({ scene, text })),
 );
 
 describe("Thẻ Hướng dẫn của các chế độ", () => {
@@ -21,6 +21,20 @@ describe("Thẻ Hướng dẫn của các chế độ", () => {
       assert.ok(g.rules.length >= 2, `${scene}: luật`);
       assert.ok(g.rewards.length >= 1, `${scene}: thưởng`);
     }
+  });
+
+  it("trò có nhiều chế độ thì tả đủ từng lối chơi, đúng tên thẻ trên màn", () => {
+    const names = {
+      DIEN_TRANG_KY: ["Đoạt bảo", "Thư hùng", "Thương hội"],
+      VAY_THANH_KY: ["Luyện kỳ", "Đoạt bảo", "Thư hùng", "Luận kỳ"],
+      TAM_QUAN_KY: ["Luyện kỳ", "Đoạt bảo", "Thư hùng", "Luận kỳ"],
+      ARENA: ["Phá Doanh", "Thư Hùng 1vs1", "Thư Hùng 3vs3 xếp hạng", "Phòng 3vs3"],
+      FORMATION: ["Bày trận", "Tranh kỳ"],
+      TAM_TUONG_KY: ["Hợp nguyên", "Đoạt tướng"],
+      KHAI_LO: ["Thường", "Cấp tốc"],
+    } as const;
+    for (const [scene, expected] of Object.entries(names))
+      assert.deepEqual(MODE_GUIDES[scene as keyof typeof names].modes?.map((m) => m.slice(0, m.indexOf(":"))), expected, scene);
   });
 
   it("chế độ có đạo cụ thì Hướng dẫn có mục đạo cụ kèm icon, tên không trùng", () => {
@@ -42,7 +56,7 @@ describe("Thẻ Hướng dẫn của các chế độ", () => {
     for (const { scene, text } of lines) assert.match(text, /\.$/, `${scene}: ${text.slice(0, 50)}`);
     for (const scene of GUIDE_SCENES) {
       const g = MODE_GUIDES[scene];
-      const all = [g.goal, ...g.steps, ...g.rules, ...g.rewards, ...g.tips];
+      const all = [g.goal, ...g.steps, ...(g.modes ?? []), ...g.rules, ...g.rewards, ...g.tips];
       assert.equal(new Set(all).size, all.length, `${scene}: câu lặp`);
     }
   });

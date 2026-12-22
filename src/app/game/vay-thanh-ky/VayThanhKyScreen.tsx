@@ -11,6 +11,9 @@ import { Button } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton, usePhoneFill } from "@/components/game-ui";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { GemIcon, RefreshIcon, SkipIcon, SwordsIcon, TargetIcon, UndoIcon, UsersIcon } from "@/components/ui/icons";
+import { botCharacter } from "@/core/ai/personality";
+import { PlayerAvatar } from "../AccountContext";
+import { ReplayBar, useReplay } from "../Replay";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
@@ -22,13 +25,13 @@ import { Board } from "./Board";
 import { OnlinePlay } from "./OnlinePlay";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
 import { useVtkEngine } from "./useEngine";
+import { rivalStyle, thinkMs } from "./rivalStyle";
 import { NET_STYLES, rankLabel, type Brain } from "./engine";
 import { savedOnline } from "./useOnlineMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_AFTER_SCORE_MS, goMoveSounds, goResultCue, playInTurn } from "./sounds";
 
 const SAVE_KEY = "reed-banner:vay-thanh-ky:save:v1";
-const MIN_THINK_MS = 450;
 
 type PlayMode = "ai" | "two" | "reward" | "online";
 /** Shan 13/12/2026: bốn cách chơi thành thẻ cùng hàng Hướng dẫn, cùng tên với Tam Quân Kỳ. */
@@ -206,8 +209,9 @@ export default function VayThanhKyScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- bật chữ "đang tính" khi tới lượt máy
     setThinking(true);
     const started = performance.now();
-    void callEngine({ kind: "move", size, mode: rule, moves: snapshot, level, seed: freshSeed(), brain }).then((res) => {
-      const wait = Math.max(0, MIN_THINK_MS - (performance.now() - started));
+    void callEngine({ kind: "move", size, mode: rule, moves: snapshot, level, seed: freshSeed(), brain, rival: rivalId }).then((res) => {
+      const pace = thinkMs(rivalStyle(rivalId), snapshot.length, (res.kind === "move" ? res.certainty : undefined) ?? 0.5, Math.random());
+      const wait = Math.max(0, pace - (performance.now() - started));
       window.setTimeout(() => {
         if (token !== gameToken.current) return;
         setThinking(false);
@@ -216,7 +220,7 @@ export default function VayThanhKyScreen() {
         else apply(res.move, snapshot);
       }, wait);
     });
-  }, [phase, thinking, machine, position.toPlay, moves, callEngine, size, rule, level, apply, finish, human, brain, net.status]);
+  }, [phase, thinking, machine, position.toPlay, moves, callEngine, size, rule, level, apply, finish, human, brain, net.status, rivalId]);
 
   // ---- tải mạng KataGo khi vào ván (lần đầu ~26 MB, sau đó lấy từ Cache API) ----
   useEffect(() => {
@@ -290,6 +294,8 @@ export default function VayThanhKyScreen() {
   };
   const start = () => {
     reset();
+    const opening = machine ? botCharacter(rivalId)?.lines.open : undefined;
+    if (opening) setNotice(`${rival.name}: “${opening}”`);
     setPhase("playing");
   };
   const newGame = () => {
@@ -323,6 +329,10 @@ export default function VayThanhKyScreen() {
     if (mode === "ai" && e !== elements[human]) pickElement(opponent(human), e);
   };
 
+  // Ván đã xong: xem lại từng nước; quân chết và đất chỉ vẽ ở thế cuối.
+  const replayed = useReplay(moves.length, phase === "over");
+  const shown = useMemo<Position>(() => (replayed.atEnd ? position : (replay(size, rule, moves.slice(0, replayed.at)) ?? position)), [replayed.atEnd, replayed.at, position, size, rule, moves]);
+
   const outcome = (() => {
     if (!result) return null;
     const how = { score: "Hai bên dừng tay, đếm quân và đất vây được.", capture: "Bắt được quân trước.", resign: "Bên kia đã đầu hàng." }[result.reason];
@@ -331,6 +341,9 @@ export default function VayThanhKyScreen() {
     const won = result.winner === human;
     return { tone: won ? ("win" as const) : ("lose" as const), title: won ? "Thắng trận!" : `${rival.name} thắng`, text };
   })();
+
+  /** Câu của sứ quân khi hết ván, theo việc sứ quân thắng hay thua. */
+  const parting = machine && result ? botCharacter(rivalId)?.lines[result.winner === machine ? "win" : "lose"] : undefined;
 
   const playTabs = {
     items: MODE_TABS,
@@ -384,14 +397,14 @@ export default function VayThanhKyScreen() {
       color={c}
       name={names[c]}
       portrait={portrait(c)}
-      captures={position.captures[c]}
+      captures={shown.captures[c]}
       active={phase === "playing" && position.toPlay === c}
       status={phase === "playing" && position.toPlay === c ? (machine === c && brain === "net" && net.status === "loading" ? `đang tải bộ não${net.total ? ` ${Math.round((net.loaded / net.total) * 100)}%` : ""}` : machine === c && thinking ? "đang tính" : "tới lượt") : undefined}
     />
   );
 
   const portrait = (c: Color) =>
-    machine === c ? <Portrait id={rival.id} element={rival.element} profession={rival.profession} className="size-7 shrink-0" /> : undefined;
+    machine === c ? <Portrait id={rival.id} element={rival.element} profession={rival.profession} className="size-7 shrink-0" /> : machine ? <PlayerAvatar className="size-7 shrink-0" /> : undefined;
 
   return (
     <ModeScreen card fit="scroll" label="Vây Thành Kỳ">
@@ -522,15 +535,15 @@ export default function VayThanhKyScreen() {
                 board={
                   <Board
                     size={size}
-                    board={position.board}
+                    board={shown.board}
                     elements={elements}
                     toPlay={position.toPlay}
-                    lastMove={position.lastMove}
+                    lastMove={shown.lastMove}
                     interactive={myTurn}
                     onPlay={playHere}
                     onPass={rule === "full" ? () => playHere(PASS) : undefined}
-                    dead={scoring ? dead : []}
-                    owner={score?.owner ?? null}
+                    dead={scoring && replayed.atEnd ? dead : []}
+                    owner={replayed.atEnd ? (score?.owner ?? null) : null}
                     onToggleDead={phase === "scoring" && deadReady ? toggleDead : undefined}
                     label={`Bàn cờ vây ${size} nhân ${size}. Mũi tên để di chuyển, Enter đặt quân${rule === "full" ? ", P bỏ lượt" : ""}.`}
                   />
@@ -538,6 +551,7 @@ export default function VayThanhKyScreen() {
                 controls={
                   <>
                     <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? announce}</p>
+                    {phase === "over" && moves.length > 0 && <ReplayBar replay={replayed} />}
                     <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                       {phase === "playing" && rule === "full" && (
                         <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!myTurn} onClick={() => playHere(PASS)} aria-keyshortcuts="P"><SkipIcon className="size-5" /></Button>
@@ -583,11 +597,13 @@ export default function VayThanhKyScreen() {
                   kicker="Vây Thành Kỳ"
                   title={outcome.title}
                   onDismiss={() => setDismissed(true)}
+                  dismissLabel="Xem lại ván"
                   actions={
 <Button size="lg" autoFocus onClick={newGame}>Ván mới</Button>
                   }
                 >
                   <p>{outcome.text}</p>
+                  {parting && <p className="font-serif italic">{rival.name}: “{parting}”</p>}
                 </ResultModal>
               )}
             </OrnateFrame>

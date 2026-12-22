@@ -30,14 +30,16 @@ import {
   priceOf,
   rentOf,
   scenicCount,
+  sellOf,
   type DtkAction,
   type DtkState,
 } from "@/core/dien-trang-ky";
 import { Button } from "@/components/ui";
-import { FrameDialog } from "@/components/game-ui";
+import { FrameDialog, TurnRing } from "@/components/game-ui";
 import { ScrollTextIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
+import { PlayerAvatar } from "../AccountContext";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
 import { Board, REGION_COLOR, Token, regionName } from "./Board";
@@ -58,6 +60,8 @@ export interface TableProps {
   readonly toolbar?: ReactNode;
   /** Ghế của người xem để tô đậm khung (máy chủ). */
   readonly me?: number;
+  /** Giờ còn lại của quyết định đang chờ (giây), vẽ quanh thẻ nhà đang đi. */
+  readonly timer?: SeatTimer;
   /** Báo khi bắt đầu hoặc diễn xong hoạt ảnh (máy cùng máy chờ diễn xong mới đi). */
   readonly onPlaying?: (playing: boolean) => void;
 }
@@ -121,7 +125,7 @@ const SPECIAL_HELP = {
   market: "Được mua một ô đất trống bất kỳ theo giá gốc.",
 } as const;
 
-export function Table({ state, controls, onAction, busy = false, status, toolbar, me, onPlaying }: TableProps) {
+export function Table({ state, controls, onAction, busy = false, status, toolbar, me, timer, onPlaying }: TableProps) {
   const [selected, setSelected] = useState<number | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   // Từ 1280px (Shan 13/12/2026): bàn giữa cao bằng khung, các nhà hai bên, lệnh của lượt nằm trong lòng bàn.
@@ -146,9 +150,33 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
     return undefined;
   }, [mine, pb.playing, ph, state, p.cash, p.pos, seat]);
 
+  // Bán đất: đánh dấu nhiều ô rồi bán một lần (Shan 23/12/2026). Dấu chỉ có hiệu lực ở đúng lần thiếu tiền này.
+  const [picked, setPicked] = useState<{ readonly at: number; readonly tiles: readonly number[] }>({ at: -1, tiles: [] });
+  const selling = ph.k === "raise" && picked.at === state.evSeq ? picked.tiles : [];
+  const mark = (tiles: readonly number[]) => setPicked({ at: state.evSeq, tiles });
+  const raised = selling.reduce((n, i) => n + sellOf(state, i), 0);
+  /** Chọn giúp: bán từ ô rẻ nhất tới khi đủ, rồi bỏ những ô thừa. */
+  const suggestSale = () => {
+    if (ph.k !== "raise") return;
+    const need = ph.amount - p.cash;
+    let sum = 0;
+    const chosen: number[] = [];
+    for (const i of ownedTiles(state, seat).sort((a, b) => sellOf(state, a) - sellOf(state, b))) {
+      if (sum >= need) break;
+      chosen.push(i);
+      sum += sellOf(state, i);
+    }
+    for (const i of [...chosen]) {
+      if (sum - sellOf(state, i) < need) continue;
+      sum -= sellOf(state, i);
+      chosen.splice(chosen.indexOf(i), 1);
+    }
+    mark(chosen);
+  };
+
   const tap = (i: number) => {
     if (can && pickable?.has(i)) {
-      if (ph.k === "raise") onAction({ t: "sell", tile: i });
+      if (ph.k === "raise") mark(selling.includes(i) ? selling.filter((x) => x !== i) : [...selling, i]);
       else onAction({ t: "pick", tile: i });
       setSelected(null);
       return;
@@ -180,7 +208,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         if (ph.what === "storm") return "Bão lũ: chọn một ngôi nhà của nhà khác sáng lên, nhà đó phải sửa 1 tới 3 lượt, không thu tô.";
         return ph.what === "market" ? "Sở Điền Địa: chọn một ô đất trống sáng lên để mua theo giá gốc." : ph.what === "boat" ? `Bến đò: chọn ô muốn tới (tiền đò ${money(BOAT_FARE)}).` : "Hội Cờ Lau: chọn một ô đất của bạn để mở hội.";
       case "raise":
-        return `Cần ${money(ph.amount)}, đang có ${money(p.cash)}. Chọn ô đất để bán lại cho triều đình (nửa giá).`;
+        return `Cần ${money(ph.amount)}, đang có ${money(p.cash)}. Chọn một hay nhiều ô để bán lại cho triều đình (nửa giá), được bán dư để giữ tiền.`;
     }
   })();
 
@@ -256,7 +284,19 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
       case "pick":
         return <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "skip" })}>Bỏ qua</Button>;
       case "raise":
-        return <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "bankrupt" })}>Chịu phá sản</Button>;
+      {
+        const after = p.cash + raised - ph.amount;
+        return (
+          <>
+            <p className="w-full text-caption text-on-wood-soft tabular-nums">
+              {selling.length === 0 ? "Chưa chọn ô nào." : `${selling.length} ô, thu ${money(raised)}. ${after >= 0 ? `Trả xong còn ${money(after)}.` : `Còn thiếu ${money(-after)}.`}`}
+            </p>
+            <Button size="sm" disabled={!can || selling.length === 0} onClick={() => onAction({ t: "sell", tiles: selling })}>Bán {selling.length || ""} ô</Button>
+            <Button size="sm" variant="secondary" disabled={!can} onClick={suggestSale}>Chọn giúp</Button>
+            <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "bankrupt" })}>Chịu phá sản</Button>
+          </>
+        );
+      }
     }
   })();
 
@@ -288,12 +328,12 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
     return (
       <div className="dtk-wide dtk-iso-stage relative grid min-h-0 place-items-center">
         <div className="dtk-iso">
-          <Board state={pb.view} pickable={pickable} selected={selected} onTile={tap} iso />
+          <Board state={pb.view} pickable={pickable} selected={selected} marked={new Set(selling)} onTile={tap} iso />
         </div>
         {omenCard}
         <ul aria-label="Các nhà">
           {seats.map((i) => (
-            <SeatCard key={i} state={pb.view} seat={i} me={me} className={corner(i)} />
+            <SeatCard key={i} state={pb.view} seat={i} me={me} timer={!pb.playing && i === seat ? timer : undefined} className={corner(i)} />
           ))}
         </ul>
         {/* Bảng lệnh nổi phẳng giữa lòng bàn, không nghiêng theo bàn (Shan 13/12/2026). */}
@@ -349,7 +389,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
       <div className="relative mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
-        <Board state={pb.view} pickable={pickable} selected={selected} onTile={tap}
+        <Board state={pb.view} pickable={pickable} selected={selected} marked={new Set(selling)} onTile={tap}
           center={phoneCenter ? <>{phoneCenter}<div className="contents max-sm:hidden">{center}</div></> : center} />
         {omenCard}
       </div>
@@ -360,7 +400,7 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
           {buttons && <div className="flex flex-wrap gap-2 max-sm:hidden">{buttons}</div>}
           {selected !== null && <TileInfo state={state} tile={selected} />}
         </section>
-        <PlayersPanel state={pb.view} me={me} />
+        <PlayersPanel state={pb.view} me={me} timer={pb.playing ? undefined : timer} />
         {toolbar && <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
         <section className="ui-frame-inset p-3" aria-label="Nhật ký ván">
           <h2 className="mb-1 text-caption font-semibold text-frame-gold">Nhật ký</h2>
@@ -392,8 +432,14 @@ function WinThreats({ state, seat }: { state: DtkState; seat: number }) {
   );
 }
 
+/** Giờ còn lại của lượt (giây), vẽ thành vòng chạy quanh thẻ nhà đang đi (Shan 23/12/2026). */
+interface SeatTimer {
+  readonly left: number;
+  readonly total: number;
+}
+
 /** Thẻ một nhà cạnh bàn (từ 1280px): chân dung viền màu nhà, tiền, tài sản, số ô, chấm màu các dãy đất đang giữ. */
-function SeatCard({ state, seat, me, className }: { state: DtkState; seat: number; me?: number; className?: string }) {
+function SeatCard({ state, seat, me, timer, className }: { state: DtkState; seat: number; me?: number; timer?: SeatTimer; className?: string }) {
   const pl = state.players[seat]!;
   const info = pl.bot ? DTK_RIVAL_INFO[pl.bot] : null;
   const active = state.turn === seat && state.phase.k !== "ended";
@@ -406,8 +452,9 @@ function SeatCard({ state, seat, me, className }: { state: DtkState; seat: numbe
       style={{ borderTop: `4px solid ${hex}`, "--seat": hex } as CSSProperties}
       data-active={active || undefined}
     >
+      {timer && <TurnRing {...timer} />}
       <span className="row-span-2 rounded-full p-0.5" style={{ background: hex }}>
-        {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-12 fit-short:size-10" /> : <Token seat={seat} state={state} className="!size-12 !text-xl fit-short:!size-10" />}
+        {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-12 fit-short:size-10" /> : me === seat ? <PlayerAvatar className="size-12 fit-short:size-10" /> : <Token seat={seat} state={state} className="!size-12 !text-xl fit-short:!size-10" />}
       </span>
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold text-on-wood">
@@ -445,7 +492,7 @@ function SeatCard({ state, seat, me, className }: { state: DtkState; seat: numbe
   );
 }
 
-export function PlayersPanel({ state, me }: { state: DtkState; me?: number }) {
+function PlayersPanel({ state, me, timer }: { state: DtkState; me?: number; timer?: SeatTimer }) {
   return (
     <ul className="flex flex-col gap-1.5" aria-label="Các nhà">
       {state.players.map((pl, i) => {
@@ -455,10 +502,11 @@ export function PlayersPanel({ state, me }: { state: DtkState; me?: number }) {
         return (
           <li
             key={i}
-            className={cn("ui-frame-inset flex items-center gap-2 p-2", active && "ring-2 ring-frame-gold", pl.out && "opacity-50", me === i && "font-semibold")}
+            className={cn("ui-frame-inset relative flex items-center gap-2 p-2", active && "ring-2 ring-frame-gold", pl.out && "opacity-50", me === i && "font-semibold")}
             style={{ borderLeft: `4px solid ${colorHex(colorOf(state, i))}` }}
           >
-            {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-8 shrink-0" /> : <Token seat={i} state={state} className="!size-8 !text-sm" />}
+            {active && timer && <TurnRing {...timer} />}
+            {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-8 shrink-0" /> : me === i ? <PlayerAvatar className="size-8 shrink-0" /> : <Token seat={i} state={state} className="!size-8 !text-sm" />}
             <div className="min-w-0 flex-1">
               <p className="truncate text-on-wood">{pl.name}{me === i ? " (bạn)" : ""}</p>
               <p className="text-caption text-on-wood-soft">
