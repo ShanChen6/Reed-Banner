@@ -22,6 +22,7 @@ import {
   createBattle,
   DEFAULT_TEAM,
   fighterSkill,
+  forfeitRewards,
   getSkill,
   leveledFoe,
   levelForXp,
@@ -232,6 +233,14 @@ describe("phần thưởng và hồ sơ", () => {
     const r = battleRewards(state, 0);
     assert.equal(r.gold, 55);
     assert.deepEqual(r.xp, [66, 66]);
+  });
+
+  it("bỏ trận: không có kinh nghiệm; trước lượt 5 của phe mất vàng đã nhặt, từ lượt 5 thì giữ", () => {
+    const earned = battleRewards(ended(10, 10, 1), 0);
+    assert.deepEqual(forfeitRewards(earned, 1), { won: false, xp: [0], gold: 0 });
+    // turn.number đếm cả hai phe: 8 là hết lượt 4, 9 là vào lượt 5.
+    assert.equal(forfeitRewards(earned, 8).gold, 0);
+    assert.deepEqual(forfeitRewards(earned, 9), { won: false, xp: [0], gold: 30 });
   });
 
   it("cộng thưởng vào hồ sơ, báo lên cấp; đọc hồ sơ hỏng thì về hồ sơ mới", () => {

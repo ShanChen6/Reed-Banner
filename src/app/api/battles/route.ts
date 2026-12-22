@@ -7,7 +7,7 @@ import { guestOf, newGuestId, readJson, respond, serverDeps } from "@/server/htt
 export async function POST(request: NextRequest) {
   const input = parseNewBattle(await readJson(request));
   if (!input) return respond({ ok: false, error: "badRequest" });
-  const existing = guestOf(request);
+  const existing = await guestOf(request);
   const owner = existing ?? newGuestId();
   const result = await createBattleFor(owner, input, serverDeps());
   return respond(result, existing ? undefined : owner);

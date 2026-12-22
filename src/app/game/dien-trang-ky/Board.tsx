@@ -156,13 +156,15 @@ export interface BoardProps {
   /** Ô đang chọn được (Sở Điền Địa, đi đò, mở hội, bán đất). */
   readonly pickable?: ReadonlySet<number>;
   readonly selected?: number | null;
+  /** Các ô đã đánh dấu (bán nhiều ô một lúc). */
+  readonly marked?: ReadonlySet<number>;
   readonly onTile?: (i: number) => void;
   readonly center?: ReactNode;
   /** Bàn nghiêng chéo (Shan 13/12/2026): xoay 45° và ngả ra sau bằng CSS 3D, nhà, quân, giá dựng đứng (`.dtk-up`). */
   readonly iso?: boolean;
 }
 
-export function Board({ state, pickable, selected, onTile, center, iso = false }: BoardProps) {
+export function Board({ state, pickable, selected, marked, onTile, center, iso = false }: BoardProps) {
   return (
     <div className="dtk-board relative grid aspect-square w-full grid-cols-11 grid-rows-11 gap-px rounded-lg p-px" style={{ background: BOARD.frame, color: BOARD.ink, boxShadow: `inset 0 0 0 2px ${BOARD.rim}` }}>
       {TILES.map((t, i) => {
@@ -180,11 +182,12 @@ export function Board({ state, pickable, selected, onTile, center, iso = false }
             onClick={() => onTile?.(i)}
             title={t.name}
             aria-label={`${t.name}${t.kind === "land" || t.kind === "scenic" ? `, giá ${money(t.price)}${owner ? `, của ${owner.name}` : ", còn trống"}${state.fairs?.includes(i) ? ", có lễ hội nhỏ" : ""}` : ""}`}
-            aria-pressed={selected === i}
+            aria-pressed={selected === i || (marked?.has(i) ?? false)}
             data-side={iso ? (row === 10 ? "s" : col === 0 ? "w" : row === 0 ? "n" : "e") : undefined}
             className={cn(
               "relative flex min-w-0 flex-col items-center justify-between overflow-hidden text-center leading-none transition-[box-shadow,filter]",
               can && "z-10 animate-pulse shadow-[0_0_0_2px_#f5c542] brightness-110",
+              marked?.has(i) && "dtk-marked z-10 animate-none",
               selected === i && "z-10 shadow-[0_0_0_2px_#fff]",
               state.festival === i && "shadow-[inset_0_0_0_2px_#e0482f]",
               iso && state.fairs?.includes(i) && "dtk-fair",

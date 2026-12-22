@@ -5,5 +5,5 @@ import { getTamTuongKyRanked } from "@/server/tamTuongKy";
 import { guestOf, respondTamTuongKy, tamTuongKyDeps } from "@/server/http";
 
 export async function GET(request: NextRequest) {
-  return respondTamTuongKy(await getTamTuongKyRanked(tamTuongKyDeps(), guestOf(request)));
+  return respondTamTuongKy(await getTamTuongKyRanked(tamTuongKyDeps(), await guestOf(request)));
 }

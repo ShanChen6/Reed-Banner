@@ -17,6 +17,7 @@ import { MODE_GUIDES, type GuideIcon, type GuideItems, type GuideScene, type Mod
 
 const SECTIONS: readonly { readonly key: Exclude<keyof ModeGuideData, "goal" | "items" | "places">; readonly title: string }[] = [
   { key: "steps", title: "Cách chơi" },
+  { key: "modes", title: "Các lối chơi" },
   { key: "rules", title: "Luật cần nhớ" },
   { key: "rewards", title: "Ban thưởng" },
   { key: "tips", title: "Mẹo nhỏ" },
@@ -93,6 +94,12 @@ function GuideText({ text }: { text: string }) {
   );
 }
 
+/** Một lối chơi: tên thẻ in đậm, phần tả sau dấu hai chấm. */
+function ModeLine({ text }: { text: string }) {
+  const at = text.indexOf(":");
+  return <><strong className="text-title-on-wood">{text.slice(0, at)}</strong>{text.slice(at)}</>;
+}
+
 /**
  * Chế độ đã qua màn hướng dẫn trong lần vào này. Vào một chế độ từ Chiến Trường thì gặp Hướng dẫn trước (Shan chốt
  * 19/11/2026); đã bấm "Vào chơi" thì quay lại màn sau một trận vẫn ở thẻ Chơi. Về Chiến Trường thì xóa để lần vào sau
@@ -141,7 +148,7 @@ export function ModeGuidePanel({ scene, headingId, onPlay, bare, paged }: {
         <p className="text-on-wood">{guide.goal}</p>
       </section>
       {SECTIONS.flatMap(({ key, title }) => {
-        const items = guide[key];
+        const items = guide[key] ?? [];
         // Mục đạo cụ đứng ngay sau Luật cần nhớ, trước Ban thưởng.
         const after =
           key === "rules"
@@ -154,7 +161,7 @@ export function ModeGuidePanel({ scene, headingId, onPlay, bare, paged }: {
             <h3 className="text-base font-bold text-frame-gold">{title}</h3>
             <List className={`flex flex-col gap-1.5 pl-5 text-on-wood ${key === "steps" ? "list-decimal" : "list-disc"}`}>
               {items.map((text) => (
-                <li key={text}><GuideText text={text} /></li>
+                <li key={text}>{key === "modes" ? <ModeLine text={text} /> : <GuideText text={text} />}</li>
               ))}
             </List>
           </FrameInset>,
@@ -189,7 +196,7 @@ function PagedGuide({ scene, headingId, onPlay, enabled }: { scene: GuideScene; 
   ];
   const titles: Record<string, string> = {};
   for (const { key, title } of SECTIONS) {
-    guide[key].forEach((text, i) => units.push({ key: `${key}${i}`, group: key, node: <li><GuideText text={text} /></li> }));
+    guide[key]?.forEach((text, i) => units.push({ key: `${key}${i}`, group: key, node: <li>{key === "modes" ? <ModeLine text={text} /> : <GuideText text={text} />}</li> }));
     titles[key] = title;
     if (key !== "rules") continue;
     for (const [name, items] of [["items", guide.items], ["places", guide.places]] as const) {

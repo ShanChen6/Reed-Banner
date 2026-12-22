@@ -60,6 +60,8 @@ export const SURVIVAL_POWER_STEP = 0.05;
 export const SURVIVAL_FOE_HP = 0.6;
 /** Vàng thưởng cho mỗi đợt đã vượt qua khi lượt chơi kết thúc. */
 export const SURVIVAL_WAVE_GOLD = 10;
+/** Vượt từ chừng này đợt thì lượt chơi thưởng như thắng trận; ít hơn thì như thua (Shan chốt 23/12/2026). */
+export const SURVIVAL_WIN_WAVES = 3;
 
 /** Lượt chơi sinh tồn, lưu trong trận. `seed` chỉ nằm trên server. */
 export interface SurvivalRun {

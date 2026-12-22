@@ -146,6 +146,7 @@ export function chooseAction(s: DtkState, style: BotStyle = styleOf(s.players[s.
       return level > plot.level ? { t: "build", level } : { t: "skip" };
     }
     case "rent": {
+      if (ph.buyout === null || me.cash < ph.buyout) return { t: "pay" };
       // Mua lại khi thắng ngay được, hoặc khi chủ ô đang giữ thế sắp thắng (cướp một ô của cạnh hay danh thắng của họ).
       if (winsWith(s, ph.tile, seat)) return { t: "buyout" };
       if (nearWin(s, ph.owner) && me.cash - ph.buyout >= ph.amount) return { t: "buyout" };
@@ -188,7 +189,7 @@ export function chooseAction(s: DtkState, style: BotStyle = styleOf(s.players[s.
       if (!mine.length) return { t: "bankrupt" };
       const loose = mine.filter((i) => !holdsRegion(s, i, seat));
       const pool = loose.length ? loose : mine;
-      return { t: "sell", tile: pool.reduce((a, b) => (sellOf(s, b) < sellOf(s, a) ? b : a)) };
+      return { t: "sell", tiles: [pool.reduce((a, b) => (sellOf(s, b) < sellOf(s, a) ? b : a))] };
     }
   }
 }

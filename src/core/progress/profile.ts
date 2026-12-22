@@ -48,7 +48,7 @@ import {
   type QuestState,
 } from "./quests";
 import { achievementById, achievementProgress } from "./achievements";
-import { deleteAutoRewards, parseAutoRewards, pushAutoRewards, type AutoReward } from "./autoRewards";
+import { deleteAutoRewards, expireAutoRewards, parseAutoRewards, pushAutoRewards, type AutoReward } from "./autoRewards";
 import { vnDay, vnWeek } from "../vnTime";
 import { grantTickets, parseTtkAccount, TTK_MAX_TICKETS, type TtkAccount } from "../tam-tuong-ky/account";
 import { parseExpedition, type ExpeditionState } from "../expedition/state";
@@ -595,9 +595,10 @@ function ttkTicketsFor(action: { readonly type: "checkIn" } | { readonly type: "
 /**
  * Tự nhận nhiệm vụ ngày/tuần đã xong mà chưa bấm nhận khi kỳ của nó đã qua (trước khi rollQuests xóa tiến độ kỳ cũ):
  * cộng vàng, phiếu Tầm Tướng Ký như khi tự bấm và ghi dòng vào `autoRewards`. Gọi lại nhiều lần không cộng trùng vì
- * nhiệm vụ đã vào `claimed` của kỳ cũ.
+ * nhiệm vụ đã vào `claimed` của kỳ cũ. Tiện thể bỏ thư quá MAIL_KEEP_DAYS ngày; không có gì đổi thì trả đúng hồ sơ cũ.
  */
-export function settleForgottenQuests(profile: Profile, now: number): { readonly profile: Profile; readonly items: readonly AutoReward[] } {
+export function settleForgottenQuests(before: Profile, now: number): { readonly profile: Profile; readonly items: readonly AutoReward[] } {
+  const profile = expireAutoRewards(before, now);
   const q = profile.quests;
   const items: AutoReward[] = [];
   let claimed = q.claimed;

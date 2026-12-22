@@ -97,7 +97,7 @@ export async function requestPasswordReset(store: AccountStore, login: string, n
 
 /**
  * Đặt mật khẩu mới bằng mã trong thư. Mã hỏng ngay khi dùng, mọi mã đặt lại khác của tài khoản cũng hỏng theo;
- * tên đăng nhập đang bị khóa vì sai nhiều lần thì được mở. Mã gửi tới email cũ không dùng được sau khi đổi email.
+ * tên đăng nhập đang bị khóa vì sai nhiều lần thì được mở, mọi máy đang đăng nhập bị đăng xuất. Mã gửi tới email cũ không dùng được sau khi đổi email.
  */
 export async function resetPassword(
   store: AccountStore,
@@ -109,7 +109,7 @@ export async function resetPassword(
   const t = input.token ? await store.takeToken(hashToken(input.token), "reset", now) : null;
   const account = t ? await store.get(t.accountId) : null;
   if (!t || !account?.username || account.email !== t.email) return { ok: false, error: "badToken" };
-  await store.updatePassword(account.username, { hash: await hashPassword(input.password), failedCount: 0, lockedUntil: null });
+  await store.replacePassword(account.username, await hashPassword(input.password));
   await store.deleteTokens(account.id, "reset");
   return { ok: true, accountId: account.id };
 }

@@ -13,7 +13,7 @@ const bad = (error: string, status: number) => NextResponse.json({ error }, { st
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return bad("badRequest", 403);
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner || !(await isSignedInAccount(owner))) return loginRequiredResponse();
   // Đọc thân dạng chữ để chặn thân quá lớn trước khi phân tích JSON.
   const text = await request.text();

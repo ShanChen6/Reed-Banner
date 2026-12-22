@@ -131,6 +131,10 @@ describe("Hành Thương Ký: chợ", () => {
     assert.equal(tradeSlot(T0, 1), tradeSlot(T0));
     assert.ok(tradeSlot(T0, 10) >= tradeSlot(T0) * 10);
     assert.equal(nextSlotAt(T0, 10) - T0 <= MIN / 2, true);
+    // Shan 23/12/2026: thử nhanh 25 lần thì phiên vẫn dài đủ 30 giây, không phải 12 giây.
+    assert.equal(tradeSlot(T0, 25), tradeSlot(T0, 10));
+    assert.equal(nextSlotAt(T0, 25), nextSlotAt(T0, 10));
+    assert.equal(marketSeason("s", 25), marketSeason("s", 10));
     assert.equal(normalSpeed(0), 1);
     assert.equal(normalSpeed(500), 120);
     assert.equal(marketSeason("2026-11-23", 1), "2026-11-23");

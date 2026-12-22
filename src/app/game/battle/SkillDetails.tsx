@@ -35,7 +35,7 @@ export const SIGNAL_NAME: Readonly<Record<ComboSignalKind, string>> = {
 
 export type PassiveRef = { readonly kind: "combo"; readonly id: ComboPassiveId } | { readonly kind: "chase"; readonly id: ChasePassiveId };
 
-const passiveDef = (p: PassiveRef) => (p.kind === "combo" ? COMBO_PASSIVES[p.id] : CHASE_PASSIVES[p.id]);
+export const passiveDef = (p: PassiveRef) => (p.kind === "combo" ? COMBO_PASSIVES[p.id] : CHASE_PASSIVES[p.id]);
 
 /** Ai phát tín hiệu thì bị động này phản ứng: đồng đội, bản thân, hay bất kỳ ai phe mình. */
 export function passiveSource(p: PassiveRef): "ally" | "self" | "any" {
@@ -166,17 +166,19 @@ export default function SkillDetails({
   const passives = fighter ? fighterPassives(fighter, passive) : passive ? [{ passive: { kind: "combo", id: passive } as const }] : [];
   // Cùng nền gỗ tối với cả màn (Shan 14/12/2026 bỏ nền giấy dó ở sảnh Giao Tranh vì lệch màu).
   const box = "col-span-full w-full rounded-lg border border-current/15 p-3 text-sm";
+  // Doanh Trại xếp một cột từ trên xuống cho dễ đọc (Shan 23/12/2026); chỗ thu gọn vẫn hai cột.
+  const list = flat ? "grid gap-2" : "grid gap-2 xl:grid-cols-2";
   const body = (
     <>
       <h4 className="mt-3 mb-1.5 text-caption font-semibold tracking-[0.12em] uppercase opacity-80">Chủ động</h4>
-      <ul className="grid gap-2 xl:grid-cols-2">
+      <ul className={list}>
         {skills.map((s) => {
           const x = extra?.(s);
           return <ActiveSkillCard key={s.id} def={s} extra={x?.node} dim={x?.dim} />;
         })}
       </ul>
       <h4 className="mt-4 mb-1.5 text-caption font-semibold tracking-[0.12em] uppercase opacity-80">{fusion ? "Nội tại dung hợp" : "Bị động"}</h4>
-      <ul className="grid gap-2 xl:grid-cols-2">
+      <ul className={list}>
         {passives.map((p) => (
           <PassiveCard key={`${p.passive.kind}-${p.passive.id}`} passive={p.passive} />
         ))}

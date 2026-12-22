@@ -15,12 +15,14 @@ import {
   dailyScore,
   applyRewards,
   battleRewards,
+  forfeitRewards,
   createRng,
   HUMAN,
   isSpecialCompanionId,
   joinSpecialCompanion,
   recordSpecialMatch,
   matchOver,
+  SURVIVAL_WIN_WAVES,
   survivalCleared,
   receiveDrop,
   rollDrop,
@@ -121,9 +123,11 @@ export async function rewardCampaignV2(
   const completed =
     settlement.verdict.status === "advance" ||
     settlement.verdict.status === "succeeded";
-  const rewards = battleRewards(match.battle, HUMAN, completed);
+  const quit = match.forfeited && !completed;
+  const earned = battleRewards(match.battle, HUMAN, completed);
+  const rewards = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
   const ids = match.battle.sides[HUMAN].fighters.map((fighter) => fighter.id);
-  const rolled = rollDrop(
+  const rolled = quit ? null : rollDrop(
     createRng(dropSeed(r.id)),
     match.difficulty,
     rewards.won,
@@ -160,7 +164,7 @@ export async function rewardCampaignV2(
           ...applied.profile.campaign,
           supply,
         },
-        quests: recordMatch(
+        quests: quit ? applied.profile.quests : recordMatch(
           applied.profile.quests,
           {
             mode: "campaign",
@@ -393,17 +397,20 @@ export async function reward(
   if (match.destiny) return rewardDestiny(r, match, deps);
   if (match.trial) return rewardTrial(r, match, deps);
   if (match.daily) return rewardDaily(r, match, match.daily, deps);
-  // Sinh tồn: vượt qua ít nhất một đợt tính là thắng (kinh nghiệm, món rơi).
+  // Sinh tồn: vượt đủ SURVIVAL_WIN_WAVES đợt mới tính là thắng (kinh nghiệm, món rơi, nhiệm vụ thắng trận).
   const cleared = match.survival
     ? survivalCleared(match.survival, match.battle)
     : 0;
-  const rewards = battleRewards(
+  // Đầu hàng khi chưa thắng gì: không có kinh nghiệm, món rơi và không tính nhiệm vụ. Trấn Ải đã qua đợt nào thì vẫn thưởng.
+  const quit = match.forfeited && cleared === 0;
+  const earned = battleRewards(
     match.battle,
     HUMAN,
-    match.survival ? cleared > 0 : undefined,
+    match.survival ? cleared >= SURVIVAL_WIN_WAVES : undefined,
   );
+  const rewards = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
   const ids = match.battle.sides[HUMAN].fighters.map((f) => f.id);
-  const rolled = rollDrop(
+  const rolled = quit ? null : rollDrop(
     createRng(dropSeed(r.id)),
     match.difficulty,
     rewards.won,
@@ -428,7 +435,7 @@ export async function reward(
         gold:
           applied.profile.gold +
           (match.arena && rewards.won ? ARENA_WIN_GOLD : 0),
-        quests: recordMatch(
+        quests: quit ? applied.profile.quests : recordMatch(
           applied.profile.quests,
           {
             mode: matchMode(match),

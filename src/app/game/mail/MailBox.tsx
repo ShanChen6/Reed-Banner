@@ -7,12 +7,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AutoReward } from "@/core";
 import { FrameDialog } from "@/components/game-ui";
-import { Button, ChevronLeftIcon, MailIcon } from "@/components/ui";
+import { Button, ChevronLeftIcon } from "@/components/ui";
 import { PROFILE_MAIL_EVENT, sendProfileAction } from "../battle/online";
 import { ItemIcon } from "../art/items";
 import { CoinGlyph } from "../header/HeaderGold";
 import { ParchmentScroll, ScrollSeal } from "../scroll/ParchmentScroll";
-import { lettersOf, periodLabel, type Letter } from "./letters";
+import { lettersOf, type Letter } from "./letters";
+import { MailList } from "./MailList";
 
 /** Mốc `at` của thư mới nhất người chơi đã thấy, lưu ở trình duyệt để không tự mở lại thư đã xem. */
 const SEEN_KEY = "colau:mail-seen";
@@ -90,42 +91,6 @@ export function useMailBox() {
     </FrameDialog>
   );
   return { count: letters.length, unread, show: () => setOpen(true), dialog };
-}
-
-function MailList({ letters, seen, busy, onRead, onDeleteAll }: {
-  letters: readonly Letter[];
-  seen: number;
-  busy: boolean;
-  onRead: (id: string) => void;
-  onDeleteAll: () => void;
-}) {
-  return (
-    <>
-      <p className="text-sm text-on-wood-soft">
-        Thưởng tướng quân quên nhận được doanh trại nhận thay và gửi về đây. Vàng, phiếu đã cộng sẵn; đọc xong có thể xóa thư.
-      </p>
-      <ul className="flex flex-col gap-2">
-        {letters.map((l) => (
-          <li key={l.id}>
-            <button type="button" onClick={() => onRead(l.id)} className="ui-frame-inset flex w-full items-center gap-3 px-3 py-2 text-left text-on-wood hover:border-[var(--frame-bronze-hi)]">
-              <MailIcon className={`size-5 shrink-0 ${l.at > seen ? "text-[var(--lacquer)]" : "text-on-wood-soft"}`} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-serif font-semibold">{l.title}</span>
-                <span className="text-caption text-on-wood-soft">Gửi ngày {periodLabel(new Date(l.at + 7 * 3600_000).toISOString().slice(0, 10))}</span>
-              </span>
-              <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums text-frame-gold">
-                <CoinGlyph className="size-5 shrink-0" />
-                {l.gold}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Button variant="secondary" disabled={busy} className="min-h-11 self-end px-6" onClick={onDeleteAll}>
-        Xóa hết thư
-      </Button>
-    </>
-  );
 }
 
 function LetterView({ letter, busy, onBack, onDelete }: { letter: Letter; busy: boolean; onBack: () => void; onDelete: () => void }) {

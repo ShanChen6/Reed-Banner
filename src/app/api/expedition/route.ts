@@ -5,7 +5,7 @@ import { expeditionOverview } from "@/server/expedition";
 import { guestOf, serverDeps } from "@/server/http";
 
 export async function GET(request: NextRequest) {
-  return NextResponse.json(await expeditionOverview(guestOf(request), serverDeps()), {
+  return NextResponse.json(await expeditionOverview(await guestOf(request), serverDeps()), {
     headers: { "cache-control": "no-store" },
   });
 }

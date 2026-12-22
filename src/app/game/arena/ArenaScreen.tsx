@@ -28,6 +28,7 @@ import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
 import { GuideSheetButton, ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
 import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
+import PvpBattle from "./PvpBattle";
 import PvpPanel, { probePvp } from "./PvpPanel";
 import HeroGrid from "./HeroGrid";
 import { TierBadge, TierLadder, tierIndex } from "../leaderboard/RankBoard";
@@ -96,6 +97,8 @@ export default function ArenaScreen() {
   const [pvpProbed, setPvpProbed] = useState(false);
   const [mode, setMode] = useState<"ghost" | "pvp">("ghost");
   const [pvpBusy, setPvpBusy] = useState(false);
+  /** Trận Thư Hùng đang đánh: chiếm cả màn như Giao Tranh. */
+  const [pvpMatch, setPvpMatch] = useState<string | null>(null);
   /** Hộp chọn tướng ra trận (thay khung mở rộng, Shan 13/12/2026). */
   const [picking, setPicking] = useState(false);
   /** Hai tướng đi cùng Đinh Bộ Lĩnh khi đánh bóng ma; null là chưa chọn, lấy theo đội 3vs3 ở Doanh Trại. */
@@ -265,6 +268,8 @@ export default function ArenaScreen() {
               </dl>
     </>
   );
+  if (pvpMatch) return <PvpBattle key={pvpMatch} id={pvpMatch} onExit={() => setPvpMatch(null)} />;
+
   return (
     <ModeScreen card fit="scroll" label="Quần Hùng">
       <ModeBanner fit
@@ -348,7 +353,7 @@ export default function ArenaScreen() {
         ]}
       >
         {pvpBusy && shown === "pvp" && <p role="note" className="text-caption text-on-wood-soft">Đang có trận {ARENA_MODE_NAME.pvp} dở, đánh xong mới sang được {ARENA_MODE_NAME.ghost}.</p>}
-        {shown === "pvp" ? <PvpPanel onBusyChange={setPvpBusy} /> : (
+        {shown === "pvp" ? <PvpPanel onBusyChange={setPvpBusy} onMatch={setPvpMatch} /> : (
           <>
 
       {/* Phá Doanh vừa một màn (Shan 13/12/2026): trái đội ta (thẻ tranh, đổi tướng mở hộp) và đội phòng thủ, phải ba đối thủ. */}

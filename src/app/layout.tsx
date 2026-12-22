@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import ImageRetry from "./ImageRetry";
 import ScrollbarAutoHide from "./ScrollbarAutoHide";
 import { TileDefs } from "./game/art/tiles";
 
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="vi" className={`${gameFont.variable} scroll-smooth`}>
       <body className="min-h-dvh antialiased">
         <TileDefs />
+        <ImageRetry />
         <ScrollbarAutoHide />
         {children}
       </body>

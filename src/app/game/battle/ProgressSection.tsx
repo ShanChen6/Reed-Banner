@@ -1,9 +1,8 @@
 "use client";
-// Khu tiến trình dưới bàn cờ ở chế độ có lưu: cấp và kỹ năng, trang bị, cửa hàng (offline lưu localStorage,
-// online gửi lên server).
+// Khu tiến trình dưới bàn cờ của Thao Luyện có lưu (hồ sơ trong localStorage): cấp và kỹ năng, trang bị, cửa hàng. Giao Tranh
+// chỉ có nút đổi phó tướng ở sảnh, còn lại chỉnh ở Doanh Trại.
 
 import {
-  BAG_LIMIT,
   MAIN_ID,
   newProfile,
   type BattleState,
@@ -17,13 +16,10 @@ import ProgressPanel from "./ProgressPanel";
 import GearPanel from "./GearPanel";
 import ShopPanel from "./ShopPanel";
 
-import { SceneLink } from "../SceneContext";
-
 export interface ProgressSectionProps {
   readonly changeProfile: (p: Profile) => void;
   /** Hệ và nghề Đinh Bộ Lĩnh đang chọn ở màn chơi thử. */
   readonly element: Element;
-  readonly online: boolean;
   readonly profession: Profession;
   readonly profile: Profile;
   readonly profileAction: (a: ProfileAction) => Promise<string | null>;
@@ -34,7 +30,6 @@ export interface ProgressSectionProps {
 export function ProgressSection({
   changeProfile,
   element,
-  online,
   profession,
   profile,
   profileAction,
@@ -47,40 +42,27 @@ export function ProgressSection({
     >
       <div className="ui-frame-inset rounded-lg p-3">
         <ShopPanel
-          compact={online}
           profile={profile}
           locked={started && state.winner === null}
           onAction={profileAction}
         />
       </div>
 
-      {online ? (
-        <p className="ui-frame-inset rounded-lg p-3 text-caption text-on-wood-soft">
-          Kho đồ {profile.bag.length}/{BAG_LIMIT} món. Mặc trang bị và nâng kỹ năng ở{" "}
-          <SceneLink scene="PROFILE" className="ui-link text-frame-gold underline underline-offset-2">
-            Doanh Trại
-          </SceneLink>
-          , đội sẽ cập nhật ở đây khi quay lại.
-        </p>
-      ) : (
-        <>
-          <GearPanel
-            noShop={false}
-            profile={{ ...profile, element, profession }}
-            teamIds={[MAIN_ID, ...profile.team]}
-            locked={started && state.winner === null}
-            onAction={profileAction}
-          />
-          <ProgressPanel
-            profile={{ ...profile, element }}
-            teamIds={[MAIN_ID, ...profile.team]}
-            locked={started && state.winner === null}
-            storage="lưu trên trình duyệt này"
-            onAction={profileAction}
-            onReset={() => changeProfile(newProfile())}
-          />
-        </>
-      )}
+      <GearPanel
+        noShop={false}
+        profile={{ ...profile, element, profession }}
+        teamIds={[MAIN_ID, ...profile.team]}
+        locked={started && state.winner === null}
+        onAction={profileAction}
+      />
+      <ProgressPanel
+        profile={{ ...profile, element }}
+        teamIds={[MAIN_ID, ...profile.team]}
+        locked={started && state.winner === null}
+        storage="lưu trên trình duyệt này"
+        onAction={profileAction}
+        onReset={() => changeProfile(newProfile())}
+      />
     </div>
   );
 }

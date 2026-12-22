@@ -1,9 +1,29 @@
 // Chữ hiển thị của Điền Trang Ký: nhật ký ván, tên ô, tiền.
 
-import { LEVEL_NAME, OMENS, TILES, type DtkEvent, type DtkState } from "@/core/dien-trang-ky";
+import { LEVEL_NAME, OMENS, TILES, isScenic, ownedTiles, sellOf, type DtkEvent, type DtkState, type Phase } from "@/core/dien-trang-ky";
 
 export const money = (n: number) => `${n.toLocaleString("vi-VN")} quan`;
 export const tileName = (i: number) => TILES[i]?.name ?? "";
+
+/**
+ * Lời hỏi khi dừng ở đất người khác (Shan 23/12/2026): đủ hay thiếu tiền đều hỏi cùng một hộp. Tiền tô và giá mua lại đã
+ * nằm trên hai nút, nên lời chỉ nêu còn thiếu bao nhiêu, hay vì sao ô không mua lại được.
+ */
+export function rentPrompt(s: DtkState, ph: Extract<Phase, { k: "rent" }>): string {
+  const { cash } = s.players[s.turn]!;
+  const owner = s.players[ph.owner]!.name;
+  const free = ph.amount === 0;
+  const head = free ? `Nhà của ${owner} đang sửa, chưa thu tô.` : `Đất của ${owner}.`;
+  const buy =
+    ph.buyout === null
+      ? `${isScenic(ph.tile) ? "Danh thắng" : LEVEL_NAME[5]} không mua lại được.`
+      : cash < ph.buyout
+        ? `Mua lại còn thiếu ${money(ph.buyout - cash)}.`
+        : free ? "Mua lại không?" : "Nộp tô hay mua lại?";
+  if (cash >= ph.amount) return `${head} ${buy}`;
+  const sellable = ownedTiles(s, s.turn).reduce((n, i) => n + sellOf(s, i), 0);
+  return `${head} ${buy} ${cash + sellable >= ph.amount ? "Chưa đủ nộp tô, phải bán bớt đất." : "Bán hết đất cũng không đủ, nộp tô là phá sản."}`;
+}
 
 const PAY_REASON = { poll: "thuế đinh", tribute: "cống nạp", omen: "theo quẻ", boat: "tiền đò", each: "chia cho mỗi người", bail: "tiền chuộc" } as const;
 

@@ -9,7 +9,7 @@
 /* Điện thoại: bớt lề màn để tờ giấy rộng hơn (trục gỗ vẫn nhô ra trong lề của thư cuộn). */
 @media (max-width: 559px) {
   .screen {
-    padding-inline: 0.375rem;
+    padding-inline: 0.625rem;
   }
 }
 .scroll {

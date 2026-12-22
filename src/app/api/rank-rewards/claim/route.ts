@@ -6,7 +6,7 @@ import { claimRankReward, rankRewardHttpStatus } from "@/server/rankRewards";
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "badRequest" }, { status: 400 });
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner) return NextResponse.json({ error: "loginRequired" }, { status: 401 });
   const body = (await readJson(request)) as { mode?: unknown; period?: unknown } | null;
   const result = await claimRankReward(rankRewardDeps(), owner, body?.mode, body?.period);

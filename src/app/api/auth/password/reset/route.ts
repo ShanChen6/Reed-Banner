@@ -1,7 +1,7 @@
 // POST /api/auth/password/reset (form): đặt mật khẩu mới bằng mã trong thư, rồi đăng nhập luôn vào tài khoản.
 
 import { NextResponse, type NextRequest } from "next/server";
-import { formText, LOGIN_MAX_AGE, sameOrigin, setAccountCookie } from "@/server/http";
+import { formText, sameOrigin, setLoginCookie } from "@/server/http";
 import { RESET_PATH, resetPassword } from "@/server/recovery";
 import { accountStore } from "@/server/store";
 
@@ -19,6 +19,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(url, 303);
   }
   const res = NextResponse.redirect(new URL("/game/account?passwordReset=1", request.nextUrl.origin), 303);
-  setAccountCookie(res, r.accountId, LOGIN_MAX_AGE);
+  await setLoginCookie(res, r.accountId);
   return res;
 }

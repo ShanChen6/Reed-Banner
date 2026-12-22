@@ -31,6 +31,7 @@ export const SCENES = [
   "LOGIN",
   "REGISTER",
   "ACCOUNT",
+  "CHANGE_PASSWORD",
   "FORGOT_PASSWORD",
   "RESET_PASSWORD",
 ] as const;
@@ -67,6 +68,7 @@ export const SCENE_SLUG: Record<Scene, string> = {
   LOGIN: "login",
   REGISTER: "register",
   ACCOUNT: "account",
+  CHANGE_PASSWORD: "change-password",
   FORGOT_PASSWORD: "forgot-password",
   RESET_PASSWORD: "reset-password",
 };
@@ -100,12 +102,13 @@ export const SCENE_TITLE: Record<Scene, string> = {
   LOGIN: "Trình danh",
   REGISTER: "Ghi danh",
   ACCOUNT: "Tài khoản",
+  CHANGE_PASSWORD: "Đổi mật lệnh",
   FORGOT_PASSWORD: "Quên mật lệnh",
   RESET_PASSWORD: "Đặt lại mật lệnh",
 };
 
 /** Phân cảnh tài khoản: dựng sẵn ở server (cần cookie, cấu hình) rồi truyền vào màn chơi. */
-export type AuthScene = Extract<Scene, "LOGIN" | "REGISTER" | "ACCOUNT" | "FORGOT_PASSWORD" | "RESET_PASSWORD">;
+export type AuthScene = Extract<Scene, "LOGIN" | "REGISTER" | "ACCOUNT" | "CHANGE_PASSWORD" | "FORGOT_PASSWORD" | "RESET_PASSWORD">;
 
 export const GAME_PATH = "/game";
 
@@ -136,7 +139,7 @@ export function scenePath(scene: Scene, params: Readonly<Record<string, string |
  * thì sang Tài khoản (giống chuyển hướng ở server của các trang cũ).
  */
 export function resolveScene(scene: Scene, signedIn: boolean): Scene {
-  if (scene === "ACCOUNT" && !signedIn) return "LOGIN";
+  if ((scene === "ACCOUNT" || scene === "CHANGE_PASSWORD") && !signedIn) return "LOGIN";
   if ((scene === "LOGIN" || scene === "REGISTER") && signedIn) return "ACCOUNT";
   return scene;
 }

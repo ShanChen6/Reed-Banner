@@ -6,6 +6,6 @@ import { honorsOf } from "@/server/honors";
 import { guestOf, honorsDeps } from "@/server/http";
 
 export async function GET(request: NextRequest) {
-  const honors = await honorsOf(honorsDeps(), guestOf(request));
+  const honors = await honorsOf(honorsDeps(), await guestOf(request));
   return NextResponse.json(honors, { headers: { "cache-control": "no-store" } });
 }

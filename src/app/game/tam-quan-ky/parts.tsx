@@ -28,6 +28,7 @@ import {
   type Stack,
 } from "@/core/tam-quan-ky";
 import { ChoiceChip } from "@/components/ui";
+import type { Replay } from "../Replay";
 import { Portrait } from "../art/portraits";
 import { DuelSideCard } from "../DuelLayout";
 import { pickLine, type LineKind } from "./lines";
@@ -193,11 +194,16 @@ export function Speech({ speech }: { speech: { kind: LineKind; n: number } | nul
   );
 }
 
+/** Cỡ ảnh ở thẻ một phe. */
+export const SIDE_ART = "size-14 max-sm:size-10 lg:size-20";
+
 /** Thẻ một phe cạnh sa bàn: chân dung (Bộ Lĩnh cho Đỏ, sứ quân cho Xanh), tên, đồng hồ, dấu bị chiếu và giữ Soái trướng. */
-export function TqkSide({ color, name, sub, rival, clock, active, status, check, hqHold, children }: {
+export function TqkSide({ color, name, sub, portrait, rival, clock, active, status, check, hqHold, children }: {
   color: Color;
   name: string;
   sub?: ReactNode;
+  /** Ảnh riêng (ảnh đại diện của người chơi); mặc định theo phe. */
+  portrait?: ReactNode;
   rival: Rival;
   clock: string | null;
   active: boolean;
@@ -211,11 +217,11 @@ export function TqkSide({ color, name, sub, rival, clock, active, status, check,
     <DuelSideCard
       accent={color === RED ? "var(--tqk-red)" : "var(--tqk-blue)"}
       portrait={
-        color === RED ? (
-          <Portrait id={MAIN_ID} element="hoa" profession="tuongSi" className="size-14 max-sm:size-10 lg:size-20" />
+        portrait ?? (color === RED ? (
+          <Portrait id={MAIN_ID} element="hoa" profession="tuongSi" className={SIDE_ART} />
         ) : (
-          <Portrait id={rival.id} element={rival.element} profession={rival.profession} className="size-14 max-sm:size-10 lg:size-20" />
-        )
+          <Portrait id={rival.id} element={rival.element} profession={rival.profession} className={SIDE_ART} />
+        ))
       }
       name={name}
       sub={sub ?? (color === RED ? `Quân Đỏ, ${BO_LINH}` : `Quân Xanh, ${rival.name}`)}
@@ -285,22 +291,33 @@ export function SelectedPanel({ stack, unit, onUnit }: { stack: Stack; unit: Mov
   );
 }
 
-/** `fill`: từ lg khối giãn lấp phần còn lại của cột (DuelLayout), danh sách nước cuộn bên trong. */
-export function MoveList({ positions, moves, fill = false }: { positions: readonly Position[]; moves: readonly Move[]; fill?: boolean }) {
+/**
+ * `fill`: từ lg khối giãn lấp phần còn lại của cột (DuelLayout), danh sách nước cuộn bên trong. `replay`: ván đã xong, bấm một
+ * nước để xem lại thế sau nước đó.
+ */
+export function MoveList({ positions, moves, fill = false, replay }: { positions: readonly Position[]; moves: readonly Move[]; fill?: boolean; replay?: Replay }) {
   const ref = useRef<HTMLOListElement>(null);
+  const at = replay?.at ?? moves.length;
   useEffect(() => {
-    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
-  }, [moves.length]);
+    const list = ref.current;
+    const row = list?.children[Math.max(0, at - 1)] as HTMLElement | undefined;
+    if (list && row) list.scrollTop = row.offsetTop - list.offsetTop - list.clientHeight / 2;
+  }, [at]);
   return (
     <div className={cn("ui-frame-inset p-3 max-sm:hidden", fill && "lg:flex lg:min-h-40 lg:flex-1 lg:flex-col")}>
       <p className="mb-1.5 font-semibold text-on-wood">Nhật ký trận</p>
       {moves.length ? (
         <ol ref={ref} className={cn("flex max-h-56 flex-col gap-0.5 overflow-y-auto text-caption text-on-wood-soft", fill ? "lg:max-h-none lg:min-h-0 lg:flex-1" : "lg:max-h-[45dvh]")}>
           {moves.map((m, i) => (
-            <li key={i} className="flex gap-2">
-              <span className="w-8 shrink-0 tabular-nums">{Math.floor(i / 2) + 1}{i % 2 ? "b" : "a"}.</span>
-              <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${i % 2 ? "bg-[var(--tqk-blue)]" : "bg-[var(--tqk-red)]"}`} />
-              <span>{moveText(positions[i]!, m)}</span>
+            <li key={i}>
+              {replay ? (
+                <button type="button" aria-current={i + 1 === at ? "step" : undefined} onClick={() => replay.go(i + 1)}
+                  className="flex w-full gap-2 rounded px-1 text-left hover:text-on-wood aria-[current=step]:bg-[var(--wood-hi)] aria-[current=step]:text-title-on-wood">
+                  <MoveRow index={i} text={moveText(positions[i]!, m)} />
+                </button>
+              ) : (
+                <span className="flex gap-2 px-1"><MoveRow index={i} text={moveText(positions[i]!, m)} /></span>
+              )}
             </li>
           ))}
         </ol>
@@ -308,6 +325,16 @@ export function MoveList({ positions, moves, fill = false }: { positions: readon
         <p className="text-caption text-on-wood-soft">Chưa có nước nào.</p>
       )}
     </div>
+  );
+}
+
+function MoveRow({ index, text }: { index: number; text: string }) {
+  return (
+    <>
+      <span className="w-8 shrink-0 tabular-nums">{Math.floor(index / 2) + 1}{index % 2 ? "b" : "a"}.</span>
+      <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${index % 2 ? "bg-[var(--tqk-blue)]" : "bg-[var(--tqk-red)]"}`} />
+      <span>{text}</span>
+    </>
   );
 }
 

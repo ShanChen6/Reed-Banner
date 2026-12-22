@@ -2,7 +2,8 @@
 
 import { cookies } from "next/headers";
 import type { Account } from "./accounts";
-import { GUEST_COOKIE, verifyGuest } from "./guest";
+import { cookieOwner } from "./cookieOwner";
+import { GUEST_COOKIE } from "./guest";
 import { accountStore } from "./store";
 
 export interface CurrentUser {
@@ -13,6 +14,6 @@ export interface CurrentUser {
 }
 
 export async function currentUser(): Promise<CurrentUser> {
-  const id = verifyGuest((await cookies()).get(GUEST_COOKIE)?.value);
+  const id = await cookieOwner((await cookies()).get(GUEST_COOKIE)?.value);
   return { id, account: id ? await accountStore().get(id) : null };
 }

@@ -9,7 +9,7 @@ import { guestOf, tamTuongKyDeps } from "@/server/http";
 export async function GET(request: NextRequest) {
   const week = request.nextUrl.searchParams.get("week");
   if (week !== null && week !== "current" && !isSeasonKey(week)) return NextResponse.json({ error: "badRequest" }, { status: 400 });
-  const r = await tamTuongKyBoard(tamTuongKyDeps(), guestOf(request), week === null || week === "current" ? undefined : week);
+  const r = await tamTuongKyBoard(tamTuongKyDeps(), await guestOf(request), week === null || week === "current" ? undefined : week);
   const headers = { "cache-control": "no-store" };
   return r.ok ? NextResponse.json(r, { headers }) : NextResponse.json({ error: r.error }, { status: ttkHttpStatus(r.error), headers });
 }

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isAlive, type Fighter } from "@/core";
 import { ELEMENT_COLOR } from "../art/icons";
 import { Portrait } from "../art/portraits";
 import type { Cue, CueBus, CueKind } from "./director";
 import type { Puppet } from "./kit";
-import { rigFor, type Rig } from "./rigs";
+import { rigFor, standingUrl, type Rig } from "./rigs";
 import type { Element, Profession } from "@/core";
 
 /**
@@ -200,6 +200,9 @@ export default function BattleStage({
     .join(",");
   /** Bản mới nhất của `slots` cho các hàm chạy ngoài lần vẽ (nạp xong hình, nhận động tác). */
   const latest = useRef(slots);
+  /** Bộ hình động đã dựng xong (theo `rigged`); chưa xong thì ảnh đứng tĩnh thế chỗ để sân không trống vài giây đầu. */
+  const [drawn, setDrawn] = useState<string | null>(null);
+  const waiting = rigged !== "" && drawn !== rigged;
 
   // Người gục: hình động ngả người và mờ đi.
   useEffect(() => {
@@ -217,7 +220,7 @@ export default function BattleStage({
     let disposed = false;
     let destroy: (() => void) | null = null;
 
-    void (async () => {
+    const build = async () => {
       const [{ Application, Container }, { loadPuppet }, { lightning }, { leafBloom, SPRING, EMBER, LOAM, VOLT, BREEZE }, { armorPierce }, { supplyDrain }, { waterPillar }, { flameWall }, { groundSlam }, { needleVolley }, { steelBulwark }, { silverGrace }, { coinScatter }, { ironFormation }, { bambooSap }, { thornBind }, { poisonMist, TIDE, SMOKE, DUST, STORM }, { fireRain }, { flameCleave }, { fireChain }, { drumShield }, { earthSurge }, { tauntRoar }, { stoneBastion }, { thunderCleave }, { heavenStrike }, { thunderAegis }, { galeSlash }, { flameDisc }, { flutePulse }, { thunderMarch }] = await Promise.all([
         import("pixi.js"),
         import("./puppet"),
@@ -1292,7 +1295,10 @@ export default function BattleStage({
         map.clear();
         app.destroy(true, { children: true });
       };
-    })();
+      setDrawn(rigged);
+    };
+    // Không dựng được sân PixiJS (mạng rớt ảnh, máy không có WebGL): giữ ảnh đứng tĩnh, trận vẫn đánh bình thường.
+    build().catch(() => undefined);
 
     return () => {
       disposed = true;
@@ -1398,6 +1404,20 @@ export default function BattleStage({
                   className="absolute h-2.5 w-14 -translate-x-1/2 rounded-[50%] border-2 border-frame-gold-hi/80 bg-frame-gold-hi/20 md:w-20"
                   style={{ left, bottom: `${(1 - GROUND) * 100 - 2}%` }}
                 />
+              )}
+              {s.rig && waiting && (
+                <div
+                  ref={(n) => {
+                    if (n) portraits.current.set(s.key, n);
+                    else portraits.current.delete(s.key);
+                  }}
+                  className={`absolute top-0 flex -translate-x-1/2 items-end justify-center ${alive ? "" : "opacity-35 grayscale"}`}
+                  style={{ left, height: `${GROUND * 100}%`, zIndex: 10 - s.index }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- ảnh đứng nhỏ (khoảng 18 KB), hiện ngay trong lúc nạp hình động */}
+                  <img src={standingUrl(s.rig)} alt="" draggable={false} fetchPriority="high"
+                    className={`w-auto max-w-none ${s.side === 1 ? "-scale-x-100" : ""}`} style={{ height: `${(FIGURE / GROUND) * 100}%` }} />
+                </div>
               )}
               {!s.rig && (
                 <div

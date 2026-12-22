@@ -24,7 +24,7 @@ function hubDeps(): TierHubDeps {
 }
 
 async function signedIn(request: NextRequest): Promise<string | null> {
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   return owner && (await isSignedInAccount(owner)) ? owner : null;
 }
 

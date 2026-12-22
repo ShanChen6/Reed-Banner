@@ -87,7 +87,8 @@ export type Phase =
   | { readonly k: "roll" }
   | { readonly k: "buy"; readonly tile: number }
   | { readonly k: "build"; readonly tile: number }
-  | { readonly k: "rent"; readonly tile: number; readonly owner: number; readonly amount: number; readonly buyout: number }
+  /** Dừng ở đất người khác: luôn hỏi trước khi trừ tiền (Shan 23/12/2026). `buyout` null là ô không mua lại được. */
+  | { readonly k: "rent"; readonly tile: number; readonly owner: number; readonly amount: number; readonly buyout: number | null }
   | { readonly k: "pick"; readonly what: "market" | "boat" | "festival" | "quake" | "storm" }
   | { readonly k: "raise"; readonly amount: number; readonly payees: readonly Payee[] }
   | { readonly k: "ended" };
@@ -158,7 +159,8 @@ export type DtkAction =
   | { readonly t: "buyout" }
   | { readonly t: "pick"; readonly tile: number }
   | { readonly t: "bail" }
-  | { readonly t: "sell"; readonly tile: number }
+  /** Bán một hoặc nhiều ô cùng lúc, được bán dư số đang thiếu để có tiền cho lượt sau (Shan 23/12/2026). */
+  | { readonly t: "sell"; readonly tiles: readonly number[] }
   | { readonly t: "skip" }
   | { readonly t: "bankrupt" };
 
@@ -433,12 +435,13 @@ function charge(d: DtkState, seat: number, amount: number, payees: readonly Paye
 function moveTo(d: DtkState, seat: number, to: number, forward: boolean): void {
   const p = d.players[seat]!;
   const from = p.pos;
+  p.pos = to;
+  emit(d, seat, { k: "move", from, to, ...(forward ? {} : { back: true }) });
+  // Ghi sau nước đi để màn diễn quân tới nơi rồi mới hiện lương vòng (Shan 23/12/2026).
   if (forward && (to < from || (to === 0 && from !== 0))) {
     p.cash += SALARY;
     emit(d, seat, { k: "salary", amount: SALARY });
   }
-  p.pos = to;
-  emit(d, seat, { k: "move", from, to, ...(forward ? {} : { back: true }) });
 }
 
 function land(d: DtkState, seat: number): void {
@@ -466,15 +469,11 @@ function land(d: DtkState, seat: number): void {
         emit(d, seat, { k: "blessUsed", tile: p.pos, owner: plot.owner });
         return endTurn(d);
       }
-      const buyout = buyoutOf(d, p.pos);
-      // Trang ấp và danh thắng đã có chủ không mua lại được (Shan chốt 27/11).
-      if (plot.level < MAX_LEVEL && !isScenic(p.pos) && p.cash >= buyout) {
-        d.phase = { k: "rent", tile: p.pos, owner: plot.owner, amount, buyout };
-        return;
-      }
-      if (amount === 0) return endTurn(d);
-      emit(d, seat, { k: "rent", tile: p.pos, owner: plot.owner, amount });
-      return charge(d, seat, amount, [{ seat: plot.owner, amount }]);
+      // Trang ấp và danh thắng đã có chủ không mua lại được (Shan chốt 27/11). Đủ tiền hay không vẫn dừng lại hỏi, không tự
+      // trừ tô (Shan 23/12/2026).
+      const buyout = plot.level < MAX_LEVEL && !isScenic(p.pos) ? buyoutOf(d, p.pos) : null;
+      d.phase = { k: "rent", tile: p.pos, owner: plot.owner, amount, buyout };
+      return;
     }
     case "start":
       return endTurn(d);
@@ -695,7 +694,7 @@ export function act(s: DtkState, seat: number, a: DtkAction): DtkResult {
         charge(d, seat, ph.amount, [{ seat: ph.owner, amount: ph.amount }]);
         break;
       }
-      if (a.t !== "buyout" || p.cash < ph.buyout) return bad;
+      if (a.t !== "buyout" || ph.buyout === null || p.cash < ph.buyout) return bad;
       settle(d, seat, [{ seat: ph.owner, amount: ph.buyout }]);
       d.plots[ph.tile]!.owner = seat;
       if (d.festival === ph.tile) d.festival = null;
@@ -741,12 +740,14 @@ export function act(s: DtkState, seat: number, a: DtkAction): DtkResult {
       break;
     }
     case "raise": {
-      if (a.t !== "sell" || d.plots[a.tile]?.owner !== seat) return bad;
-      const got = sellOf(d, a.tile);
-      p.cash += got;
-      d.plots[a.tile] = { owner: null, level: 0 };
-      if (d.festival === a.tile) d.festival = null;
-      emit(d, seat, { k: "sell", tile: a.tile, amount: got });
+      if (a.t !== "sell" || a.tiles.length === 0 || new Set(a.tiles).size !== a.tiles.length || a.tiles.some((i) => d.plots[i]?.owner !== seat)) return bad;
+      for (const tile of a.tiles) {
+        const got = sellOf(d, tile);
+        p.cash += got;
+        d.plots[tile] = { owner: null, level: 0 };
+        if (d.festival === tile) d.festival = null;
+        emit(d, seat, { k: "sell", tile, amount: got });
+      }
       if (p.cash >= ph.amount) charge(d, seat, ph.amount, ph.payees);
       break;
     }

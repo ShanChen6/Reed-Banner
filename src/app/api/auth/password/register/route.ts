@@ -3,7 +3,7 @@
 
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { formText, guestOf, LOGIN_MAX_AGE, sameOrigin, setAccountCookie } from "@/server/http";
+import { formText, guestOf, sameOrigin, setLoginCookie } from "@/server/http";
 import { mailEnabled } from "@/server/mail";
 import { safeReturnTo } from "@/server/oauth";
 import { register } from "@/server/password";
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   const username = formText(form, "username");
   const email = mailEnabled() ? formText(form, "email").trim() : "";
   // Đang đăng nhập thì form nằm ở /account (thêm tên đăng nhập vào tài khoản), còn lại ở /register.
-  const id = guestOf(request);
+  const id = await guestOf(request);
   const page = id && (await accountStore().get(id)) ? "/game/account" : "/game/register";
   if (!sameOrigin(request)) return formError(request, page, "wrong", username, returnTo);
   if (email && !normalizeEmail(email)) return formError(request, page, "badEmail", username, returnTo);
@@ -40,6 +40,6 @@ export async function POST(request: NextRequest) {
     }
   }
   const res = NextResponse.redirect(target, 303);
-  setAccountCookie(res, r.accountId, LOGIN_MAX_AGE);
+  await setLoginCookie(res, r.accountId);
   return res;
 }

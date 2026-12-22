@@ -13,7 +13,7 @@ const integer = (value: string | null, fallback: number) => {
 export async function GET(request: NextRequest) {
   if (!serverDeps().destinyEnabled)
     return NextResponse.json({ enabled: false, error: "featureDisabled" }, { headers: { "cache-control": "no-store" } });
-  const viewer = guestOf(request);
+  const viewer = await guestOf(request);
   if (!viewer || !(await isSignedInAccount(viewer))) return loginRequiredResponse();
   const scheduled = activeDestinyCycle(Date.now());
   if (!scheduled.ok) return NextResponse.json({ error: "invalid_time" }, { status: 500 });
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     await destinyLeaderboardView(
       destinyLeaderboardStore(),
       publicDestinyCycle(cycle),
-      guestOf(request),
+      await guestOf(request),
       offset,
       limit,
     ),

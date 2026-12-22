@@ -7,6 +7,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AccountContext } from "./AccountContext";
 import AudioProvider from "./audio/AudioProvider";
 import SceneAudio from "./audio/SceneAudio";
 import UiSounds from "./audio/UiSounds";
@@ -106,6 +107,7 @@ export default function GameShell({
 
   return (
     <SceneContext.Provider value={api}>
+      <AccountContext.Provider value={account}>
       <AudioProvider>
       <SceneAudio scene={currentScene} />
       <UiSounds />
@@ -125,6 +127,7 @@ export default function GameShell({
         <MobileTabBar scene={currentScene} />
       </div>
       </AudioProvider>
+      </AccountContext.Provider>
     </SceneContext.Provider>
   );
 }
@@ -197,6 +200,7 @@ function SceneView({
     case "LOGIN":
     case "REGISTER":
     case "ACCOUNT":
+    case "CHANGE_PASSWORD":
     case "FORGOT_PASSWORD":
     case "RESET_PASSWORD":
       return auth[scene] ?? null;

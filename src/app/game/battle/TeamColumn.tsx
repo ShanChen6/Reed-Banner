@@ -44,6 +44,8 @@ export interface TeamColumnProps {
   readonly state: BattleState;
   /** Đang diễn lượt của phe này (khác `state.turn`): không đánh dấu người đang đi theo `state.turn`. */
   readonly turnSide?: 0 | 1 | null;
+  /** Tên phe hiện trên đầu cột; mặc định "Phe bạn" và "Đối thủ". */
+  readonly title?: string;
 }
 
 export function TeamColumn({
@@ -63,25 +65,26 @@ export function TeamColumn({
   started,
   state,
   turnSide = null,
+  title,
 }: TeamColumnProps) {
   return (
     <div
       // Màn ngang thấp (điện thoại xoay ngang) dùng bố cục ba cột như md, cột hẹp hơn (Shan chọn 2A, 21/11/2026).
-      className={`w-full grid-cols-3 gap-1.5 md:w-40 md:shrink-0 md:flex-col md:gap-2 lg:w-56 3xl:w-72 landscape-short:w-36 landscape-short:shrink-0 landscape-short:flex-col landscape-short:gap-1.5 ${
+      className={`w-full grid-cols-3 gap-1.5 max-lg:battle-cols:w-40 battle-cols:shrink-0 battle-cols:flex-col battle-cols:gap-2 lg:w-56 3xl:w-72 landscape-short:shrink-0 landscape-short:flex-col landscape-short:gap-1.5 ${
         s === AI
-          ? "battle-side order-1 grid md:order-none md:flex landscape-short:order-none landscape-short:flex"
+          ? "battle-side order-1 grid battle-cols:order-none battle-cols:flex landscape-short:order-none landscape-short:flex"
           : inline
-            ? "grid md:hidden landscape-short:hidden"
-            : "battle-side hidden md:flex landscape-short:flex"
+            ? "grid battle-cols:hidden landscape-short:hidden"
+            : "battle-side hidden battle-cols:flex landscape-short:flex"
       }`}
     >
       <div className="col-span-3 flex items-center justify-between text-caption opacity-80">
-        <span className="font-semibold">
-          {s === PLAYER
+        <span className="min-w-0 truncate font-semibold" title={title}>
+          {title ?? (s === PLAYER
             ? "Phe bạn"
             : arenaFoe
               ? `Bóng ma, ${arenaFoe.rating} điểm`
-              : "Đối thủ"}
+              : "Đối thủ")}
         </span>
         <span
           title="Lương thực"

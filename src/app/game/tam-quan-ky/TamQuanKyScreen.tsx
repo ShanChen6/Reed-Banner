@@ -15,6 +15,8 @@ import { ModeGuideTabs } from "../ModeGuide";
 import { FlipIcon, GemIcon, RefreshIcon, SlidersIcon, SwordsIcon, TargetIcon, UsersIcon } from "@/components/ui/icons";
 import { MODE_TEXT } from "../modeInfo";
 import { PlayCard } from "../PlayCard";
+import { PlayerAvatar } from "../AccountContext";
+import { ReplayBar, useReplay } from "../Replay";
 import { lineAfterMove, type LineKind } from "./lines";
 import { KIND_NAME } from "./pieces";
 import {
@@ -26,6 +28,7 @@ import {
   MoveList,
   Options,
   RIVALS,
+  SIDE_ART,
   BOARD_ASPECT,
   MapThumbs,
   RivalPicker,
@@ -121,6 +124,9 @@ export default function TamQuanKyScreen() {
   const current = positions[positions.length - 1]!;
   const position = useMemo(() => (ended ? endGame(current, ended.loser, ended.reason) : current), [current, ended]);
   const result = position.result;
+  const replayed = useReplay(positions.length - 1, !!result);
+  /** Thế đang vẽ: ván đã xong thì theo nước đang xem lại. */
+  const shown = replayed.atEnd ? position : positions[replayed.at]!;
   const started = moves.length > 0 || begun;
   const server = mode === "reward" || mode === "online";
   // Đang đánh một ván trên máy (đã đi nước, chưa xong): nhạc riêng Tam Quân Kỳ; ván trên máy chủ do ServerPlay lo.
@@ -316,6 +322,7 @@ export default function TamQuanKyScreen() {
     <TqkSide
       color={c}
       name={playerName(c)}
+      portrait={machine && c !== machine ? <PlayerAvatar className={SIDE_ART} /> : undefined}
       sub={machine === c ? `${c === RED ? "Quân Đỏ" : "Quân Xanh"}, độ khó ${LEVEL_NAME[level]}` : undefined}
       rival={rival}
       clock={clock > 0 ? formatClock(timeLeft[c]) : null}
@@ -461,7 +468,7 @@ export default function TamQuanKyScreen() {
             {setup}
           </BottomSheet>
         )}
-        <PlayCard className="sm:mt-5">
+        <PlayCard className="sm:mt-5 landscape-short:mt-0!">
           <DuelLayout
             aspect={BOARD_ASPECT}
             leftCard={side(bottom)}
@@ -486,7 +493,8 @@ export default function TamQuanKyScreen() {
                   )}
                 </div>
                 {/* Nhật ký sang cột trái, giãn lấp chỗ trống dưới nút; cột phải chỉ còn lời sứ quân (Shan 14/12/2026). */}
-                <MoveList positions={positions} moves={moves} fill />
+                {result && moves.length > 0 && <ReplayBar replay={replayed} />}
+                <MoveList positions={positions} moves={moves} fill replay={result ? replayed : undefined} />
               </>
             }
             rightExtra={top === RED ? <Speech speech={speech} /> : undefined}
@@ -511,14 +519,14 @@ export default function TamQuanKyScreen() {
           >
             <Board
               map={mapById(mapId)}
-              position={position}
+              position={shown}
               flipped={flipped}
               selected={selected}
               targets={targets}
               // Chỉ đánh dấu nước vừa đi của đối thủ (Shan 16/12/2026): đấu máy là nước của máy; hai người cùng máy là
               // nước của người vừa đi, tức đối thủ của người tới lượt.
-              lastMove={moves.length && (machine === null || position.toMove === human) ? moves[moves.length - 1]! : null}
-              capture={captureOf(positions, moves)}
+              lastMove={!replayed.atEnd ? (moves[replayed.at - 1] ?? null) : moves.length && (machine === null || position.toMove === human) ? moves[moves.length - 1]! : null}
+              capture={captureOf(positions.slice(0, replayed.at + 1), moves.slice(0, replayed.at))}
               onSquare={onSquare}
               pieceLabel={pieceLabel}
             />
@@ -531,6 +539,7 @@ export default function TamQuanKyScreen() {
               kicker="Tam Quân Kỳ"
               title={outcome.title}
               onDismiss={() => setDismissed(true)}
+              dismissLabel="Xem lại ván"
               actions={<Button size="lg" autoFocus onClick={restart}>Ván mới</Button>}
             >
               <p>{outcome.text}</p>

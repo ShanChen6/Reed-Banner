@@ -3,6 +3,7 @@
 
 import {
   companionById,
+  MAIN_ID,
   RAID_TIER_INFO,
   raidBossById,
   specialQuestById,
@@ -11,6 +12,7 @@ import {
   type GearItem,
 } from "@/core";
 import { TRIAL_FLOORS } from "@/core/progress/dualTowerState";
+import { SURVIVAL_WIN_WAVES } from "@/core/survival/survival";
 import {
   gearText,
   TIER_CLASS,
@@ -27,8 +29,9 @@ import {
   type DemoMode,
   type Outcome,
 } from "./demoSetup";
-import { fighterName } from "./battleLog";
 import { DestinyResult } from "./DestinyResult";
+
+const fighterName = (id: string) => (id === MAIN_ID ? "Đinh Bộ Lĩnh" : (companionById(id)?.name ?? id));
 
 export interface BattleResultProps {
   readonly arenaFoe: { readonly name: string; readonly rating: number } | null;
@@ -212,6 +215,8 @@ export function BattleResult({
               {outcome.survival.gold > 0 &&
                 `, +${outcome.survival.gold} vàng theo đợt`}
               .{outcome.survival.newBest && " Kỷ lục mới!"}
+              {outcome.survival.cleared < SURVIVAL_WIN_WAVES &&
+                ` Vượt từ ${SURVIVAL_WIN_WAVES} đợt mới thưởng như thắng trận.`}
             </p>
           )}
           {outcome.specialQuest?.joined && (

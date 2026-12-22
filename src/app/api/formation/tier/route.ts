@@ -11,7 +11,7 @@ const noStore = { "cache-control": "no-store" };
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "badRequest" }, { status: 403, headers: noStore });
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner || !(await isSignedInAccount(owner))) return loginRequiredResponse();
   const body = (await readJson(request)) as { tier?: unknown } | null;
   if (typeof body?.tier !== "string" || body.tier.length > 20) return NextResponse.json({ error: "badRequest" }, { status: 400, headers: noStore });

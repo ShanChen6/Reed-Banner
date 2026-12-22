@@ -175,7 +175,8 @@ test.describe("chống nhảy giao diện", () => {
     const body = page.locator('[data-slot="mode-fit-body"]');
     for (const tab of ["Đoạt bảo", "Thư hùng", "Luận kỳ", "Luyện kỳ"]) {
       await page.getByRole("tab", { name: tab }).click();
-      await expect(page.getByRole("group", { name: "Chọn sứ quân" })).toBeVisible();
+      // Luận kỳ đấu với người nên chỉ chọn đồng hồ, không chọn sứ quân (Shan 23/12/2026).
+      await expect(tab === "Luận kỳ" ? page.getByRole("heading", { name: "Đồng hồ mỗi bên" }) : page.getByRole("group", { name: "Chọn sứ quân" })).toBeVisible();
       expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), `${tab}: không cuộn`).toBeLessThanOrEqual(1);
     }
     await page.getByRole("button", { name: "Vào trận" }).click();
@@ -183,7 +184,7 @@ test.describe("chống nhảy giao diện", () => {
   });
 
   // Shan 13/12/2026: Vây Thành Kỳ bốn thẻ cách chơi, sảnh hai cột vừa khung, bàn vừa khung, đếm điểm là hộp giữa màn,
-  // hộp kết quả chỉ một nút "Xem lại bàn".
+  // hộp kết quả chỉ một nút "Xem lại ván".
   test("1366×768: Vây Thành Kỳ sảnh, bàn và đếm điểm vừa khung", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("/game/go");
@@ -203,7 +204,10 @@ test.describe("chống nhảy giao diện", () => {
     const score = page.getByRole("dialog", { name: "Đếm điểm" });
     await expect(score.getByRole("button", { name: "Chốt điểm" })).toBeEnabled({ timeout: 15_000 });
     await score.getByRole("button", { name: "Chốt điểm" }).click();
-    await expect(page.getByRole("dialog").getByRole("button", { name: "Xem lại bàn" })).toHaveCount(1);
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Xem lại ván" })).toHaveCount(1);
+    await page.getByRole("dialog").getByRole("button", { name: "Xem lại ván" }).click();
+    await expect(page.getByRole("group", { name: "Xem lại ván" })).toBeVisible();
+    await noScroll("xem lại ván");
   });
 
   // Shan 13/12/2026: Điền Trang Ký ba thẻ cách chơi, sảnh hai cột vừa khung (cả khi bốn người cùng máy).

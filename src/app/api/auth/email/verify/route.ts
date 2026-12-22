@@ -9,7 +9,7 @@ import { accountStore } from "@/server/store";
 export async function GET(request: NextRequest) {
   const store = accountStore();
   const r = await confirmEmail(store, request.nextUrl.searchParams.get("token") ?? "", Date.now());
-  const id = guestOf(request);
+  const id = await guestOf(request);
   const onAccount = id !== null && (r.ok ? id === r.accountId : (await store.get(id)) !== null);
   const url = new URL(onAccount ? "/game/account" : "/game/login", request.nextUrl.origin);
   if (r.ok) url.searchParams.set("emailVerified", "1");

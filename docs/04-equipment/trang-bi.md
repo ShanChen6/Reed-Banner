@@ -116,7 +116,7 @@ Mỗi trang bị có một **phẩm**, hiển thị bằng màu khung và tên. 
 - Rơi ngẫu nhiên sau trận (server quyết định); trận càng khó thì tỉ lệ rơi phẩm cao càng lớn.
 - Cửa hàng bán món cố định, giá cao.
 
-- **Bảng rơi đồ** (Claude chốt theo ủy quyền của Shan, 19/10/2026; điểm xuất phát): thắng trận chắc chắn rơi 1 món; thua có 30% rơi 1 món, phẩm tối đa Lục. Ô, nguyên tố, bộ và nghề của vũ khí chia đều.
+- **Bảng rơi đồ** (Claude chốt theo ủy quyền của Shan, 19/10/2026; điểm xuất phát): thắng trận chắc chắn rơi 1 món; thua có 30% rơi 1 món, phẩm tối đa Lục. Đầu hàng hoặc bỏ trận thì không rơi đồ, không có kinh nghiệm và không tính vào nhiệm vụ đánh trận (Shan 23/12/2026); Trấn Ải vượt từ 3 đợt thì rơi đồ như thắng, đợt 1 hoặc 2 thì như thua. Ô, nguyên tố, bộ và nghề của vũ khí chia đều.
 
 | Độ khó | ⚪ Trắng | 🟢 Lục | 🔵 Lam | 🟣 Tím | 🟠 Cam |
 |---|---|---|---|---|---|

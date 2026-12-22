@@ -1,6 +1,6 @@
 # Doanh Trại
 
-> Cập nhật: 18/11/2026 (phân trang tướng quân; kho đồ hiện ô trống)
+> Cập nhật: 23/12/2026 (danh sách tướng không cuộn; biểu đồ tố chất; hệ nghề trên dòng tên)
 > Trạng thái: **IMPLEMENTED**
 
 Doanh Trại thay tên hiển thị của màn Hồ sơ cũ (phân cảnh `PROFILE`). Đường dẫn giữ nguyên `/game/profile` để link cũ không hỏng. Mục Tài khoản (`/game/account`) không đổi. Code ở `src/app/game/profile/`.
@@ -19,14 +19,15 @@ Kỹ năng nâng theo từng nhân vật nên nằm trong chi tiết tướng s�
 ## 2. Tướng sĩ
 
 - Desktop (từ 1024px): vùng trái khoảng 38% (tìm, Bộ lọc, sắp xếp, nhãn lọc xóa được, "n / tổng tướng sĩ", lưới thẻ cuộn riêng), vùng phải khoảng 62% (chi tiết cuộn riêng). Khung cao theo màn hình, tối thiểu 34rem nên màn thấp vẫn cuộn trang được.
-- Lưới chia trang 15 tướng (Shan 18/11/2026, thay nút "Hiện thêm tướng"): Trang trước/Trang sau và "Trang x/y" dưới lưới. Đổi tướng đang chọn, lọc hoặc sắp xếp thì mở trang có tướng đang chọn (không có thì trang đầu).
+- Lưới chia trang (Shan 18/11/2026, thay nút "Hiện thêm tướng"). Từ 1024px danh sách không cuộn: số tướng mỗi trang tính theo chỗ trống, luôn đủ hàng, nút trang đứng yên ở đáy (`useFitPageSize`, Shan 23/12/2026); hẹp hơn thì mỗi trang 15 tướng. Trang trước/Trang sau và "Trang x/y" dưới lưới. Đổi tướng đang chọn, lọc hoặc sắp xếp thì mở trang có tướng đang chọn (không có thì trang đầu).
 - Thẻ: chân dung, tên (tối đa 2 dòng), cấp, hệ, dấu cờ khi đang trong đội. Thẻ đang chọn viền vàng; lưới dùng mũi tên, Home, End.
 - Tìm theo tên không dấu, không phân biệt hoa thường. Lọc theo hệ, nghề, trong/ngoài đội. Sắp xếp: đội hình trước, cấp giảm/tăng, tên. Không có lực chiến hay phẩm chất vì game chưa có các thuộc tính đó.
 - Bộ lọc ẩn nhân vật đang xem thì chi tiết vẫn giữ người đó và danh sách báo rõ, có nút Bỏ lọc.
 - Chi tiết: tên, cấp, hệ, nghề, trạng thái đội (Thêm vào đội hình = chọn người được thay); tranh với 9 ô trang bị (4 trái, 4 phải, vũ khí dưới); thẻ Tổng quan (kinh nghiệm, Máu/Công/Thủ kèm phần cộng từ đồ, thưởng bộ), Kỹ năng (nâng theo ô), Chi tiết (gốc/trang bị/tổng). Vàng là tài nguyên chung nên ở thanh trên, không nằm trong chỉ số.
-- **Bố cục không cuộn từ 1280px (Shan 22/12/2026):** ba cột danh sách (30%), tranh với 9 ô (cố định, cao bằng cột), ba thẻ Tổng quan/Kỹ năng/Chi tiết (cột tự cuộn khi nội dung dài). Dưới 1280px vẫn xếp dọc như cũ. Hệ và nghề của Đinh Bộ Lĩnh nằm đầu thẻ Tổng quan. Bỏ hàng tiêu đề "Tướng quân 77" ở danh sách (trùng thẻ và dòng đếm). Bộ lọc là bảng nổi đè lên lưới, lọc ngay khi bấm.
-- **Chỉ số:** chỉ Máu, Công, Thủ; không vẽ biểu đồ lục giác. Shan để ngỏ chỉ số mới cho sau này, khối chỉ số là danh sách nên thêm dòng là đủ.
-- **Tiểu sử (thẻ Chi tiết):** ngoại hiệu, một dòng phụ (phe, tuổi, quê, năm mất), lời giới thiệu 1–2 câu (`intro`), nút **Xem chi tiết** mở hộp giấy dó (FrameDialog) có chân dung, tiểu sử đầy đủ chia đoạn, tính cách, câu nói, Quan hệ (bấm tên để sang tướng đó nếu đã có). Đồ đang mặc gom theo phẩm, hệ, bộ.
+- **Bố cục không cuộn từ 1280px (Shan 22/12/2026):** ba cột danh sách (30%), tranh với 9 ô (cố định, cao bằng cột), ba thẻ Tổng quan/Kỹ năng/Chi tiết (cột tự cuộn khi nội dung dài). Dưới 1280px vẫn xếp dọc như cũ. Hệ và nghề của Đinh Bộ Lĩnh là hai ô thả xuống trên dòng tên và cấp (Shan 23/12/2026). Thẻ Kỹ năng xếp một cột từ trên xuống. Bỏ hàng tiêu đề "Tướng quân 77" ở danh sách (trùng thẻ và dòng đếm). Bộ lọc là bảng nổi đè lên lưới, lọc ngay khi bấm.
+- **Chỉ số:** Máu, Công, Thủ, kèm biểu đồ mạng nhện sáu tố chất (Shan yêu cầu 23/12/2026): Máu, Thủ, Hồi phục, Khống chế, Sát chiêu, Công. Biểu đồ chỉ để xem, tính từ chỉ số gốc và bộ kỹ năng đã có rồi so với mọi tướng (`aptitudesOf`, `src/core/roster/aptitude.ts`); không phải chỉ số mới, không vào công thức trận.
+- Bỏ ô đếm "Trang bị 8/9" và danh sách "Đang mặc" (23/12/2026): chín ô quanh tranh đã cho thấy món nào đang mặc, ô nào trống.
+- **Tiểu sử (thẻ Chi tiết):** ngoại hiệu, một dòng phụ (phe, tuổi, quê, năm mất), lời giới thiệu 1–2 câu (`intro`), nút **Xem chi tiết** mở hộp giấy dó (FrameDialog) có chân dung, tiểu sử đầy đủ chia đoạn, tính cách, câu nói, Quan hệ (bấm tên để sang tướng đó nếu đã có).
 - Bấm ô trang bị mở bảng chọn đồ của đúng ô: món đang mặc, món cùng ô trong kho (vũ khí: đúng nghề), ai đang dùng, so sánh chỉ số trước khi thay (`gearComparison`). Món đang ở người khác cần bấm xác nhận chuyển.
 - Điện thoại: danh sách trước, chạm thẻ mở chi tiết có nút "Danh sách tướng sĩ"; quay lại giữ chỗ cuộn, tìm kiếm và bộ lọc. Bảng chọn đồ là tấm trượt từ đáy.
 

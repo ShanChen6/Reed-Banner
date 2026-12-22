@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  BASE_XP,
   ABANDON_MS,
   applyProfileAction,
   autoProgress,
@@ -18,6 +19,9 @@ import {
   SURVIVAL_RESERVE_HEAL,
   SURVIVAL_REVIVE_FOOD,
   SURVIVAL_REVIVE_HP,
+  SURVIVAL_WAVE_GOLD,
+  SURVIVAL_WIN_WAVES,
+  WIN_GOLD,
   vnWeek,
   type Match,
 } from "../../src/core";
@@ -211,10 +215,28 @@ describe("dịch vụ trận online", () => {
     assert.equal(await store.save(stale, view.seq), false);
   });
 
+  it("đầu hàng trước lượt 5 không cộng vàng đã nhặt, từ lượt 5 thì cộng", async () => {
+    for (const [number, gold] of [[8, 0], [9, 30]] as const) {
+      const { store, profiles, id } = await setup();
+      const before = (await loadProfile(profiles, "g_1")).profile.gold;
+      const rec = (await store.get(id))!;
+      const battle = structuredClone(rec.match.battle);
+      battle.sides[0].gold = 10;
+      battle.turn.number = number;
+      battle.turn.deadline = null;
+      const seq = rec.match.seq + 1;
+      assert.ok(await store.save({ ...rec, match: { ...rec.match, battle, seq } }, rec.match.seq));
+      const r = await actBattle(id, "g_1", { seq, action: { type: "surrender" } }, { store, profiles, now: T0 + 1000 });
+      assert.ok(r.ok && r.outcome);
+      assert.equal(r.outcome.rewards.gold, gold);
+      assert.equal((await loadProfile(profiles, "g_1")).profile.gold, before + gold);
+    }
+  });
+
   it("trận kết thúc thì cộng thưởng vào hồ sơ đúng một lần", async () => {
     const { store, profiles, id } = await setup();
     const before = (await loadProfile(profiles, "g_1")).version;
-    // Bỏ trận quá 24 giờ: xử thua, vẫn nhận kinh nghiệm cơ bản.
+    // Bỏ trận quá 24 giờ: xử thua.
     const later = T0 + ABANDON_MS + 1000;
     const r = await getBattle(id, "g_1", { store, profiles, now: later });
     assert.ok(r.ok && r.view.battle.winner === 1 && r.view.forfeited);
@@ -319,8 +341,13 @@ describe("dịch vụ trận online", () => {
 
   it("cookie khách có chữ ký, sửa id thì không hợp lệ", () => {
     const id = newGuestId();
-    const v = signGuest(id, "k");
-    assert.equal(verifyGuest(v, "k"), id);
+    const v = signGuest(id, 0, "k");
+    assert.deepEqual(verifyGuest(v, "k"), { id, version: 0 });
+    // Số phiên nằm trong phần được ký: sửa số hay bỏ số đều hỏng.
+    const v2 = signGuest(id, 2, "k");
+    assert.deepEqual(verifyGuest(v2, "k"), { id, version: 2 });
+    assert.equal(verifyGuest(v2.replace(".2.", ".3."), "k"), null);
+    assert.equal(verifyGuest(v2.replace(".2.", "."), "k"), null);
     assert.equal(verifyGuest(v.replace("g_", "g_x"), "k"), null);
     assert.equal(verifyGuest(v, "khac"), null);
     assert.equal(verifyGuest(undefined, "k"), null);
@@ -577,6 +604,23 @@ describe("trận sinh tồn", () => {
     assert.deepEqual(saved!.match.survival!.roster.reserveIds, ["haVan"]);
   });
 
+  it("đầu hàng ngay: không kinh nghiệm, không rơi đồ, không tính nhiệm vụ đánh trận", async () => {
+    // Nhiều trận liền vì trận thua chỉ rơi đồ khoảng ba phần mười.
+    const store = new MemoryMatchStore();
+    const profiles = new MemoryProfileStore();
+    for (let i = 0; i < 12; i++) {
+      const deps = { store, profiles, now: T0 + i * 10_000, seed: i, newId: () => `m_quit_${i}` };
+      const created = await createBattleFor("g_quit", parseNewBattle(input)!, deps);
+      assert.ok(created.ok);
+      const r = await actBattle(created.id, "g_quit", { seq: created.view.seq, action: { type: "surrender" } }, { store, profiles, now: deps.now + 1000 });
+      assert.ok(r.ok);
+      assert.deepEqual(r.outcome?.rewards, { won: false, xp: [0, 0, 0], gold: 0 });
+      assert.equal(r.outcome?.drop, null);
+    }
+    const { profile } = await loadProfile(profiles, "g_quit");
+    assert.deepEqual(profile.quests, newProfile().quests);
+  });
+
   it("đầu hàng giữa đợt: lượt Trấn Ải kết thúc, ghi kết quả như khi bị hạ", async () => {
     const store = new MemoryMatchStore();
     const profiles = new MemoryProfileStore();
@@ -602,6 +646,32 @@ describe("trận sinh tồn", () => {
     assert.ok(r.outcome?.survival);
     const saved = await store.get(created.id);
     assert.equal(saved!.match.forfeited, true);
+  });
+
+  it("bỏ dở quá 24 giờ thưởng giống hệt đầu hàng, cả ở Trấn Ải chưa vượt đợt nào", async () => {
+    for (const survival of [false, true])
+      for (const [turn, gold] of [[8, 0], [9, 30]] as const)
+        for (const leave of ["surrender", "abandon"] as const) {
+          const store = new MemoryMatchStore();
+          const profiles = new MemoryProfileStore();
+          const deps = { store, profiles, now: T0, seed: 34, newId: () => "m_leave" };
+          const created = await createBattleFor("g_leave", parseNewBattle(survival ? { ...input, survival } : input)!, deps);
+          assert.ok(created.ok);
+          const rec = (await store.get(created.id))!;
+          const battle = structuredClone(rec.match.battle);
+          battle.sides[0].gold = 10;
+          battle.turn.number = turn;
+          battle.turn.deadline = null;
+          const seq = rec.match.seq + 1;
+          assert.ok(await store.save({ ...rec, match: { ...rec.match, battle, seq } }, rec.match.seq));
+          const r = leave === "surrender"
+            ? await actBattle(created.id, "g_leave", { seq, action: { type: "surrender" } }, { ...deps, now: T0 + 1000 })
+            : await getBattle(created.id, "g_leave", { ...deps, now: T0 + ABANDON_MS + 1000 });
+          assert.ok(r.ok && r.outcome);
+          assert.deepEqual(r.outcome.rewards, { won: false, xp: [0, 0, 0], gold });
+          assert.equal(r.outcome.drop, null);
+          assert.equal((await loadProfile(profiles, "g_leave")).profile.quests.weekStats.play ?? 0, 0);
+        }
   });
 
   it("xác thực lựa chọn round ở server và không commit request lỗi", async () => {
@@ -939,6 +1009,38 @@ describe("trận sinh tồn", () => {
         );
       }),
     );
+  });
+
+  it("vượt từ 3 đợt mới thưởng như thắng trận, ít hơn thì như thua nhưng vẫn giữ vàng theo đợt", async () => {
+    const parsed = parseNewBattle({ ...input, survival: true });
+    assert.ok(parsed);
+    const endAt = async (wave: number) => {
+      const store = new MemoryMatchStore();
+      const profiles = new MemoryProfileStore();
+      const deps = { store, profiles, now: T0, seed: 40, newId: () => `m_win_${wave}` };
+      const created = await createBattleFor("g_win", parsed, deps);
+      assert.ok(created.ok);
+      const record = (await store.get(created.id))!;
+      const battle = structuredClone(record.match.battle);
+      battle.sides[1].fighters.forEach((fighter) => (fighter.hp = 0));
+      battle.winner = 0;
+      battle.turn.deadline = null;
+      const seq = record.match.seq + 1;
+      const survival = { ...record.match.survival!, wave };
+      assert.ok(await store.save({ ...record, match: { ...record.match, battle, survival, seq } }, record.match.seq));
+      const ended = await actBattle(created.id, "g_win", { seq, action: { type: "endRun" } }, { ...deps, now: T0 + 100 });
+      assert.ok(ended.ok);
+      const outcome = ended.outcome!;
+      assert.equal(outcome.survival!.cleared, wave);
+      assert.equal(outcome.survival!.gold, SURVIVAL_WAVE_GOLD * wave);
+      return outcome.rewards;
+    };
+    const two = await endAt(SURVIVAL_WIN_WAVES - 1);
+    const three = await endAt(SURVIVAL_WIN_WAVES);
+    assert.equal(two.won, false);
+    assert.equal(three.won, true);
+    assert.equal(three.xp[0]! / two.xp[0]!, BASE_XP.win / BASE_XP.loss);
+    assert.equal(three.gold - two.gold, WIN_GOLD);
   });
 
   it("nghỉ giữa đợt chưa cộng thưởng, sang đợt kế, dừng lại thì ghi kỷ lục và vàng", async () => {

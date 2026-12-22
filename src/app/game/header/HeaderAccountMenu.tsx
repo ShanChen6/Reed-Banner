@@ -66,7 +66,7 @@ export default function HeaderAccountMenu({ scene, account }: { scene: Scene; ac
           {/* Chấm son ở avatar: có thư chưa xem trong Hòm thư. */}
           {mail.unread > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-[var(--wood)] bg-[var(--lacquer)]" />}
         </span>
-        <span className="hidden max-w-[6.5rem] truncate font-serif text-sm font-semibold lg:block xl:max-w-[8rem] xl:text-base">{name}</span>
+        <span className="header-user-name hidden max-w-[6.5rem] truncate font-serif text-sm font-semibold lg:block xl:max-w-[8rem] xl:text-base">{name}</span>
         <span className="sr-only lg:hidden">{`Tài khoản: ${name}`}</span>
         {mail.unread > 0 && <span className="sr-only">{`, ${mail.unread} thư mới`}</span>}
         <svg

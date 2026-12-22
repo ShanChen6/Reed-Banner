@@ -33,6 +33,8 @@ export type PvpFormat = "duel" | "team";
 
 /** Số mục nhật ký giữ lại trong trận. */
 export const PVP_LOG_SIZE = 80;
+/** Số lần ra tay gần nhất giữ đủ sự kiện; client hỏi mỗi 1,5 giây nên vài lần là đủ để không sót. */
+const PVP_MOVES_KEPT = 6;
 
 /** Sự kiện nào đáng đưa vào nhật ký: bỏ các sự kiện mang cả bàn cờ hoặc chỉ để kiểm tra. */
 const LOGGED: ReadonlySet<BattleEvent["type"]> = new Set(["turnStart", "skill", "whirl", "damage", "heal", "ko", "passive", "timeout", "frozenSkip", "chase", "combo", "end"]);
@@ -108,6 +110,14 @@ export interface PvpState {
   readonly log: readonly PvpLogEntry[];
   /** Mã của mục nhật ký kế tiếp. */
   readonly logNext: number;
+  /** Vài lần ra tay gần nhất với đủ sự kiện (có bàn cờ) để máy của cả hai phe diễn lại; thiếu ở trận lưu trước 23/12/2026. */
+  readonly moves?: readonly PvpMove[];
+}
+
+/** Một lần ra tay (hoặc một lần chạy bù) với đủ sự kiện để diễn lại. */
+export interface PvpMove {
+  readonly id: number;
+  readonly events: readonly BattleEvent[];
 }
 
 export interface PvpLogEntry {
@@ -206,7 +216,15 @@ export function createPvpMatch(config: PvpConfig): { state: PvpState; events: Ba
   };
 }
 
-/** Thêm sự kiện của một lần ra tay (hoặc chạy bù) vào nhật ký trận; chỉ giữ các sự kiện nhỏ gọn, tối đa `PVP_LOG_SIZE` mục mới nhất. */
+/** Ghi sự kiện của một lần ra tay (hoặc chạy bù) vào trận: nhật ký để đọc và `moves` để hai bên diễn lại. */
+export function pvpRecord(state: PvpState, events: readonly BattleEvent[]): PvpState {
+  if (events.length === 0) return state;
+  const past = state.moves ?? [];
+  const move: PvpMove = { id: (past.at(-1)?.id ?? 0) + 1, events };
+  return { ...pvpLogAppend(state, events), moves: [...past, move].slice(-PVP_MOVES_KEPT) };
+}
+
+/** Phần nhật ký của `pvpRecord`: chỉ giữ các sự kiện nhỏ gọn, tối đa `PVP_LOG_SIZE` mục mới nhất. */
 export function pvpLogAppend(state: PvpState, events: readonly BattleEvent[]): PvpState {
   const fresh = events.filter((e) => LOGGED.has(e.type));
   if (fresh.length === 0) return state;

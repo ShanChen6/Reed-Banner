@@ -46,7 +46,12 @@ export interface AccountStore {
    * giữ tên hiển thị). Trả về false nếu tên đã thuộc tài khoản khác.
    */
   createPassword(accountId: string, username: string, hash: string, now: number): Promise<boolean>;
+  /** Ghi số lần sai và khóa tạm. */
   updatePassword(username: string, patch: PasswordPatch): Promise<void>;
+  /** Đổi mật khẩu, mở khóa tạm và tăng số phiên của tài khoản, cùng một lần ghi: mọi máy đang đăng nhập bị đăng xuất. */
+  replacePassword(username: string, hash: string): Promise<void>;
+  /** Số phiên hiện tại; 0 nếu là khách hoặc tài khoản chưa đổi mật khẩu lần nào. */
+  sessionVersion(accountId: string): Promise<number>;
   /** Tài khoản có email (đã xác nhận) này, nếu có. */
   accountByEmail(email: string): Promise<string | null>;
   /** Đặt email đã xác nhận cho tài khoản; false nếu email đang thuộc tài khoản khác hoặc tài khoản không có. */
@@ -89,7 +94,7 @@ export interface PasswordRecord {
   readonly lockedUntil: number | null;
 }
 
-export type PasswordPatch = Partial<Pick<PasswordRecord, "hash" | "failedCount" | "lockedUntil">>;
+export type PasswordPatch = Partial<Pick<PasswordRecord, "failedCount" | "lockedUntil">>;
 
 /**
  * Đăng nhập: danh tính đã thuộc tài khoản nào thì vào tài khoản đó (khách hiện tại, nếu có, bị bỏ lại).
@@ -113,6 +118,7 @@ export class MemoryAccountStore implements AccountStore {
   private readonly tokens = new Map<string, EmailToken>();
   private readonly identities = new Map<string, { provider: ProviderId; accountId: string }>();
   private readonly passwords = new Map<string, PasswordRecord>();
+  private readonly sessions = new Map<string, number>();
 
   async accountForIdentity(provider: ProviderId, subject: string): Promise<string | null> {
     return this.identities.get(`${provider}:${subject}`)?.accountId ?? null;
@@ -156,6 +162,17 @@ export class MemoryAccountStore implements AccountStore {
   async updatePassword(username: string, patch: PasswordPatch): Promise<void> {
     const r = this.passwords.get(username);
     if (r) this.passwords.set(username, { ...r, ...patch });
+  }
+
+  async replacePassword(username: string, hash: string): Promise<void> {
+    const r = this.passwords.get(username);
+    if (!r) return;
+    this.passwords.set(username, { ...r, hash, failedCount: 0, lockedUntil: null });
+    this.sessions.set(r.accountId, (this.sessions.get(r.accountId) ?? 0) + 1);
+  }
+
+  async sessionVersion(accountId: string): Promise<number> {
+    return this.sessions.get(accountId) ?? 0;
   }
 
   async accountByEmail(email: string): Promise<string | null> {

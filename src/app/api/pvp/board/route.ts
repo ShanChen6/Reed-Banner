@@ -10,7 +10,7 @@ import { seasonStore } from "@/server/store";
 
 export async function GET(request: NextRequest) {
   if (!pvpEnabled()) return NextResponse.json({ error: "featureDisabled" }, { status: 503, headers: { "cache-control": "no-store" } });
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner || !(await isSignedInAccount(owner))) return loginRequiredResponse();
   return NextResponse.json(await seasonBoardView(seasonStore(), "pvp", seasonKey(Date.now()), owner), { headers: { "cache-control": "no-store" } });
 }

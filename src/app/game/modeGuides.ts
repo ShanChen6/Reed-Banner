@@ -3,9 +3,11 @@
 // Số liệu lấy từ hằng số trong src/core và luật ở docs/02-game-modes/; đổi luật thì sửa cả hai nơi.
 
 import { ARENA_ATTACKS_PER_DAY, ARENA_WIN_GOLD } from "@/core/arena/arena";
+import { PVP_BOT_AFTER_MS, PVP_DRAFT_BANS_PER_SIDE, PVP_GOLD_DAILY_CAP, PVP_GOLD_LOSS, PVP_GOLD_WIN, PVP_TEAM_MIN_HEROES, PVP_TEAM_SOLO_MS } from "@/core/pvp";
 import { DAILY_GOLD } from "@/core/daily/daily";
+import { FORFEIT_GOLD_TURN } from "@/core/progress/progress";
 import { CHECKIN_DAY_GOLD, CHECKIN_MILESTONES } from "@/core/progress/quests";
-import { SURVIVAL_BOSS_EVERY, SURVIVAL_WAVE_GOLD } from "@/core/survival/survival";
+import { SURVIVAL_BOSS_EVERY, SURVIVAL_WAVE_GOLD, SURVIVAL_WIN_WAVES } from "@/core/survival/survival";
 import { TRIAL_FLOORS } from "@/core/progress/dualTowerState";
 import { DT_ITEM_PICKS, DT_LEVELS } from "@/core/do-tham";
 import { SL_AID_USE_MAX, SL_LEVELS, SL_START_AIDS, type SlAid } from "@/core/su-lo";
@@ -50,6 +52,11 @@ export interface ModeGuide {
   readonly goal: string;
   /** Các bước chơi theo thứ tự. */
   readonly steps: readonly string[];
+  /**
+   * Từng lối chơi của trò có nhiều chế độ (Shan 23/12/2026: Hướng dẫn chưa tả hết các chế độ), dạng "Tên thẻ: đấu với ai, vào
+   * thế nào, khác gì, có thưởng không." Tên phải đúng tên thẻ trên màn.
+   */
+  readonly modes?: readonly string[];
   /** Luật dễ nhầm, nên đọc trước khi chơi. */
   readonly rules: readonly string[];
   /** Thưởng và bảng xếp hạng. */
@@ -162,6 +169,7 @@ const BATTLE_ITEMS: GuideItems = {
     `Đánh 3 đấu 3: người vừa ra tay phải nghỉ một lượt, máy sáng sẵn người kế tiếp, bạn chạm chân dung để đổi người khác. Đòn ${TILE_NAME.kiem} đánh vào đối thủ đứng đối diện; đối diện đã gục thì đánh người gần nhất. Đánh 1 đấu 1 thì máu mỗi bên gấp đôi.`,
     `Lương chung cả đội, bắt đầu ${FOOD_START} và tụt ${FOOD_UPKEEP} mỗi lượt của phe mình. Từ 70 trở lên đội hăng hái, đánh mạnh thêm 15%. Dưới 30 là đói: sát thương giảm 25%, năng lượng từ ${TILE_NAME.amDuong} còn một nửa. Cạn lương thì sát thương còn một nửa và mỗi lượt mất 3% máu.`,
     "Nguyên tố: đánh hệ mình khắc thì thêm 25% sát thương, đánh hệ khắc mình thì giảm 25%, đánh hệ mình sinh ra thì thêm 10%. Kim khắc Mộc, Mộc khắc Thổ và Phong, Thủy khắc Hỏa, Hỏa khắc Kim, Thổ khắc Thủy và Lôi, Lôi khắc Thủy, Phong khắc Thổ.",
+    `Đầu hàng thì trận tính là thua, không có kinh nghiệm và không có đồ rơi. Đầu hàng trước lượt ${FORFEIT_GOLD_TURN} thì mất cả vàng đã nhặt trên bàn, từ lượt ${FORFEIT_GOLD_TURN} trở đi thì giữ. Bỏ dở trận quá 24 giờ cũng tính như đầu hàng. Trấn Ải đã vượt đợt nào thì vẫn thưởng theo số đợt đó.`,
     `Từ lượt ${SPIRIT_DECAY_START_TURN} của phe, Tinh thần từng tướng giảm dần: máu hồi và khiên mới nhận yếu đi, còn 20% từ lượt 44. Trận càng dài càng nên dồn sát thương thay vì chờ hồi máu.`,
     "Bàn hết nước đi thì tự xáo lại, không tính lượt. Đối thủ do máy điều khiển chịu đúng luật như bạn.",
   ],
@@ -180,6 +188,11 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Bị giam ở Lao Ngục thì đầu lượt chọn đổ thử tìm đôi, hoặc nộp tiền chuộc để đi ngay.",
       "Sở Điền Địa, Bến Sông Đáy, Hội Cờ Lau và lúc phải bán đất: chọn ô sáng lên trên bàn. Chạm một ô bất kỳ để xem giá và tô.",
     ],
+    modes: [
+      `Đoạt bảo: đấu 1 đến 3 sứ quân do máy cầm, có vàng theo hạng, tối đa ${DTK_REWARDS_PER_DAY} ván có vàng mỗi ngày. Cần trình danh.`,
+      "Thư hùng: 2 đến 4 ghế trên cùng một máy, mỗi ghế là người hoặc máy, chuyền tay nhau đổ xúc xắc. Giao hữu, không có vàng, không cần trình danh.",
+      `Thương hội: đấu bạn bè trên máy khác nhau. Một người bấm Mở phòng rồi gửi mã, người kia nhập mã; ghế trống thì chủ phòng cho máy ngồi vào. Mỗi quyết định có ${DTK_TURN_MS / 1000} giây, có vàng như Đoạt bảo. Cần trình danh.`,
+    ],
     rules: [
       `Mỗi lần đi qua Hoa Lư lĩnh ${SALARY} quan lương vòng. Đổ ra đôi được đổ thêm một lần, tối đa một lần mỗi lượt.`,
       `Năm bậc nhà: ${LEVEL_NAME.slice(1).join(", ")}. Giá đất mỗi khu một khác; mỗi bậc tốn nửa giá đất của khu, riêng ${LEVEL_NAME[5]} tốn bằng giá đất và chỉ xây được khi giữ đủ cả dãy (hùng cứ).`,
@@ -187,12 +200,12 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       `Đất chia 3 dãy đôi và 6 dãy ba. Giữ đủ dãy đôi thì tô cả dãy nhân ${HOLD_RATE}; dãy ba đủ ba ô nhân ${HOLD3_RATE}; chưa đủ dãy thì không nhân. Ô đang mở Hội Cờ Lau thu tô gấp ${FESTIVAL_RATE}, tới khi có người mở hội nơi khác. Ba ô có đèn lồng là lễ hội nhỏ suốt ván, tô nhân ${FAIR_RATE.toLocaleString("vi-VN")}.`,
       `Thiên tai: rút quẻ Động đất hoặc Bão lũ thì bạn chọn một ngôi nhà của nhà khác. Động đất làm nhà đó sập một bậc; Bão lũ bắt nhà đó sửa ${RUIN_MIN} tới ${RUIN_MAX} lượt của chủ, trong lúc sửa không thu tô. ${LEVEL_NAME[5]} không bị thiên tai.`,
       "Thắng ngay: giữ hết đất trên một cạnh bàn (không tính danh thắng), hoặc giữ đủ bốn danh thắng.",
-      `Mua lại đất người khác tốn gấp ${BUYOUT_RATE} giá trị ô (đất và nhà), trả cho chủ đất, nhà giữ nguyên. ${LEVEL_NAME[5]} và danh thắng đã có chủ thì không ai mua lại được.`,
+      `Mua lại đất người khác tốn gấp ${BUYOUT_RATE} giá trị ô (đất và nhà), trả cho chủ đất, nhà giữ nguyên. ${LEVEL_NAME[5]} và danh thắng đã có chủ thì không ai mua lại được. Không đủ tiền mua lại thì hộp vẫn hiện và báo còn thiếu bao nhiêu.`,
       `Ô riêng: Vận khí rút quẻ thời loạn; Thuế đinh nộp một phần mười tiền mặt; Cống nạp nộp ${TRIBUTE_BASE} quan cộng ${TRIBUTE_PER_LEVEL} quan mỗi bậc nhà; Sở Điền Địa mua một ô trống bất kỳ.`,
       `Bốn danh thắng (Đền Hùng, Núi Tản Viên, Chùa Dâu, Tràng An) giá ${SCENIC_PRICE} quan, không xây nhà. Tô theo số danh thắng cùng một chủ: ${SCENIC_RENT.slice(1).join(", ")} quan cho 1, 2, 3, 4 nơi. Danh thắng chỉ mua được khi còn trống, đã có chủ thì không bị mua lại; vẫn mở hội được.`,
       `Góc bàn: Bến Sông Đáy trả ${BOAT_FARE} quan để tới ô bất kỳ; Hội Cờ Lau mở hội trên đất mình; Lao Ngục chỉ là ô ghé qua nếu không bị giam.`,
       `Bị giam khi rút quẻ Bị quan bắt giam. Trong ngục, mỗi lượt đổ thử một lần: ra đôi thì ra và đi luôn; hỏng ${JAIL_TRIES} lần thì mãn hạn, ra và đi theo lần đổ cuối. Nộp ${JAIL_BAIL} quan chuộc thì ra ngay đầu lượt. Bị giam vẫn thu tô bình thường.`,
-      `Thiếu tiền thì bán đất lại cho triều đình được ${Math.round(SELL_RATE * 100)}% giá trị. Bán hết vẫn thiếu là phá sản: tiền còn lại về chủ nợ, đất về trống. Không đổi hay bán đất cho nhau.`,
+      `Thiếu tiền thì bán đất lại cho triều đình được ${Math.round(SELL_RATE * 100)}% giá trị. Chọn nhiều ô rồi bán một lần, bán dư cũng được để còn tiền cho lượt sau; nút Chọn giúp tìm các ô vừa đủ. Bán hết vẫn thiếu là phá sản: tiền còn lại về chủ nợ, đất về trống. Không đổi hay bán đất cho nhau.`,
       `Thương hội và Thư hùng có từ hai người thật: mỗi quyết định có ${DTK_TURN_MS / 1000} giây, quá giờ máy đi thay một bước; quá giờ hai lần liền thì máy đi thay luôn tới khi bạn bấm lại. Rời ván tính như phá sản.`,
     ],
     rewards: [
@@ -266,6 +279,12 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Không còn chỗ đáng đi thì bấm Bỏ lượt. Hai bên cùng bỏ lượt thì ván dừng để đếm điểm.",
       "Khi đếm điểm, máy đánh dấu quân chết bằng gạch chéo. Bấm vào nhóm quân để sửa, rồi bấm Chốt điểm.",
     ],
+    modes: [
+      "Luyện kỳ: đấu sứ quân do máy cầm, chọn được luật, cỡ bàn, độ khó, ai đi trước. Mỗi sứ quân một lối đánh và nhịp nghĩ riêng, nước dễ đáp nhanh, thế khó nghĩ lâu hơn. Được đi lại, không có vàng.",
+      "Đoạt bảo: đấu sứ quân có thưởng vàng theo độ khó, tối đa 3 ván mỗi ngày. Không đi lại, cần trình danh.",
+      "Thư hùng: hai người thay phiên trên cùng một máy, được đi lại, không có vàng.",
+      "Luận kỳ: hai người trên hai máy, vào chung bằng mã phòng. Người mở phòng chọn luật, cỡ bàn, đồng hồ 10, 20 hoặc 30 phút mỗi bên và đi trước. Hết giờ là thua. Cần trình danh, không có vàng.",
+    ],
     rules: [
       "Mỗi nhóm quân liền nhau (nối theo đường kẻ, không tính chéo) cần ít nhất một khí, tức giao điểm trống kề bên. Hết khí thì cả nhóm bị bắt khỏi bàn.",
       "Không được đặt quân vào chỗ hết khí, trừ khi nước ấy bắt được quân bên kia.",
@@ -274,6 +293,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Bắt quân trước: ván nhập môn bắt đầu từ thế chéo giữa bàn, ai bắt được quân trước là thắng.",
       "Nguyên tố chỉ đổi hình quân và nền đất, không đổi luật. Đất tô màu trong ván là ước lượng vùng ảnh hưởng, điểm thật chỉ tính lúc đếm.",
       "Luyện kỳ và Thư hùng được bấm Đi lại. Đoạt bảo và Luận kỳ không có đi lại. Bấm Đầu hàng là thua ván.",
+      "Xong ván, bấm Xem lại ván để đi lại từng nước ngay trên bàn: nút tới, lui, tự chạy, hoặc bấm một nước trong nhật ký.",
     ],
     rewards: [
       "Đoạt bảo: thắng được 20, 40 hoặc 80 vàng theo độ khó Dễ, Thường, Khó, tối đa 3 ván có vàng mỗi ngày. Ván chạy trên máy chủ, cần trình danh.",
@@ -300,6 +320,12 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Bấm quân khác để đổi quân, bấm ô trống không đi được để bỏ chọn. Bàn phím: mũi tên dò ô, Enter chọn.",
       "Mỗi nước đi ra là chốt, không có đi lại. Nhật ký trận bên phải ghi đủ mọi nước của hai bên.",
     ],
+    modes: [
+      "Luyện kỳ: đấu sứ quân do máy cầm, chọn được bên Đỏ hoặc Xanh, độ khó, bản đồ và đồng hồ (có thể không giới hạn). Không có vàng.",
+      "Đoạt bảo: đấu sứ quân có thưởng vàng theo độ khó, tối đa 3 ván mỗi ngày. Cần trình danh.",
+      "Thư hùng: hai người thay phiên trên cùng một máy, Đỏ đi trước. Không có vàng.",
+      "Luận kỳ: hai người trên hai máy, vào chung bằng mã phòng. Người mở phòng cầm Đỏ, chọn bản đồ và đồng hồ 10, 15 hoặc 30 phút mỗi bên. Hết giờ là thua. Cần trình danh, không có vàng.",
+    ],
     rules: [
       "Bàn có 11 cột (a đến k) và 12 hàng, quân đứng trên giao điểm. Mỗi bên 19 quân. Quân Đỏ của Bộ Lĩnh đi trước. Bản đồ chỉ đổi cảnh, đầm, sông và cầu luôn ở cùng chỗ.",
       "Địa hình: cột a và b là đầm, chỉ Chiến thuyền xuống được. Cột c là bãi lau, cả thuyền lẫn quân bộ đều đứng được. Cửa sông d6, e6, d7, e7 thuyền vào được. Quân bộ không lội qua đầm.",
@@ -311,6 +337,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Chiếu tướng: không được đi nước để Chủ tướng mình bị ăn ở nước sau. Hai Chủ tướng không được đứng đối mặt trên cùng một hàng hay một cột trống; Chủ tướng đang được chở hoặc trú trong Soái trướng thì không tính.",
       "Thắng khi Chủ tướng bên kia bị chiếu mà hết đường thoát, khi giữ ô Soái trướng bên kia đủ ba lượt của mình liên tiếp, hoặc khi bên kia hết giờ hay đầu hàng. Bên tới lượt không bị chiếu mà hết nước đi thì hòa.",
       "Không có đi lại ở mọi cách chơi: nước nào đã đi là chốt.",
+      "Xong ván, bấm Xem lại ván để đi lại từng nước ngay trên sa bàn: nút tới, lui, tự chạy, hoặc bấm một nước trong nhật ký.",
     ],
     items: {
       title: "Quân và cách đi",
@@ -455,12 +482,13 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Tướng gục tự đứng dậy sau 2 đợt, hoặc bạn trả 40 lương để hồi sinh ngay ở lúc nghỉ. Mỗi lần nghỉ được một người, với 30% máu.",
       "Bàn cờ giữ nguyên qua các đợt. Năng lượng và Nộ giữ lại, hiệu ứng thì xóa.",
       "Lúc nghỉ giữa đợt, bạn có thể tạm nghỉ rồi quay lại sau, kể cả ở thiết bị khác. Tiến độ giữ tới hết mùa tuần (thứ Hai 0 giờ).",
-      "Đang đánh dở một đợt mà bỏ quá 24 giờ thì không bị xử thua: lượt chơi dừng ở đợt cuối đã vượt qua.",
+      "Đang đánh dở một đợt mà bỏ quá 24 giờ thì lượt chơi dừng ở đợt cuối đã vượt qua. Chưa vượt đợt nào thì tính như đầu hàng.",
       "Mỗi lúc chỉ có một lượt chơi. Muốn mở lượt mới thì tiếp tục hoặc dừng lượt đang dở trước.",
     ],
     items: BATTLE_ITEMS,
     rewards: [
       `${SURVIVAL_WAVE_GOLD} vàng cho mỗi đợt vượt qua, cộng vàng và sách nhặt trên bàn cờ.`,
+      `Vượt từ ${SURVIVAL_WIN_WAVES} đợt thì kinh nghiệm và đồ rơi tính như thắng trận. Ít hơn thì tính như trận thua.`,
       "Xếp hạng theo số đợt giữ được, có bảng mùa theo tuần và thưởng vàng theo hạng cuối mùa. Số đợt lên bảng ngay khi bạn vượt qua, không cần dừng lượt chơi.",
       "Bậc theo kỷ lục số đợt: Đồng 1, Bạc 5, Vàng 10, Bạch Kim 15, Kim Cương 20, Huyền Thoại 25. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị ở thẻ Công trạng, mỗi bậc một lần.",
     ],
@@ -511,6 +539,12 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Chọn một trong ba đối thủ được bày, hoặc bấm Đổi đối thủ để bày lại, miễn phí. Thẻ đối thủ cho xem tên và đội hình của họ.",
       "Đánh trận. Điểm hạng đổi ngay sau trận.",
     ],
+    modes: [
+      `Phá Doanh: đánh 3 đấu 3 với đội phòng thủ của người khác do máy điều khiển, ${ARENA_ATTACKS_PER_DAY} lượt mỗi ngày. Không cần đối phương đang có mặt.`,
+      `Thư Hùng 1vs1: hai người đấu trực tiếp, mỗi bên chỉ có Đinh Bộ Lĩnh, chọn hệ và nghề trước trận. Hệ thống ghép người có điểm gần bạn; chờ quá ${PVP_BOT_AFTER_MS / 1000} giây mà không có ai thì gặp một tướng do máy điều khiển, trận đó không đổi điểm hạng.`,
+      `Thư Hùng 3vs3 xếp hạng: sáu người, mỗi người điều khiển một tướng. Cần có từ ${PVP_TEAM_MIN_HEROES} tướng. Hai phe lần lượt cấm, mỗi phe ${PVP_DRAFT_BANS_PER_SIDE} tướng, rồi lần lượt chọn; cả trận chỉ có một Đinh Bộ Lĩnh. Thiếu người thì máy điền chỗ; chỉ có một mình bạn chờ quá ${PVP_TEAM_SOLO_MS / 1000} giây thì đánh cùng và đánh với tướng máy.`,
+      "Phòng 3vs3: giao hữu với bạn bè. Một người lập phòng rồi gửi mã, mỗi người chọn một tướng, chỗ trống để máy. Không tính điểm hạng, không có vàng.",
+    ],
     rules: [
       `Phá Doanh có ${ARENA_ATTACKS_PER_DAY} lượt đánh mỗi ngày, đổi lúc 0 giờ (giờ Việt Nam).`,
       "Nâng cấp tướng hoặc đổi đội xong thì bấm nút mũi tên vòng cạnh đội phòng thủ để cập nhật theo Doanh Trại.",
@@ -525,6 +559,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     rewards: [
       `Thắng Phá Doanh nhận thưởng trận thường và thêm ${ARENA_WIN_GOLD} vàng.`,
       "Bậc hạng theo điểm hạng: Đồng, Bạc, Vàng, Bạch Kim, Kim Cương, Huyền Thoại. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị (từ Lục tới Cam) ở thẻ Công trạng, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận.",
+      `Thư Hùng: thắng ${PVP_GOLD_WIN} vàng, thua ${PVP_GOLD_LOSS} vàng, mỗi ngày tối đa ${PVP_GOLD_DAILY_CAP} vàng. Trận có tướng máy thì ít vàng hơn.`,
       "Thư Hùng có một dải bậc hạng chung cho 1vs1 và 3vs3, tính theo điểm hạng cao hơn của hai thể thức, cùng mốc và thưởng với Phá Doanh.",
       "Bảng mùa theo tuần chỉ tính các trận bạn đi đánh, không tính phòng thủ. Hạng cuối mùa có thưởng vàng.",
     ],
@@ -545,6 +580,10 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Lấp kín một hàng hoặc một cột (từ 3 ô chơi được trở lên) thì quân ở đó được dọn đi, ô vẫn giữ vệt khai thông và bạn có thêm chỗ đặt.",
       "Không còn chỗ đặt quân hiện tại thì bấm Bỏ Lệnh để đổi quân khác.",
       "Khai thông hết mọi ô chơi được là thắng và hiện cả bản đồ.",
+    ],
+    modes: [
+      "Bày trận: chơi tự do, đủ các bậc và bậc Tùy chỉnh tự chọn cỡ sa bàn. Không thưởng, không cần trình danh.",
+      "Tranh kỳ: mọi người trong cùng một kỳ chơi cùng một sa bàn, tính điểm và lên bảng. Bậc Thường và Khó đổi đề mỗi ngày lúc 0 giờ, Đại trận đổi mỗi thứ Hai. Cần trình danh.",
     ],
     rules: [
       "Quân mới phải cùng nghề hoặc cùng hệ với từng quân kề (trên, dưới, trái, phải). Chỉ cần một quân kề không khớp là không đặt được.",
@@ -584,6 +623,10 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Dùng đạo cụ khi bí: bấm đạo cụ rồi chọn ô trên bàn.",
       "Hết khối và hết đạo cụ thì hết màn. Quân còn sót bị trừ tim (Thường) hoặc trừ giây (Cấp tốc), rồi sang màn sau.",
       `Thường: ván bắt đầu với ${KL_START_HEARTS} tim; không đủ tim đỡ số quân sót thì hết ván. Cấp tốc: hết giờ là hết ván.`,
+    ],
+    modes: [
+      "Thường: không giới hạn thời gian. Quân còn sót cuối màn trừ vào tim, hết tim là hết ván.",
+      "Cấp tốc: chạy đua với đồng hồ. Dọn sạch bàn được thêm giây, quân còn sót trừ giây, hết giờ là hết ván.",
     ],
     rules: [
       `Bàn có ${KL_WIDTH} cột và ${KL_HEIGHT} hàng. Quân lẻ không xóa được; liền cạnh không tính đường chéo. Không có quân mới rơi vào.`,
@@ -702,6 +745,10 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Chọn hai yếu tố đặt lên đài theo thứ tự, rồi bấm ghép.",
       "Ghép đúng thì ra yếu tố mới (vật liệu, tri thức) hoặc ra tướng. Yếu tố mới vào kho để ghép tiếp ở các bước sau.",
       "Ghép ra tướng thì tướng ghi vào Tướng Lục của tài khoản. Ghép sai thì không ra gì, cặp ấy được đánh dấu để lần sau bạn khỏi đặt lại.",
+    ],
+    modes: [
+      "Hợp nguyên: dò công thức thoải mái. Một phiếu mở 15 lần ghép trong 24 giờ, nguyên liệu không mất. Ghép lại một công thức đã ra kết quả thì không trừ lần ghép.",
+      "Đoạt tướng: thi điểm theo tuần với bảy tướng đề cử. Mỗi lần ghép đều tiêu nguyên liệu, kể cả ghép sai hoặc ghép lại công thức cũ.",
     ],
     rules: [
       "Thứ tự có nghĩa: Lôi rồi Mộc khác Mộc rồi Lôi, hai công thức cho hai kết quả.",

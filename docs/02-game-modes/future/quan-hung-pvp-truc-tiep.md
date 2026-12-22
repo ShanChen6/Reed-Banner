@@ -25,8 +25,8 @@
 
 ### 1.2 Đấu máy khi vắng người (Shan chốt 27/11/2026)
 
-- **1vs1:** chờ quá **40 giây** (`PVP_BOT_AFTER_MS`) mà hàng đợi không có ai khác thì gặp một **nhân vật máy**. Còn người khác đang chờ (dù điểm cách xa) thì không ghép máy, đợi ghép người.
-- **3vs3:** chờ quá **45 giây** (`PVP_TEAM_SOLO_MS`) mà chỉ có một mình thì đánh cùng hai nhân vật máy, gặp ba nhân vật máy, dùng Đinh Bộ Lĩnh của mình, không qua cấm chọn. Từ hai người thật trở lên vẫn như cũ (máy điền chỗ sau 25 giây).
+- **1vs1:** chờ quá **60 giây** (`PVP_BOT_AFTER_MS`, Shan 23/12/2026) mà hàng đợi không có ai khác thì gặp một **nhân vật máy**. Còn người khác đang chờ (dù điểm cách xa) thì không ghép máy, đợi ghép người.
+- **3vs3:** chờ quá **60 giây** (`PVP_TEAM_SOLO_MS`) mà chỉ có một mình thì đánh cùng hai nhân vật máy, gặp ba nhân vật máy, dùng Đinh Bộ Lĩnh của mình, không qua cấm chọn. Từ hai người thật trở lên vẫn như cũ (máy điền chỗ sau 60 giây, `PVP_TEAM_FILL_MS`).
 - **Nhân vật máy** là sứ quân, tướng lịch sử, Minh Nguyệt, Vũ Phong, dựng ở cấp Đinh Bộ Lĩnh của người chơi, chơi theo [tính cách](../../01-gameplay/ai.md#tính-cách-máy) riêng. Chỗ máy điền ở 3vs3 xếp hạng cũng lấy từ danh sách này (trước là tướng khởi đầu).
 - **Ghi rõ là máy:** tên kèm "(Máy)", trận hiện tính cách, nét riêng và thoại vào trận, thắng, thua của nhân vật máy dẫn đầu phe đối thủ.
 - **Không tính điểm hạng, không vào bảng mùa**; vẫn có vàng (giảm theo số máy như mọi trận có máy, chung trần vàng mỗi ngày). Phá trận hoặc bị máy thay thì không có vàng.

@@ -4,7 +4,7 @@ import { claimDestinyReward } from "@/server/destiny";
 import { guestOf, isSignedInAccount, loginRequiredResponse, readJson, serverDeps } from "@/server/http";
 
 export async function POST(request: NextRequest) {
-  const owner = guestOf(request);
+  const owner = await guestOf(request);
   if (!owner) return NextResponse.json({ error: "no_run" }, { status: 403 });
   if (serverDeps().destinyEnabled && !(await isSignedInAccount(owner))) return loginRequiredResponse();
   const result = await claimDestinyReward(owner, await readJson(request), serverDeps());

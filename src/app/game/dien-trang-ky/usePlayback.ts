@@ -16,6 +16,8 @@ const ROLL_FRAMES = 7;
 const ROLL_FRAME_MS = 70;
 const AFTER_ROLL_MS = 260;
 const HOP_MS = 150;
+/** Quân đứng yên ở ô đích một nhịp rồi mới hiện việc xảy ra ở ô đó (Shan 23/12/2026). */
+const LAND_MS = 320;
 /** Đi xa (đò, quẻ về Hoa Lư) thì nhảy nhanh hơn để cả quãng không quá chừng này. */
 const MOVE_MAX_MS = 1500;
 const PAUSE_MS = 520;
@@ -151,12 +153,12 @@ function rawSteps(e: DtkEvent, face: () => number, fast: boolean, isMine: (seat:
       const seat = e.seat;
       const dist = e.back ? (e.from - e.to + BOARD_SIZE) % BOARD_SIZE : (e.to - e.from + BOARD_SIZE) % BOARD_SIZE;
       if (fast || dist === 0 || (e.back && dist > BACK_JUMP)) {
-        return [{ wait: fast ? 80 : 300, apply: (f) => mark({ ...f, pos: f.pos.map((p, i) => (i === seat ? e.to : p)) }), cue: dist === 0 ? undefined : cue }];
+        return [{ wait: fast ? 80 : 300 + LAND_MS, apply: (f) => mark({ ...f, pos: f.pos.map((p, i) => (i === seat ? e.to : p)) }), cue: dist === 0 ? undefined : cue }];
       }
       const hop = Math.min(HOP_MS, Math.floor(MOVE_MAX_MS / dist));
       return Array.from({ length: dist }, (_, k) => {
         const at = (e.from + (e.back ? -(k + 1) : k + 1) + BOARD_SIZE) % BOARD_SIZE;
-        return { wait: hop, apply: (f: Frame) => (k === dist - 1 ? mark : (x: Frame) => x)({ ...f, pos: f.pos.map((p, i) => (i === seat ? at : p)) }), cue };
+        return { wait: k === dist - 1 ? hop + LAND_MS : hop, apply: (f: Frame) => (k === dist - 1 ? mark : (x: Frame) => x)({ ...f, pos: f.pos.map((p, i) => (i === seat ? at : p)) }), cue };
       });
     }
     case "omen":

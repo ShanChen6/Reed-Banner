@@ -3,7 +3,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { httpStatus, type Deps, type ServiceResult } from "./battles";
-import { GUEST_COOKIE, newGuestId, signGuest, verifyGuest } from "./guest";
+import { cookieOwner } from "./cookieOwner";
+import { GUEST_COOKIE, newGuestId, signGuest } from "./guest";
 import { arenaStore, dailyStore, destinyLeaderboardStore, leaderboardStore, matchStore, profileStore } from "./store";
 import { expeditionFlag, tradeFlag, formationRankedEnabled, tamTuongKyEnabled, tamTuongKyPack2Enabled, tamTuongKyPack3Enabled, tamTuongKyRankedEnabled, towerFeatureFlags } from "./featureFlags";
 import type { TamTuongKyDeps, TtkRankedResult, TtkServiceResult } from "./tamTuongKy";
@@ -16,16 +17,15 @@ import { TRADE_BOT_OWNERS } from "@/core/trade";
 
 /** Cookie khách sống 30 ngày, khớp với hạn xóa tài khoản khách không hoạt động. */
 const GUEST_MAX_AGE = 30 * 24 * 60 * 60;
-/** Sau khi đăng nhập OAuth, cùng cookie đó sống 1 năm. */
-export const LOGIN_MAX_AGE = 365 * 24 * 60 * 60;
+/** Sau khi đăng nhập, cùng cookie đó sống 1 năm. */
+const LOGIN_MAX_AGE = 365 * 24 * 60 * 60;
 
 /** Cookie ngắn hạn giữ state và PKCE verifier trong lúc đăng nhập OAuth. */
 export const PENDING_COOKIE = "colau_oauth";
 export const PENDING_MAX_AGE = 10 * 60;
 
-/** Đặt cookie tài khoản (khách hoặc đã đăng nhập; cùng một cookie, khác hạn). */
-export function setAccountCookie(res: NextResponse, id: string, maxAge = GUEST_MAX_AGE): void {
-  res.cookies.set(GUEST_COOKIE, signGuest(id), {
+function setCookie(res: NextResponse, value: string, maxAge: number): void {
+  res.cookies.set(GUEST_COOKIE, value, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -34,8 +34,19 @@ export function setAccountCookie(res: NextResponse, id: string, maxAge = GUEST_M
   });
 }
 
-export function guestOf(request: NextRequest): string | null {
-  return verifyGuest(request.cookies.get(GUEST_COOKIE)?.value);
+/** Đặt cookie cho khách vừa tạo. */
+export function setGuestCookie(res: NextResponse, id: string): void {
+  setCookie(res, signGuest(id), GUEST_MAX_AGE);
+}
+
+/** Đặt cookie sau khi đăng nhập, đăng ký hoặc đặt lại mật khẩu: mang số phiên hiện tại của tài khoản. */
+export async function setLoginCookie(res: NextResponse, id: string): Promise<void> {
+  setCookie(res, signGuest(id, await accountStore().sessionVersion(id)), LOGIN_MAX_AGE);
+}
+
+/** Tài khoản (khách hoặc đã đăng nhập) gửi request; null nếu chưa có cookie hoặc phiên đã bị đăng xuất. */
+export function guestOf(request: NextRequest): Promise<string | null> {
+  return cookieOwner(request.cookies.get(GUEST_COOKIE)?.value);
 }
 
 /** Đã có tài khoản đăng nhập (không phải khách). Chế độ online có bảng xếp hạng và thưởng chỉ cho tài khoản này. */
@@ -77,7 +88,7 @@ export function respond(result: ServiceResult, newGuest?: string): NextResponse 
   const res = result.ok
     ? NextResponse.json({ id: result.id, view: result.view, events: result.events, outcome: result.outcome, now })
     : NextResponse.json({ error: result.error, view: result.view, now }, { status: httpStatus(result.error) });
-  if (newGuest) setAccountCookie(res, newGuest);
+  if (newGuest) setGuestCookie(res, newGuest);
   return res;
 }
 

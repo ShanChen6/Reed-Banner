@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   applyProfileAction,
+  MAIL_KEEP_DAYS,
   autoRewardId,
   newProfile,
   parseProfile,
@@ -12,7 +13,7 @@ import {
 import { openProfile } from "../../src/server/autoRewards";
 import { MemoryDailyStore } from "../../src/server/daily";
 import type { FormationDeps } from "../../src/server/formation";
-import { MemoryProfileStore, loadProfile, updateProfile } from "../../src/server/profiles";
+import { MemoryProfileStore, loadProfile, loadSettledProfile, updateProfile } from "../../src/server/profiles";
 import { MemoryRankRewardStore, autoClaimRankRewards, claimRankReward, dailySource, type RankRewardDeps } from "../../src/server/rankRewards";
 
 const DAY = 24 * 3600_000;
@@ -77,6 +78,24 @@ describe("Hòm thư thưởng tự nhận", () => {
     assert.ok(all.ok);
     assert.equal("autoRewards" in all.profile, false);
     assert.equal(all.profile.gold, 140); // xóa thư không trừ vàng
+  });
+
+  it("thư tự xóa sau 30 ngày khi mở game, vàng đã cộng vẫn giữ", async () => {
+    const store = new MemoryProfileStore();
+    const { profile } = settleForgottenQuests(playedYesterday(), NOW);
+    const old = profile.autoRewards!.map((r, i) => (i === 0 ? r : { ...r, at: NOW + DAY }));
+    await store.put("a_mail", { ...profile, autoRewards: old }, 0);
+    const limit = NOW + MAIL_KEEP_DAYS * DAY;
+    const onTime = await loadSettledProfile(store, "a_mail", limit);
+    assert.equal(onTime.profile.autoRewards?.length, 2);
+    const late = await loadSettledProfile(store, "a_mail", limit + 1);
+    assert.deepEqual(late.profile.autoRewards?.map((r) => r.key), [old[1]!.key]);
+    assert.equal(late.profile.gold, profile.gold);
+    assert.equal((await loadProfile(store, "a_mail")).profile.autoRewards?.length, 1);
+    const gone = await loadSettledProfile(store, "a_mail", limit + DAY + 1);
+    assert.equal(gone.profile.autoRewards, undefined);
+    // Không còn gì đổi thì không ghi thêm.
+    assert.equal((await loadSettledProfile(store, "a_mail", limit + DAY + 2)).version, gone.version);
   });
 
   it("dữ liệu rác trong autoRewards bị bỏ khi đọc hồ sơ", () => {

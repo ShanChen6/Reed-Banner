@@ -51,6 +51,7 @@ export function Bar({
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div
+      data-bar={keepValue ? "main" : "sub"}
       className="flex items-center gap-1.5 text-caption leading-none"
       aria-label={`${label} ${Math.round(value)}/${max}`}
       title={`${label} ${Math.round(value)}/${max}`}
@@ -70,6 +71,9 @@ export function Bar({
     </div>
   );
 }
+
+/** Số biểu tượng vừa một dòng ở thẻ hẹp nhất (cột 9rem của điện thoại xoay ngang, 10rem của máy tính bảng). */
+const EFFECT_SEATS = 4;
 
 export function FighterCard({
   fighter,
@@ -99,6 +103,10 @@ export function FighterCard({
 }) {
   const alive = isAlive(fighter);
   const comboBlocked = fighter.effects.some(e => e.kind === "silence" || e.kind === "freeze");
+  // Bị động đầy Nộ và Cơ hội chiếm chỗ trước, còn lại dành cho hiệu ứng; thừa thì còn một ô cho "+n".
+  const seats = EFFECT_SEATS - (rageTurns > 0 ? 1 : 0) - (fighter.comboReady && fighter.comboPassive ? 1 : 0);
+  const room = fighter.effects.length > seats ? seats - 1 : seats;
+  const hidden = Math.max(0, fighter.effects.length - room);
   const ref = useRef<HTMLButtonElement>(null);
   const lastFloat = floats.at(-1)?.id;
 
@@ -155,15 +163,15 @@ export function FighterCard({
       type="button"
       onClick={onClick}
       disabled={!onClick || !alive}
-      className={`relative w-full min-w-0 rounded-lg border border-l-4 border-frame-line-soft bg-wood-panel p-1.5 text-left max-sm:border-l md:p-2 lg:px-2 lg:py-1.5 landscape-short:p-1.5 ${ring} ${alive ? "" : "opacity-40 grayscale"} disabled:cursor-default`}
+      className={`relative w-full min-w-0 rounded-lg border border-l-4 border-frame-line-soft bg-wood-panel p-1.5 text-left max-sm:border-l md:p-2 lg:px-2 lg:py-1.5 landscape-short:p-1 ${ring} ${alive ? "" : "opacity-40 grayscale"} disabled:cursor-default`}
       style={{ borderLeftColor: ELEMENT_COLOR[fighter.element] }}
       title={cardTitle}
     >
       <PhoneFace fighter={fighter} leader={leader} rage={rage} rageTurns={rageTurns}
         combo={fighter.comboReady && fighter.comboPassive ? { id: fighter.comboPassive, blocked: comboBlocked } : null} />
       {/* Từ 640px: thẻ đầy đủ (tên, hệ nghề, các thanh, hàng hiệu ứng). Điện thoại dùng PhoneFace ở trên. */}
-      <div className="max-sm:hidden">
-      <div className="mb-1 lg:mb-0.5 flex flex-row items-center gap-1.5 sm:flex-col sm:items-start sm:gap-1 md:flex-row md:items-center md:gap-2 landscape-short:flex-row landscape-short:items-center landscape-short:gap-1.5">
+      <div className="fighter-body max-sm:hidden">
+      <div className="fighter-head mb-1 lg:mb-0.5 flex flex-row items-center gap-1.5 sm:flex-col sm:items-start sm:gap-1 md:flex-row md:items-center md:gap-2 landscape-short:flex-row landscape-short:items-center landscape-short:gap-1.5">
         <Portrait
           id={fighter.id}
           element={fighter.element}
@@ -185,7 +193,7 @@ export function FighterCard({
           </span>
         </div>
       </div>
-      <div className="space-y-1 lg:space-y-[3px]">
+      <div className="fighter-bars space-y-1 lg:space-y-[3px]">
         <Bar
           label={fighter.structure ? "Độ bền" : "Máu"}
           value={fighter.hp}
@@ -211,36 +219,35 @@ export function FighterCard({
           <Bar label="Nộ" value={rage} max={100} color="bg-stat-rage" />
         )}
       </div>
-      {/* Điện thoại: hàng hiệu ứng luôn giữ chỗ một dòng icon (không chữ) để hiệu ứng hiện, mất không đẩy bàn cờ và
-          màn trận không phải cuộn (Shan 16/12/2026). */}
-      {(fighter.effects.length > 0 || fighter.comboReady || rageTurns > 0) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 max-sm:mt-1 max-sm:h-6 max-sm:flex-nowrap max-sm:gap-1 max-sm:overflow-hidden lg:mt-1 lg:gap-1">
+      {/* Hàng hiệu ứng luôn giữ chỗ đúng một dòng biểu tượng, kể cả khi trống, để thẻ không cao thấp theo hiệu ứng
+          (Shan 23/12/2026: thẻ nhảy khi nhận hoặc hết hiệu ứng). Quá số ô thì gom vào "+n". */}
+      <div className="fighter-effects mt-1.5 flex h-7 items-center gap-1 overflow-hidden lg:mt-1 lg:h-5">
           {rageTurns > 0 && (
             <span
-              className="inline-flex items-center gap-1 rounded-lg bg-stat-rage/40 px-1 py-0.5 text-caption"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-stat-rage/40 lg:size-5"
               title={`Bị động khi đầy Nộ, ${passiveText(fighter.element)}, còn ${rageTurns} lượt`}
             >
-              <PassiveIcon id={ragePassiveId(fighter.element)} name={PASSIVES[fighter.element].name} className="size-3.5" />
-              <span className="max-sm:sr-only lg:sr-only">{PASSIVES[fighter.element].name}, {rageTurns}</span>
+              <PassiveIcon id={ragePassiveId(fighter.element)} name={PASSIVES[fighter.element].name} className="size-5 lg:size-4" />
+              <span className="sr-only">{PASSIVES[fighter.element].name}, {rageTurns}</span>
             </span>
           )}
           {fighter.comboReady && fighter.comboPassive && (
             <span
-              className={`inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-caption ${comboBlocked ? "bg-ash/50" : "bg-frame-bronze/40"}`}
+              className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg lg:size-5 ${comboBlocked ? "bg-ash/50" : "bg-frame-bronze/40"}`}
               title={`Do ${comboSource} mở${comboTarget ? `, mục tiêu ${comboTarget}` : ""}, ${comboTurns ? `${comboTurns} lượt thường kế tiếp` : "lượt hiện tại"}. Chọn hành động để tận dụng.`}
             >
-              <PassiveIcon id={fighter.comboPassive} name={COMBO_PASSIVES[fighter.comboPassive].name} className="size-3.5" />
-              <span className="max-sm:sr-only lg:sr-only">
+              <PassiveIcon id={fighter.comboPassive} name={COMBO_PASSIVES[fighter.comboPassive].name} className="size-5 lg:size-4" />
+              <span className="sr-only">
                 {COMBO_PASSIVES[fighter.comboPassive].name}
                 {comboBlocked ? ", bị chặn" : ""}
               </span>
             </span>
           )}
-          {fighter.effects.map((e) => (
-            <EffectBadge key={e.kind} kind={e.kind} value={e.value} turns={e.turns} className="size-7 max-sm:size-5 lg:size-5" />
+          {fighter.effects.slice(0, room).map((e) => (
+            <EffectBadge key={e.kind} kind={e.kind} value={e.value} turns={e.turns} className="size-7 shrink-0 lg:size-5" />
           ))}
+          {hidden > 0 && <span className="shrink-0 rounded-full bg-black/70 px-1 text-caption leading-5 font-bold">+{hidden}</span>}
         </div>
-      )}
       </div>
       {floats.map((f) => (
         <span
@@ -282,7 +289,7 @@ function PhoneFace({ fighter, leader, rage, rageTurns, combo }: {
   const more = icons.length - shown.length;
   return (
     <div className="flex flex-col gap-1 sm:hidden">
-      <div className="relative mx-auto aspect-square w-full max-w-[4.75rem] overflow-hidden rounded-lg border-2 bg-black/40"
+      <div className="battle-face relative mx-auto aspect-square w-full max-w-[4.75rem] overflow-hidden rounded-lg border-2 bg-black/40"
         style={{ borderColor: ELEMENT_COLOR[fighter.element] }}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element

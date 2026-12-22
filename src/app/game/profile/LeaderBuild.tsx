@@ -1,7 +1,7 @@
 "use client";
 
 // Bộ chọn hệ và nghề của thủ lĩnh (Đinh Bộ Lĩnh), dùng chung mọi nơi để cách chọn giống nhau.
-// Chỗ chọn chính thức: tab Tướng sĩ ở Doanh Trại, lưu bằng thao tác chooseLeader; các chế độ khác chỉ đọc lựa chọn này
+// Chỗ chọn chính thức: dòng tên Đinh Bộ Lĩnh ở Doanh Trại (hai ô thả xuống), lưu bằng thao tác chooseLeader; các chế độ khác chỉ đọc lựa chọn này
 // và (nếu cho đổi) nói rõ đổi cho cả hồ sơ hay chỉ trận đó. Thành phần này không tự lưu, chỉ báo lựa chọn qua onChange.
 
 import { ELEMENTS, LEADER_PROFESSIONS, type Element, type Profession } from "@/core";
@@ -20,7 +20,6 @@ export default function LeaderBuild({
   hint,
   marks = [],
   labeled = false,
-  iconOnly = false,
 }: {
   element: Element;
   profession: Profession;
@@ -32,16 +31,12 @@ export default function LeaderBuild({
   marks?: readonly Element[];
   /** Ghi chữ "Nghề"/"Hệ" trước mỗi hàng (khi đứng ngoài thẻ tướng, không có tiêu đề riêng). */
   labeled?: boolean;
-  /** Chỉ hiện icon (tên ở aria-label và title), như ô hệ nghề ở Doanh Trại (Shan 12/12/2026). */
-  iconOnly?: boolean;
 }) {
   const label = (t: string) =>
     labeled && <span className="w-full text-caption font-semibold text-on-wood-soft sm:w-12 sm:shrink-0">{t}</span>;
-  // Icon: điện thoại chia đều 8 cột cho cả hai hàng (mỗi hàng một dòng, icon thẳng cột), từ sm ô vuông 44px.
-  const chip = iconOnly ? `${CHIP} h-11 w-full justify-center px-0! sm:w-11` : CHIP;
-  const row = iconOnly ? "grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap" : "flex flex-wrap items-center gap-1.5";
+  const row = "flex flex-wrap items-center gap-1.5";
   return (
-    <div className={iconOnly ? "flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4" : "flex flex-col gap-2"}>
+    <div className="flex flex-col gap-2">
       <div role="radiogroup" aria-label="Nghề của thủ lĩnh" className={row}>
         {label("Nghề")}
         {LEADER_PROFESSIONS.map((p) => (
@@ -52,12 +47,10 @@ export default function LeaderBuild({
             aria-checked={profession === p}
             disabled={disabled}
             onClick={() => profession !== p && onChange({ element, profession: p })}
-            aria-label={iconOnly ? PROFESSION_NAME[p] : undefined}
-            title={iconOnly ? PROFESSION_NAME[p] : undefined}
-            className={`${chip} ${profession === p ? "is-on is-selected" : ""}`}
+            className={`${CHIP} ${profession === p ? "is-on is-selected" : ""}`}
           >
-            <ProfessionIcon profession={p} className={iconOnly ? "size-6" : "size-5"} />
-            {!iconOnly && PROFESSION_NAME[p]}
+            <ProfessionIcon profession={p} className="size-5" />
+            {PROFESSION_NAME[p]}
           </button>
         ))}
       </div>
@@ -71,12 +64,10 @@ export default function LeaderBuild({
             aria-checked={element === e}
             disabled={disabled}
             onClick={() => element !== e && onChange({ element: e, profession })}
-            aria-label={iconOnly ? ELEMENT_NAME[e] : undefined}
-            title={iconOnly ? ELEMENT_NAME[e] : undefined}
-            className={`${chip} ${element === e ? "is-on is-selected" : ""}`}
+            className={`${CHIP} ${element === e ? "is-on is-selected" : ""}`}
           >
-            <ElementIcon element={e} className={iconOnly ? "size-6" : "size-5"} />
-            {!iconOnly && ELEMENT_NAME[e]}
+            <ElementIcon element={e} className="size-5" />
+            {ELEMENT_NAME[e]}
             {marks.includes(e) && <span className={element === e ? "" : "text-jade"}>★</span>}
           </button>
         ))}

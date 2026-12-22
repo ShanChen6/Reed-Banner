@@ -27,7 +27,7 @@ import type { PvpDeps, PvpDraftRecord, PvpMatchRecord, PvpQueueRow } from "./pvp
 import { heroesOf } from "./pvpRooms";
 
 /** Chờ chừng này mà chưa đủ sáu người thì máy điền chỗ trống (cần ít nhất hai người thật). */
-export const PVP_TEAM_FILL_MS = 25_000;
+export const PVP_TEAM_FILL_MS = 60_000;
 export const PVP_TEAM_SIZE = 6;
 /** Thứ tự xếp theo điểm giảm dần vào hai phe, đổi chiều để hai phe cân nhau. */
 const SNAKE: readonly SideIndex[] = [0, 1, 1, 0, 0, 1];

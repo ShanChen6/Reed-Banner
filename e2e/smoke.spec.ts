@@ -139,6 +139,10 @@ test("Thao Luyện: máy tính dùng sân khấu cố định co giãn đều, c
     await expect(stage, `${size.width}×${size.height}: có sân khấu`).toBeVisible();
     const box = (await board.boundingBox())!;
     expect(box.y + box.height, `${size.width}×${size.height}: thấy trọn bàn cờ`).toBeLessThanOrEqual(size.height);
+    // Sáu nút kỹ năng trong cột Phe bạn không đè lên nhau.
+    const skills = await page.locator('button[title*=", phím "]:visible').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
+    expect(skills.length).toBe(6);
+    for (let i = 1; i < 6; i++) expect(skills[i]!.left, `${size.width}×${size.height}: kỹ năng ${i + 1} không đè nút trước`).toBeGreaterThanOrEqual(skills[i - 1]!.right - 1);
     const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     expect(extra, `${size.width}×${size.height}: không cuộn trang`).toBeLessThanOrEqual(1);
   }
