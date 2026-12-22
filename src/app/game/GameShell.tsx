@@ -116,7 +116,8 @@ export default function GameShell({
             Trình danh chưa thành. Xin thử lại.
           </p>
         )}
-        <div key={currentScene} className="scene-enter flex flex-1 flex-col">
+        {/* battle-first: Thao Luyện mở là vào trận ngay, màn ngang thấp ẩn header từ lần vẽ đầu (components.css). */}
+        <div key={currentScene} className={`scene-enter flex flex-1 flex-col ${currentScene === "PRACTICE" ? "battle-first" : ""}`}>
           <SceneView scene={currentScene} account={account} auth={auth} resume={api.params.get("resume") === "1"} towerFeatures={towerFeatures} />
         </div>
         {FOOTER_SCENES.has(currentScene) && <GameFooter compact={currentScene !== "MENU"} />}

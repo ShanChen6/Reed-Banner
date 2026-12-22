@@ -93,13 +93,14 @@ export default function ArenaScreen() {
 
   /** Thư Hùng (PvP) chỉ hiện khi máy chủ bật cờ; đang có trận dở hoặc đang chờ ghép thì mở sẵn. */
   const [pvpOpen, setPvpOpen] = useState(false);
+  const [pvpProbed, setPvpProbed] = useState(false);
   const [mode, setMode] = useState<"ghost" | "pvp">("ghost");
   const [pvpBusy, setPvpBusy] = useState(false);
   /** Hộp chọn tướng ra trận (thay khung mở rộng, Shan 13/12/2026). */
   const [picking, setPicking] = useState(false);
   /** Hai tướng đi cùng Đinh Bộ Lĩnh khi đánh bóng ma; null là chưa chọn, lấy theo đội 3vs3 ở Doanh Trại. */
   const [picks, setPicks] = useState<readonly string[] | null>(null);
-  const { profile } = useProfile();
+  const { profile, loadError: profileError } = useProfile();
   const owned = useMemo(
     () => (profile ? Object.keys(profile.companions).filter((id) => ownsCompanion(profile, id) && companionById(id)) : []),
     [profile],
@@ -153,14 +154,17 @@ export default function ArenaScreen() {
     void fetchArena().then(setData);
     void probePvp().then((p) => {
       setPvpOpen(p.available);
+      setPvpProbed(true);
       if (p.available && p.busy) setMode("pvp");
     });
   }, []);
 
-  if (data?.rating === undefined) {
+  // Chờ đủ hồ sơ (dải đội, đội ra trận) và thẻ Thư Hùng rồi mới bày màn: hiện từng phần thì phần đến sau đẩy phần đã hiện.
+  const ready = (profile !== null || profileError) && pvpProbed;
+  if (data?.rating === undefined || !ready) {
     return (
       <ModeScreen card fit="scroll" label="Quần Hùng">
-        {data ? (
+        {data && data.rating === undefined ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được Quần Hùng. Xin tải lại trang.</p>
         ) : (
           <ModeSkeleton guide={guideFirst("ARENA")} label="Đang tải Quần Hùng…" tabs={4} layout="wide" />

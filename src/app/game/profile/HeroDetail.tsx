@@ -14,6 +14,7 @@ import {
   equippedItems,
   getGearSet,
   loadoutOf,
+  TIER_INFO,
   MAIN_ID,
   MAIN_SLOT_UNLOCK,
   mainSlotKey,
@@ -94,6 +95,7 @@ export default function HeroDetail({
   openSlot,
   onOpenSlot,
   onBack,
+  heroOpener,
 }: {
   profile: Profile;
   id: string;
@@ -104,6 +106,8 @@ export default function HeroDetail({
   onOpenSlot: (slot: GearSlot) => void;
   /** Điện thoại: quay lại danh sách. */
   onBack?: () => void;
+  /** Hàm sang tướng khác (bấm tên trong Quan hệ); null nếu chưa có tướng đó. */
+  heroOpener?: (id: string) => (() => void) | null;
 }) {
   const [sub, setSub] = useState<Sub>("overview");
   const fighter = fighterOf(profile, id);
@@ -126,7 +130,8 @@ export default function HeroDetail({
   );
 
   return (
-    <div className="flex flex-col">
+    // Từ 1280px (Shan 22/12/2026, mẫu "không cuộn"): tranh và 9 ô cố định bên trái, ba tab bên phải tự cuộn trong cột.
+    <div className="flex flex-col xl:h-full xl:min-h-0">
       {onBack && (
         <button type="button" onClick={onBack} className="barracks-btn mb-2 flex min-h-11 items-center gap-2 self-start rounded-lg px-3 text-[15px] lg:hidden">
           <ArrowLeftIcon className="size-5" /> Danh sách tướng quân
@@ -149,22 +154,10 @@ export default function HeroDetail({
         </div>
       </div>
 
-      {id === MAIN_ID && (
-        <div className="mt-3 rounded-lg border border-[var(--frame-line-soft)] p-3">
-          <h3 className="mb-2 font-serif text-base font-semibold">Hệ và nghề của thủ lĩnh</h3>
-          <LeaderBuild
-            element={profile.element}
-            profession={profile.profession}
-            disabled={busy}
-            onChange={(b) => void onAction({ type: "chooseLeader", ...b })}
-            iconOnly
-          />
-        </div>
-      )}
-
-      {/* Tranh và 9 ô: khung cao cố định nên đổi nhân vật không làm nhảy bố cục. */}
+      <div className="mt-3 flex flex-col xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-4">
+      {/* Tranh và 9 ô: khung cao cố định nên đổi nhân vật không làm nhảy bố cục; từ 1280px cao bằng cột. */}
       <div
-        className="barracks-stage relative mt-3 grid h-[clamp(18rem,42vh,26rem)] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
+        className="barracks-stage relative grid h-[clamp(18rem,42vh,26rem)] xl:h-full xl:min-h-[24rem] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
         style={{
           ["--stage-tint" as string]: `${ELEMENT_COLOR[fighter.element]}66`,
           ...(stageArt
@@ -199,7 +192,8 @@ export default function HeroDetail({
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-1.5" role="tablist" aria-label={`Thông tin ${name}`}>
+      <div className="mt-3 flex min-h-0 flex-col xl:mt-0">
+      <div className="grid shrink-0 grid-cols-3 gap-1.5" role="tablist" aria-label={`Thông tin ${name}`}>
         {SUBS.map((t) => (
           <button
             key={t.id}
@@ -209,17 +203,42 @@ export default function HeroDetail({
             aria-selected={sub === t.id}
             aria-controls="hero-sub-panel"
             onClick={() => setSub(t.id)}
-            className={`barracks-tab min-h-10 pointer-coarse:min-h-11 rounded-lg px-2 font-serif text-[15px] font-semibold sm:text-base ${sub === t.id ? "is-on" : ""}`}
+            className={`barracks-tab min-h-10 pointer-coarse:min-h-11 rounded-lg px-1 font-serif text-sm font-semibold whitespace-nowrap sm:px-2 sm:text-base ${sub === t.id ? "is-on" : ""}`}
           >
             {t.name}
           </button>
         ))}
       </div>
 
-      <div id="hero-sub-panel" role="tabpanel" aria-labelledby={`hero-sub-${sub}`} className="mt-3">
-        {sub === "overview" && <Overview profile={profile} id={id} fighter={fighter} bare={bare} worn={worn} busy={busy} onAction={onAction} />}
+      {/* key: đổi tướng hoặc đổi thẻ thì cột cuộn về đầu. */}
+      <div
+        key={`${id}-${sub}`}
+        id="hero-sub-panel"
+        role="tabpanel"
+        aria-labelledby={`hero-sub-${sub}`}
+        className="barracks-scroll mt-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:pr-1"
+      >
+        {sub === "overview" && (
+          <>
+            {id === MAIN_ID && (
+              <div className="mb-3 rounded-lg border border-[var(--frame-line-soft)] p-3">
+                <h3 className="mb-2 font-serif text-base font-semibold">Hệ và nghề của thủ lĩnh</h3>
+                <LeaderBuild
+                  element={profile.element}
+                  profession={profile.profession}
+                  disabled={busy}
+                  onChange={(b) => void onAction({ type: "chooseLeader", ...b })}
+                  iconOnly
+                />
+              </div>
+            )}
+            <Overview profile={profile} id={id} fighter={fighter} bare={bare} worn={worn} busy={busy} onAction={onAction} />
+          </>
+        )}
         {sub === "skills" && <Skills profile={profile} id={id} fighter={fighter} busy={busy} onAction={onAction} />}
-        {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} worn={worn} />}
+        {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} worn={worn} heroOpener={heroOpener} />}
+      </div>
+      </div>
       </div>
     </div>
   );
@@ -544,7 +563,7 @@ function SkillUpgrade({
   );
 }
 
-function Details({ profile, id, fighter, bare, worn }: { profile: Profile; id: string; fighter: FighterConfig; bare: FighterConfig; worn: readonly GearItem[] }) {
+function Details({ profile, id, fighter, bare, worn, heroOpener }: { profile: Profile; id: string; fighter: FighterConfig; bare: FighterConfig; worn: readonly GearItem[]; heroOpener?: (id: string) => (() => void) | null }) {
   const p = progressOf(profile, id);
   const ultimate = id === MAIN_ID ? dinhBoLinhUltimate(profile.profession, profile.element) : personalSkillOf(id);
   const rows: readonly [string, number, number][] = [
@@ -554,7 +573,7 @@ function Details({ profile, id, fighter, bare, worn }: { profile: Profile; id: s
   ];
   return (
     <div className="flex flex-col gap-3 text-[15px]">
-      <Biography id={id} />
+      <Biography key={id} id={id} name={nameOf(id)} element={fighter.element} profession={fighter.profession} heroOpener={heroOpener} />
       <table className="w-full overflow-hidden rounded-lg text-left">
         <caption className="sr-only">Chỉ số gốc, phần cộng từ trang bị và tổng</caption>
         <thead className="text-sm text-[var(--on-wood-soft)]">
@@ -600,15 +619,50 @@ function Details({ profile, id, fighter, bare, worn }: { profile: Profile; id: s
         {worn.length === 0 ? (
           <p className="text-sm text-[var(--on-wood-soft)]">Chưa mặc món nào.</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm">
-            {worn.map((it) => (
-              <li key={it.id} className={TIER_CLASS[it.tier]}>
-                {gearText(it)}
-              </li>
-            ))}
-          </ul>
+          <WornGroups worn={worn} />
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Đồ đang mặc gom theo phẩm, hệ và bộ (Shan 22/12/2026): mỗi nhóm một dòng tiêu đề màu phẩm, dưới là chip tên ô kèm
+ * cấp cường hóa (vũ khí kèm nghề). 9 món cùng loại chỉ còn một dòng thay vì lặp lại cụm chữ 9 lần.
+ */
+function WornGroups({ worn }: { worn: readonly GearItem[] }) {
+  const groups = new Map<string, GearItem[]>();
+  for (const it of worn) {
+    const key = `${it.tier}|${it.element}|${it.set}`;
+    groups.set(key, [...(groups.get(key) ?? []), it]);
+  }
+  const ordered = [...groups.values()].sort((a, b) => b[0]!.tier - a[0]!.tier);
+  return (
+    <ul className="flex flex-col gap-2 text-sm">
+      {ordered.map((items) => {
+        const first = items[0]!;
+        const set = getGearSet(first.set)?.name ?? first.set;
+        return (
+          <li key={`${first.tier}|${first.element}|${first.set}`}>
+            <p className={`flex items-center gap-1.5 font-semibold ${TIER_CLASS[first.tier]}`}>
+              <SetEmblem set={first.set} className="size-5" />
+              <span>
+                {TIER_INFO[first.tier].name} hệ {ELEMENT_NAME[first.element]}, bộ {set}
+              </span>
+              <span className="font-normal text-[var(--on-wood-soft)] tabular-nums">– {items.length} món</span>
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-1" aria-label={`${items.length} món ${TIER_INFO[first.tier].name} hệ ${ELEMENT_NAME[first.element]}`}>
+              {items.map((it) => (
+                <li key={it.id} title={gearText(it)} className="barracks-inset rounded-full px-2 py-0.5 text-caption">
+                  {SLOT_NAME[it.slot]}
+                  {it.profession && <span className="text-[var(--on-wood-soft)]"> ({PROFESSION_NAME[it.profession]})</span>}
+                  {it.enhance ? <span className="font-semibold text-[var(--frame-gold-hi)]"> +{it.enhance}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

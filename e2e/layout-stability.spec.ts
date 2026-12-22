@@ -88,6 +88,45 @@ test.describe("chống nhảy giao diện", () => {
     });
   }
 
+  // Máy chậm vẽ kịp khung chờ rồi header mới ẩn thì cả màn nhảy lên 48px; đo CLS chỉ bắt được lúc có lúc không,
+  // nên xem thẳng HTML server trả về (tắt JS) là khung chờ đó.
+  test("844×390: Thao Luyện ẩn header từ lần vẽ đầu, hiện lại ở màn chọn đội hình", async ({ page, browser }) => {
+    const viewport = { width: 844, height: 390 };
+    const still = await browser.newContext({ javaScriptEnabled: false, viewport });
+    const waiting = await still.newPage();
+    await waiting.goto(new URL("/game/practice", page.url()).href);
+    await expect(waiting.locator(".scene-enter")).toBeAttached();
+    await expect(waiting.locator("header.game-header")).toBeHidden();
+    await still.close();
+
+    await page.setViewportSize(viewport);
+    await page.goto("/game/practice");
+    await expect(page.getByRole("grid", { name: "Bàn cờ" })).toBeVisible();
+    await expect(page.locator("header.game-header")).toBeHidden();
+    await page.getByRole("button", { name: "Đổi đội hình" }).click();
+    await expect(page.locator("header.game-header")).toBeVisible();
+  });
+
+  test("390×844: Quần Hùng không xô khi hồ sơ hoặc Thư Hùng về trễ", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const slow of ["profile", "pvp"]) {
+      const url = `**/api/${slow}`;
+      await page.route(url, async (route) => {
+        await new Promise((done) => setTimeout(done, 700));
+        await route.continue();
+      });
+      await page.goto("/game/arena");
+      await expect(page.getByRole("tab", { name: "Thư Hùng" })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const { cls, shifts } = await page.evaluate(() => {
+        const w = window as unknown as { __cls: number; __shifts: string[] };
+        return { cls: w.__cls, shifts: w.__shifts };
+      });
+      expect(cls, `${slow} về trễ (${shifts.join("; ")})`).toBeLessThanOrEqual(MAX_CLS);
+      await page.unroute(url);
+    }
+  });
+
   // Shan 13/12/2026: Do Thám bàn Khó 30×16 tràn khung; cột trái chuẩn bị ván, sa bàn co vừa phần còn lại ở mọi bậc.
   test("1366×768: Do Thám ba bậc đều vừa khung", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -210,7 +249,7 @@ async function expectTabsStayPut(page: Page, name: string): Promise<void> {
   for (let i = 0; i < count; i++) {
     const tab = tabs.nth(i);
     if (!(await tab.isVisible())) continue;
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     const before = await bar.evaluate((el) => el.getBoundingClientRect().top);
     await tab.click();
     await page.waitForTimeout(150);

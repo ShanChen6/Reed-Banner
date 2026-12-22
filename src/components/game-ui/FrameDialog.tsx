@@ -4,11 +4,11 @@
 // đều đóng; lựa chọn áp ngay khi bấm, không cần xác nhận.
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { Button } from "@/components/ui";
+import { Button, XIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { FrameCorners } from "./FrameCorners";
 
-export function FrameDialog({ open, title, onClose, children, className, narrow = false }: {
+export function FrameDialog({ open, title, onClose, children, className, narrow = false, reading = false }: {
   open: boolean;
   title: ReactNode;
   onClose: () => void;
@@ -16,6 +16,8 @@ export function FrameDialog({ open, title, onClose, children, className, narrow 
   className?: string;
   /** Hộp hẹp (28rem) cho nội dung ngắn như chi tiết nhiệm vụ. */
   narrow?: boolean;
+  /** Hộp chỉ để đọc: đóng bằng nút X ở góc phải, không có nút "Xong". */
+  reading?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -46,11 +48,20 @@ export function FrameDialog({ open, title, onClose, children, className, narrow 
         // Xong cố định, viền vàng trong và bốn góc luôn bám mép hộp.
         <section className={cn("ui-frame ui-frame--raised relative flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-5 sm:p-6", className)}>
           <FrameCorners size="size-6" />
-          <h2 id={`${id}-title`} className="ui-title-on-wood shrink-0 pb-4 text-title">{title}</h2>
+          <div className="flex shrink-0 items-start justify-between gap-3 pb-4">
+            <h2 id={`${id}-title`} className="ui-title-on-wood min-w-0 text-title">{title}</h2>
+            {reading && (
+              <button type="button" onClick={onClose} aria-label="Đóng" className="-my-2 grid size-11 shrink-0 place-items-center rounded-lg text-on-wood-soft hover:text-on-wood">
+                <XIcon className="size-5" />
+              </button>
+            )}
+          </div>
           <div className="ui-scroll-fade -mx-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2">{children}</div>
-          <Button className="mt-4 min-h-11 shrink-0 self-end px-8" onClick={onClose}>
-            Xong
-          </Button>
+          {!reading && (
+            <Button className="mt-4 min-h-11 shrink-0 self-end px-8" onClick={onClose}>
+              Xong
+            </Button>
+          )}
         </section>
       )}
     </dialog>

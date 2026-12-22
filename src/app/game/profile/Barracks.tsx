@@ -191,7 +191,7 @@ export default function Barracks({
             aria-labelledby={`barracks-tab-${tab}`}
           >
             {tab === "heroes" && (
-              <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] xl:h-auto xl:min-h-[24rem] xl:flex-1 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
+              <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] xl:h-auto xl:min-h-[24rem] xl:flex-1 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:grid-cols-[minmax(0,30fr)_minmax(0,70fr)]">
                 <section
                   aria-label="Danh sách tướng quân"
                   className={`barracks-panel min-h-0 flex-col rounded-lg p-3 lg:flex ${mobileDetail ? "hidden" : "flex"}`}
@@ -211,7 +211,7 @@ export default function Barracks({
                 <section
                   ref={detailTop}
                   aria-label="Chi tiết tướng quân"
-                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-20 rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto ${mobileDetail ? "block" : "hidden"}`}
+                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-20 rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto xl:flex xl:flex-col xl:overflow-hidden ${mobileDetail ? "block" : "hidden"}`}
                 >
                   {selected ? (
                     <HeroDetail
@@ -222,6 +222,10 @@ export default function Barracks({
                       openSlot={openSlot}
                       onOpenSlot={setOpenSlot}
                       onBack={back}
+                      heroOpener={(hid) => {
+                        const e = roster.find((x) => x.id === hid);
+                        return e ? () => { setSelectedKey(e.key); setOpenSlot(null); } : null;
+                      }}
                     />
                   ) : (
                     <p className="py-16 text-center text-[var(--on-wood-soft)]">

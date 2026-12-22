@@ -1,7 +1,7 @@
 # Prompt lá cờ 12 sứ quân
 
 > Cập nhật: 07/11/2026
-> Trạng thái: **IMPLEMENTED** — Shan tạo 12 ký hiệu từ prompt dưới đây (07/11/2026), Claude xuất WebP 256×256 vào `public/art/flags/co-<id>.webp` (6–16 KB mỗi tệp) và gắn vào `WorldMap.tsx` (`MarkArt`). Hoa Lư giữ nét vẽ mã ([`factionMarks.ts`](../../../src/app/game/campaign/factionMarks.ts), cũng là dự phòng khi ảnh lỗi). Hai ký hiệu **cầu vòm (Ngô Xương Xí) và cổng làng (Ngô Nhật Khánh) đang là bản đầu quá nhiều chi tiết / kiểu pailou**, nên tạo lại theo prompt đã sửa ở mục 3.3 và 3.4 rồi thay tệp cùng tên.
+> Trạng thái: **IMPLEMENTED** — Shan tạo 12 ký hiệu từ prompt dưới đây (07/11/2026), Claude xuất WebP 256×256 vào `public/art/flags/co-<id>.webp` (6–16 KB mỗi tệp) và gắn vào `WorldMap.tsx` (`MarkArt`). Hoa Lư có tranh từ 22/12/2026 (mục 3.13); nét vẽ mã ([`factionMarks.ts`](../../../src/app/game/campaign/factionMarks.ts)) là dự phòng khi ảnh lỗi. Hai ký hiệu **cầu vòm (Ngô Xương Xí) và cổng làng (Ngô Nhật Khánh) đang là bản đầu quá nhiều chi tiết / kiểu pailou**, nên tạo lại theo prompt đã sửa ở mục 3.3 và 3.4 rồi thay tệp cùng tên.
 
 Mỗi sứ quân có một lá cờ trên bản đồ Bình Loạn (`WorldMap.tsx`, `FactionFlag`). **Sử không chép cờ của 12 sứ quân** ([Narrative Bible](../../02-game-modes/campaign/narrative-bible.md)), nên đây là **ký hiệu game tự đặt** lấy ý từ tên đất và tạo hình nhân vật, không phải huy hiệu lịch sử. Tranh không được kèm chữ, chữ Hán hay chú thích nào khiến người xem tưởng đó là cờ thật.
 
@@ -131,6 +131,14 @@ Subject: emblem of a palisade rampart seen from the front: a wide wall topped wi
 
 ```text
 Subject: emblem of a single upright spearhead, long leaf-shaped blade with a central ridge and a short socket below, one small notch scar cut into the left edge of the blade, bronze gold with ink outline. Tiny accent: the scar notch in earth-ochre (#a5772f). Veteran, scarred, last-stand feeling.
+```
+
+### 3.13 Nghĩa quân Hoa Lư — bông lau và mặt trời trống đồng (đã có ảnh)
+
+Shan hỏi 22/12/2026: tiểu sử ở Doanh Trại hiện cờ phe, Hoa Lư chưa có tranh; Shan gửi ảnh cùng ngày, đã gắn. Ý hình giữ đúng nét vẽ mã (`hoaLu`: mặt trời trống đồng) và thêm bông lau, biểu tượng cờ lau của Đinh Bộ Lĩnh. Tệp `co-hoaLu.png`, cùng thông số mục 2.
+
+```text
+Subject: emblem of two crossed reed stalks (cogon reed / bông lau) with soft feathery plume tips, crossed behind a small round Dong Son bronze-drum sun disc with a simple star of 8 short rays and one concentric ring, bronze gold with heavy ink outline. Tiny accent: the reed plumes in pale ivory-cream (#efe3c2). Humble peasant banner turned into a rebel standard, hopeful, rising feeling.
 ```
 
 ## 4. Lá cờ đủ màu cho hồ sơ sứ quân (tùy chọn)
