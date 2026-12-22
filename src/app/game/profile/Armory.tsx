@@ -443,7 +443,7 @@ function GoodPanel({
           <h3 className="barracks-title font-serif text-lg font-bold">{g.name}</h3>
           <p className="text-[15px] tabular-nums">
             Đang có <b className="text-title-on-wood">{have}</b> {g.unit}
-            {g.id === "food" && ` / ${g.max}`}
+            {(g.id === "food" || g.id === "ttkTicket") && ` / ${g.max}`}
           </p>
         </div>
       </div>
@@ -484,11 +484,9 @@ function GoodPanel({
           Sang Tầm Tướng Ký
         </SceneLink>
       )}
-      {g.buy && (
-        <SceneLink scene="SHOP" className="barracks-btn flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 self-start rounded-lg px-4">
-          <ShopGlyph className="size-4" /> Mua thêm ở Cửa Hàng, {g.price} vàng/{g.unit}
-        </SceneLink>
-      )}
+      <SceneLink scene="SHOP" className="barracks-btn flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 self-start rounded-lg px-4">
+        <ShopGlyph className="size-4" /> Mua thêm ở Cửa Hàng, {g.price} vàng/{g.unit}
+      </SceneLink>
     </div>
   );
 }

@@ -26,8 +26,7 @@ export interface ItemDef {
   readonly price: number;
   readonly have: (p: Profile) => number;
   readonly max: number;
-  /** Không bán ở Cửa Hàng (phiếu Tầm Tướng Ký) thì null. */
-  readonly buy: ((amount: number) => ProfileAction) | null;
+  readonly buy: (amount: number) => ProfileAction;
 }
 
 export const ITEMS: readonly ItemDef[] = [
@@ -67,19 +66,19 @@ export const ITEMS: readonly ItemDef[] = [
 ];
 
 /**
- * Phiếu Tầm Tướng Ký (Shan 23/12/2026: có icon trong Kho đồ và Cửa Hàng). Không bán; nhận từ nhiệm vụ, điểm danh,
- * thưởng hạng. Số phiếu đọc từ hồ sơ Tầm Tướng Ký, chưa vào chế độ lần nào thì 0.
+ * Phiếu Tầm Tướng Ký (Shan 23/12/2026: có icon trong Kho đồ và Cửa Hàng, bán bằng vàng). Cũng nhận từ nhiệm vụ,
+ * điểm danh, thưởng hạng. Cửa Hàng chỉ bày cho người đã vào chế độ. Số phiếu đọc từ hồ sơ Tầm Tướng Ký, chưa vào chế độ lần nào thì 0.
  */
 export const TTK_TICKET_ITEM: ItemDef = {
   id: "ttkTicket",
   name: "Phiếu Tầm Tướng Ký",
   unit: "phiếu",
-  text: `Mỗi lượt Hợp nguyên ở Tầm Tướng Ký tốn một phiếu, giữ tối đa ${TTK_MAX_TICKETS} phiếu. Nhận khi nhận đủ nhiệm vụ ngày, nhiệm vụ tuần Thắng 15 trận, mốc điểm danh tháng và thưởng hạng.`,
+  text: `Mỗi lượt Hợp nguyên ở Tầm Tướng Ký tốn một phiếu, giữ tối đa ${TTK_MAX_TICKETS} phiếu. Cũng nhận khi nhận đủ nhiệm vụ ngày, nhiệm vụ tuần Thắng 15 trận, mốc điểm danh tháng và thưởng hạng.`,
   use: "Tầm Tướng Ký, Hợp nguyên.",
-  price: 0,
+  price: SHOP_ITEM_PRICE.ttkTicket,
   have: (p) => p.tamTuongKy?.tickets ?? 0,
   max: TTK_MAX_TICKETS,
-  buy: null,
+  buy: (amount) => ({ type: "buyItem", item: "ttkTicket", amount }),
 };
 
 /** Kệ Vật phẩm ở Kho đồ: hàng mua được và phiếu Tầm Tướng Ký. */

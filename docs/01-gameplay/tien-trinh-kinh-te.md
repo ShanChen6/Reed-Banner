@@ -61,4 +61,6 @@ Thưởng đã đủ điều kiện mà người chơi quên bấm nhận thì s
 
 - **Màn Cửa Hàng** (`/game/shop`, 31/10/2026): một trang riêng gom mua tướng (`buyCompanion`), trang bị Lục/Lam (`buyGear`) và vật phẩm (lương Bình Loạn, `buyFood`). Không thêm luật hay giá mới; chỉ dùng lại các thao tác hồ sơ sẵn có. Tab "Đội hình & cửa hàng" ở Hồ sơ vẫn giữ để đổi đội.
 
+- **Phiếu Tầm Tướng Ký** (Shan cho bán 23/12/2026, giao Claude đặt giá): **300 vàng** một phiếu, bằng giá gói nguyên tố đầu tuần, khoảng bốn trận thắng. Chỉ bán cho người đã vào Tầm Tướng Ký, giữ tối đa 20 phiếu.
+
 > TODO: danh sách trang bị cố định của cửa hàng và giá.

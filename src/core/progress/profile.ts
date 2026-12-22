@@ -50,7 +50,7 @@ import {
 import { achievementById, achievementProgress } from "./achievements";
 import { deleteAutoRewards, parseAutoRewards, pushAutoRewards, type AutoReward } from "./autoRewards";
 import { vnDay, vnWeek } from "../vnTime";
-import { grantTickets, parseTtkAccount, type TtkAccount } from "../tam-tuong-ky/account";
+import { grantTickets, parseTtkAccount, TTK_MAX_TICKETS, type TtkAccount } from "../tam-tuong-ky/account";
 import { parseExpedition, type ExpeditionState } from "../expedition/state";
 import { parseSpecialQuests, type SpecialQuestState } from "./specialQuests";
 import { mergeCollection, parseFormationCollection, type FormationCollectionState } from "./formationCollection";
@@ -443,7 +443,7 @@ export type ProfileAction =
   | { readonly type: "collectPlaces"; readonly ids: readonly string[] }
   /** Cường hóa một món trong kho lên cấp kế (Đá Cường Hóa + vàng). */
   | { readonly type: "enhance"; readonly item: string }
-  /** Mua vật phẩm ở Cửa Hàng: Đá Cường Hóa hoặc sách kinh nghiệm. */
+  /** Mua vật phẩm ở Cửa Hàng: Đá Cường Hóa, sách kinh nghiệm hoặc phiếu Tầm Tướng Ký. */
   | { readonly type: "buyItem"; readonly item: ShopItemId; readonly amount: number }
   /** Dùng sách kinh nghiệm cho một tướng đã có. */
   | { readonly type: "useXpBook"; readonly character: string; readonly amount: number }
@@ -452,21 +452,25 @@ export type ProfileAction =
 
 /**
  * Vật phẩm bán ở Cửa Hàng (Shan 19/11/2026). Đá Cường Hóa cộng vào `stones`; sách kinh nghiệm vào `xpBooks`, mỗi cuốn
- * +XP_BOOK_XP kinh nghiệm khi dùng. Giá là điểm xuất phát, chờ Shan duyệt.
+ * +XP_BOOK_XP kinh nghiệm khi dùng. Giá là điểm xuất phát, chờ Shan duyệt. Phiếu Tầm Tướng Ký bán từ 23/12/2026 (Shan cho
+ * bán, giao Claude đặt giá): 300 vàng, chỉ cho người đã vào chế độ, giữ tối đa TTK_MAX_TICKETS.
  */
-export type ShopItemId = "stone" | "xpBook";
-export const SHOP_ITEM_PRICE: Readonly<Record<ShopItemId, number>> = { stone: 200, xpBook: 120 };
+export type ShopItemId = "stone" | "xpBook" | "ttkTicket";
+export const SHOP_ITEM_PRICE: Readonly<Record<ShopItemId, number>> = { stone: 200, xpBook: 120, ttkTicket: 300 };
 export const XP_BOOK_XP = 250;
 /** Số tối đa mỗi loại vật phẩm được giữ, và số tối đa mỗi lần mua hoặc dùng. */
 export const ITEM_STACK_MAX = 999;
 
 function buyItem(profile: Profile, item: ShopItemId, amount: number): ProfileActionResult {
   const n = Math.floor(amount);
-  const have = item === "stone" ? profile.stones : (profile.xpBooks ?? 0);
   if (!(item in SHOP_ITEM_PRICE) || n <= 0 || n > ITEM_STACK_MAX) return { ok: false, error: "invalidItem" };
-  if (have + n > ITEM_STACK_MAX) return { ok: false, error: "stackFull" };
+  const ttk = profile.tamTuongKy;
+  if (item === "ttkTicket" && !ttk) return { ok: false, error: "invalidItem" };
+  const have = item === "stone" ? profile.stones : item === "xpBook" ? (profile.xpBooks ?? 0) : ttk!.tickets;
+  if (have + n > (item === "ttkTicket" ? TTK_MAX_TICKETS : ITEM_STACK_MAX)) return { ok: false, error: "stackFull" };
   const cost = n * SHOP_ITEM_PRICE[item];
   if (profile.gold < cost) return { ok: false, error: "notEnoughGold" };
+  if (item === "ttkTicket") return { ok: true, profile: { ...profile, gold: profile.gold - cost, tamTuongKy: grantTickets(ttk!, n) } };
   return {
     ok: true,
     profile: { ...profile, gold: profile.gold - cost, ...(item === "stone" ? { stones: have + n } : { xpBooks: have + n }) },
@@ -760,7 +764,7 @@ export function parseProfileAction(x: unknown): ProfileAction | null {
       : null;
   if (a.type === "enhance") return typeof a.item === "string" ? { type: "enhance", item: a.item } : null;
   if (a.type === "buyItem")
-    return (a.item === "stone" || a.item === "xpBook") && Number.isInteger(a.amount) ? { type: "buyItem", item: a.item, amount: a.amount as number } : null;
+    return (a.item === "stone" || a.item === "xpBook" || a.item === "ttkTicket") && Number.isInteger(a.amount) ? { type: "buyItem", item: a.item, amount: a.amount as number } : null;
   if (a.type === "useXpBook")
     return typeof a.character === "string" && Number.isInteger(a.amount) ? { type: "useXpBook", character: a.character, amount: a.amount as number } : null;
   if (a.type === "buyGear") {
