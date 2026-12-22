@@ -29,7 +29,7 @@ export function RoomCode({ code, testId }: { code: string; testId?: string }) {
     window.setTimeout(() => setState("idle"), 2000);
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
       <span className="text-caption text-on-wood-soft">Mã phòng</span>
       <span data-testid={testId} className="font-mono text-3xl font-bold tracking-[0.3em] text-frame-gold select-all">{code}</span>
       <Button variant="secondary" size="sm" className="min-w-32 gap-1.5" onClick={() => void copy()}>
