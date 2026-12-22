@@ -47,7 +47,9 @@ for (const [name, factory] of stores) {
     /** Ba người xếp hàng, chờ đủ lâu để máy điền chỗ: trả mã phiên cấm chọn. */
     const toDraft = async (mk: (t: number) => PvpDeps) => {
       for (const u of USERS) assert.deepEqual(await pvpEnqueue(u, "team", mk(T0)), { ok: true });
-      for (const u of USERS) assert.equal((await pvpOverview(u, mk(T0 + 5_000))).draftId, null);
+      // Hỏi lại đều đặn như client thật: im lặng quá lâu là bị coi như đã rời hàng đợi.
+      for (let t = T0 + 5_000; t < T0 + PVP_TEAM_FILL_MS; t += 10_000)
+        for (const u of USERS) assert.equal((await pvpOverview(u, mk(t))).draftId, null);
       const o = await pvpOverview("u1", mk(T0 + PVP_TEAM_FILL_MS + 1000));
       assert.ok(o.draftId);
       assert.equal(o.matchId, null);

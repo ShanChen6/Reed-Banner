@@ -8,9 +8,9 @@ import { companionById } from "../roster";
 import { createRng } from "../rng";
 
 /** Chờ chừng này ở 1vs1 mà không có ai khác trong hàng đợi thì ghép với một nhân vật máy. */
-export const PVP_BOT_AFTER_MS = 40_000;
+export const PVP_BOT_AFTER_MS = 60_000;
 /** Chờ chừng này ở 3vs3 mà chỉ có một mình thì đánh cùng năm nhân vật máy. */
-export const PVP_TEAM_SOLO_MS = 45_000;
+export const PVP_TEAM_SOLO_MS = 60_000;
 
 /** Rút `count` nhân vật máy khác nhau theo hạt giống, bỏ qua các id trong `exclude`. */
 export function pickBots(seed: number, count: number, exclude: readonly string[] = []): BotCharacter[] {

@@ -52,10 +52,10 @@ for (const [name, factory] of stores) {
       for (const u of users) assert.deepEqual(await pvpEnqueue(u, "team", mk(T0)), { ok: true });
       let t = T0;
       let draftId: string | null = null;
-      // Chỉ người còn hoạt động hỏi lại; chờ đủ lâu thì máy điền chỗ trống.
+      // Còn trong hàng đợi thì ai cũng hỏi lại đều (im lặng quá lâu là bị coi như đã rời); chờ đủ lâu thì máy điền chỗ trống.
       for (let guard = 0; guard < 80 && !draftId; guard++) {
         t += 1000 * (fill ? 1 : 0.2);
-        for (const u of active) draftId = (await pvpOverview(u, mk(t))).draftId ?? draftId;
+        for (const u of users) draftId = (await pvpOverview(u, mk(t))).draftId ?? draftId;
         if (!fill && guard > 3) break;
       }
       assert.ok(draftId, "phải ghép được và mở cấm chọn");
