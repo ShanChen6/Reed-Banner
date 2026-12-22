@@ -65,8 +65,9 @@ function readSaved(): Saved | null {
   }
 }
 
-/** Mạng KataGo kiểu người (27 MB, public/vay-thanh-ky/net/, xem README ở đó). Đổi nơi chứa bằng NEXT_PUBLIC_VTK_NET_URL. */
-const NET_URL = process.env.NEXT_PUBLIC_VTK_NET_URL || "/vay-thanh-ky/net/tianwu-human-b18c384.svgo";
+/** Mạng KataGo kiểu người (27 MB, ở Vercel Blob để bản deploy nhẹ, xem models/vay-thanh-ky/README.md). Đổi nơi chứa bằng NEXT_PUBLIC_VTK_NET_URL. */
+const NET_URL =
+  process.env.NEXT_PUBLIC_VTK_NET_URL || "https://aj3nvpctwkqv4czz.public.blob.vercel-storage.com/tianwu-human-b18c384.svgo";
 const NET_SIZE_MB = 26;
 
 /** Máy tính đủ mạnh để tải mạng: màn từ 1024px, có chuột, có worker và WebAssembly (như Shanverse). */

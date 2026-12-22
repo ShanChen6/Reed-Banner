@@ -1,4 +1,4 @@
-// Chép từ Shanverse (src/features/games/go/katago/features.test.ts); mạng KataGo ở public/vay-thanh-ky/net/.
+// Chép từ Shanverse (src/features/games/go/katago/features.test.ts); mạng KataGo ở models/vay-thanh-ky/.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -79,7 +79,7 @@ test("human profile metadata", () => {
 });
 
 // The full network check needs the converted network, which is a large file.
-const NET = path.join(process.cwd(), "public/vay-thanh-ky/net/tianwu-human-b18c384.svgo");
+const NET = path.join(process.cwd(), "models/vay-thanh-ky/tianwu-human-b18c384.svgo");
 
 test("network: matches KataGo's own output on reference positions", { skip: !fs.existsSync(NET) }, async () => {
   const buffer = fs.readFileSync(NET);
