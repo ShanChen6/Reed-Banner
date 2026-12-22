@@ -54,8 +54,6 @@ export interface EngineEnv {
   createContext(): ContextLike | null;
   fetchBytes(url: string): Promise<ArrayBuffer>;
   loadManifest(): Promise<unknown>;
-  /** Đuôi tệp trình duyệt phát được: Ogg/Opus hoặc M4A/AAC (Safari). */
-  ext: ".ogg" | ".m4a";
   random(): number;
   now(): number;
   parseManifest(raw: unknown): Manifest;
@@ -211,7 +209,7 @@ export class AudioEngine {
   }
 
   private url(file: string): string {
-    return `/audio/${file}${this.env.ext}`;
+    return `/audio/${file}.m4a`;
   }
 
   private load(file: string): Promise<unknown | null> {
@@ -484,13 +482,6 @@ function bufferDuration(buf: unknown): number {
 
 /** Môi trường thật của trình duyệt. */
 export function browserEnv(): EngineEnv {
-  const ext: ".ogg" | ".m4a" = (() => {
-    try {
-      return new Audio().canPlayType('audio/ogg; codecs="opus"') ? ".ogg" : ".m4a";
-    } catch {
-      return ".m4a";
-    }
-  })();
   return {
     createContext: () => {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -505,7 +496,6 @@ export function browserEnv(): EngineEnv {
       const r = await fetch("/audio/manifest.json", { cache: "no-cache" });
       return r.ok ? r.json() : null;
     },
-    ext,
     random: Math.random,
     now: () => performance.now(),
     parseManifest,

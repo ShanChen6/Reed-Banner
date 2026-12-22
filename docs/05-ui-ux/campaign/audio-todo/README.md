@@ -23,7 +23,7 @@ Giữ voice profile nhất quán theo ID nhân vật; music/ambience/SFX/voice h
 
 ## Hiện trạng (rà lại 19/11/2026)
 
-Đã có engine, nút âm thanh toàn game và manifest `public/audio/manifest.json` (nguồn tệp ở `public/audio/CREDITS.md`). Mỗi cue chỉ một tệp (Shan chốt 01/12/2026). Thêm tiếng = thả tệp `.ogg` và `.m4a` vào `public/audio/` rồi thêm dòng manifest theo [quy ước](02-architecture-and-assets.md#3-quy-ước-tệp). Bảng dưới đối chiếu phân cảnh trong `src/app/game/scene.ts` với code và tệp đang có.
+Đã có engine, nút âm thanh toàn game và manifest `public/audio/manifest.json` (nguồn tệp ở `public/audio/CREDITS.md`). Mỗi cue chỉ một tệp (Shan chốt 01/12/2026). Thêm tiếng = thả tệp `.m4a` vào `public/audio/` rồi thêm dòng manifest theo [quy ước](02-architecture-and-assets.md#3-quy-ước-tệp). Bảng dưới đối chiếu phân cảnh trong `src/app/game/scene.ts` với code và tệp đang có.
 
 ### Màn chơi chưa nối âm thanh (không có nhạc, không có cue)
 

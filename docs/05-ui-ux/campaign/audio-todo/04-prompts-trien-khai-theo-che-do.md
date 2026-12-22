@@ -16,7 +16,7 @@ Quy tắc chung: đọc AGENTS.md và docs/05-ui-ux/campaign/audio-todo/02-archi
 ### A1. Engine âm thanh toàn cục (AUD-02)
 
 ```
-Xây AudioEngine theo mục 2 của 02-architecture-and-assets.md trong src/app/game/audio/: engine.ts (AudioContext mở sau cử chỉ đầu tiên, 4 bus music/ambience/sfx/voice với ducking, cache buffer, giới hạn 8 cue đồng thời và 40 ms giữa hai lần cùng cue, rate ngẫu nhiên ±3%, chọn biến thể _a/_b/_c, chọn ogg hoặc m4a theo canPlayType), manifest.ts (đọc public/audio/manifest.json), settings.ts (âm lượng 4 bus và tắt tiếng lưu localStorage bọc try/catch), AudioProvider.tsx (context, useAudio, usePlayCue) và cues.ts. Thêm nút tắt/mở tiếng vào thanh trên (src/app/game/header) và mục âm lượng trong cài đặt hiện có. Test bằng AudioContext giả: chưa unlock thì không phát, tắt tiếng thì không phát, giới hạn đồng thời, ducking trả âm lượng, manifest khớp cues.ts và tệp tồn tại. Chưa nối chế độ nào.
+Xây AudioEngine theo mục 2 của 02-architecture-and-assets.md trong src/app/game/audio/: engine.ts (AudioContext mở sau cử chỉ đầu tiên, 4 bus music/ambience/sfx/voice với ducking, cache buffer, giới hạn 8 cue đồng thời và 40 ms giữa hai lần cùng cue, rate ngẫu nhiên ±3%, chọn biến thể _a/_b/_c, tệp .m4a), manifest.ts (đọc public/audio/manifest.json), settings.ts (âm lượng 4 bus và tắt tiếng lưu localStorage bọc try/catch), AudioProvider.tsx (context, useAudio, usePlayCue) và cues.ts. Thêm nút tắt/mở tiếng vào thanh trên (src/app/game/header) và mục âm lượng trong cài đặt hiện có. Test bằng AudioContext giả: chưa unlock thì không phát, tắt tiếng thì không phát, giới hạn đồng thời, ducking trả âm lượng, manifest khớp cues.ts và tệp tồn tại. Chưa nối chế độ nào.
 ```
 
 ### A2. Trận Đồ (`formation.*`)
@@ -51,7 +51,7 @@ Chỉ làm khi Voice Bible (01-voice-bible.md) đã được Shan duyệt. Voice
 
 Công cụ gợi ý: hiệu ứng bằng công cụ tạo SFX từ văn bản (ví dụ ElevenLabs Sound Effects, Stable Audio), nhạc bằng công cụ tạo nhạc (ví dụ Suno, Udio, Lyria). Kiểm tra giấy phép thương mại của gói đang dùng trước khi đưa tệp vào repo, và ghi nguồn vào `public/audio/CREDITS.md`. Tạo 3 lượt cho mỗi cue rồi chọn tốt nhất (hoặc dùng làm biến thể `_a/_b/_c`).
 
-> **Lưu ý khi dùng Gemini (02/11/2026):** dán prompt hiệu ứng ngắn vào Gemini cho ra **tệp mp3 khoảng 1 phút gồm nhiều tiếng lặp** (đặt tên như "The Tenth Move"), không phải một tiếng 0,25 giây. Dùng `scripts/slice-sfx.py` để cắt các tiếng đơn sạch nhất, xuất `.ogg` và `.m4a` đúng quy ước:
+> **Lưu ý khi dùng Gemini (02/11/2026):** dán prompt hiệu ứng ngắn vào Gemini cho ra **tệp mp3 khoảng 1 phút gồm nhiều tiếng lặp** (đặt tên như "The Tenth Move"), không phải một tiếng 0,25 giây. Dùng `scripts/slice-sfx.py` để cắt các tiếng đơn sạch nhất, xuất `.m4a` đúng quy ước:
 >
 > ```bash
 > python3 scripts/slice-sfx.py <tệp mp3> public/audio/sfx/formation place 3 0.28
@@ -414,5 +414,5 @@ Nối các cue ngoài trận còn thiếu theo bảng 5.4 và 5.5 của 02-archi
 ### D11. Chuẩn hóa và QA toàn bộ (AUD-07)
 
 ```
-Rà toàn bộ public/audio theo mục 3 và 6 của 02-architecture-and-assets.md: đo LUFS từng tệp (nhạc khoảng -18, hiệu ứng đỉnh -1 dBTP và ngang nhau trong cùng bộ), kích thước (hiệu ứng < 60 KB, nhạc < 1,5 MB), đủ cặp .ogg/.m4a, CREDITS.md ghi đủ nguồn. Viết script scripts/audit-audio.py in bảng lệch chuẩn và sửa bằng ffmpeg. Thêm test kích thước tệp nếu chưa có. Lập danh sách kiểm tay (iOS Safari, Android Chrome, desktop; tab ẩn; tắt tiếng; lặp nhạc không hở; hai cue sát nhau không méo) vào README.md mục Hiện trạng, đánh dấu từng dòng sau khi Shan kiểm. Cuối cùng chuyển AUD-07 sang DONE và xóa các dòng "Tệp tạm" đã thay.
+Rà toàn bộ public/audio theo mục 3 và 6 của 02-architecture-and-assets.md: đo LUFS từng tệp (nhạc khoảng -18, hiệu ứng đỉnh -1 dBTP và ngang nhau trong cùng bộ), kích thước (hiệu ứng < 60 KB, nhạc < 1,5 MB), đủ tệp .m4a, CREDITS.md ghi đủ nguồn. Viết script scripts/audit-audio.py in bảng lệch chuẩn và sửa bằng ffmpeg. Thêm test kích thước tệp nếu chưa có. Lập danh sách kiểm tay (iOS Safari, Android Chrome, desktop; tab ẩn; tắt tiếng; lặp nhạc không hở; hai cue sát nhau không méo) vào README.md mục Hiện trạng, đánh dấu từng dòng sau khi Shan kiểm. Cuối cùng chuyển AUD-07 sang DONE và xóa các dòng "Tệp tạm" đã thay.
 ```

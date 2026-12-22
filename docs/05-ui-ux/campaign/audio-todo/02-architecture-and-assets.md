@@ -36,14 +36,14 @@ src/app/game/audio/
 ```
 public/audio/
   manifest.json
-  ui/<cue>.ogg|.m4a
-  sfx/<che-do>/<cue>[_a|_b|_c].ogg|.m4a
-  music/<scene>.ogg|.m4a            (và <scene>_layer2.ogg cho lớp căng thẳng)
-  amb/<scene>.ogg|.m4a
-  voice/<nhan-vat>/<cau>.ogg|.m4a   (sau này, xem AUD-05)
+  ui/<cue>.m4a
+  sfx/<che-do>/<cue>[_a|_b|_c].m4a
+  music/<scene>.m4a            (và <scene>_layer2.m4a cho lớp căng thẳng)
+  amb/<scene>.m4a
+  voice/<nhan-vat>/<cau>.m4a   (sau này, xem AUD-05)
 ```
 
-- Hai định dạng: **Ogg/Opus** cho trình duyệt hỗ trợ và **M4A/AAC** cho Safari; engine chọn theo `canPlayType`.
+- Một định dạng: **M4A/AAC**, mọi trình duyệt đều phát được. Bản Ogg/Opus trùng nội dung đã bỏ 23/12/2026 để bản deploy nhẹ hơn 39 MB.
 - Mono cho hiệu ứng, stereo cho nhạc và ambience; 44,1 kHz; hiệu ứng 96 kbps, nhạc 128 kbps.
 - Chuẩn hóa: nhạc nền khoảng −18 LUFS, hiệu ứng đỉnh −1 dBTP và ngang độ lớn nhau trong cùng bộ, giọng đọc khoảng −16 LUFS.
 - Tên cue: `chedo.hanhdong` không dấu (ví dụ `formation.place`, `battle.match`). Thêm cue = thêm tệp + dòng manifest + hằng trong `cues.ts` (test kiểm đủ tệp, như test kho bản đồ).

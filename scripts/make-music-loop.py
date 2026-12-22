@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Biến một bản nhạc dài thành vòng lặp liền mạch cho game: chuẩn hóa độ lớn, cắt phần tắt dần ở cuối, trộn đuôi vào đầu, xuất .ogg và .m4a.
+"""Biến một bản nhạc dài thành vòng lặp liền mạch cho game: chuẩn hóa độ lớn, cắt phần tắt dần ở cuối, trộn đuôi vào đầu, xuất .m4a.
 
 Công cụ tạo nhạc thường trả một bài có đoạn vào nhỏ và đoạn tắt dần ở cuối, nên phát lặp sẽ nghe một "khe". Script cắt `cắt_cuối` giây cuối
 (phần tắt dần) rồi trộn `giây_trộn` giây cuối với giây_trộn giây đầu bằng crossfade công suất đều, nên điểm lặp liền mạch.
 
 Dùng:  python3 scripts/make-music-loop.py <tệp vào> <đường dẫn ra không đuôi> [cắt_cuối giây=6] [giây_trộn=3] [LUFS=-18]
 Ví dụ: python3 scripts/make-music-loop.py ~/Downloads/menu.mp3 public/audio/music/formation_menu 6 3
-Cần: ffmpeg (libopus, aac), numpy.
+Cần: ffmpeg (aac), numpy.
 """
 import subprocess
 import sys
@@ -41,7 +41,6 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     wav = out.with_suffix(".wav")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", str(wav)], input=body.astype("<f4").tobytes(), check=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "libopus", "-b:a", "96k", str(out.with_suffix(".ogg"))], check=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "aac", "-b:a", "128k", str(out.with_suffix(".m4a"))], check=True)
     wav.unlink()
     print(f"{out.name}: {len(body) / SR:.1f}s lặp (cắt cuối {trim}s, trộn {xf}s, {lufs} LUFS)")
