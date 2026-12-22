@@ -107,6 +107,26 @@ test.describe("chống nhảy giao diện", () => {
     await expect(page.locator("header.game-header")).toBeVisible();
   });
 
+  test("390×844: Quần Hùng không xô khi hồ sơ hoặc Thư Hùng về trễ", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const slow of ["profile", "pvp"]) {
+      const url = `**/api/${slow}`;
+      await page.route(url, async (route) => {
+        await new Promise((done) => setTimeout(done, 700));
+        await route.continue();
+      });
+      await page.goto("/game/arena");
+      await expect(page.getByRole("tab", { name: "Thư Hùng" })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const { cls, shifts } = await page.evaluate(() => {
+        const w = window as unknown as { __cls: number; __shifts: string[] };
+        return { cls: w.__cls, shifts: w.__shifts };
+      });
+      expect(cls, `${slow} về trễ (${shifts.join("; ")})`).toBeLessThanOrEqual(MAX_CLS);
+      await page.unroute(url);
+    }
+  });
+
   // Shan 13/12/2026: Do Thám bàn Khó 30×16 tràn khung; cột trái chuẩn bị ván, sa bàn co vừa phần còn lại ở mọi bậc.
   test("1366×768: Do Thám ba bậc đều vừa khung", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -229,7 +249,7 @@ async function expectTabsStayPut(page: Page, name: string): Promise<void> {
   for (let i = 0; i < count; i++) {
     const tab = tabs.nth(i);
     if (!(await tab.isVisible())) continue;
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     const before = await bar.evaluate((el) => el.getBoundingClientRect().top);
     await tab.click();
     await page.waitForTimeout(150);

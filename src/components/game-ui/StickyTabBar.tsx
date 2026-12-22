@@ -28,7 +28,8 @@ export function StickyTabBar({ active, className, children }: { active: string; 
     const el = bar.current;
     if (!stuck.current || !el || getComputedStyle(el).position !== "sticky") return;
     stuck.current = false;
-    window.scrollTo({ top: naturalTop(el) + window.scrollY - stickyTop(el) });
+    // Phải nhảy ngay (html đang để cuộn mượt): bàn cờ đo lại cỡ khi trang đang trượt thì trình duyệt dời đích, trôi về đầu trang.
+    window.scrollTo({ top: naturalTop(el) + window.scrollY - stickyTop(el), behavior: "instant" });
   }, [active]);
 
   // Cao hàng thẻ cho thanh lọc dính ngay bên dưới (.ui-filter-sticky).
