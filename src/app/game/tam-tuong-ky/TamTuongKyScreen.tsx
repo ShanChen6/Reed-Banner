@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { LoopRow } from "@/components/ui/LoopRow";
@@ -15,6 +15,7 @@ import { HINT_GROUP_NAMES, catalogForPack, heroStepsLeft, openIngredients, pickR
 import { AtlasCorners } from "../campaign/AtlasFrame";
 import { ELEMENT_COLOR, ElementIcon, HintIcon, ProfessionIcon } from "../art/icons";
 import { personalSkillArtFile } from "../art/skills";
+import { portraitUrl } from "../art/portrait-data";
 import { Portrait } from "../art/portraits";
 import { ProfileArt } from "../art/ProfileArt";
 import Biography from "../profile/Biography";
@@ -70,7 +71,8 @@ import {
   type TtkRankedView,
   type TtkView,
 } from "./client";
-import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
+import { ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { SceneLink } from "../SceneContext";
 import { BookOpenIcon, CrownIcon, GemIcon, TrophyIcon, UsersIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
@@ -278,7 +280,7 @@ function TtkShell({ banner, playTabs, dock: wantDock = false, children }: { bann
 function TtkLoading({ error, label, playTabs }: { error: string | null; label: string; playTabs?: ModePlayTabs }) {
   return (
     <TtkShell banner={{}} playTabs={playTabs}>
-      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <ModeSkeleton guide={guideFirst("TAM_TUONG_KY")} label={label} chrome={false} layout="split" />}
+      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <SceneSkeleton scene="TAM_TUONG_KY" label={label} chrome={false} />}
     </TtkShell>
   );
 }
@@ -1825,6 +1827,12 @@ function Ledger({
   );
 }
 
+/** Chân dung của thẻ Tướng Lục, để nạp sẵn trang kế. */
+function ledgerImages(e: LedgerEntry): readonly string[] {
+  const src = e.found ? portraitUrl(e.characterId) : null;
+  return src ? [src] : [];
+}
+
 function LedgerPage({
   entries,
   pageSize,
@@ -1844,7 +1852,7 @@ function LedgerPage({
   boxRef?: React.RefCallback<HTMLDivElement>;
   cols?: number;
 }) {
-  const paged = usePagedItems(entries, pageSize, initialPage);
+  const paged = usePagedItems(entries, pageSize, initialPage, ledgerImages);
   const list = (
       <ul {...paged.listProps} style={fitStyle(paged.listProps.style, cols)} className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
         {paged.pageItems.map((e) => (

@@ -5,7 +5,7 @@
 
 import { requestJson, postJson } from "../api";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ModeBanner, ModeScreen, ModeSkeleton, StepScreen, SurrenderButton } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, StepScreen, SurrenderButton } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, choiceVariants, XIcon } from "@/components/ui";
 import { LockIcon, MapIcon } from "@/components/ui/icons";
 import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
@@ -39,7 +39,8 @@ import { Portrait } from "../art/portraits";
 import { ONLINE_BATTLE_KEY } from "../battle/online";
 import { DIFFICULTY_NAME, ELEMENT_NAME, SLOT_NAME, TIER_COLOR_NAME } from "../battle/labels";
 import { useScene } from "../SceneContext";
-import { GuideSheetButton, ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import { PlayCard } from "../PlayCard";
 import HeroGrid from "../arena/HeroGrid";
@@ -301,7 +302,7 @@ export default function ExpeditionScreen() {
             <Button variant="secondary" className="mt-3" onClick={() => void load()}>Tải lại</Button>
           </div>
         ) : (
-          <ModeSkeleton guide={guideFirst("EXPEDITION")} label="Đang tải sa bàn…" tabs={2} />
+          <SceneSkeleton scene="EXPEDITION" label="Đang tải sa bàn…" />
         )}
       </ModeScreen>
     );
@@ -1122,8 +1123,9 @@ function RunView(props: {
         {!fit && armies}
       </div>
 
-      {/* Cột phải: thông tin ô đang chọn và lệnh; toàn màn hình mà quá dài thì chỉ cột này cuộn (Shan 21/11/2026). */}
-      <div className="exp-side space-y-4 max-sm:contents xl:flex xl:min-h-0 xl:flex-col xl:gap-3 xl:space-y-0 xl:overflow-y-auto">
+      {/* Cột phải: thông tin ô đang chọn và lệnh; toàn màn hình mà quá dài thì chỉ cột này cuộn (Shan 21/11/2026).
+          Thanh cuộn nằm trong khe chừa sẵn ngoài mép phải nên hiện ra không bóp hẹp các thẻ (Shan 23/12/2026). */}
+      <div className="exp-side space-y-4 max-sm:contents xl:flex xl:min-h-0 xl:flex-col xl:gap-3 xl:space-y-0 xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:-mr-[10px]">
         {fit && armies}
         {counter && run.phase === "march" && (
           <div className="ui-frame p-4 max-sm:order-2 sm:p-5 border-danger/60">

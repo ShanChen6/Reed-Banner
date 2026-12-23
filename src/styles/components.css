@@ -276,6 +276,8 @@
   /* Ô có tướng là thẻ tranh (13/12/2026): tranh phủ kín ô, tên và cấp trên dải tối ở đáy. */
   .ui-lineup__slot[data-art] { justify-content: flex-end; padding: 0; overflow: hidden; }
   .ui-lineup__art { position: absolute; inset: 0; }
+  /* Ô thấp thì cắt phần áo, luôn giữ phần đầu (Shan 23/12/2026: tranh canh giữa bị mất tóc và trán). */
+  .ui-lineup__art > img { object-position: top; }
   .ui-lineup__slot[data-art] > .ui-pick-card__build { z-index: 1; }
   .ui-lineup__slot[data-art] .ui-lineup__remove { z-index: 1; width: 1.25rem; height: 1.25rem; padding: 0.1875rem; border-radius: 9999px;
     background: color-mix(in srgb, var(--black) 70%, transparent); opacity: 0.9; top: 0.25rem; right: 0.25rem; }
@@ -650,6 +652,9 @@
     outline: 2px solid var(--frame-gold-hi);
     outline-offset: 2px;
   }
+  /* Ô nhập: vòng focus ôm sát viền, cùng bo góc với ô chọn bên cạnh (vòng rời ra ngoài trông bo to hơn và bị mép khung
+     cuộn cắt, Shan 23/12/2026). */
+  .ui-mode-screen .ui-control:focus-visible { outline-width: 1px; outline-offset: 0; border-color: var(--frame-gold-hi); }
   /* Đổi thẻ không giật (Shan chốt 12/12/2026): dưới 1280px hàng thẻ của màn dính ngay dưới header khi cuộn, phần
      nội dung dưới thẻ cao tối thiểu bằng phần cửa sổ còn lại nên trang không co khi qua thẻ ngắn (StickyTabBar).
      Cao header theo GameHeader: 56px, 64px từ 768px; cửa sổ thấp ≤500px header không dính nên thanh dính sát đỉnh. */
@@ -889,6 +894,13 @@
       color-mix(in srgb, var(--wood-hi) 70%, var(--wood-inset));
     animation: ui-skeleton-sweep 1.6s ease-in-out infinite;
   }
+  .ui-skeleton--inset {
+    background:
+      linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--frame-bronze) 12%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
+      var(--wood-inset);
+  }
+  /* Xương trên giấy dó (hai cột bên của Bình Loạn): khối nâu nhạt, không phải khối gỗ. */
+  .atlas-frame-paper .ui-skeleton { background: color-mix(in srgb, var(--frame-bronze) 26%, transparent); animation: none; }
   @keyframes ui-skeleton-sweep {
     from { background-position: 100% 0, 0 0; }
     to { background-position: -50% 0, 0 0; }

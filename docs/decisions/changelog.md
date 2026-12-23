@@ -2,6 +2,14 @@
 
 > Trạng thái: **REFERENCE** — nhật ký quyết định theo ngày.
 
+## 23/12/2026
+
+**Tầm Tướng Ký: công thức vai trò dùng vật mang hệ (Shan chọn "Thay nguyên tố bằng vật mang hệ")**
+- Vai trò ghép từ Tri thức nghề với một vật mang hệ (sắt rèn, tre, sương, than…) thay cho nguyên tố gốc. Mỗi tướng thêm một lần ghép: thường 8, đặc biệt 10, lịch sử 13. Vật phẩm đã tìm được giữ nguyên ([Design Freeze](../02-game-modes/tam-tuong-ky/design-freeze.md)).
+
+**Hộp Đổi phó tướng thu gọn (Shan chọn "Thu gọn vừa phải")**
+- Rộng 60rem, cao tối đa 47,5rem, 24 tướng mỗi trang.
+
 ## 07/12/2026
 
 **Tam Quân Kỳ: Cờ Lau thành nơi duy nhất giữ luật cờ tư lệnh (Shan: "cờ giờ chỉ còn trong dự án cờ lau")**

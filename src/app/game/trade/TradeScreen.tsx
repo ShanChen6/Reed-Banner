@@ -36,11 +36,12 @@ import type { OtherCaravan, TradeView } from "@/server/trade";
 import { Alert, Button, ChoiceChip, ClockIcon, Input, MapIcon, Select, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
 import { QuantityField } from "@/components/ui/QuantityField";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, usePhoneFill } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen, usePhoneFill } from "@/components/game-ui";
 import { RANK_REWARD_GOLD, RANK_REWARD_STONES, REWARD_TIERS } from "@/core";
 import { ItemIcon } from "../art/items";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { ModeGuideTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { MODE_TEXT } from "../modeInfo";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
@@ -151,7 +152,7 @@ export default function TradeScreen() {
             <Alert>{error}</Alert>
           </>
         ) : (
-          <ModeSkeleton guide={guideFirst("TRADE")} label="Đang mở sổ buôn…" layout="map" />
+          <SceneSkeleton scene="TRADE" label="Đang mở sổ buôn…" />
         )}
       </ModeScreen>
     );
@@ -463,7 +464,7 @@ function TravelPanel({ view, serverNow, fit }: { view: TradeView; serverNow: num
     .sort((a, b) => b.buy - a.buy)
     .map((q) => ({ id: q.item, price: q.buy, change: q.change, note: `kho ${q.stock}` }));
   const { areaRef, pageSize } = useFitPageSize(fit, 999);
-  const paged = usePagedItems(others, pageSize);
+  const paged = usePagedItems(others, pageSize, 0, (o) => goodsImages(o.id));
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-col gap-1.5">
@@ -669,7 +670,7 @@ function Market(props: {
   });
   // Từ 1280px lưới hai cột chia trang theo chiều cao cột (Shan chọn 14/12/2026); màn hẹp hiện hết.
   const { areaRef, pageSize } = useFitPageSize(props.fit, 999);
-  const paged = usePagedItems(sorted, pageSize);
+  const paged = usePagedItems(sorted, pageSize, 0, goodsImages);
   const maxOf = (id: TradeItemId) => {
     const q = byItem.get(id);
     if (!q) return 0;
@@ -786,13 +787,15 @@ const TIER_ORDER = { treasure: 0, fine: 1, common: 2 } as const;
 /** Viền ô hình theo phẩm cấp. */
 const TIER_FRAME = { common: "border-frame-line", fine: "border-jade", treasure: "border-frame-gold-hi" } as const;
 
+const goodsImages = (id: TradeItemId) => [`/art/trade/goods/${id}.webp`];
+
 /** Ô hình món hàng: tranh Shan vẽ ở public/art/trade/goods/<id>.webp (160 px nền trong), viền theo phẩm cấp. */
 function GoodsIcon({ id, count, small = false }: { id: TradeItemId; count: number | null; small?: boolean }) {
   const it = tradeItem(id);
   return (
     <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-wood-lo ${small ? "size-7 border" : "size-11 border-2 sm:size-14"} ${TIER_FRAME[it.tier]}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng tĩnh 160px, dùng lại ở mọi thẻ */}
-      <img src={`/art/trade/goods/${id}.webp`} alt="" className="size-full object-contain p-0.5" draggable={false} loading="lazy" />
+      <img src={`/art/trade/goods/${id}.webp`} alt="" className="size-full object-contain p-0.5" draggable={false} decoding="sync" />
       {count !== null && <span className="absolute bottom-0 left-0 rounded-tr-control bg-wood/90 px-1 text-[11px] leading-tight text-on-wood tabular-nums">{count}</span>}
     </span>
   );

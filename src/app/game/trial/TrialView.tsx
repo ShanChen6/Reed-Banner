@@ -38,7 +38,7 @@ import {
 } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
+import { HERO_PICK_GRID, heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
 
 // Giao diện thuần của Tháp Thí Luyện: nhận dữ liệu và callback qua props (không tự gọi mạng, không dùng context
 // phân cảnh) nên dựng được ở mọi nơi. Server là nguồn sự thật: số đá, "đã nhận" và kỷ lục chỉ hiện đúng như
@@ -525,6 +525,8 @@ function FloorSection({
   );
 }
 
+const heroImages = (o: { readonly id: string }) => heroArtUrls(o.id);
+
 /**
  * Chi tiết tầng thành hai khung: "Tầng" (luật, đối thủ) và "Đội hình" (tướng kèm, thủ lĩnh). Màn vừa một màn hình
  * (Shan chốt 28/11/2026): hai khung là cột giữa và cột phải, nút Vào tầng ở đáy cột giữa, chọn hệ nghề thủ lĩnh và lọc
@@ -564,7 +566,7 @@ function FloorDetail(
     filter.profession,
   );
   const { areaRef: optionsArea, pageSize: optionsPageSize } = useFitPageSize(fit, 12);
-  const pagedOptions = usePagedItems(shown, optionsPageSize);
+  const pagedOptions = usePagedItems(shown, optionsPageSize, 0, heroImages);
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => {
     updateFilter(patch);
     pagedOptions.setPage(0);

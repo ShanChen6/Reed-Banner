@@ -30,6 +30,7 @@ import {
   type ProfileAction,
 } from "@/core";
 import { ElementIcon } from "../art/icons";
+import { portraitUrl } from "../art/portrait-data";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME, PROFESSION_NAME } from "./labels";
 import { PROFILE_ERROR } from "./ProgressPanel";
@@ -118,12 +119,14 @@ export const SHOP_PAGE_SIZE = 12;
 type ShopGroup = "all" | "regular" | "warlord" | "hero";
 const GROUP_NAME: Record<ShopGroup, string> = { all: "Tất cả", regular: "Tướng thường", warlord: "Sứ quân", hero: "Tướng lịch sử" };
 
+const cardImages = (card: React.ReactElement<{ c: FighterConfig }>) => [portraitUrl(card.props.c.id) ?? []].flat();
+
 /** Lưới thẻ có phân trang. */
-function PagedGrid({ items, label, className, fit = false }: { items: readonly React.ReactNode[]; label: string; className?: string; fit?: boolean }) {
+function PagedGrid({ items, label, className, fit = false }: { items: readonly React.ReactElement<{ c: FighterConfig }>[]; label: string; className?: string; fit?: boolean }) {
   // Cửa Hàng từ 1280px: số thẻ mỗi trang theo chiều cao khung, nút trang luôn ở đáy (Shan chốt 12/12/2026).
   const fitting = useMediaQuery(DESKTOP_FIT_QUERY) && fit;
   const { areaRef, pageSize } = useFitPageSize(fitting, SHOP_PAGE_SIZE);
-  const paged = usePagedItems(items, pageSize);
+  const paged = usePagedItems(items, pageSize, 0, cardImages);
   return (
     <>
       <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
@@ -168,10 +171,22 @@ export default function ShopPanel({
       setMessage(error ? (PROFILE_ERROR[error as keyof typeof PROFILE_ERROR] ?? error) : null);
     });
   };
+  // Chọn đội phản hồi ngay: tô đội mới trước, máy chủ từ chối thì trả lại. Không khóa mờ cả lưới trong lúc chờ và giữ
+  // nguyên thứ tự thẻ từ lúc mở, nếu không mỗi lần chọn cả lưới chớp mờ rồi xếp lại chỗ (Shan 23/12/2026).
+  const [pending, setPending] = useState<readonly string[] | null>(null);
+  const team = pending ?? profile.team;
   const pick = (id: string) => {
-    if (profile.team.includes(id)) return;
-    commit({ type: "chooseTeam", companions: [profile.team[1]!, id] });
+    if (busy || team.includes(id)) return;
+    const next = [team[1]!, id];
+    setPending(next);
+    setBusy(true);
+    void onAction({ type: "chooseTeam", companions: next }).then((error) => {
+      setBusy(false);
+      setPending(null);
+      setMessage(error ? (PROFILE_ERROR[error as keyof typeof PROFILE_ERROR] ?? error) : null);
+    });
   };
+  const [firstTeam] = useState(profile.team);
 
   const owned = ALL_COMPANIONS.filter((c) => ownsCompanion(profile, c.id));
   // Cửa Hàng (sellOnly) hiện cả tướng đã có, đứng sau tướng còn tuyển được; sảnh Giao Tranh chỉ hiện tướng chưa có.
@@ -198,7 +213,7 @@ export default function ShopPanel({
       key={c.id}
       c={c}
       profile={profile}
-      selected={profile.team.includes(c.id)}
+      selected={team.includes(c.id)}
       disabled={locked || busy}
       onPick={() => pick(c.id)}
       onBuy={() => commit({ type: "buyCompanion", character: c.id })}
@@ -217,24 +232,22 @@ export default function ShopPanel({
           {message && <span role="alert" className="text-danger">{message}</span>}
         </div>
       ) : (<>
-      <div className={cn("mb-2 flex flex-wrap items-center justify-between gap-2", compact && !message && "hidden")}>
-        {!compact && <h2 className="ui-title-on-wood text-base">Đội hình 3vs3</h2>}
-        {message && <span role="alert" className="text-danger">{message}</span>}
-      </div>
+      {!compact && <h2 className="ui-title-on-wood mb-2 text-base">Đội hình 3vs3</h2>}
       {locked && <p className="mb-2 text-on-wood-soft">Đang trong trận: đổi đội và chiêu mộ tướng quân sau khi trận kết thúc.</p>}
       {/* Chọn đội: lưới chung có tìm tên, lọc hệ, nghề và phân trang; người đang ra trận đứng đầu. */}
       <HeroGrid
         label="Chọn tướng ra trận"
         items={[...owned]
-          .sort((x, y) => Number(profile.team.includes(y.id)) - Number(profile.team.includes(x.id)))
+          .sort((x, y) => Number(firstTeam.includes(y.id)) - Number(firstTeam.includes(x.id)))
           .map((c) => ({ id: c.id, name: c.name, element: c.element, profession: c.profession, level: progressOf(profile, c.id).level }))}
         selected={null}
-        isSelected={(id) => profile.team.includes(id)}
+        isSelected={(id) => team.includes(id)}
         onSelect={(id) => pick(id)}
-        disabled={locked || busy}
+        disabled={locked}
         pageSize={15}
         fit={compact ? "always" : false}
-        badge={(id) => (profile.team.includes(id) ? <span className="text-jade">Ra trận</span> : null)}
+        note={message && <span role="alert" className="ml-2 text-danger">{message}</span>}
+        badge={(id) => (team.includes(id) ? <span className="text-jade">Ra trận</span> : null)}
       />
       </>)}
       {!compact && (<>
