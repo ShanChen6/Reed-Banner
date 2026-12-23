@@ -105,28 +105,40 @@ function LogList({ lines }: { lines: readonly { readonly n: number; readonly tex
   );
 }
 
-/** Nút chọn bậc nhà bằng tranh kèm giá. Thiếu tiền hay chưa hùng cứ thì vẫn hiện nhưng khóa (Shan 23/12/2026). */
-function LevelButton({ level, label, cost, lock, element, color, disabled, onClick }: {
+/** Đủ sáu bậc trên một hàng, ô co theo bề rộng hộp hỏi. */
+const LEVEL_ROW = "flex w-full justify-center gap-1";
+
+/**
+ * Nút chọn bậc nhà bằng tranh kèm giá. Ô nào cũng hiện đủ mọi bậc (Shan 23/12/2026): bậc đã có, thiếu tiền hay chưa giữ đủ dãy
+ * đất thì khóa kèm lý do; bậc đang có viền vàng và ghi "Đang có".
+ */
+function LevelButton({ level, label, cost, lock, owned, element, color, disabled, onClick }: {
   level: number;
   label: string;
   cost: number;
   /** Vì sao chưa chọn được. */
   lock: string | null;
+  /** Bậc nhà đang có (`now`) hay đã qua (`past`): không bấm được, không ghi giá. */
+  owned?: "now" | "past";
   element: DtkState["players"][number]["element"];
   color: string;
   disabled: boolean;
   onClick: () => void;
 }) {
+  const text = owned ? `${label}: ${owned === "now" ? "đang có" : "đã xây qua"}` : lock ? `${label}: ${lock}` : label;
   return (
     <button
       type="button"
-      disabled={disabled || lock !== null}
+      disabled={disabled || lock !== null || owned !== undefined}
       onClick={onClick}
-      aria-label={`${label} ${money(cost)}${lock ? `, ${lock}` : ""}`}
-      title={lock ? `${label}: ${lock}` : label}
-      className="ui-frame-inset relative flex w-[3.5rem] flex-col items-center gap-0.5 rounded-lg border border-frame-line p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed"
+      aria-label={owned ? text : `${label} ${money(cost)}${lock ? `, ${lock}` : ""}`}
+      title={text}
+      className={cn(
+        "ui-frame-inset relative flex w-full max-w-[3.75rem] min-w-0 flex-col items-center gap-0.5 rounded-lg border p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed",
+        owned === "now" ? "border-frame-gold-hi" : "border-frame-line",
+      )}
     >
-      <span className={cn("flex flex-col items-center gap-0.5", lock && "opacity-45 grayscale")}>
+      <span className={cn("flex flex-col items-center gap-0.5", (lock || owned === "past") && "opacity-45 grayscale")}>
         {level === 0 ? (
           <span aria-hidden className="grid size-8 place-items-center">
             <span className="size-6 rounded-sm border-2 border-black/30" style={{ background: color }} />
@@ -134,7 +146,7 @@ function LevelButton({ level, label, cost, lock, element, color, disabled, onCli
         ) : (
           <House level={level} element={element} color={color} className="size-8" />
         )}
-        <span aria-hidden className="text-caption tabular-nums text-frame-gold">{cost.toLocaleString("vi-VN")}</span>
+        <span aria-hidden className="text-caption whitespace-nowrap tabular-nums text-frame-gold">{owned === "now" ? "Đang có" : owned ? "Đã qua" : cost.toLocaleString("vi-VN")}</span>
       </span>
       {lock && <LockIcon className="absolute right-0.5 top-0.5 size-4 text-on-wood" />}
     </button>
@@ -260,16 +272,16 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         );
       case "buy": {
         const price = priceOf(ph.tile);
-        const top = isScenic(ph.tile) ? 0 : MAX_LEVEL_ON_BUY;
+        const top = isScenic(ph.tile) ? 0 : MAX_LEVEL;
         return (
           <>
             {/* Shan 13/12/2026: chọn bậc bằng tranh nhà kèm giá, bấm là mua luôn bậc đó. Shan 19/12/2026: bỏ tên bậc cho gọn,
                 chỉ còn tranh và giá; tên ở nhãn đọc màn hình và chú thích, bậc nhà giải thích trong Hướng dẫn. */}
-            <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Mua đất">
+            <div className={LEVEL_ROW} role="group" aria-label="Mua đất">
               {Array.from({ length: top + 1 }, (_, l) => {
                 const cost = price + buildCostBetween(ph.tile, 0, l);
                 return (
-                  <LevelButton key={l} level={l} label={l === 0 ? "Mua đất" : `Mua và dựng ${LEVEL_NAME[l]}`} cost={cost} lock={short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "buy", level: l })} />
+                  <LevelButton key={l} level={l} label={l === 0 ? "Mua đất" : `Mua và dựng ${LEVEL_NAME[l]}`} cost={cost} lock={l > MAX_LEVEL_ON_BUY ? "phải mua đất rồi xây dần, lên Trang ấp cần giữ đủ cả dãy đất" : short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "buy", level: l })} />
                 );
               })}
             </div>
@@ -282,12 +294,11 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         const cap = levelCap(state, ph.tile, seat);
         return (
           <>
-            <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Xây thêm">
-              {Array.from({ length: MAX_LEVEL - plot.level }, (_, k) => {
-                const l = plot.level + 1 + k;
-                const cost = buildCostBetween(ph.tile, plot.level, l);
+            <div className={LEVEL_ROW} role="group" aria-label="Xây thêm">
+              {LEVEL_NAME.map((name, l) => {
+                const cost = l > plot.level ? buildCostBetween(ph.tile, plot.level, l) : 0;
                 return (
-                  <LevelButton key={l} level={l} label={`Xây lên ${LEVEL_NAME[l]}`} cost={cost} lock={l > cap ? "cần giữ đủ cả dãy đất" : short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "build", level: l })} />
+                  <LevelButton key={l} level={l} label={l > plot.level ? `Xây lên ${name}` : name} owned={l === plot.level ? "now" : l < plot.level ? "past" : undefined} cost={cost} lock={l > cap ? "cần giữ đủ cả dãy đất" : short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "build", level: l })} />
                 );
               })}
             </div>
@@ -379,8 +390,9 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         {tileCard("absolute right-0 top-1/2 z-30 w-[min(17rem,24cqw)] min-w-52 -translate-y-1/2 shadow-lg")}
         {opening}
         {/* Thao tác phụ ra khỏi bảng lệnh, nằm ở khoảng trống bên trái giữa hai thẻ nhà (Shan 14/12/2026: bảng giữa chỉ còn xúc xắc
-            và lệnh lượt). Một hàng nút icon, để thẻ nhà nhiều dãy đất cao lên cũng không bị che (23/12/2026). */}
-        <div className="absolute left-0 top-1/2 z-20 flex -translate-y-1/2 gap-2" role="toolbar" aria-label="Thao tác">
+            và lệnh lượt). Một hàng nút icon, để thẻ nhà nhiều dãy đất cao lên cũng không bị che (23/12/2026).
+            Cửa sổ thấp thì hai thẻ nhà gần chạm nhau, hàng nút dời sang góc trống cạnh thẻ trên. */}
+        <div className="absolute top-1/2 left-0 z-20 flex -translate-y-1/2 gap-2 [@media(max-height:760px)]:top-0 [@media(max-height:760px)]:left-[18rem] [@media(max-height:760px)]:translate-y-0" role="toolbar" aria-label="Thao tác">
           <Button variant="secondary" size="icon" title="Nhật ký" aria-label="Nhật ký" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
             <ScrollTextIcon className="size-5" aria-hidden />
           </Button>
