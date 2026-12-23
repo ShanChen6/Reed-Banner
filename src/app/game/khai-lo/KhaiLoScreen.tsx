@@ -467,7 +467,7 @@ export default function KhaiLoScreen() {
       <PlayCard className="kl-play">
       {/* Điện thoại: thanh số liệu → bàn → đạo cụ ngay dưới bàn. Máy tính: bàn bên trái, số liệu và đạo cụ ở cột phải. */}
       <div className="kl-layout grid items-start gap-2 sm:gap-4 lg:gap-6">
-        <div className="flex flex-col gap-1.5 [grid-area:head] sm:gap-2 lg:gap-3 xl:min-h-0 xl:self-stretch">
+        <div className="flex flex-col gap-1.5 [grid-area:head] sm:gap-2 lg:gap-3 xl:min-h-0 xl:self-stretch tab-land:[&>dl]:flex-none!">
           <div role="tablist" aria-label="Chế độ chơi" className="grid grid-cols-2 gap-2 xl:grid-cols-1">
             {(["classic", "timed"] as const).map((m) => (
               <button
@@ -487,7 +487,7 @@ export default function KhaiLoScreen() {
           <Stats state={state} best={best} left={left} msLeft={timed ? msLeft : null} />
           {timed && active && hidden && <p className="text-center text-caption text-on-wood-soft">Tạm dừng</p>}
           {/* Ba cột (từ 1280px): tranh kèm thơ lấp phần trống dưới số liệu. */}
-          <ColumnFill mode="clearPath" className="lg:hidden xl:block" />
+          <ColumnFill mode="clearPath" className="lg:hidden xl:block tab-land:hidden" />
         </div>
 
         <OrnateFrame aria-label="Vùng chơi" flush className="relative isolate -mx-2 flex flex-col items-center gap-2 overflow-hidden p-1 [grid-area:board] sm:mx-0 sm:p-4">

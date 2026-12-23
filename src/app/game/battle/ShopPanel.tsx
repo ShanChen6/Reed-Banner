@@ -130,7 +130,7 @@ function PagedGrid({ items, label, className, fit = false }: { items: readonly R
   return (
     <>
       <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
-        <ul {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3", className)}>{paged.pageItems}</ul>
+        <ul {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 tab-land:grid-cols-2 landscape-short:grid-cols-2", className)}>{paged.pageItems}</ul>
       </div>
       <PageControls paged={paged} always={fitting} label={`Phân trang ${label}`} className="mt-2" />
     </>
@@ -261,9 +261,12 @@ export default function ShopPanel({
             ))}
           </div>
         )}
+        {/* Máy tính bảng: chữ "Lọc:" luôn đi cùng hai ô chọn, không đứng một mình cuối hàng trên (Shan 23/12/2026). */}
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
         <span className="font-semibold text-on-wood-soft">{sellOnly ? "Lọc:" : "Lọc tướng quân chưa có:"}</span>
         <ProfessionDropdown showLabel value={profFilter === "all" ? null : profFilter} onChange={(p) => setProfFilter(p ?? "all")} />
         <ElementDropdown showLabel alignEnd value={elemFilter === "all" ? null : elemFilter} onChange={(e) => setElemFilter(e ?? "all")} />
+        </div>
       </div>
       {(sellOnly ? groups.filter((g) => g.id === shownGroup) : groups.filter((g) => g.items.length > 0)).map((g) => (
         <div key={g.id} className={cn(sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>

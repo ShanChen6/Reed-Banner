@@ -367,8 +367,8 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
       <StickyTabBar active={shown === "play" ? `play:${playTabs?.value ?? ""}` : shown} className="flex items-center gap-2">
         <Tabs<string>
           label="Màn chế độ"
-          fullWidth={fitOn || single}
-          className="flex-1 max-sm:min-w-0"
+          fullWidth={fitOn || single || !guideSheet}
+          className="flex-1 max-sm:min-w-0 sm:max-lg:[&_button]:px-1.5 sm:max-lg:[&_button]:whitespace-nowrap"
           value={shown === "play" ? (playTabs?.value ?? "play") : shown}
           onChange={pick}
           items={[

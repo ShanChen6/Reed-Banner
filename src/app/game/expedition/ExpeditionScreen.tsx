@@ -326,7 +326,7 @@ export default function ExpeditionScreen() {
         {notice && <Alert tone="success">{notice}</Alert>}
 
         {active && run ? (
-          <PlayCard label="Sa bàn Viễn Chinh" className="exp-play">
+          <PlayCard live label="Sa bàn Viễn Chinh" className="exp-play">
           <RunView
             run={run}
             map={mapOf(run.map)}

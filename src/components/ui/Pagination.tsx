@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type CSSProperties, type ReactNode, type RefCallback } from "react";
 import { Button } from "./button";
+import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { cn } from "@/lib/cn";
 import { useWarmPages } from "@/lib/warmImages";
 
@@ -20,9 +21,16 @@ export function Pagination({ hasPrevious, hasNext, onPrevious, onNext, busy = fa
 }) {
   return <nav data-slot="pagination" aria-label={label} aria-busy={busy || undefined}
     className={cn("flex flex-wrap items-center justify-end gap-2", className)}>
-    <Button variant="secondary" size="sm" disabled={busy || !hasPrevious} onClick={onPrevious}>{previousLabel}</Button>
+    <Button variant="secondary" size="sm" disabled={busy || !hasPrevious} onClick={onPrevious}>
+      {/* Máy tính bảng xoay ngang: ba cột hẹp, hai nút chữ làm rớt hàng nên chỉ còn mũi tên. */}
+      <ChevronLeftIcon aria-hidden className="hidden size-4 tab-land:block" />
+      <span className="tab-land:sr-only">{previousLabel}</span>
+    </Button>
     {children && <span aria-live="polite" aria-atomic="true">{children}</span>}
-    <Button variant="secondary" size="sm" disabled={busy || !hasNext} onClick={onNext}>{nextLabel}</Button>
+    <Button variant="secondary" size="sm" disabled={busy || !hasNext} onClick={onNext}>
+      <ChevronRightIcon aria-hidden className="hidden size-4 tab-land:block" />
+      <span className="tab-land:sr-only">{nextLabel}</span>
+    </Button>
   </nav>;
 }
 

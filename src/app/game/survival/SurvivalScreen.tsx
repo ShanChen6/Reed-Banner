@@ -403,7 +403,7 @@ export default function SurvivalScreen() {
             <span className="mb-1 block text-kicker text-frame-gold">Thủ lĩnh, cố định</span>
             <FighterSummary fighter={leader} level={profile.main.level} />
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 tab-land:grid-cols-1">
             {slotCard(0)}
             {slotCard(1)}
           </div>
@@ -413,7 +413,7 @@ export default function SurvivalScreen() {
           <p className="mb-2 text-caption text-on-wood-soft fit-short:hidden">
             Hồi {pct(SURVIVAL_RESERVE_HEAL)} máu mỗi lần nghỉ, thay người khi đồng đội gục.
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 tab-land:grid-cols-1">
             {slotCard(2)}
             {slotCard(3)}
           </div>

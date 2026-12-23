@@ -136,9 +136,9 @@ export function Arena({ left, right, board, below, controls }: {
   // tính theo cửa sổ nên giới hạn theo 100dvh quyết định.
   // Thao tác ra cột trái thì dưới bàn không còn gì: bàn chỉ chừa viền khung.
   const side = wide && controls !== undefined;
-  const boardWidth = !wide ? "100%" : expanded ? (side ? "min(100%, calc(100dvh - 8rem))" : "min(100%, calc(100dvh - 14rem))") : side ? "min(100%, calc(100dvh - 9rem), calc(100cqh - 4rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10.5rem))";
+  const boardWidth = !wide ? "var(--vtk-narrow-board, 100%)" : expanded ? (side ? "min(100%, calc(100dvh - 8rem))" : "min(100%, calc(100dvh - 14rem))") : side ? "min(100%, calc(100dvh - 9rem), calc(100cqh - 4rem))" : "min(100%, calc(100dvh - 15rem), calc(100cqh - 10.5rem))";
   return (
-    <div className={`grid min-w-0 gap-3 ${wide ? "grid-cols-[minmax(11rem,16rem)_minmax(0,1fr)_minmax(11rem,16rem)] items-stretch gap-4 landscape-short:grid-cols-[9.5rem_minmax(0,1fr)_9.5rem] landscape-short:gap-2" : ""}`}>
+    <div className={`grid min-w-0 gap-3 ${wide ? "grid-cols-[minmax(11rem,16rem)_minmax(0,1fr)_minmax(11rem,16rem)] items-stretch gap-4 tab-wide:grid-cols-[11.5rem_minmax(0,1fr)_11.5rem] tab-wide:gap-3 landscape-short:grid-cols-[9.5rem_minmax(0,1fr)_9.5rem] landscape-short:gap-2" : ""}`}>
       {side ? (
         <div className="flex min-h-0 flex-col gap-3">
           <div className="min-h-0 flex-1">{left(true)}</div>

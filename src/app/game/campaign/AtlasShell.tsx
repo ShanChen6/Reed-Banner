@@ -755,7 +755,7 @@ export function AtlasHeader({
     ...(phone ? [] : [{ v: "guide" as const, label: "Hướng dẫn" }]),
   ];
   const tabClass = (active: boolean) =>
-    `atlas-tab flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-caption leading-none font-bold tracking-wide whitespace-nowrap uppercase max-sm:tracking-normal max-sm:normal-case sm:h-12 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm ${
+    `atlas-tab flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-caption leading-none font-bold tracking-wide whitespace-nowrap uppercase max-sm:tracking-normal max-sm:normal-case sm:h-12 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm sm:max-lg:gap-1 sm:max-lg:px-1 sm:max-lg:text-caption sm:max-lg:tracking-normal ${
       active ? "atlas-tab-active" : ""
     }`;
   return (

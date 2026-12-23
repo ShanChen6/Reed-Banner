@@ -140,7 +140,7 @@ export default function QuestsScreen({
                     title={t.label}
                     onClick={() => setTab(t.value)}
                     className={cn(
-                      "relative flex min-h-14 min-w-0 flex-1 items-center lg:flex-none gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-md:flex-col max-md:justify-center max-md:gap-1 max-md:text-center max-md:aria-selected:flex-[2.3] sm:gap-3 sm:px-3",
+                      "relative flex min-h-14 min-w-0 flex-1 items-center lg:flex-none gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-md:flex-col max-md:justify-center max-md:gap-1 max-md:text-center max-md:aria-selected:flex-[2.3] sm:gap-3 sm:px-3 md:max-lg:flex-col md:max-lg:justify-center md:max-lg:gap-1 md:max-lg:px-1 md:max-lg:text-center",
                       on ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
                     )}
                   >
@@ -150,7 +150,7 @@ export default function QuestsScreen({
                       <span className="block truncate text-caption text-on-wood-soft max-lg:hidden">{t.note}</span>
                     </span>
                     {t.ready > 0 && (
-                      <span aria-label={`${t.ready} chờ nhận`} className="rounded-full bg-jade/15 px-2 text-caption font-bold text-jade max-md:absolute max-md:top-1 max-md:right-1">
+                      <span aria-label={`${t.ready} chờ nhận`} className="rounded-full bg-jade/15 px-2 text-caption font-bold text-jade max-lg:absolute max-lg:top-1 max-lg:right-1">
                         {t.ready}
                       </span>
                     )}

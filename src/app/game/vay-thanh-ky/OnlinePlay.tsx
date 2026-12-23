@@ -326,7 +326,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
   const nameMap = { [BLACK]: names(BLACK), [WHITE]: names(WHITE) } as Record<Color, string>;
 
   return (
-    <PlayCard className="sm:mt-5 landscape-short:mt-0!">
+    <PlayCard live={!result} className="sm:mt-5 landscape-short:mt-0!">
       <OrnateFrame aria-label="Vùng chơi" flush className="p-2 sm:p-4">
         <Arena
           left={(tall) => side(BLACK, tall)}

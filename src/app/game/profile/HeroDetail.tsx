@@ -260,7 +260,7 @@ function TeamControl({
   const [open, setOpen] = useState<string | null>(null);
   if (id === MAIN_ID)
     return (
-      <span className="barracks-pill is-gold">
+      <span className="barracks-pill is-gold tab-land:hidden!">
         <TeamGlyph className="size-4" /> Chủ tướng, luôn ra trận
       </span>
     );

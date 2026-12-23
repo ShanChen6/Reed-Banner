@@ -426,7 +426,7 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
   );
   return (
     <div className="relative flex flex-col gap-3 lg:flex-row lg:items-start" onClick={dismiss}>
-      <div className="relative mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
+      <div className="relative mx-auto w-full max-w-[min(var(--dtk-narrow-board,100%),46rem)] lg:flex-1">
         <Board state={pb.view} pickable={pickable} selected={selected} marked={new Set(selling)} onTile={tap}
           center={<>{phoneCenter}<div className="contents max-sm:hidden">{center}</div></>} />
         {omenCard}
@@ -435,13 +435,17 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
       <div className="flex w-full flex-col gap-3 lg:w-80 lg:shrink-0">
         <p role="status" aria-live="polite" className="sr-only">{prompt}</p>
         <section className="ui-frame-inset flex flex-col gap-2 p-3 max-sm:hidden" aria-label="Lượt hiện tại">
-          <p aria-hidden className="font-semibold text-on-wood">{prompt}</p>
+          <div className="flex items-start justify-between gap-2">
+            <p aria-hidden className="min-w-0 font-semibold text-on-wood">{prompt}</p>
+            {/* Máy tính bảng: nút đầu hàng đứng cạnh lời hỏi để không phải cuộn xuống dưới danh sách nhà (Shan 23/12/2026). */}
+            {toolbar && <div className="flex shrink-0 gap-2" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
+          </div>
           {status && <div className="text-caption text-on-wood-soft">{status}</div>}
           {buttons && <div className="flex flex-wrap gap-2">{buttons}</div>}
         </section>
         {tileCard()}
         <PlayersPanel state={pb.view} me={me} timer={pb.playing ? undefined : timer} run={pb.run ?? undefined} />
-        {toolbar && <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
+        {toolbar && <div className="flex flex-wrap gap-2 sm:hidden" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
         <section className="ui-frame-inset p-3" aria-label="Nhật ký ván">
           <h2 className="mb-1 text-caption font-semibold text-frame-gold">Nhật ký</h2>
           <LogList lines={lines} />
@@ -529,7 +533,7 @@ function SeatCard({ state, seat, me, timer, run, className }: { state: DtkState;
 
 function PlayersPanel({ state, me, timer, run }: { state: DtkState; me?: number; timer?: SeatTimer; run?: PlayRun }) {
   return (
-    <ul className="flex flex-col gap-1.5" aria-label="Các nhà">
+    <ul className="flex flex-col gap-1.5 sm:max-lg:grid sm:max-lg:grid-cols-2" aria-label="Các nhà">
       {state.players.map((pl, i) => {
         const active = state.turn === i && state.phase.k !== "ended";
         const lands = ownedTiles(state, i).length;
@@ -550,7 +554,7 @@ function PlayersPanel({ state, me, timer, run }: { state: DtkState; me?: number;
               </p>
               {!pl.out && <WinThreats state={state} seat={i} />}
             </div>
-            <span className="text-caption text-on-wood-soft">{ELEMENT_NAME[pl.element]}, {DTK_COLORS.find((c) => c.id === colorOf(state, i))!.name.toLowerCase()}</span>
+            <span className="text-caption text-on-wood-soft sm:max-lg:hidden">{ELEMENT_NAME[pl.element]}, {DTK_COLORS.find((c) => c.id === colorOf(state, i))!.name.toLowerCase()}</span>
           </li>
         );
       })}

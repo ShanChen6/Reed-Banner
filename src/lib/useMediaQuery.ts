@@ -31,10 +31,16 @@ export const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 499px)
 export const ANY_PHONE_QUERY = `${PHONE_QUERY}, ${LANDSCAPE_PHONE}`;
 
 /**
+ * Bề rộng dùng bố cục vừa khung: từ 1280px, hoặc máy tính bảng xoay ngang từ 1024px (Shan chọn 23/12/2026: ảnh bìa thấp lại,
+ * bàn cờ và nút vừa một màn). Khớp biến thể `xl` và các `@media` vừa khung trong globals.css, components.css.
+ */
+const WIDE = "((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape)))";
+
+/**
  * Máy tính đủ rộng để màn chế độ khóa đúng chiều cao cửa sổ (Shan chốt 28/11/2026, làm mẫu ở Bình Loạn): từ 1280px
  * khung chế độ cao bằng màn hình, nội dung dài thì chia trang thay vì kéo dài trang. Hẹp hơn thì trang cuộn như cũ.
  */
-export const DESKTOP_FIT_QUERY = `(min-width: 1280px), ${LANDSCAPE_PHONE}`;
+export const DESKTOP_FIT_QUERY = `${WIDE}, ${LANDSCAPE_PHONE}`;
 
 /** Máy tính thấp (laptop 1366×768): khung vừa màn hình còn ít chỗ, các màn gọn thêm (chặng lật trang, ẩn chữ phụ). */
-export const SHORT_FIT_QUERY = `(min-width: 1280px) and (max-height: 899px), ${LANDSCAPE_PHONE}`;
+export const SHORT_FIT_QUERY = `${WIDE} and (max-height: 899px), ${LANDSCAPE_PHONE}`;

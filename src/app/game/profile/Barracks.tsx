@@ -137,7 +137,7 @@ export default function Barracks({
                   aria-controls="barracks-panel"
                   onClick={() => setTab(t.id)}
                   title={t.name}
-                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1 max-sm:px-0 max-sm:aria-selected:flex-none max-sm:aria-selected:px-1.5 font-serif text-[15px] font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
+                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1 max-sm:px-0 max-sm:aria-selected:flex-none max-sm:aria-selected:px-1.5 font-serif text-[15px] font-bold sm:text-[17px] md:max-lg:gap-1.5 md:max-lg:px-1 md:max-lg:text-[15px] ${tab === t.id ? "is-on" : ""}`}
                 >
                   <t.icon className="size-5" />
                   <span className="ui-icon-label">{t.name}</span>
@@ -146,7 +146,7 @@ export default function Barracks({
             </div>
             <div className="flex w-auto flex-wrap items-center justify-between gap-1.5 sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
               {/* Trình danh nằm trong menu avatar trên header (Shan 16/12/2026), không lặp ở đây. */}
-              {/* Số vàng ẩn ở màn nhỏ vì header chung đã hiện; từ sm trở lên Cửa hàng và số vàng đi liền nhau. */}
+              {/* Số vàng ẩn dưới 1024px vì header chung đã hiện, nhường chỗ cho tên ba thẻ; từ lg Cửa hàng và số vàng đi liền nhau. */}
               <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <SceneLink
                   scene="COMBOS"
@@ -162,7 +162,7 @@ export default function Barracks({
                   <ShopGlyph className="size-5" /> Cửa Hàng
                 </SceneLink>
                 <span
-                  className="barracks-pill is-gold max-sm:hidden! min-h-11 px-2! text-base sm:px-3!"
+                  className="barracks-pill is-gold max-lg:hidden! min-h-11 px-2! text-base sm:px-3!"
                   aria-label={`Vàng: ${profile.gold}`}
                 >
                   <CoinGlyph className="size-5" />

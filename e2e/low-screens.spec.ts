@@ -98,3 +98,56 @@ test("360×740: Đoạt bảo hiện sẵn sứ quân, bốn thẻ vừa một h
     expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth), `${slug}: hàng thẻ tràn`).toBeLessThanOrEqual(1);
   }
 });
+
+/** Máy tính bảng có cảm ứng (Shan 23/12/2026): xoay ngang dùng bố cục vừa một màn, vào ván thì ẩn ảnh bìa và hàng thẻ. */
+test.describe("máy tính bảng", () => {
+  test.use({ hasTouch: true });
+
+  for (const { width, height } of [
+    { width: 1024, height: 698 },
+    { width: 1180, height: 746 },
+    { width: 1024, height: 1366 },
+  ]) {
+    test(`${width}×${height}: hàng kỹ năng đủ lớn để chạm, nằm trọn trong màn`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/game/practice");
+      await expect(page.getByRole("grid", { name: "Bàn cờ" })).toBeVisible();
+      const skills = page.getByLabel("Kỹ năng", { exact: true }).filter({ visible: true }).getByRole("button");
+      await expect(skills).toHaveCount(6);
+      for (let i = 0; i < 6; i++) {
+        await expectInWindow(page, skills.nth(i), `kỹ năng ${i + 1}`);
+        const box = (await skills.nth(i).boundingBox())!;
+        expect(Math.min(box.width, box.height), `cỡ nút kỹ năng ${i + 1}`).toBeGreaterThanOrEqual(44);
+      }
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+  for (const { width, height } of [
+    { width: 768, height: 1024 },
+    { width: 1024, height: 698 },
+  ]) {
+    test(`${width}×${height}: vào ván cờ thì hàng thẻ ẩn, bàn cờ nằm trọn trong màn`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/game/go");
+      const tabs = page.getByRole("tablist", { name: "Màn chế độ" });
+      await tabs.getByRole("tab", { name: "Luyện kỳ" }).click();
+      await page.getByRole("button", { name: "Vào trận" }).filter({ visible: true }).first().click();
+      await expect(tabs).toBeHidden();
+      await expectInWindow(page, page.getByTestId("vtk-board"), "bàn cờ");
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+  test("1024×698: Tầm Tướng Ký không trượt ngang, Cửa Hàng hiện đủ tên tướng", async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width: 1024, height: 698 });
+    await page.goto("/game/tam-tuong-ky");
+    await expect(page.getByRole("tablist", { name: "Màn chế độ" })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.goto("/game/shop");
+    const name = page.getByText("Trần Cương", { exact: true }).filter({ visible: true }).first();
+    await expect(name).toBeVisible();
+    expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), "tên tướng bị cắt").toBeLessThanOrEqual(1);
+  });
+});

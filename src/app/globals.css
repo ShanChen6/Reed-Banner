@@ -18,7 +18,7 @@
 /* Sảnh chế độ ba mức mật độ theo chiều cao (Shan chốt 12/12/2026): từ 1280px, cửa sổ cao từ 900px bản đầy đủ; 700–899px
    bản gọn (`fit-short:`: ảnh nhỏ, bỏ dòng phụ, gộp ô); dưới 700px khung giữ tối thiểu và cả trang cuộn. */
 @custom-variant fit-short {
-  @media (min-width: 1280px) and (max-height: 899px) { @slot; }
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 899px) { @slot; }
   @media (orientation: landscape) and (max-height: 499px) and (width >= 40rem) { &:not(:where(.battle-live, .battle-live *)) { @slot; } }
 }
 
@@ -37,7 +37,7 @@
   @media (width < 64rem) and (orientation: landscape) and (max-height: 499px) and (width >= 40rem) { &:where(.battle-live, .battle-live *) { @slot; } }
 }
 @custom-variant xl {
-  @media (width >= 80rem) { @slot; }
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) { @slot; }
   @media (orientation: landscape) and (max-height: 499px) and (width >= 40rem) { &:not(:where(.battle-live, .battle-live *)) { @slot; } }
   &:where(.ui-stage, .ui-stage *) { @slot; }
 }
@@ -49,11 +49,26 @@
   @media (width >= 112.5rem) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
 }
 @custom-variant max-xl {
-  @media (width < 80rem) and (not ((orientation: landscape) and (max-height: 499px) and (width >= 40rem))) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
-  @media (width < 80rem) and (orientation: landscape) and (max-height: 499px) and (width >= 40rem) { &:where(.battle-live, .battle-live *) { @slot; } }
+  @media (not ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape)))) and (not ((orientation: landscape) and (max-height: 499px) and (width >= 40rem))) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
+  @media (not ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape)))) and (orientation: landscape) and (max-height: 499px) and (width >= 40rem) { &:where(.battle-live, .battle-live *) { @slot; } }
 }
 @custom-variant max-2xl {
   @media (width < 96rem) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
+}
+
+/* Máy tính bảng xoay ngang (và cửa sổ 1024–1279px): bố cục vừa khung của máy tính nhưng chật hơn, chỗ nào cần gọn thêm thì dùng
+   `tab-land:` (Shan chọn 23/12/2026). */
+@custom-variant tab-land {
+  @media (width >= 64rem) and (width < 80rem) and (min-height: 500px) and (orientation: landscape) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
+}
+/* Như trên nhưng cả khi cầm dọc (iPad Pro 1024×1366), cho bàn cờ hai người đứng giữa hai cột thẻ. */
+@custom-variant tab-wide {
+  @media (width >= 64rem) and (width < 80rem) and (min-height: 500px) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
+}
+/* Trận đấu trên máy tính bảng rộng từ 1024px: hàng kỹ năng to dưới bàn cờ thay cho hàng icon nhỏ trong cột trái. Khớp TOUCH_TABLET
+   trong FixedStage.tsx. */
+@custom-variant touch-battle {
+  @media (width >= 64rem) and (min-height: 500px) and ((width < 80rem) or ((pointer: coarse) and (width < 100rem))) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
 }
 
 /* Hoạt ảnh bàn cờ trang /demo (src/app/demo/animation.ts). --dx/--dy tính bằng số ô; 2px là khe giữa các ô. */
@@ -444,12 +459,12 @@
 }
 /* Khung cố định chiều cao (máy tính rộng, Shan 28/11/2026): màn thấp thì thẻ chương gọn lại và bỏ tranh cuối cột để
    sáu chương luôn vừa cột, không cuộn. */
-@media (min-width: 1280px) and (max-height: 949px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 949px) {
   .campaign-atlas .atlas-rail-art {
     display: none;
   }
 }
-@media (min-width: 1280px) and (max-height: 799px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 799px) {
   .campaign-atlas .atlas-chapter {
     height: 3.75rem;
   }
@@ -637,7 +652,7 @@
 .campaign-map .world-strip {
   border-color: var(--frame-line);
 }
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .campaign-map .map-legend {
     border-color: var(--frame-bronze);
     background: color-mix(in srgb, var(--paper-hi) 90%, transparent);
@@ -1393,7 +1408,7 @@
   }
 }
 /* Từ 1280px: số liệu bên trái, bàn giữa, đạo cụ bên phải để bàn chiếm hết chiều ngang còn lại. */
-@media (width >= 80rem) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) {
   .kl-layout {
     grid-template-columns: 250px minmax(0, 1fr) 270px;
     grid-template-rows: auto;
@@ -1535,9 +1550,7 @@
 }
 
 /* Nút toàn màn hình nổi ở góc dưới phải (FullscreenToggle.tsx), chừa vùng an toàn của tai thỏ/thanh home. Dưới lg,
-   màn nào có thanh dính đáy (.mobile-dock: Bày trận Bình Loạn, Trận Đồ, Tầm Tướng Ký) thì nút nằm sẵn trên thanh. Màn mà
-   thanh chỉ hiện ở một mục (Tầm Tướng Ký: mục Chơi có, mục Hướng dẫn không) gắn .has-mobile-dock lên khung màn để nút
-   giữ nguyên chỗ khi đổi mục, không nhảy lên xuống. */
+   màn nào có thanh dính đáy (.mobile-dock: Bày trận Bình Loạn, Trận Đồ) thì nút nằm sẵn trên thanh. */
 /* Hai nút toàn màn hình (cả trang, màn chơi) để mờ cho đỡ che màn, rê chuột hoặc chọn bằng phím thì hiện rõ. Máy không
    có chuột (điện thoại) vẫn bấm được, chỉ mờ nhẹ hơn để dễ thấy. */
 .fullscreen-fab,
@@ -1562,7 +1575,7 @@
   bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 @media (width < 64rem) and (not ((orientation: landscape) and (max-height: 499px) and (min-width: 640px))) {
-  body:has(.mobile-dock, .has-mobile-dock) .fullscreen-fab {
+  body:has(.mobile-dock) .fullscreen-fab {
     bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 5.5rem);
   }
 }
@@ -1807,7 +1820,7 @@ html {
 /* Trận ở trang thường trên máy tính (từ 1280px): khung trận cao bằng cửa sổ như các màn chế độ (Shan 28/11/2026: Giao
    tranh trong Bình Loạn còn phải cuộn). Hàng ba cột lấp phần dưới sân đấu, bàn cờ lớn nhất vừa ô chứa (container query)
    như khi phóng to; sân đấu thôi dính vì trang không cuộn nữa; nút phóng to nằm ở góc dưới cột phải, không chừa dải riêng. */
-@media (width >= 80rem) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) {
   .battle-live.ui-mode-fit .battle-shell {
     height: var(--mode-fit-h);
   }
@@ -1853,6 +1866,44 @@ html {
     width: min(100cqw, calc((100cqh - 16px) * var(--board-ratio) + 16px));
     max-width: none;
   }
+}
+/* Máy tính bảng xoay ngang: bớt lề khung và sân đấu để bàn cờ, thẻ tướng và hàng kỹ năng to cùng nằm trong một màn, không giữ
+   mức tối thiểu 668px của màn máy tính (Shan 23/12/2026: hàng kỹ năng nằm dưới mép màn). */
+@media (width >= 64rem) and (min-height: 500px) and (orientation: landscape) and ((width < 80rem) or ((pointer: coarse) and (width < 100rem))) {
+  .battle-live.ui-mode-fit {
+    padding: 0.75rem;
+    --mode-fit-h: max(calc(100dvh - 68px - 1.5rem), 26rem);
+  }
+  .ui-mode-screen.battle-boot { padding: 0.75rem; }
+  .battle-boot .battle-shell { height: max(calc(100dvh - 68px - 1.5rem), 26rem); }
+  .battle-live.ui-mode-fit .battle-shell { padding: 0.75rem; }
+  .battle-live.ui-mode-fit .battle-stage-view { height: clamp(5.5rem, 17dvh, 11rem); }
+  .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .play-card-toggle { display: none; }
+}
+/* Máy tính bảng đang giữa một ván: ẩn hàng thẻ (và ảnh bìa khi cầm dọc, thay bằng dòng tên kèm chỉ số) để bàn và nút vừa một màn
+   (Shan chọn 23/12/2026). Muốn đổi thẻ thì đầu hàng hoặc chơi xong; nút Chiến Trường ở header vẫn còn. */
+@media (width >= 40rem) and (min-height: 500px) and ((width < 80rem) or ((pointer: coarse) and (width < 100rem))) {
+  .ui-mode-screen:has(.play-card[data-live]) [data-slot="sticky-tabs"],
+  .ui-mode-screen:has(.play-card[data-live]) .ui-frame--hero { display: none; }
+  .ui-mode-screen:has(.play-card[data-live]) [data-slot="mode-banner-compact"] { display: flex; }
+  .play-card[data-live] { margin-top: 0; }
+}
+/* Cầm dọc trang vẫn cuộn, nên bớt lề và giới hạn bàn theo chiều cao màn để bàn, lệnh và nút cùng nằm trong một màn. */
+@media (min-width: 640px) and (max-width: 1279.98px) and (orientation: portrait) {
+  .ui-mode-screen:has(.play-card[data-live]) { padding: 0.75rem; }
+  .ui-mode-screen:has(.play-card[data-live]) .ui-mode-card { gap: 0.75rem; padding: 1rem; }
+  .ui-mode-screen:has(.play-card[data-live]) .ui-tab-body { min-height: 0; }
+  .ui-mode-screen:has(.play-card[data-live]) [data-slot="mode-banner-compact"] { flex-wrap: nowrap; align-items: center; }
+  .ui-mode-screen:has(.play-card[data-live]) [data-slot="mode-banner-compact"] p { display: none; }
+  .play-card[data-live]:not(:fullscreen):not(.play-card--overlay) {
+    --vtk-narrow-board: min(100%, calc(100dvh - 24.5rem));
+    --dtk-narrow-board: min(100%, calc(100dvh - 28rem));
+  }
+  .play-card[data-live]:not(:fullscreen):not(.play-card--overlay) .sl-map { width: min(100%, calc((100dvh - 43rem) * var(--sl-ratio))); }
+}
+/* Màn vừa khung đã lấp gần hết cửa sổ: phóng to không lớn thêm mấy mà nút nổi che nút lật trang, nên ẩn. */
+@media (width >= 40rem) and (width < 80rem) and (min-height: 500px) {
+  .play-card:not(:fullscreen):not(.play-card--overlay) > .play-card-toggle { display: none; }
 }
 /* Sân khấu cố định (FixedStage): vùng dưới header, nội dung là khung 1600×832 đặt giữa và co giãn đều; phần dư là viền
    tối. Bên trong dùng đúng bố cục trận vừa khung của cửa sổ 1600px ở trên, chỉ khác khung cao bằng sân khấu. */
@@ -2075,7 +2126,7 @@ html {
 
 /* Viễn Chinh vừa một màn từ 1280px (Shan 13/12/2026): thẻ sa bàn cao bằng phần còn lại của khung; sa bàn 5:3 co theo
    ô chứa (container query) để vừa cả bề ngang lẫn chiều cao cột trái. */
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .exp-play:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .exp-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .exp-play:not(:fullscreen):not(.play-card--overlay) .exp-sand-box { container-type: size; }
@@ -2084,7 +2135,7 @@ html {
 
 /* Khai Lộ vừa một màn từ 1280px (Shan 13/12/2026): thẻ chơi cao bằng phần còn lại của khung, ba cột cao bằng nhau và
    không cột nào đẩy khung phải cuộn; chỗ trống dưới cột hai bên do tranh (ColumnFill) lấp và tự ẩn khi chật. */
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .kl-play:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .kl-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .kl-play:not(:fullscreen):not(.play-card--overlay) .kl-layout { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
@@ -2092,7 +2143,7 @@ html {
 
 /* Do Thám vừa một màn từ 1280px (Shan 13/12/2026): sa bàn cao bằng phần còn lại của cột phải; ô co theo cả bề ngang lẫn
    bề cao hộp chứa (container query) nên bàn 30×16 hay 9×9 đều nằm gọn, tối đa 72px. 28px là đệm và viền ô lõm quanh bàn. */
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .dt-play:not(:fullscreen):not(.play-card--overlay) { display: flex; min-height: 0; flex-direction: column; }
   .dt-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .dt-play:not(:fullscreen):not(.play-card--overlay) .dt-frame { flex: 1 1 0; min-height: 0; justify-content: center; }
@@ -2105,7 +2156,7 @@ html {
 /* Trận Đồ ván đang chơi vừa một màn từ 1280px (Shan 14/12/2026: màn chơi bị cuộn): thẻ chơi cao bằng phần còn lại của
    khung, hai cột cao bằng nhau; ô sa bàn co theo cả bề ngang lẫn bề cao cột bàn (container query), tối đa 128px. Cột hỗ
    trợ không cuộn: tranh kèm thơ (ColumnFill) co lại hoặc ẩn khi chật. */
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .fm-fit:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .fm-fit:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .fm-fit:not(:fullscreen):not(.play-card--overlay) .fm-play { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
@@ -2118,7 +2169,7 @@ html {
 
 /* Sử Lộ vừa một màn từ 1280px (Shan 13/12/2026): sảnh chọn mê cung và màn chơi cao bằng phần còn lại của khung. Màn chơi
    theo bố cục phóng to đã duyệt (20/11): sa bàn cả cột trái co theo bề ngang lẫn bề cao, câu hỏi đầu cột phải. */
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .sl-fit:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   /* Phóng to toàn màn (Shan 14/12/2026: phóng to bị cuộn): khung toàn màn cũng là cột dẻo, thân khung cao đúng màn hình. */
   .sl-fit:is(:fullscreen, .play-card--overlay) { display: flex; flex-direction: column; overflow: hidden; }
@@ -2146,7 +2197,7 @@ html {
 
 /* Tầm Tướng Ký vừa một màn từ 1280px (Shan 13/12/2026): như lúc phóng to, ba cột cao bằng phần còn lại của khung, lưới
    Vạn Vật Lục, Tướng Lục đo hộp `.ttk-fit` để chia trang theo chỗ có. */
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .ttk-play:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .ttk-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .ttk-play:not(:fullscreen):not(.play-card--overlay) .ttk-board { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
@@ -2154,7 +2205,7 @@ html {
 
 /* Điền Trang Ký vừa một màn từ 1280px (Shan 13/12/2026): bàn vuông giữa cao bằng phần còn lại của khung, hai cột nhà hai
    bên; bàn co theo cả bề ngang lẫn bề cao hộp chứa (container query). Phóng to cũng lấp khung như vậy (Shan báo lỗi 13/12). */
-@media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .dtk-play { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .dtk-play > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .dtk-play .dtk-frame { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
@@ -2516,11 +2567,14 @@ html {
 }
 /* Máy tính bảng cầm dọc: khung ngoài có lề riêng, bàn không tràn ra mép như điện thoại; sân đấu thấp lại nhường chỗ cho bàn. */
 @media (min-width: 640px) and (max-width: 1023.98px) and (orientation: portrait) {
-  .battle-live .battle-shell { padding: 0.875rem; }
+  .ui-mode-screen:is(.battle-live, .battle-boot) { padding: 0.75rem; }
+  /* Nút toàn màn hình nổi đè lên kỹ năng thứ sáu; vẫn bật được trong menu tài khoản. */
+  body:has(.battle-live) .fullscreen-fab { display: none; }
+  .battle-live .battle-shell { padding: 0.75rem; }
   .battle-live .battle-stage-view { height: 8rem; }
   .battle-live .fighter-effects { grid-column: 1 / -1; height: 1.25rem; margin-top: 2px; }
   .battle-live .fighter-effects > * { width: 1.25rem; height: 1.25rem; }
-  .battle-live .battle-shell { height: calc(100dvh - var(--game-header-h) - 2.75rem); }
+  :is(.battle-live, .battle-boot) .battle-shell { height: calc(100dvh - var(--game-header-h) - 1.5rem); }
   .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .battle-board { width: min(100cqw, calc((100cqh - 16px) * var(--board-ratio) + 16px)); }
 }
 /* Điện thoại cầm dọc màn thấp (iPhone trong trình duyệt, cao dưới 740px): hàng nút Đầu hàng nhập vào hàng thanh giờ, tranh

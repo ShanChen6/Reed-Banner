@@ -25,12 +25,18 @@ export const usePlayCardExpanded = () => useContext(ExpandedContext);
 export function PlayCard({
   label = "Vùng chơi",
   active = true,
+  live = false,
   className,
   children,
 }: {
   label?: string;
   /** false: thẻ đang ẩn (chưa vào trận), không hiện nút. */
   active?: boolean;
+  /**
+   * Đang giữa một ván: trên máy tính bảng ẩn ảnh bìa và hàng thẻ để bàn và nút vừa một màn (`.play-card[data-live]`
+   * trong globals.css, Shan chọn 23/12/2026), và đưa trang về đầu khi ván bắt đầu.
+   */
+  live?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -60,6 +66,11 @@ export function PlayCard({
     };
   }, [overlay]);
 
+  // Sảnh dài hơn bàn chơi: bấm "Vào ván" ở cuối trang xong trang vẫn nằm ở cuối, đầu bàn khuất sau header.
+  useEffect(() => {
+    if (live) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [live]);
+
   const toggle = useCallback(() => {
     const el = ref.current;
     if (!el) return;
@@ -80,7 +91,7 @@ export function PlayCard({
 
   const action = expanded ? "Thu nhỏ màn chơi" : "Phóng to màn chơi";
   return (
-    <section ref={ref} aria-label={label} data-expanded={expanded || undefined} className={cn("play-card", overlay && "play-card--overlay", className)}>
+    <section ref={ref} aria-label={label} data-expanded={expanded || undefined} data-live={live || undefined} className={cn("play-card", overlay && "play-card--overlay", className)}>
       {/* Trang thường không có khung; khi phóng to, lớp trong thành khung toàn cảnh (viền, góc hoa văn), lớp ngoài thành nền tối có lề. */}
       <div className="play-card-body">
         {expanded && <FrameCorners size="size-8 sm:size-10" cornerClass="play-card-corner" />}

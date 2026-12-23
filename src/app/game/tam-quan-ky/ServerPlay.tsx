@@ -357,7 +357,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
   );
 
   return (
-    <PlayCard className="sm:mt-5">
+    <PlayCard live={!result} className="sm:mt-5">
       <DuelLayout
         aspect={BOARD_ASPECT}
         leftCard={side(bottom)}

@@ -1,5 +1,5 @@
 // Chống nhảy giao diện (Shan chốt 12/12/2026, docs/05-ui-ux/design-system/theme.md dòng "Đổi thẻ không giật"):
-// kiểm hành vi ở bốn cỡ màn, không so ảnh. Mỗi màn: tải xong không xô (CLS ≤ 0,05), không tràn ngang; đổi từng thẻ
+// kiểm hành vi ở sáu cỡ màn, không so ảnh. Mỗi màn: tải xong không xô (CLS ≤ 0,05), không tràn ngang; đổi từng thẻ
 // lúc đã cuộn xuống đáy thì hàng thẻ đứng yên; từ 1280px màn vừa khung không cuộn trang.
 import { expect, test, type Page } from "@playwright/test";
 import { SCENES, SCENE_SLUG, SCENE_TITLE, type Scene } from "../src/app/game/scene";
@@ -8,6 +8,7 @@ import { expectClean, expectNoHorizontalOverflow, registerAccount, watchProblems
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
+  { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1366, height: 768 },
   // Mức đầy đủ thấp nhất của sảnh (ba mức mật độ theo chiều cao, Shan chốt 12/12/2026).
