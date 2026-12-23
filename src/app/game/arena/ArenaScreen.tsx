@@ -1,5 +1,6 @@
 "use client";
 
+import { filterHeroes, HeroFilterRow, useHeroFilter } from "./HeroFilterBar";
 import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
 import { Alert, Button, Tabs, XIcon, choiceVariants } from "@/components/ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
@@ -10,7 +11,7 @@ import { CheckIcon, FlagIcon, RefreshIcon, SwordsIcon, TrophyIcon } from "@/comp
 // Đánh dùng đội 3vs3 đang chọn ở hồ sơ; đối thủ do AI điều khiển.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ARENA_DIFFICULTY, ARENA_MODE_NAME, ARENA_TIERS as CORE_ARENA_TIERS, ARENA_WIN_GOLD, MAIN_ID, arenaTeam, companionById, ownsCompanion, progressOf, teamPower, type ArenaMember, type Element } from "@/core";
+import { ARENA_DIFFICULTY, ARENA_MODE_NAME, ARENA_TIERS as CORE_ARENA_TIERS, ARENA_WIN_GOLD, MAIN_ID, arenaTeam, companionById, ownsCompanion, progressOf, teamPower, type ArenaMember } from "@/core";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
 import { Portrait } from "../art/portraits";
@@ -28,7 +29,7 @@ import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
 import { GuideSheetButton, ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
 import { SceneSkeleton } from "../SceneSkeleton";
-import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
+import { PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import PvpBattle from "./PvpBattle";
 import PvpPanel, { probePvp } from "./PvpPanel";
 import HeroGrid from "./HeroGrid";
@@ -144,7 +145,7 @@ export default function ArenaScreen() {
   // trận; bấm dải mở màn chọn đội toàn phần (StepScreen).
   const phone = useMediaQuery(PHONE_QUERY);
   const [teamOpen, setTeamOpen] = useState(false);
-  const [heroElement, setHeroElement] = useState<Element | null>(null);
+  const [phoneFilter, setPhoneFilter] = useHeroFilter();
   const [defenseOpen, setDefenseOpen] = useState(false);
   const offersRef = useRef<HTMLUListElement>(null);
   const offersReady = data?.offers !== undefined;
@@ -177,7 +178,7 @@ export default function ArenaScreen() {
     );
   }
 
-  const left = data.attacksLeft ?? 0;
+  const goldLeft = data.goldFightsLeft ?? 0;
   const offers = data.offers ?? [];
 
   const claimTier = async (tier: string) => {
@@ -286,7 +287,7 @@ export default function ArenaScreen() {
           { label: "Điểm", value: data.rating },
           { label: "Hạng", value: data.rank != null ? `#${data.rank}` : "–" },
           { label: "Bậc", value: TIERS[tierIndex(TIERS, data.rating)]!.name },
-          { label: "Lượt hôm nay", value: `${left}/${data.attacksPerDay ?? 0}` },
+          { label: "Trận có vàng", value: `${goldLeft}/${data.goldFightsPerDay ?? 0}` },
         ]}
       />
       <ModeGuideTabs fit
@@ -360,7 +361,7 @@ export default function ArenaScreen() {
       {/* Phá Doanh vừa một màn (Shan 13/12/2026): trái đội ta (thẻ tranh, đổi tướng mở hộp) và đội phòng thủ, phải ba đối thủ. */}
       <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* Cửa sổ thấp: thẻ tướng giữ đủ cao để thấy mặt, cột trái tự cuộn. */}
-        <div className="ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto">
+        <div className="ui-scroll-fade ui-scroll-col flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto">
           {profile && (
             <OrnateFrame className="flex flex-col gap-3 max-sm:hidden xl:min-h-[19rem] xl:flex-1 landscape-short:flex-none! tab-land:flex-none!">
               <SectionTitle
@@ -470,11 +471,6 @@ export default function ArenaScreen() {
               {message}
             </Alert>
           )}
-          {left <= 0 && (
-            <Alert tone="warning" className="p-3 text-sm">
-              Hôm nay đã hết lượt. Lượt mới lúc 0 giờ.
-            </Alert>
-          )}
           {/* Điện thoại (Shan 16/12/2026, "danh sách tự cuộn + gọn bớt"): mỗi đối thủ một hàng (tên, đội, nút Đánh),
               danh sách cuộn trong khung vừa phần còn lại của màn. */}
           <ul ref={offersRef} aria-label="Đối thủ" className="ui-scroll-fade grid gap-3 max-sm:gap-2 max-sm:overflow-y-auto max-sm:overscroll-contain md:grid-cols-3 xl:min-h-0 xl:flex-1">
@@ -487,7 +483,7 @@ export default function ArenaScreen() {
                 </div>
                 <Button
                   type="button"
-                  disabled={busy !== null || left <= 0 || lineup.length < 2}
+                  disabled={busy !== null || lineup.length < 2}
                   onClick={() => void attack(i)}
                   className="mt-auto min-h-11 max-sm:mt-0 max-sm:shrink-0 max-sm:px-4"
                 >
@@ -542,7 +538,7 @@ export default function ArenaScreen() {
                   );
                 })}
               </ul>
-              <PhoneElementFilter element={heroElement} onElement={setHeroElement} />
+              <HeroFilterRow filter={phoneFilter} onChange={setPhoneFilter} />
             </>
           }
           footer={
@@ -558,7 +554,7 @@ export default function ArenaScreen() {
             </>
           }>
           <PhoneHeroGrid label="Tướng ra trận" empty={heroes.length === 0 && "Chưa có tướng nào."}>
-            {heroes.filter((h) => !heroElement || h.element === heroElement).map((h) => {
+            {filterHeroes(heroes, phoneFilter.query, phoneFilter.element, phoneFilter.profession).map((h) => {
               const on = lineup.includes(h.id);
               const full = lineup.length >= 2 && !on;
               return (

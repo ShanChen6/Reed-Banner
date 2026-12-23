@@ -1,9 +1,11 @@
 "use client";
+import { HeroFilterRow } from "../arena/HeroFilterBar";
 import { requestJson, postJson } from "../api";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
-import { BottomSheet, FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
-import { CheckIcon, SlidersIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
+import { BottomSheet, FrameDialog, FrameInset, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
+import { CheckIcon, GiftIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, SHORT_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { useListMemory } from "@/lib/listMemory";
 import { Alert, Button, ChoiceChip, choiceVariants } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { HERO_PICK_GRID, heroArtUrls, HeroArt, HeroBuildBadges, HeroPickCard } from "../art/HeroPickCard";
@@ -38,7 +40,7 @@ import { CounterStar, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { fold } from "../profile/roster";
 import { Portrait } from "../art/portraits";
-import { PhoneBuildIcons, PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
+import { PhoneBuildIcons, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import { BoardColumns, DestinyBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
 import { describeRules, RULE_TAG } from "../trial/trial-ui";
@@ -368,6 +370,7 @@ export default function DestinyScreen() {
   );
   const { areaRef: rosterArea, pageSize: rosterPageSize } = useFitPageSize(fit, 12);
   const pagedRoster = usePagedItems(shownRosterIds, rosterPageSize, 0, heroArtUrls);
+  useListMemory("destiny", shownRosterIds.length, rosterPageSize);
   const ownedProfessions = useMemo(
     () => PROFESSIONS.filter((p) => rosterIds.some((id) => companionById(id)?.profession === p)),
     [rosterIds],
@@ -545,53 +548,15 @@ export default function DestinyScreen() {
     </Alert>
   );
 
-  const rosterFilterCount = (rosterFilter.element ? 1 : 0) + (rosterFilter.profession ? 1 : 0);
-  const rosterFilterRows = (
-    <>
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo hệ">
-        <span className="w-10 shrink-0 text-caption text-on-wood-soft">Hệ</span>
-        {ELEMENTS.map((element) => (
-          <ChoiceChip key={element} selected={rosterFilter.element === element} title={ELEMENT_NAME[element]}
-            aria-label={`Hệ ${ELEMENT_NAME[element]}`} className="px-2"
-            onClick={() => changeFilter({ element: rosterFilter.element === element ? null : element })}>
-            <ElementIcon element={element} className="size-4" />
-          </ChoiceChip>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo nghề">
-        <span className="w-10 shrink-0 text-caption text-on-wood-soft">Nghề</span>
-        {ownedProfessions.map((profession) => (
-          <ChoiceChip key={profession} selected={rosterFilter.profession === profession} title={PROFESSION_NAME[profession]}
-            aria-label={`Nghề ${PROFESSION_NAME[profession]}`} className="px-2"
-            onClick={() => changeFilter({ profession: rosterFilter.profession === profession ? null : profession })}>
-            <ProfessionIcon profession={profession} className="size-4" />
-          </ChoiceChip>
-        ))}
-      </div>
-    </>
-  );
+  // Cùng một hàng lọc với mọi màn chọn tướng (Shan chọn 23/12/2026).
   const rosterSearch = (
-    // Ô tìm, chip và nút lọc cùng hàng thì cao bằng nhau (items-stretch, Shan yêu cầu 12/12/2026).
-    <div className="flex flex-wrap items-stretch gap-1.5">
-      <input type="search" value={rosterFilter.query} onChange={(e) => changeFilter({ query: e.target.value })}
-        placeholder="Tìm tên…" aria-label="Tìm tướng theo tên"
-        className="min-h-9 min-w-32 flex-1 rounded-control border border-frame-line bg-wood-inset px-2 text-sm text-on-wood placeholder:text-on-wood-soft pointer-coarse:min-h-11 xl:min-h-11" />
-      {(fit || phone) && (
-        <Button variant="secondary" type="button" className="relative min-h-11 min-w-11 px-0" aria-haspopup="dialog"
-          aria-label={`Lọc hệ, nghề${rosterFilterCount > 0 ? `, đang lọc ${rosterFilterCount}` : ""}`} title="Lọc hệ, nghề"
-          onClick={() => setDialog("filter")}>
-          <SlidersIcon className="size-5" />
-          {rosterFilterCount > 0 && (
-            <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-lacquer text-caption font-bold leading-none text-title-on-wood">
-              {rosterFilterCount}
-            </span>
-          )}
-        </Button>
-      )}
-      {rosterFilterActive(rosterFilter) && (
-        <ChoiceChip selected={false} onClick={() => changeFilter(NO_ROSTER_FILTER)}>Bỏ lọc</ChoiceChip>
-      )}
-    </div>
+    <HeroFilterRow professions={ownedProfessions}
+      filter={{ query: rosterFilter.query, element: rosterFilter.element ?? "all", profession: rosterFilter.profession ?? "all" }}
+      onChange={(p) => changeFilter({
+        ...(p.query !== undefined && { query: p.query }),
+        ...(p.element !== undefined && { element: p.element === "all" ? null : p.element }),
+        ...(p.profession !== undefined && { profession: p.profession === "all" ? null : p.profession }),
+      })} />
   );
   const leaderRows = chosenBuild && (
     <>
@@ -607,7 +572,7 @@ export default function DestinyScreen() {
     </>
   );
   // Vừa một màn hình (từ 1280px, Shan chọn 29/11/2026): ba cột cao bằng khung, mỗi cột cuộn riêng khi quá dài.
-  const frameClass = "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3";
+  const frameClass = "ui-scroll-fade ui-scroll-col flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3";
 
   const lockButton = (
     <Button disabled={busy || roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
@@ -696,12 +661,7 @@ export default function DestinyScreen() {
   const pickPanel = noActiveRun && (
     <OrnateFrame aria-labelledby="destiny-pick-title" className={frameClass}>
       <SectionTitle id="destiny-pick-title">Chọn tướng</SectionTitle>
-      {fit || phone ? rosterSearch : (
-        <FilterBar label="Lọc tướng">
-          {rosterSearch}
-          {rosterFilterRows}
-        </FilterBar>
-      )}
+      {rosterSearch}
       {/* Tướng đã vào đội chỉ hiện ở lưới đội hình (Shan 13/12/2026: mỗi tướng một chỗ); ở đây còn tướng chưa chọn. */}
       <p className="text-caption text-on-wood-soft" role="status">
         {rosterFilterActive(rosterFilter)
@@ -709,7 +669,7 @@ export default function DestinyScreen() {
           : shownRosterIds.length === 0 ? "Đã chọn hết tướng đang có." : `Còn ${shownRosterIds.length} tướng chưa chọn`}
       </p>
       <div ref={rosterArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
-      <div {...pagedRoster.listProps} style={fit ? undefined : pagedRoster.listProps.style} className={HERO_PICK_GRID}>
+      <div data-list="destiny" {...pagedRoster.listProps} style={fit ? undefined : pagedRoster.listProps.style} className={HERO_PICK_GRID}>
         {pagedRoster.pageItems.map((id) => {
           const companion = companionById(id);
           if (!companion) return null;
@@ -1157,9 +1117,7 @@ export default function DestinyScreen() {
               );
             })}
           </ul>
-          <PhoneElementFilter element={rosterFilter.element} onElement={(element) => changeFilter({ element })}
-            profession={rosterFilter.profession} onProfession={(profession) => changeFilter({ profession })}
-            moreLabel="Tìm tên" moreCount={rosterFilter.query.trim() ? 1 : 0} onMore={() => setDialog("filter")} />
+          {rosterSearch}
         </>
       }
       footer={
@@ -1276,14 +1234,16 @@ export default function DestinyScreen() {
       )}
       <ModeGuideTabs scene="DESTINY" fit={fit} playLabel="Chinh phạt" playIcon={SwordsIcon} extraTabs={[{
         value: "board",
-        label: "Công trạng tuần",
+        label: phone ? "Công trạng" : "Công trạng tuần",
         icon: TrophyIcon,
         content: (
           <BoardColumns
-            left={<><ModeTierPanel mode="destiny" /><RankRewardsPanel mode="destiny" /></>}
+            left={<>{!phone && <ModeTierPanel mode="destiny" />}<RankRewardsPanel mode="destiny" /></>}
             right={<DestinyBoardPanel />} />
         ),
-      }]}>
+      },
+      // Điện thoại: phân bậc thành thẻ riêng để thẻ Công trạng dành hết chỗ cho bảng (Shan 23/12/2026).
+      ...(phone ? [{ value: "tiers", label: "Phân bậc", icon: GiftIcon, content: <ModeTierPanel mode="destiny" full /> }] : [])]}>
         {message && <Alert className="p-3 text-sm" role="alert">{message}</Alert>}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(320px,0.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] tab-land:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.75fr)]! landscape-short:grid-cols-[minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.8fr)]! xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
           <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
@@ -1308,18 +1268,6 @@ export default function DestinyScreen() {
       {prepareStep}
       {rewardStep}
       {floorSheetEl}
-      {(fit || phone) && (
-        <FrameDialog open={dialog === "filter"} title="Lọc tướng" onClose={() => setDialog(null)}>
-          <div className="flex flex-col gap-2">
-            {phone && (
-              <input type="search" value={rosterFilter.query} onChange={(e) => changeFilter({ query: e.target.value })}
-                placeholder="Tìm tên…" aria-label="Tìm tướng theo tên"
-                className="min-h-11 rounded-control border border-frame-line bg-wood-inset px-2 text-sm text-on-wood placeholder:text-on-wood-soft" />
-            )}
-            {rosterFilterRows}
-          </div>
-        </FrameDialog>
-      )}
       {phone && (
         <FrameDialog open={dialog === "leader"} title="Hệ, nghề của Đinh Bộ Lĩnh" onClose={() => setDialog(null)}>
           <div className="flex flex-col gap-3">

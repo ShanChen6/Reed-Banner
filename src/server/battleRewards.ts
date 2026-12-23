@@ -62,7 +62,7 @@ export async function settleArena(
 ): Promise<ArenaResult | undefined> {
   const opp = match.arena;
   if (!opp) return undefined;
-  const gold = won ? ARENA_WIN_GOLD : 0;
+  const gold = won && !opp.noGold ? ARENA_WIN_GOLD : 0;
   const arena = deps.arena;
   if (!arena) return { won, opponent: opp.name, delta: 0, rating: null, gold };
   try {
@@ -125,7 +125,9 @@ export async function rewardCampaignV2(
     settlement.verdict.status === "succeeded";
   const quit = match.forfeited && !completed;
   const earned = battleRewards(match.battle, HUMAN, completed);
-  const rewards = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
+  const kept = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
+  // Quần Hùng quá số trận có vàng trong ngày: giữ kinh nghiệm và món rơi, không có vàng.
+  const rewards = match.arena?.noGold ? { ...kept, gold: 0 } : kept;
   const ids = match.battle.sides[HUMAN].fighters.map((fighter) => fighter.id);
   const rolled = quit ? null : rollDrop(
     createRng(dropSeed(r.id)),
@@ -408,7 +410,9 @@ export async function reward(
     HUMAN,
     match.survival ? cleared >= SURVIVAL_WIN_WAVES : undefined,
   );
-  const rewards = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
+  const kept = quit ? forfeitRewards(earned, match.battle.turn.number) : earned;
+  // Quần Hùng quá số trận có vàng trong ngày: giữ kinh nghiệm và món rơi, không có vàng.
+  const rewards = match.arena?.noGold ? { ...kept, gold: 0 } : kept;
   const ids = match.battle.sides[HUMAN].fighters.map((f) => f.id);
   const rolled = quit ? null : rollDrop(
     createRng(dropSeed(r.id)),
@@ -434,7 +438,7 @@ export async function reward(
         // Đấu trường: vàng thưởng thêm khi thắng.
         gold:
           applied.profile.gold +
-          (match.arena && rewards.won ? ARENA_WIN_GOLD : 0),
+          (match.arena && !match.arena.noGold && rewards.won ? ARENA_WIN_GOLD : 0),
         quests: quit ? applied.profile.quests : recordMatch(
           applied.profile.quests,
           {

@@ -12,6 +12,7 @@ import {
   type Profession,
   type Profile,
 } from "@/core";
+import { filterHeroes, type HeroFilter } from "../arena/heroFilter";
 
 export interface RosterEntry {
   /** Khóa duy nhất trong danh sách. Màn thật dùng đúng id nhân vật; trang xem thử có thể nhân bản. */
@@ -64,31 +65,12 @@ export function fold(s: string): string {
     .trim();
 }
 
-export type TeamFilter = "all" | "in" | "out";
+export type RosterFilter = HeroFilter;
 
-export interface RosterFilter {
-  readonly query: string;
-  readonly elements: readonly Element[];
-  readonly professions: readonly Profession[];
-  readonly team: TeamFilter;
-}
-
-export const NO_FILTER: RosterFilter = { query: "", elements: [], professions: [], team: "all" };
+export const NO_FILTER: RosterFilter = { query: "", element: "all", profession: "all" };
 
 export function isFiltered(f: RosterFilter): boolean {
-  return fold(f.query) !== "" || f.elements.length > 0 || f.professions.length > 0 || f.team !== "all";
-}
-
-/** Đinh Bộ Lĩnh đổi được hệ, nghề (Doanh Trại, chọn hệ và nghề của thủ lĩnh) nên khớp mọi bộ lọc hệ, nghề (Shan 19/11/2026). */
-export function matches(e: RosterEntry, f: RosterFilter): boolean {
-  const q = fold(f.query);
-  const anyBuild = e.id === MAIN_ID;
-  return (
-    (!q || fold(e.name).includes(q)) &&
-    (anyBuild || f.elements.length === 0 || f.elements.includes(e.element)) &&
-    (anyBuild || f.professions.length === 0 || f.professions.includes(e.profession)) &&
-    (f.team === "all" || (f.team === "in") === (e.team !== null))
-  );
+  return fold(f.query) !== "" || f.element !== "all" || f.profession !== "all";
 }
 
 export type RosterSort = "team" | "levelDesc" | "levelAsc" | "name";
@@ -113,9 +95,13 @@ export function sortRoster(entries: readonly RosterEntry[], sort: RosterSort): R
   });
 }
 
+/**
+ * Đinh Bộ Lĩnh đổi được hệ, nghề nên khớp mọi bộ lọc (Shan 19/11/2026) và thẻ hiện đúng hệ, nghề đang lọc (Shan
+ * 23/12/2026).
+ */
 export function visibleRoster(entries: readonly RosterEntry[], f: RosterFilter, sort: RosterSort): RosterEntry[] {
   return sortRoster(
-    entries.filter((e) => matches(e, f)),
+    filterHeroes(entries.map((e) => ({ ...e, anyBuild: e.id === MAIN_ID })), f.query, f.element, f.profession),
     sort,
   );
 }

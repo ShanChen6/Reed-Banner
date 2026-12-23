@@ -87,7 +87,7 @@ test("844×390: sảnh cờ cuộn được, nút Vào trận luôn trong màn; 
   await expect(page.getByRole("dialog", { name: "Hướng dẫn" })).toBeVisible();
 });
 
-test("360×740: Đoạt bảo hiện sẵn sứ quân, bốn thẻ vừa một hàng", async ({ page }) => {
+test("360×740: Đoạt bảo hiện sẵn sứ quân, hàng thẻ đủ tên và vuốt ngang được", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const slug of ["go", "three-armies"]) {
     await page.goto(`/game/${slug}`);
@@ -95,7 +95,13 @@ test("360×740: Đoạt bảo hiện sẵn sứ quân, bốn thẻ vừa một h
     await tabs.getByRole("tab", { name: "Đoạt bảo" }).click();
     await expect(page.getByRole("group", { name: "Chọn sứ quân" }).filter({ visible: true }).getByRole("button")).toHaveCount(12);
     await expectInWindow(page, page.getByRole("button", { name: "Chuẩn bị", exact: true }), `${slug}: nút Chuẩn bị`);
-    expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth), `${slug}: hàng thẻ tràn`).toBeLessThanOrEqual(1);
+    // Thẻ hiện đủ tên (Shan 23/12/2026) nên hàng dài hơn màn: một hàng, vuốt ngang tới thẻ cuối, trang không tràn ngang.
+    const last = tabs.getByRole("tab").last();
+    await last.scrollIntoViewIfNeeded();
+    await expectInWindow(page, last, `${slug}: thẻ cuối`);
+    const tops = await tabs.getByRole("tab").evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size);
+    expect(tops, `${slug}: các thẻ nằm một hàng`).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${slug}: trang tràn ngang`).toBeLessThanOrEqual(361);
   }
 });
 

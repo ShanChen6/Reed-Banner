@@ -173,6 +173,9 @@ const FLAG_DX: Readonly<Partial<Record<StrongholdId, number>>> = {
   kieuCongHan: -70,
 };
 
+/** Nhãn "below" dời ngang khi tên dài chạm cờ của điểm bên cạnh. */
+const LABEL_DX: Readonly<Partial<Record<StrongholdId, number>>> = { ngoNhatKhanh: -24 };
+
 export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 
 export interface StrongholdGlyph {
@@ -193,8 +196,17 @@ export const PLACE_FONT = 30;
 /** Cỡ chữ đọc tối thiểu (theme.md): dưới mức này nhãn ẩn đi, bản đồ nhỏ dùng danh sách cứ điểm bên dưới. */
 export const MIN_LABEL_PX = 13;
 const LABEL_H = PLACE_FONT + 14;
-/** Ước lượng bề ngang chữ có chân (em trung bình), chỉ để xếp nhãn không đè nhau. */
-const EM = 0.56;
+/**
+ * Bề ngang tên đất tính bằng em, đo trên trình duyệt với phông của game (đậm 800), để ô nhãn ôm trọn chữ (Shan
+ * 23/12/2026: chữ tràn khỏi ô). Tên mới chưa đo thì ước lượng theo số chữ.
+ */
+const PLACE_EM: Readonly<Record<string, number>> = {
+  "Hoa Lư": 3.79, "Bố Hải Khẩu": 6.38, "Đằng Châu": 5.56, "Đường Lâm": 6.09, "Tam Đái": 4.28, "Phong Châu": 6.13,
+  "Hồi Hồ": 3.54, "Siêu Loại": 4.76, "Tiên Du": 4.02, "Tế Giang": 4.49, "Tây Phù Liệt": 6.39, "Đỗ Động Giang": 7.6,
+};
+const placeEm = (place: string) => PLACE_EM[place] ?? place.length * 0.62;
+/** Lề chữ hai bên trong ô nhãn. */
+const LABEL_PAD = 10;
 
 /** Khung của cờ, thành và tên đất quanh một điểm; dùng chung cho vẽ và cho test không đè nhau. */
 export function strongholdGlyph(
@@ -209,30 +221,31 @@ export function strongholdGlyph(
   const c = s.faction ? k : k * 2.1;
   const city: Box = [cx - 50 * c, cy - 30 * c, cx + 50 * c, cy + 30 * c];
   void speaker;
-  const w = s.place.length * PLACE_FONT * EM + 20;
+  const w = placeEm(s.place) * PLACE_FONT + 2 * LABEL_PAD;
   const side = LABEL_SIDE[s.id] ?? "right";
   if (side === "below") {
     const top = city[3] + 4;
+    const lx = cx + (LABEL_DX[s.id] ?? 0);
     return {
       scale: k,
       pole: [px, cy],
       flag,
       city,
-      label: [cx - w / 2, top, cx + w / 2, top + LABEL_H],
-      labelX: cx,
+      label: [lx - w / 2, top, lx + w / 2, top + LABEL_H],
+      labelX: lx,
       anchor: "middle",
     };
   }
   const left = side === "left";
   const x0 = left ? flag[0] - 10 - w : flag[2] + 10;
-  const top = flag[1] + 8;
+  const top = flag[1] + 4;
   return {
     scale: k,
     pole: [px, cy],
     flag,
     city,
     label: [x0, top, x0 + w, top + LABEL_H],
-    labelX: left ? x0 + w - 8 : x0 + 8,
+    labelX: left ? x0 + w - LABEL_PAD : x0 + LABEL_PAD,
     anchor: left ? "end" : "start",
   };
 }

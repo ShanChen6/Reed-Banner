@@ -18,6 +18,8 @@ export interface DailyEntry {
   readonly result: (DailyScore & { readonly finishedAt: number }) | null;
   /** Tên hiển thị trên bảng xếp hạng (tài khoản đã đăng nhập); khách là null. */
   readonly name: string | null;
+  /** Chân dung tướng chọn làm ảnh đại diện; chưa chọn thì bỏ trống. */
+  readonly avatar?: string | null;
 }
 
 export interface DailyStore {
@@ -77,6 +79,7 @@ export class MemoryDailyStore implements DailyStore {
 export interface BoardRow {
   readonly rank: number;
   readonly name: string;
+  readonly avatar?: string | null;
   readonly mine: boolean;
   readonly score: DailyScore;
 }
@@ -100,7 +103,7 @@ export async function dailyBoard(store: DailyStore, day: string, ownerId: string
     top: top.map((e, i) => ({
       rank: i + 1,
       // Khách chưa đăng nhập không có tên: hiện 4 ký tự cuối của id để phân biệt.
-      name: e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`,
+      name: e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`, avatar: e.avatar ?? null,
       mine: e.ownerId === ownerId,
       score: e.result!,
     })),

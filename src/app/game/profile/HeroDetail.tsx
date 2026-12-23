@@ -173,7 +173,7 @@ export default function HeroDetail({
       <div className="mt-3 flex flex-col xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-4">
       {/* Tranh và 9 ô: khung cao cố định nên đổi nhân vật không làm nhảy bố cục; từ 1280px cao bằng cột. */}
       <div
-        className="barracks-stage relative grid h-[clamp(18rem,42vh,26rem)] xl:h-full xl:min-h-[24rem] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
+        className="barracks-stage relative grid overflow-hidden h-[clamp(18rem,42vh,26rem)] xl:h-full xl:min-h-[24rem] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
         style={{
           ["--stage-tint" as string]: `${ELEMENT_COLOR[fighter.element]}66`,
           ...(stageArt
@@ -197,7 +197,8 @@ export default function HeroDetail({
               id={id}
               element={fighter.element}
               profession={fighter.profession}
-              className="barracks-art absolute inset-0 m-auto size-full object-contain object-bottom drop-shadow-[0_8px_14px_color-mix(in_srgb,var(--black)_80%,transparent)]"
+              figure
+              className="barracks-art drop-shadow-[0_8px_14px_color-mix(in_srgb,var(--black)_80%,transparent)]"
               fallbackClassName="relative mb-4 size-40 drop-shadow-[0_6px_10px_color-mix(in_srgb,var(--black)_80%,transparent)] sm:size-48"
             />
           </div>
@@ -232,7 +233,7 @@ export default function HeroDetail({
         id="hero-sub-panel"
         role="tabpanel"
         aria-labelledby={`hero-sub-${sub}`}
-        className="barracks-scroll mt-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:pr-1"
+        className="barracks-scroll ui-scroll-col mt-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto"
       >
         {sub === "overview" && (
           <Overview profile={profile} id={id} fighter={fighter} bare={bare} busy={busy} onAction={onAction} />
@@ -258,21 +259,22 @@ function TeamControl({
   onAction: (a: ProfileAction) => Promise<string | null>;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Ba trạng thái (chủ tướng, đang trong đội, thêm vào đội) cùng một cỡ viên nhãn nên đổi tướng không xê dịch hàng.
   if (id === MAIN_ID)
     return (
-      <span className="barracks-pill is-gold tab-land:hidden!">
+      <span className="barracks-pill is-team is-gold tab-land:hidden!">
         <TeamGlyph className="size-4" /> Chủ tướng, luôn ra trận
       </span>
     );
   if (profile.team.includes(id))
     return (
-      <span className="barracks-pill is-gold">
+      <span className="barracks-pill is-team is-gold">
         <TeamGlyph className="size-4" /> Đang trong đội hình
       </span>
     );
   if (open !== id)
     return (
-      <button type="button" disabled={busy} onClick={() => setOpen(id)} className="barracks-btn is-action flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-3 text-[15px] disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => setOpen(id)} className="barracks-pill is-team is-add disabled:opacity-50">
         <PlusGlyph className="size-4" /> Thêm vào đội hình
       </button>
     );

@@ -335,7 +335,7 @@
 
   /* Thẻ chọn tướng dùng chung (HeroPickCard, Shan 13/12/2026, mẫu Doanh Trại): tranh vuông + dải tên, viền đồng; đang chọn
      viền vàng sáng có quầng; icon hệ, nghề góc trái trên; nhãn hoặc dấu tích góc phải trên. */
-  .ui-pick-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); }
+  .ui-pick-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
   .ui-pick-card { display: flex; width: 100%; min-width: 0; flex-direction: column; overflow: hidden; border-radius: 0.5rem;
     border: 1px solid var(--frame-line-soft); background: var(--wood-lo); text-align: left; cursor: pointer;
     transition: border-color 0.15s, box-shadow 0.15s; }
@@ -692,8 +692,8 @@
     /* Màn đã tự gói vừa một màn hình (điện thoại chia bước, ví dụ thân tháp) thì không giữ cao tối thiểu. */
     .ui-tab-body:has([data-phone-fit]) { min-height: 0; }
   }
-  /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, riêng thẻ đang mở có thêm tên cạnh icon (Shan đồng ý
-     23/12/2026, thay quy tắc 12/12 "chỉ icon kể cả thẻ đang chọn"); thanh điều hướng dưới không dùng lớp này nên giữ chữ.
+  /* Màn dưới 768px: thẻ trong màn chỉ còn icon, riêng thẻ đang mở có thêm tên cạnh icon (Shan đồng ý 23/12/2026). Điện thoại
+     cầm dọc thì hàng thẻ của màn hiện đủ tên, xem `.ui-tabs-named` bên dưới (Shan 23/12/2026); thanh điều hướng dưới không dùng lớp này nên giữ chữ.
      Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
   @media (max-width: 767.98px) {
     .ui-icon-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -891,10 +891,18 @@
   /* Thẻ có icon trên điện thoại (!important vì lớp đệm của nút nằm ở tầng utilities): đệm hẹp lại (thẻ chưa mở còn 44px) để bốn thẻ, một thẻ kèm tên, vừa một hàng cạnh nút "?". */
   @media (max-width: 639.98px) {
     .ui-tabs-row:has(.ui-icon-label) { gap: 0.3rem !important; }
-    .ui-tabs-row [role="tab"]:has(.ui-icon-label) { padding-inline: 0.8125rem !important; }
+    .ui-tabs-row [role="tab"]:has(.ui-icon-label) { padding-inline: 0.625rem !important; }
   }
   /* Thanh tab một hàng trên điện thoại: thiếu chỗ thì cuộn ngang, ẩn thanh cuộn. */
   .ui-tabs-row::-webkit-scrollbar { display: none; }
+  /* Hàng thẻ của màn trên điện thoại (Shan 23/12/2026): thẻ nào cũng có tên, ít thẻ thì chia đều hết bề ngang, nhiều thẻ thì
+     mỗi thẻ rộng theo tên và cả hàng cuộn ngang. */
+  @media (max-width: 639.98px) {
+    :is(.ui-tabs-row, .ui-tabs-named) .ui-icon-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+    .ui-tabs-row > * > [role="tab"]:has(.ui-icon-label) { flex: 1 0 auto; }
+    /* Đã có tên thì bỏ icon cho đủ chỗ ba thẻ; Bình Loạn xếp icon trên tên nên giữ. */
+    [role="tablist"]:is(.ui-tabs-row, .ui-tabs-named) [role="tab"]:has(.ui-icon-label) svg { display: none; }
+  }
   /* Khung xương khi tải (Skeleton.tsx): khối gỗ lõm, một vệt sáng đồng lướt qua. Giảm chuyển động thì đứng yên. */
   .ui-skeleton {
     display: block;

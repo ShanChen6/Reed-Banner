@@ -136,6 +136,7 @@ export interface DailyResponse {
   readonly top?: readonly {
     readonly rank: number;
     readonly name: string;
+    readonly avatar?: string | null;
     readonly mine: boolean;
     readonly score: DailyScore;
   }[];
@@ -168,8 +169,8 @@ export interface ArenaResponse {
   readonly losses?: number;
   readonly defenseWins?: number;
   readonly defenseLosses?: number;
-  readonly attacksLeft?: number;
-  readonly attacksPerDay?: number;
+  readonly goldFightsLeft?: number;
+  readonly goldFightsPerDay?: number;
   readonly defense?: {
     readonly members: readonly ArenaMember[];
     readonly power: number;
@@ -242,9 +243,15 @@ async function callProfile(init?: RequestInit): Promise<ProfileResponse> {
   }
 }
 
+/** Hai nơi cùng hỏi hồ sơ trong khoảng này (header và màn vừa mở) thì dùng chung một lượt gọi. */
+const PROFILE_SHARE_MS = 100;
+let shared: { readonly at: number; readonly call: Promise<ProfileResponse> } | null = null;
+
 /** Hồ sơ tiến trình lưu trên server. */
 export function fetchProfile(): Promise<ProfileResponse> {
-  return callProfile();
+  const now = performance.now();
+  if (!shared || now - shared.at > PROFILE_SHARE_MS) shared = { at: now, call: callProfile() };
+  return shared.call;
 }
 
 export interface CampaignEventResponse {
@@ -314,7 +321,6 @@ export const ONLINE_ERROR_TEXT: Record<string, string> = {
   staleSeq: "Bàn cờ đã đổi (có thể vì hết giờ), đã tải lại thế trận.",
   badRequest: "Lệnh không hợp lệ. Xin tải lại trang rồi thử lại.",
   dailyDone: "Nhật Lệnh hôm nay đã nhận và đánh xong. Mai xin quay lại.",
-  arenaLimit: "Hôm nay đã hết lượt thách đấu Quần Hùng. Mai xin quay lại.",
   arenaGone: "Đối thủ này đã rời trường đấu. Xin chọn đối thủ khác.",
   locked: "Nhiệm vụ này chưa mở.",
   invalidChoice: "Lời đáp này không hợp với nhiệm vụ. Xin chọn lại.",

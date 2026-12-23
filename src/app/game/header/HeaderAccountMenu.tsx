@@ -4,6 +4,7 @@
 // server, không gọi lại API), bấm mở danh sách: Doanh Trại, Hòm thư, Tài khoản, Cài đặt (âm thanh), Đăng xuất; khách thì
 // Đăng nhập/Đăng ký thay cho Tài khoản/Đăng xuất.
 
+import { forgetLists } from "@/lib/listMemory";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ShellAccount } from "../GameShell";
 import { scenePath, type Scene } from "../scene";
@@ -160,7 +161,7 @@ export default function HeaderAccountMenu({ scene, account, gold }: { scene: Sce
           {account ? (
             <>
               <li className="mt-1 border-t border-[var(--frame-bronze)]/40 pt-1">
-                <form action={`/api/auth/logout?returnTo=${encodeURIComponent(scenePath("LOGIN"))}`} method="post">
+                <form action={`/api/auth/logout?returnTo=${encodeURIComponent(scenePath("LOGIN"))}`} method="post" onSubmit={forgetLists}>
                   <button type="submit" className={item}>
                     <svg aria-hidden viewBox="0 0 24 24" className="size-[18px] shrink-0 text-[var(--frame-bronze-hi)]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
                       <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10" />

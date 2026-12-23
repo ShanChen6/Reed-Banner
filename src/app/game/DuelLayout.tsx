@@ -127,7 +127,8 @@ export function DuelSideCard({
         <div className="shrink-0 lg:self-center landscape-short:[&>*]:size-10">{portrait}</div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="truncate text-lg font-bold text-title-on-wood max-sm:text-base">{name}</p>
-          {sub && <p className="text-caption text-on-wood-soft">{sub}</p>}
+          {/* Điện thoại thấp: chỉ còn tên, để bàn cờ và hàng nút cùng nằm trong một màn (Shan 23/12/2026). */}
+          {sub && <p className="text-caption text-on-wood-soft [@media(max-width:639px)_and_(max-height:739px)]:hidden">{sub}</p>}
           <p className={cn("min-h-5 text-caption font-semibold text-frame-gold max-sm:sr-only", !active && "invisible")} aria-live="polite">
             {active ? status : " "}
           </p>

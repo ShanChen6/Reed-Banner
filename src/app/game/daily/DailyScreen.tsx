@@ -1,6 +1,7 @@
 "use client";
 
 import { FrameDialog, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, usePhoneFill } from "@/components/game-ui";
+import { GiftIcon } from "@/components/ui/icons";
 import { Alert, Button, buttonVariants, ScrollTextIcon, SwordsIcon, Tabs, TrophyIcon } from "@/components/ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 
@@ -207,7 +208,7 @@ export default function DailyScreen() {
               <BoardColumns
                 left={
                   <>
-                    <ModeTierPanel mode="daily" />
+                    {!phone && <ModeTierPanel mode="daily" />}
                     <RankRewardsPanel mode="daily" />
                   </>
                 }
@@ -221,6 +222,7 @@ export default function DailyScreen() {
                       entries={top.map((r) => ({
                         rank: r.rank,
                         name: r.name,
+                        avatar: r.avatar,
                         mine: r.mine,
                         score: r.score.won ? `Thắng, ${r.score.turns} lượt` : "Thua",
                         detail: r.score.won ? `còn ${Math.round(r.score.permille / 10)}% máu` : `gây ${Math.round(r.score.permille / 10)}% sát thương`,
@@ -233,6 +235,8 @@ export default function DailyScreen() {
               />
             ),
           },
+          // Điện thoại: phân bậc là thẻ riêng, như Tháp Thiên Mệnh (Shan 23/12/2026).
+          ...(phone ? [{ value: "tiers", label: "Phân bậc", icon: GiftIcon, content: <ModeTierPanel mode="daily" full /> }] : []),
         ]}
       >
 

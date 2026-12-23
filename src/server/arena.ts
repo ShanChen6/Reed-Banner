@@ -2,7 +2,7 @@
 // @/core (arena). Xem docs/02-game-modes/README.md mục 5.3.
 
 import {
-  ARENA_ATTACKS_PER_DAY,
+  ARENA_GOLD_FIGHTS_PER_DAY,
   ARENA_OFFERS,
   ARENA_START,
   arenaDay,
@@ -82,13 +82,8 @@ export interface ArenaStore {
     rating: number,
     limit: number,
   ): Promise<ArenaCandidate[]>;
-  /** Dùng một trận của ngày `day`; false khi đã hết lượt. */
-  useAttack(
-    ownerId: string,
-    day: string,
-    limit: number,
-    now: number,
-  ): Promise<boolean>;
+  /** Ghi thêm một trận của ngày `day`; trả số trận đã đánh trong ngày kể cả trận này, null khi không có hàng. */
+  countAttack(ownerId: string, day: string, now: number): Promise<number | null>;
   /** Cộng điểm (không xuống dưới 0) và một trận vào thành tích; trả điểm mới, null khi không có hàng. */
   record(
     ownerId: string,
@@ -165,13 +160,12 @@ export class MemoryArenaStore implements ArenaStore {
       }));
   }
 
-  async useAttack(ownerId: string, day: string, limit: number, now: number) {
+  async countAttack(ownerId: string, day: string, now: number) {
     const row = this.rows.get(ownerId);
-    if (!row) return false;
-    const used = row.day === day ? row.attacks : 0;
-    if (used >= limit) return false;
-    this.patch(ownerId, { day, attacks: used + 1, updatedAt: now });
-    return true;
+    if (!row) return null;
+    const attacks = (row.day === day ? row.attacks : 0) + 1;
+    this.patch(ownerId, { day, attacks, updatedAt: now });
+    return attacks;
   }
 
   async record(
@@ -259,8 +253,9 @@ export interface ArenaView {
   readonly losses: number;
   readonly defenseWins: number;
   readonly defenseLosses: number;
-  readonly attacksLeft: number;
-  readonly attacksPerDay: number;
+  /** Số trận còn có vàng hôm nay, trên tổng `goldFightsPerDay`. */
+  readonly goldFightsLeft: number;
+  readonly goldFightsPerDay: number;
   readonly defense: Omit<ArenaDefense, "team"> | null;
   readonly offers: readonly {
     readonly name: string;
@@ -323,8 +318,8 @@ export async function arenaView(
     losses: row.losses,
     defenseWins: row.defenseWins,
     defenseLosses: row.defenseLosses,
-    attacksLeft: ARENA_ATTACKS_PER_DAY - (row.day === day ? row.attacks : 0),
-    attacksPerDay: ARENA_ATTACKS_PER_DAY,
+    goldFightsLeft: Math.max(0, ARENA_GOLD_FIGHTS_PER_DAY - (row.day === day ? row.attacks : 0)),
+    goldFightsPerDay: ARENA_GOLD_FIGHTS_PER_DAY,
     defense: row.defense
       ? { members: row.defense.members, power: defensePower(row.defense) }
       : null,

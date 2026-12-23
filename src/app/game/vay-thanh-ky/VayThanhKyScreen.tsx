@@ -415,6 +415,7 @@ export default function VayThanhKyScreen() {
         artPosition="center 40%"
         kicker="Binh pháp, bản thử"
         description={MODE_TEXT.VAY_THANH_KY}
+        phoneStats={false}
         stats={[
           { label: "Đối thủ", value: mode === "online" ? "Người khác" : mode === "two" ? "Hai người" : mode === "reward" ? "Sứ quân" : rival.name },
           { label: "Nước", value: (mode === "online" || mode === "reward" ? onlineMoves : moves.length) || "–" },

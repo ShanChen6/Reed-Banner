@@ -40,8 +40,11 @@ export const ARENA_START = 1000;
 /** Hệ số Elo của người đánh; người phòng thủ đổi một nửa. */
 export const ARENA_K = 32;
 export const ARENA_DEFENDER_K = 16;
-/** Số trận được đánh mỗi ngày (đổi lúc 0 giờ giờ Việt Nam). */
-export const ARENA_ATTACKS_PER_DAY = 10;
+/**
+ * Số trận đầu mỗi ngày có vàng (đổi lúc 0 giờ giờ Việt Nam). Đánh không giới hạn lượt, mọi trận đều tính điểm hạng; từ trận
+ * kế tiếp thì không còn vàng (Shan chốt 23/12/2026, thay luật 10 lượt mỗi ngày).
+ */
+export const ARENA_GOLD_FIGHTS_PER_DAY = 10;
 /** Số đối thủ bày ra để chọn. */
 export const ARENA_OFFERS = 3;
 /** AI điều khiển đội phòng thủ đánh ở mức này. */
@@ -207,7 +210,9 @@ export function ghostTeam(
     const member = defense.members[i];
     const base = member ? memberBase(member) : null;
     const capped = base ? capArenaGear(f, base) : f;
-    return withComboPassive(i === 0 ? { ...capped, name } : capped);
+    const named = i === 0 ? { ...capped, name } : capped;
+    // Nhân vật đặc biệt có bốn bị động truy kích thì không mang bị động phối hợp: thêm vào là trận không dựng được.
+    return (named.chasePassives?.length ?? 0) > 3 ? named : withComboPassive(named);
   });
 }
 

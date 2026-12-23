@@ -9,6 +9,8 @@ export interface DestinyLeaderboardEntry {
   readonly completedAt: number;
   readonly eventId: string;
   readonly name: string | null;
+  /** Chân dung tướng chọn làm ảnh đại diện; chưa chọn thì bỏ trống. */
+  readonly avatar?: string | null;
 }
 
 export interface DestinyLeaderboardSubmission {
@@ -109,7 +111,7 @@ export async function destinyLeaderboardView(
     cycle,
     entries: page.map((entry, index) => ({
       rank: offset + index + 1,
-      name: entry.name ?? `Lữ khách ${entry.ownerId.slice(-4)}`,
+      name: entry.name ?? `Lữ khách ${entry.ownerId.slice(-4)}`, avatar: entry.avatar ?? null,
       mine: entry.ownerId === ownerId,
       clearedFloor: entry.clearedFloor,
       totalTurns: entry.totalTurns,

@@ -1,6 +1,6 @@
 // Lưu đấu trường bóng ma vào Postgres bằng Drizzle.
 
-import { and, asc, eq, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { ArenaDefense } from "@/core";
 import {
   RECORD_FIELD,
@@ -60,8 +60,8 @@ export class DrizzleArenaStore implements ArenaStore {
     return rows.map((r) => ({ ...r, defense: migrateLegacyIds(r.defense as ArenaDefense), name: r.name ?? null }));
   }
 
-  async useAttack(ownerId: string, day: string, limit: number, now: number): Promise<boolean> {
-    // Một câu lệnh: hai request cùng lúc không dùng quá số trận của ngày.
+  async countAttack(ownerId: string, day: string, now: number): Promise<number | null> {
+    // Một câu lệnh: hai request cùng lúc không cùng nhận một số thứ tự trận.
     const rows = await this.db
       .update(arenaPlayers)
       .set({
@@ -69,9 +69,9 @@ export class DrizzleArenaStore implements ArenaStore {
         day,
         updatedAt: now,
       })
-      .where(and(eq(arenaPlayers.ownerId, ownerId), or(ne(arenaPlayers.day, day), lt(arenaPlayers.attacks, limit))))
+      .where(eq(arenaPlayers.ownerId, ownerId))
       .returning({ attacks: arenaPlayers.attacks });
-    return rows.length > 0;
+    return rows[0]?.attacks ?? null;
   }
 
   async record(ownerId: string, delta: number, result: ArenaRecord, now: number): Promise<number | null> {

@@ -29,7 +29,6 @@ export const VayThanhKyScreen = dynamic(() => import("./vay-thanh-ky/VayThanhKyS
 export const TradeScreen = dynamic(() => import("./trade/TradeScreen"), { loading: () => <ScenePending scene="TRADE" /> });
 export const DienTrangKyScreen = dynamic(() => import("./dien-trang-ky/DienTrangKyScreen"), { loading: () => <ScenePending scene="DIEN_TRANG_KY" /> });
 export const QuestsScreen = dynamic(() => import("./quests/QuestsScreen"), { loading: () => <ScenePending scene="QUESTS" /> });
-export const TiersScreen = dynamic(() => import("./tiers/TiersScreen"), { loading: () => <ScenePending scene="TIERS" /> });
 export const CombosScreen = dynamic(() => import("./combos/CombosScreen"), { loading: () => <ScenePending scene="COMBOS" /> });
 export const ShopScreen = dynamic(() => import("./shop/ShopScreen"), { loading: () => <ScenePending scene="SHOP" /> });
 export const HonorsScreen = dynamic(() => import("./leaderboard/HonorsScreen"), { loading: () => <ScenePending scene="LEADERBOARD" /> });

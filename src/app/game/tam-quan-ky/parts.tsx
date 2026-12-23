@@ -27,7 +27,8 @@ import {
   type Position,
   type Stack,
 } from "@/core/tam-quan-ky";
-import { Button, ChoiceChip } from "@/components/ui";
+import { Button, ChoiceChip, Select } from "@/components/ui";
+import { IconDropdown } from "@/components/ui/IconDropdown";
 import { BottomSheet, usePhoneFill } from "@/components/game-ui";
 import type { Replay } from "../Replay";
 import { Portrait } from "../art/portraits";
@@ -95,10 +96,16 @@ export function RivalPicker({ value, onChange, listRef }: {
   /** Điện thoại: danh sách tự cuộn vừa màn (usePhoneFill). */
   listRef?: Ref<HTMLDivElement>;
 }) {
+  // Trong bảng Chuẩn bị ván của điện thoại (không có `listRef`) sứ quân cũng là một ô thả xuống như các lựa chọn khác.
+  const inSheet = !listRef;
   return (
-    <div className="flex flex-col gap-2">
+    <div className={inSheet ? PICK_ROW : "flex flex-col gap-2"}>
       <h2 className="ui-title-on-wood font-bold">Sứ quân đối địch</h2>
-      <div ref={listRef} className="ui-scroll-fade grid grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3"
+      {inSheet && (
+        <IconDropdown label="Sứ quân đối địch" value={value} showLabel floating alignEnd className="sm:hidden" onChange={onChange}
+          options={RIVALS.map((r) => ({ value: r.id, label: r.name, icon: <Portrait id={r.id} element={r.element} profession={r.profession} /> }))} />
+      )}
+      <div ref={listRef} className={cn(inSheet && "max-sm:hidden", "ui-scroll-fade grid grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3")}
         role="group" aria-label="Chọn sứ quân">
         {RIVALS.map((r) => (
           <ChoiceChip key={r.id} selected={r.id === value} size="md" onClick={() => onChange(r.id)} className="justify-start text-left">
@@ -228,7 +235,7 @@ export function TqkLobby({ left, right, action, leftLabel = "Sứ quân và bả
 export function Speech({ speech }: { speech: { kind: LineKind; n: number } | null }) {
   if (!speech) return null;
   return (
-    <figure className="ui-frame-inset flex items-start gap-3 p-3" aria-live="polite">
+    <figure className="ui-frame-inset flex items-start gap-3 p-3 [@media(max-width:639px)_and_(max-height:739px)]:hidden" aria-live="polite">
       <Portrait id={MAIN_ID} element="hoa" profession="tuongSi" className="size-11 shrink-0" />
       <div className="min-w-0">
         <figcaption className="text-caption font-semibold text-frame-gold">{BO_LINH}</figcaption>
@@ -286,6 +293,10 @@ export const pieceLabel = (stack: Stack) =>
     .map((p) => `${p.color === RED ? "Đỏ" : "Xanh"} ${PIECE_NAME[p.type]}${p.hero ? " (anh hùng)" : ""}`)
     .join(", ");
 
+/** Một lựa chọn trước ván: máy tính là tên trên, các nút dưới; điện thoại là một hàng, tên bên trái và ô thả xuống bên phải. */
+export const PICK_ROW = "flex flex-col gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] max-sm:items-center";
+export const PICK_BOX = "min-h-11 w-full text-sm sm:hidden";
+
 export function Options<T extends string | number>({ label, value, options, onChange }: {
   label: string;
   value: T;
@@ -293,9 +304,14 @@ export function Options<T extends string | number>({ label, value, options, onCh
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={PICK_ROW}>
       <h2 className="ui-title-on-wood font-bold">{label}</h2>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+      {/* Điện thoại (Shan 23/12/2026): mỗi lựa chọn là một ô thả xuống cùng hàng với tên, không bày hết nút. */}
+      <Select aria-label={label} value={String(value)} className={PICK_BOX}
+        onChange={(e) => { const next = options.find((o) => String(o.value) === e.target.value); if (next) onChange(next.value); }}>
+        {options.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}
+      </Select>
+      <div className="flex flex-wrap gap-2 max-sm:hidden" role="group" aria-label={label}>
         {options.map((o) => (
           <ChoiceChip key={String(o.value)} selected={o.value === value} size="md" onClick={() => onChange(o.value)}>
             {o.label}
@@ -459,6 +475,7 @@ export function Board({ map, position, flipped, selected, targets, lastMove, cap
         <span id="tqk-cursor" className="sr-only" aria-live="polite">{cursorText}</span>
         <svg
           ref={svgRef}
+          data-board
           data-bottom={flipped ? "blue" : "red"}
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full cursor-pointer touch-manipulation select-none"

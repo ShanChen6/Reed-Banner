@@ -5,9 +5,10 @@ import { migrateLegacyIds } from "@/core";
 import { parseStoredPuzzle } from "@/core/binh-phap";
 import type { FormationEntry, FormationStatus, FormationStore } from "../formation";
 import { accounts, formationEntries } from "./schema";
+import { gameAvatar } from "./gameAvatar";
 import type { Db } from "./store";
 
-type Row = typeof formationEntries.$inferSelect & { name?: string | null };
+type Row = typeof formationEntries.$inferSelect & { name?: string | null; avatar?: string | null };
 
 // Ván lưu từ phiên bản luật cũ không được ném lỗi: một dòng hỏng từng làm GET /api/formation trả 500 cho mọi tài
 // khoản đã đăng nhập (bảng có dòng đó, hoặc chính người xem có ván cũ), client coi như chế độ tắt và mất thẻ
@@ -20,6 +21,7 @@ function toEntry(r: Row): FormationEntry {
     period: r.period,
     ownerId: r.ownerId,
     name: r.name ?? null,
+    ...(r.avatar ? { avatar: r.avatar } : {}),
     state,
     seq: r.seq,
     status: r.status as FormationStatus,
@@ -79,7 +81,7 @@ export class DrizzleFormationStore implements FormationStore {
 
   async top(level: string, period: string, limit: number): Promise<FormationEntry[]> {
     const rows = await this.db
-      .select({ ...getTableColumns(formationEntries), name: accounts.name })
+      .select({ ...getTableColumns(formationEntries), name: accounts.name, avatar: gameAvatar })
       .from(formationEntries)
       .leftJoin(accounts, eq(accounts.id, formationEntries.ownerId))
       .where(won(level, period))

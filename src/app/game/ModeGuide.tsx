@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { BottomSheet, FitPages, FrameInset, OrnateFrame, StickyTabBar, type FitUnit } from "@/components/game-ui";
-import { ANY_PHONE_QUERY, DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { BottomSheet, FitPages, FrameDialog, FrameInset, OrnateFrame, StickyTabBar, type FitUnit } from "@/components/game-ui";
+import { ANY_PHONE_QUERY, DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Button, choiceVariants, Tabs } from "@/components/ui";
-import { CircleHelpIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, CircleHelpIcon } from "@/components/ui/icons";
 import { ElementIcon, SuLoAidIcon } from "./art/icons";
 import { TileArt } from "./art/tiles";
 import { Glyph } from "./formation/pieces";
@@ -64,22 +64,54 @@ function GuideItemRow({ item, ...rest }: { item: GuideItems["list"][number] } & 
   );
 }
 
-/** Mục đạo cụ: luật chung rồi từng món kèm icon, tên và cách dùng. */
+/** Mục đạo cụ: luật chung rồi từng món kèm icon, tên và cách dùng. Mục dùng chung (`shared`) thì gấp lại, bấm mới mở. */
 function GuideItemsSection({ items }: { items: GuideItems }) {
+  if (items.shared)
+    return (
+      <details className="ui-frame-inset group p-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block text-base font-bold text-frame-gold">{items.title}</span>
+            <span className="block text-caption text-on-wood-soft">Giống nhau ở mọi chế độ đánh trận</span>
+          </span>
+          <ChevronDownIcon className="size-5 shrink-0 text-frame-gold transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-3 flex flex-col gap-3"><GuideItemsBody items={items} /></div>
+      </details>
+    );
   return (
     <FrameInset className="flex flex-col gap-3 p-3">
       <h3 className="text-base font-bold text-frame-gold">{items.title}</h3>
+      <GuideItemsBody items={items} />
+    </FrameInset>
+  );
+}
+
+function GuideItemsBody({ items }: { items: GuideItems }) {
+  return (
+    <>
       {items.notes.length > 0 && (
         <ul className="flex list-disc flex-col gap-1.5 pl-5 text-on-wood">
           {items.notes.map((text) => (
-            <li key={text}>{text}</li>
+            <li key={text}><GuideText text={text} /></li>
           ))}
         </ul>
       )}
       <ul className="grid gap-2 sm:grid-cols-2" aria-label={items.title}>
         {items.list.map((item) => <GuideItemRow key={item.name} item={item} />)}
       </ul>
-    </FrameInset>
+    </>
+  );
+}
+
+/** Trong Hướng dẫn chia trang (máy tính), mục dùng chung là một nút mở hộp riêng, không chiếm mấy trang ở mỗi chế độ. */
+function SharedItemsButton({ items }: { items: GuideItems }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" className="min-h-11 gap-2" aria-haspopup="dialog" onClick={() => setOpen(true)}>{items.title}</Button>
+      <FrameDialog open={open} title={items.title} onClose={() => setOpen(false)} reading><GuideItemsBody items={items} /></FrameDialog>
+    </>
   );
 }
 
@@ -180,6 +212,10 @@ function PagedGuide({ scene, headingId, onPlay, enabled }: { scene: GuideScene; 
     if (key !== "rules") continue;
     for (const [name, items] of [["items", guide.items], ["places", guide.places]] as const) {
       if (!items) continue;
+      if (items.shared) {
+        units.push({ key: `${name}-shared`, node: <SharedItemsButton items={items} /> });
+        continue;
+      }
       titles[name] = items.title;
       if (items.notes.length)
         units.push({
@@ -329,9 +365,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
   playIcon?: ComponentType<{ className?: string }>;
   children: ReactNode;
 }) {
-  // Điện thoại: không có thẻ Hướng dẫn, thay bằng nút "?" mở bảng trượt đáy (Shan chọn 5B, 21/11/2026).
-  const phone = useMediaQuery(PHONE_QUERY);
-  // Xoay ngang cũng vậy: khung thấp chia Hướng dẫn thành mấy chục trang (Shan đồng ý đổi 23/12/2026).
+  // Điện thoại: không có thẻ Hướng dẫn, thay bằng nút "?" mở bảng trượt đáy (Shan chọn 5B, 21/11/2026). Xoay ngang cũng vậy: khung thấp chia Hướng dẫn thành mấy chục trang (Shan đồng ý đổi 23/12/2026).
   const guideSheet = useMediaQuery(ANY_PHONE_QUERY);
   // Bố cục vừa khung chỉ có từ 1280px; hẹp hơn thì thẻ và Hướng dẫn như màn thường (còn nút "Vào chơi").
   const desktopFit = useMediaQuery(DESKTOP_FIT_QUERY);
@@ -343,13 +377,11 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
   };
   const shown = guideSheet && view === "guide" ? "play" : view;
   const extra = extraTabs.find((tab) => tab.value === shown);
-  // Điện thoại chỉ một thẻ chơi (cạnh nút Hướng dẫn): thẻ giãn hết hàng và giữ chữ cho khỏi trống (Shan 12/12/2026).
-  const single = phone && !playTabs && extraTabs.length === 0;
   const withIcon = (Icon: ComponentType<{ className?: string }> | undefined, text: string): ReactNode =>
     Icon ? (
       <span className="flex items-center gap-2" title={text}>
         <Icon className="size-4" />
-        <span className={single ? undefined : "ui-icon-label"}>{text}</span>
+        <span className="ui-icon-label">{text}</span>
       </span>
     ) : text;
   const tabIcon = playIcon ?? playTabs?.items.find((tab) => tab.icon)?.icon;
@@ -367,7 +399,8 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
       <StickyTabBar active={shown === "play" ? `play:${playTabs?.value ?? ""}` : shown} className="flex items-center gap-2">
         <Tabs<string>
           label="Màn chế độ"
-          fullWidth={fitOn || single || !guideSheet}
+          loops={false}
+          fullWidth={fitOn || !guideSheet}
           className="flex-1 max-sm:min-w-0 sm:max-lg:[&_button]:px-1.5 sm:max-lg:[&_button]:whitespace-nowrap"
           value={shown === "play" ? (playTabs?.value ?? "play") : shown}
           onChange={pick}

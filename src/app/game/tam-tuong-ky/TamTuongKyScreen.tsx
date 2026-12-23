@@ -265,7 +265,7 @@ const DEFAULT_BANNER = {
 function TtkShell({ banner, playTabs, children }: { banner: Partial<React.ComponentProps<typeof ModeBanner>>; playTabs?: ModePlayTabs; children: React.ReactNode }) {
   return (
     <ModeScreen card fit="scroll" label="Tầm Tướng Ký" className="campaign-atlas flex flex-col">
-      <ModeBanner fit {...DEFAULT_BANNER} art="/art/home/tam-tuong-ky.webp" {...banner} />
+      <ModeBanner fit phoneStats={false} {...DEFAULT_BANNER} art="/art/home/tam-tuong-ky.webp" {...banner} />
       <ModeGuideTabs fit scene="TAM_TUONG_KY" extraTabs={TTK_TIER_TAB} playTabs={playTabs}>
         {children}
       </ModeGuideTabs>
@@ -1892,7 +1892,7 @@ function HeroDetail({ entry, onClose }: { entry: LedgerEntry | null; onClose: ()
               id={hero.characterId}
               element={hero.info.element}
               profession={hero.info.profession}
-              className="absolute inset-0 m-auto size-full object-contain object-bottom p-2"
+              figure
               fallbackClassName="absolute inset-0 m-auto size-40"
             />
           </div>

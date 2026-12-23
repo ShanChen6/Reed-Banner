@@ -166,7 +166,7 @@ export default function QuestsScreen({
             role="tabpanel"
             aria-label={current.label}
             data-slot="mode-fit-body"
-            className="ui-tab-body ui-scroll-fade flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-1"
+            className="ui-tab-body ui-scroll-fade ui-scroll-col flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain"
           >
             {tab === "weekly" && (
               <>
@@ -184,7 +184,7 @@ export default function QuestsScreen({
                     <SceneLink scene="DAILY" className={buttonVariants({ className: "min-h-11" })}>
                       Sang Nhật Lệnh
                     </SceneLink>
-                    <SceneLink scene="TIERS" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+                    <SceneLink scene="LEADERBOARD" params={{ tab: "rewards" }} className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
                       Ban Thưởng
                     </SceneLink>
                   </div>

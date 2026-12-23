@@ -1,7 +1,7 @@
 // Thông tin hiển thị của từng chế độ, dùng cho banner đầu màn và màn cần đăng nhập; câu mô tả (MODE_TEXT) dùng chung với thẻ ở Chiến trường
 // (đồng bộ UI 05/11/2026). Tên chế độ lấy từ SCENE_TITLE trong scene.ts. Tranh nằm trong public/art/home/.
 
-import { ARENA_ATTACKS_PER_DAY, ARENA_WIN_GOLD } from "@/core/arena/arena";
+import { ARENA_GOLD_FIGHTS_PER_DAY, ARENA_WIN_GOLD } from "@/core/arena/arena";
 import { DAILY_GOLD } from "@/core/daily/daily";
 import type { Scene } from "./scene";
 
@@ -57,7 +57,7 @@ export const MODE_INFO: Partial<Record<Scene, ModeInfo>> = {
   },
   ARENA: {
     text: MODE_TEXT.ARENA, art: "arena", kicker: "Đấu đội",
-    perks: [`${ARENA_ATTACKS_PER_DAY} lượt đánh mỗi ngày`, `Mỗi trận thắng +${ARENA_WIN_GOLD} vàng`, "Điểm hạng tăng giảm theo sức đối thủ"],
+    perks: ["Đánh không giới hạn lượt", `${ARENA_GOLD_FIGHTS_PER_DAY} trận đầu mỗi ngày có vàng, thắng thêm ${ARENA_WIN_GOLD}`, "Điểm hạng tăng giảm theo sức đối thủ"],
   },
   TAM_TUONG_KY: {
     text: MODE_TEXT.TAM_TUONG_KY, art: "tam-tuong-ky", kicker: "Ghép yếu tố",

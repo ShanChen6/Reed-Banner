@@ -11,6 +11,8 @@ export interface SeasonEntry {
   readonly updatedAt: number;
   /** Tên tài khoản đã đăng nhập; khách là null. */
   readonly name: string | null;
+  /** Chân dung tướng chọn làm ảnh đại diện; chưa chọn thì bỏ trống. */
+  readonly avatar?: string | null;
 }
 
 export interface SeasonStore {
@@ -101,7 +103,7 @@ export async function seasonBoardView(
   return {
     board: mode,
     season,
-    top: top.map((e, i) => ({ rank: i + 1, name: nameOf(e.ownerId) ?? e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`, mine: e.ownerId === ownerId, score: e.score })),
+    top: top.map((e, i) => ({ rank: i + 1, name: nameOf(e.ownerId) ?? e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`, avatar: e.avatar ?? null, mine: e.ownerId === ownerId, score: e.score })),
     mine,
   };
 }

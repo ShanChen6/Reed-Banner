@@ -32,7 +32,6 @@ import {
   SurvivalScreen,
   TamQuanKyScreen,
   TamTuongKyScreen,
-  TiersScreen,
   TradeScreen,
   TrialScreen,
   VayThanhKyScreen,
@@ -40,6 +39,7 @@ import {
 import { resolveScene, sceneOfPath, scenePath, SCENE_TITLE, type AuthScene, type Scene } from "./scene";
 import { isScenePath, pushScenePath, SceneContext, SceneLink, type SceneApi } from "./SceneContext";
 import FullscreenToggle from "./FullscreenToggle";
+import ConnectionGuard from "./ConnectionGuard";
 import MobileTabBar from "./MobileTabBar";
 import GameHeader from "./header/GameHeader";
 import GameFooter, { FOOTER_SCENES } from "./GameFooter";
@@ -112,6 +112,7 @@ export default function GameShell({
       <SceneAudio scene={currentScene} />
       <UiSounds />
       <div className="flex min-h-dvh flex-col">
+        <ConnectionGuard scene={currentScene} />
         <GameHeader scene={currentScene} account={account} />
         {arrived && api.params.get("login") === "error" && !(currentScene in auth) && (
           <p role="alert" className="bg-danger-surface/60 px-4 py-2 text-center text-sm text-danger">
@@ -119,7 +120,8 @@ export default function GameShell({
           </p>
         )}
         {/* battle-first: Thao Luyện mở là vào trận ngay, màn ngang thấp ẩn header từ lần vẽ đầu (components.css). */}
-        <div key={currentScene} className={`scene-enter flex flex-1 flex-col ${currentScene === "PRACTICE" ? "battle-first" : ""}`}>
+        {/* Chiến Trường hiện ngay, không hiện dần: đang hiện dần thì cuộn bị khựng (Shan 23/12/2026). */}
+        <div key={currentScene} className={`${currentScene === "MENU" ? "" : "scene-enter"} flex flex-1 flex-col ${currentScene === "PRACTICE" ? "battle-first" : ""}`}>
           <SceneView scene={currentScene} account={account} auth={auth} resume={api.params.get("resume") === "1"} towerFeatures={towerFeatures} />
         </div>
         {FOOTER_SCENES.has(currentScene) && <GameFooter compact={currentScene !== "MENU"} />}
@@ -187,8 +189,6 @@ function SceneView({
       return <DienTrangKyScreen />;
     case "QUESTS":
       return <QuestsScreen tamTuongKy={towerFeatures.tamTuongKy === true} tamTuongKyPack2={towerFeatures.tamTuongKyPack2 === true} tamTuongKyPack3={towerFeatures.tamTuongKyPack3 === true} />;
-    case "TIERS":
-      return account ? <TiersScreen /> : <LoginGate scene="TIERS" name={SCENE_TITLE.TIERS} />;
     case "COMBOS":
       return <CombosScreen />;
     case "SHOP":

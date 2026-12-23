@@ -4,9 +4,10 @@ import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, or } from "drizzl
 import type { DailyEntry, DailyStore } from "../daily";
 import type { DailyScore } from "@/core";
 import { accounts, dailyEntries } from "./schema";
+import { gameAvatar } from "./gameAvatar";
 import type { Db } from "./store";
 
-type Row = typeof dailyEntries.$inferSelect & { name?: string | null };
+type Row = typeof dailyEntries.$inferSelect & { name?: string | null; avatar?: string | null };
 
 function toEntry(r: Row): DailyEntry {
   return {
@@ -19,6 +20,7 @@ function toEntry(r: Row): DailyEntry {
         ? null
         : { score: r.score, won: r.won ?? false, turns: r.turns ?? 0, permille: r.permille ?? 0, finishedAt: r.finishedAt },
     name: r.name ?? null,
+    avatar: r.avatar ?? null,
   };
 }
 
@@ -63,6 +65,7 @@ export class DrizzleDailyStore implements DailyStore {
         turns: dailyEntries.turns,
         permille: dailyEntries.permille,
         name: accounts.name,
+        avatar: gameAvatar,
       })
       .from(dailyEntries)
       .leftJoin(accounts, eq(accounts.id, dailyEntries.ownerId))

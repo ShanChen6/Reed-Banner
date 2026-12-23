@@ -172,6 +172,7 @@ export function Board({ size, board, elements, toPlay, lastMove, interactive, on
       >
         <svg
           ref={svgRef}
+          data-board
           viewBox={`0 0 ${size + 1} ${size + 1}`}
           className={`block h-auto w-full touch-manipulation select-none ${interactive || onToggleDead ? "cursor-pointer" : "cursor-default"}`}
           onPointerMove={(e) => e.pointerType === "mouse" && setHover(pointAt(e.clientX, e.clientY))}
