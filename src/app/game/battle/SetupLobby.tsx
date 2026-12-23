@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Button, choiceVariants } from "@/components/ui";
+import { Button, buttonVariants, choiceVariants } from "@/components/ui";
 import { FrameDialog, HoverCard } from "@/components/game-ui";
 
 // Màn chờ trước trận: xem hai đội, chọn nguyên tố, nghề, trang bị mẫu và độ khó rồi vào trận. Luôn là nền
@@ -15,6 +15,7 @@ import {
   getGearSet,
   PASSIVES,
   PROFESSIONS,
+  SKILLS,
   TIERS,
   type Difficulty,
   type Element,
@@ -22,6 +23,7 @@ import {
   type Profession,
   type Tier,
 } from "@/core";
+import { SceneLink } from "../SceneContext";
 import { ELEMENT_TRAIT, PROFESSION_PERK } from "../../home/data";
 import { GearIcon, SetEmblem } from "../art/gear";
 import { CounterStar, type CounterFoe } from "../art/CounterStar";
@@ -58,6 +60,40 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   );
 }
 
+/** Thông tin nhanh một tướng trong thế trận: chỉ số vào trận, sáu chiêu và bốn bị động (Shan 23/12/2026: xem được phó tướng trước khi đánh). */
+function FighterBrief({ fighter: f }: { fighter: Fighter }) {
+  const skills = (f.skills ?? []).map((id) => SKILLS[id]).filter((d) => d !== undefined);
+  return (
+    <div className="flex w-[min(24rem,calc(100vw-2.5rem))] flex-col gap-2 p-2 text-left">
+      <div className="flex items-center gap-3">
+        <Portrait id={f.id} element={f.element} profession={f.profession} level={f.level} className="size-12 shrink-0" />
+        <div className="min-w-0">
+          <p className="truncate font-serif text-base font-bold text-title-on-wood">{f.name}</p>
+          <p className="flex items-center gap-1 text-caption text-on-wood-soft">
+            {f.level !== undefined && <>Cấp {f.level},</>} <ProfessionIcon profession={f.profession} className="size-4" /> {PROFESSION_NAME[f.profession]}, <ElementIcon element={f.element} className="size-4" /> {ELEMENT_NAME[f.element]}
+          </p>
+        </div>
+      </div>
+      <dl className="grid grid-cols-3 gap-1.5 text-center">
+        {([["Máu", f.maxHp], ["Công", f.atk], ["Thủ", f.def]] as const).map(([label, value]) => (
+          <div key={label} className="rounded-lg bg-wood-inset px-2 py-1">
+            <dt className="text-caption text-on-wood-soft">{label}</dt>
+            <dd className="font-bold tabular-nums">{Math.round(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-frame-line-soft pt-2">
+        {skills.map((def) => (
+          <li key={def.id} className="flex min-w-0 items-center gap-1.5"><SkillIcon def={def} className="size-7 shrink-0" /><span className="truncate">{def.name}</span></li>
+        ))}
+        {fighterPassives(f, f.comboPassive).map(({ passive }) => (
+          <li key={passive.id} className="flex min-w-0 items-center gap-1.5 text-on-wood-soft"><PassiveIcon id={passive.id} name={passiveDef(passive).name} className="size-7 shrink-0" /><span className="truncate">{passiveDef(passive).name}</span></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function TeamRow({ fighters, label, align, foes = [], action }: {
   fighters: readonly Fighter[];
   label: string;
@@ -72,9 +108,9 @@ function TeamRow({ fighters, label, align, foes = [], action }: {
       <div className="flex min-h-9 items-center gap-3"><span className="text-kicker text-on-wood">{label}</span>{action}</div>
       <div className={`flex gap-2 ${align === "end" ? "sm:flex-row-reverse" : ""}`}>
         {fighters.map((f, i) => (
-          <div key={f.id} className="flex w-[4.5rem] flex-col items-center gap-0.5 text-center sm:w-24">
-            <div className="relative">
-              <Portrait id={f.id} element={f.element} profession={f.profession} level={f.level} className="size-14 sm:size-16" />
+          <div key={f.id} className="flex w-[4.5rem] flex-col items-center gap-0.5 text-center sm:w-24 [@media(min-width:1280px)_and_(min-height:880px)]:w-32">
+            <HoverCard label={`Xem ${f.name}`} content={<FighterBrief fighter={f} />} className="relative rounded-full">
+              <Portrait id={f.id} element={f.element} profession={f.profession} level={f.level} className="size-14 sm:size-16 [@media(min-width:1280px)_and_(min-height:880px)]:size-24" />
               <span className="absolute -top-1 -right-1 flex" title={PROFESSION_NAME[f.profession]}>
                 <ProfessionIcon profession={f.profession} className="size-5" />
               </span>
@@ -86,7 +122,7 @@ function TeamRow({ fighters, label, align, foes = [], action }: {
                   <LeaderFlag className="size-5" />
                 </span>
               )}
-            </div>
+            </HoverCard>
             <span className="flex w-full items-center justify-center gap-0.5 text-caption font-semibold">
               <span className="truncate">{f.name}</span>
               <CounterStar element={f.element} foes={foes} />
@@ -155,10 +191,10 @@ export default function SetupLobby({
   const leader = teams[0][0];
   const stage = stageBackdropUrl(element);
   return (
-    <div className="relative mx-auto flex w-full flex-col gap-4 text-on-wood">
+    <div className="lobby-fit relative mx-auto flex w-full flex-col gap-4 text-on-wood">
       {/* Banner: tranh sân khấu theo hệ đang chọn, đổi hệ là đổi nền (Shan 18/11/2026). Hai đội đứng ngay trên banner để cả
           sảnh vừa một màn hình máy tính (Shan 23/12/2026). */}
-      <header className="relative isolate overflow-hidden rounded-lg border border-frame-line">
+      <header className="relative isolate flex flex-col justify-center overflow-hidden rounded-lg border border-frame-line">
         {stage && (
           <>
             {/* Tranh nền trang trí, không cần tối ưu qua next/image. */}
@@ -201,11 +237,16 @@ export default function SetupLobby({
         </div>
       </header>
       {notice && <p role="status" className="ui-frame-inset rounded-lg px-3 py-2 text-sm text-on-wood">{notice}</p>}
-      {teamPanel && <FrameDialog open={picking} title="Đổi phó tướng" onClose={() => setPicking(false)}>{teamPanel}</FrameDialog>}
+      {teamPanel && <FrameDialog open={picking} tall title="Đổi phó tướng" onClose={() => setPicking(false)}
+        footer={<>
+          <span className="text-caption text-on-wood-soft max-sm:hidden">Tuyển thêm tướng hoặc xem kỹ từng người:</span>
+          <SceneLink scene="SHOP" className={buttonVariants({ variant: "secondary" })}>Cửa Hàng</SceneLink>
+          <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary" })}>Doanh Trại</SceneLink>
+        </>}>{teamPanel}</FrameDialog>}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="lobby-columns grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <section aria-labelledby="lobby-leader" className="ui-frame-inset flex flex-col gap-4 rounded-lg p-3 sm:p-4">
+          <section aria-labelledby="lobby-leader" className="lobby-leader ui-frame-inset flex flex-1 flex-col gap-4 rounded-lg p-3 sm:p-4">
             <h3 id="lobby-leader" className="ui-title-on-wood font-serif text-lg font-bold">Chủ tướng</h3>
             <Row title="Nguyên tố">
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Nguyên tố chủ tướng">
@@ -311,8 +352,8 @@ export default function SetupLobby({
           )}
         </div>
 
-        {/* Thẻ ra trận: dính bên phải trên máy tính để nút Vào trận luôn trong tầm mắt. */}
-        <aside aria-label="Ra trận" className="ui-frame-inset order-first flex flex-col gap-3 rounded-lg p-3 sm:p-4 lg:sticky lg:top-20 lg:order-none">
+        {/* Thẻ ra trận cao bằng cột trái (Shan 23/12/2026), nút Vào trận nằm ở đáy thẻ. */}
+        <aside aria-label="Ra trận" className="ui-frame-inset order-first flex flex-col gap-3 rounded-lg p-3 sm:p-4 lg:order-none">
           {leader && (
             <div className="flex items-center gap-3">
               <Portrait id={leader.id} element={leader.element} profession={leader.profession} level={leader.level} className="size-16 shrink-0" />
@@ -335,7 +376,7 @@ export default function SetupLobby({
               ))}
             </div>
           </div>
-          <Button variant="primary" type="button" onClick={onStart} disabled={pending} className="flex min-h-12 w-full items-center justify-center gap-2 text-lg shadow-lg transition">
+          <Button variant="primary" type="button" onClick={onStart} disabled={pending} className="flex min-h-12 lg:mt-auto w-full items-center justify-center gap-2 text-lg shadow-lg transition">
             {pending ? (
               <>
                 <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

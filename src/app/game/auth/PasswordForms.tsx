@@ -65,6 +65,8 @@ export function RegisterForm({
     <form action="/api/auth/password/register" method="post" className="flex flex-col gap-3">
       <ErrorLine error={error} />
       {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : <ReturnToInput />}
+      {/* Thư rộng: hai cột để Ghi danh vừa một màn hình (Shan 23/12/2026). Trong thẻ hẹp của trang Tài khoản vẫn một cột. */}
+      <div className={returnTo ? "flex flex-col gap-3" : mail ? "grid gap-3 sm:grid-cols-2 sm:gap-x-4" : "grid gap-3 sm:grid-cols-2 sm:gap-x-4 sm:[&>:first-child]:col-span-2"}>
       <Field
         label="Danh hiệu (tên đăng nhập)"
         name="username"
@@ -77,15 +79,14 @@ export function RegisterForm({
         title="Danh hiệu 3–20 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới"
         autoCapitalize="none"
       />
+      {mail && <EmailField />}
       <Field label={`Mật lệnh (mật khẩu, từ ${PASSWORD_MIN} ký tự)`} name="password" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} />
       <Field label="Nhắc lại mật lệnh" name="confirm" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} />
+      </div>
       {mail ? (
-        <>
-          <EmailField />
           <Alert tone="warning" className="text-caption">
             Để lại địa chỉ thư thì quên mật lệnh còn đường lấy lại; trạm thư sẽ gửi thư xác nhận trước. Không để lại thì quên mật lệnh là mất tài khoản.
           </Alert>
-        </>
       ) : (
         <Alert tone="warning" className="text-caption">
           Chưa có đường lấy lại mật lệnh: quên là mất tài khoản. Nên liên kết thêm Google hoặc GitHub sau khi ghi danh.

@@ -48,6 +48,7 @@ import {
   type PvpDraft,
   type PvpState,
 } from "@/core";
+import { ROOM_LIST_MAX } from "@/core/rooms";
 import { loadProfile, updateProfile, type ProfileStore } from "./profiles";
 import { recordSeason, type SeasonStore } from "./seasons";
 import { heroesOf, refreshRoom, type PvpRoomRecord } from "./pvpRooms";
@@ -179,6 +180,8 @@ export interface PvpStore {
   createRoom(room: PvpRoomRecord): Promise<boolean>;
   getRoom(code: string): Promise<PvpRoomRecord | null>;
   saveRoom(room: PvpRoomRecord, expectedSeq: number): Promise<boolean>;
+  /** Phòng công khai đang mở, có tín hiệu từ `since` trở đi, phòng cũ trước. */
+  listOpenRooms(since: number): Promise<PvpRoomRecord[]>;
   /** Phòng đang ở của người này, null nếu không ở phòng nào. */
   roomCodeOf(ownerId: string): Promise<string | null>;
   /** Đặt người vào phòng; false khi người này đã ở một phòng khác. */
@@ -353,6 +356,14 @@ export class MemoryPvpStore implements PvpStore {
     return true;
   }
 
+  async listOpenRooms(since: number): Promise<PvpRoomRecord[]> {
+    return [...this.rooms.values()]
+      .filter((r) => r.status === "open" && r.access === "public" && r.updatedAt >= since)
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .slice(0, ROOM_LIST_MAX)
+      .map((r) => structuredClone(r));
+  }
+
   async roomCodeOf(ownerId: string): Promise<string | null> {
     return this.members.get(ownerId) ?? null;
   }
@@ -445,7 +456,7 @@ async function buildDuel(a: PvpQueueRow, b: PvpQueueRow, deps: PvpDeps): Promise
   const [ra, rb] = await Promise.all([deps.pvp.rating(a.ownerId, "duel"), deps.pvp.rating(b.ownerId, "duel")]);
   const day = vnDay(deps.now);
   const forgiveLeft = (r: PvpRatingRow) => (r.forgiveDay === day ? Math.max(0, PVP_FORGIVE_PER_DAY - r.forgiveUsed) : PVP_FORGIVE_PER_DAY);
-  const firstSide = pvpFirstSide([a.rating, b.rating], createRng(deps.seed));
+  const firstSide = pvpFirstSide(createRng(deps.seed));
   const { state } = createPvpMatch({
     sides: [
       { fighters: [profileTeam(pa.profile)[0]!], players: [a.ownerId], captain: 0 },

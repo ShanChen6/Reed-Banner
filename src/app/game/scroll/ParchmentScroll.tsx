@@ -144,16 +144,19 @@ export function ParchmentScroll({
   className,
   bodyClassName,
   children,
+  fill = false,
 }: {
   label?: string;
   className?: string;
   bodyClassName?: string;
   children: ReactNode;
+  /** Tờ giấy giãn theo chiều cao khối ngoài (đặt `min-height` qua `className`), nội dung ngắn vẫn đầy thư. */
+  fill?: boolean;
 }) {
   const uid = useScrollId();
   const Tag = label ? "section" : "div";
   return (
-    <Tag aria-label={label} className={`${styles.scroll} ${className ?? ""}`}>
+    <Tag aria-label={label} className={`${styles.scroll} ${fill ? styles.fill : ""} ${className ?? ""}`}>
       <Cords uid={uid} />
       <PaperFilters uid={uid} />
       <Roll />

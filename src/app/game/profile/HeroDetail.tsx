@@ -32,11 +32,18 @@ import {
   upgradeCost,
   XP_BOOK_XP,
   xpToNext,
+  aptitudesOf,
+  companionById,
+  ELEMENT_RESONANCE,
+  itemStat,
+  mainCharacter,
+  SLOT_STAT,
   type ActiveBonus,
   type FighterConfig,
   type GearItem,
   type GearSlot,
   type GearStat,
+  type StatBonus,
   type NonWeaponSlot,
   type Profile,
   type ProfileAction,
@@ -46,9 +53,12 @@ import { EmptySlotIcon, GearIcon, SetEmblem } from "../art/gear";
 import { ElementIcon, ELEMENT_COLOR, ProfessionIcon } from "../art/icons";
 import { ProfileArt } from "../art/ProfileArt";
 import { stageBackdropUrl } from "../art/portrait-data";
-import { ELEMENT_NAME, gearText, PROFESSION_NAME, skillLevelTable, SLOT_NAME } from "../battle/labels";
-import SkillDetails from "../battle/SkillDetails";
-import { InfoGlyph, PlusGlyph, TeamGlyph } from "./glyphs";
+import { SkillIcon } from "../art/skills";
+import { ELEMENT_NAME, gearText, PROFESSION_NAME, skillLevelTable, SLOT_NAME, TIER_CLASS } from "../battle/labels";
+import { HoverCard } from "@/components/game-ui";
+import SkillDetails, { ActiveSkillCard } from "../battle/SkillDetails";
+import { heroSummary } from "./heroTraits";
+import { PlusGlyph, TeamGlyph } from "./glyphs";
 import { nameOf } from "./roster";
 import Biography from "./Biography";
 import { SceneLink } from "../SceneContext";
@@ -123,6 +133,7 @@ export default function HeroDetail({
       key={s}
       slot={s}
       item={slotItem(profile, id, s, fighter.profession)}
+      worn={worn}
       element={fighter.element}
       profession={fighter.profession}
       selected={openSlot === s}
@@ -232,10 +243,10 @@ export default function HeroDetail({
         className="barracks-scroll mt-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:pr-1"
       >
         {sub === "overview" && (
-          <Overview profile={profile} id={id} fighter={fighter} bare={bare} worn={worn} busy={busy} onAction={onAction} />
+          <Overview profile={profile} id={id} fighter={fighter} bare={bare} busy={busy} onAction={onAction} />
         )}
         {sub === "skills" && <Skills profile={profile} id={id} fighter={fighter} busy={busy} onAction={onAction} />}
-        {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} heroOpener={heroOpener} />}
+        {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} worn={worn} heroOpener={heroOpener} />}
       </div>
       </div>
       </div>
@@ -299,9 +310,46 @@ function TeamControl({
   );
 }
 
+/** Một mốc thưởng (6 hoặc 9 món): sáng khi đã đủ món. */
+function BonusLine({ need, have, bonus }: { need: 6 | 9; have: number; bonus: StatBonus }) {
+  const on = have >= need;
+  const text = (Object.entries(bonus) as [GearStat, number][]).map(([s, v]) => `${STAT_NAME[s]} +${pct(v)}`).join(", ");
+  return <li className={on ? "font-semibold text-success" : "text-on-wood-soft"}>{on ? "✓ " : ""}{need} món: {text}</li>;
+}
+
+/** Thẻ hiện khi rê vào ô trang bị: món, chỉ số cộng thêm, bộ và cộng hưởng đang có mấy món (Shan 23/12/2026, chuyển từ Tổng quan sang). */
+function GearBrief({ slot, item, worn, wearer }: { slot: GearSlot; item: GearItem | undefined; worn: readonly GearItem[]; wearer: FighterConfig["element"] }) {
+  if (!item) return <p className="px-2 py-1.5">{SLOT_NAME[slot]}: trống. Bấm để chọn đồ.</p>;
+  const set = getGearSet(item.set);
+  const sameSet = worn.filter((w) => w.set === item.set).length;
+  const sameElement = worn.filter((w) => w.element === item.element).length;
+  const resonance = ELEMENT_RESONANCE[item.element];
+  return (
+    <div className="flex w-[min(19rem,calc(100vw-2.5rem))] flex-col gap-2 p-2 text-left">
+      <div>
+        <p className={`font-serif text-base leading-snug font-bold ${TIER_CLASS[item.tier]}`}>{gearText(item)}</p>
+        <p className="text-on-wood">{STAT_NAME[SLOT_STAT[item.slot]]} <b className="text-success tabular-nums">+{itemStat(item, wearer)}</b></p>
+      </div>
+      {set && (
+        <div className="border-t border-frame-line-soft pt-1.5">
+          <p className="flex items-center gap-1.5 font-semibold text-title-on-wood"><SetEmblem set={set.id} className="size-5 shrink-0" /> Bộ {set.name}, đang mặc {sameSet}/9</p>
+          <ul><BonusLine need={6} have={sameSet} bonus={set.six} /><BonusLine need={9} have={sameSet} bonus={set.nine} /></ul>
+        </div>
+      )}
+      <div className="border-t border-frame-line-soft pt-1.5">
+        <p className="flex items-center gap-1.5 font-semibold text-title-on-wood"><ElementIcon element={item.element} className="size-5 shrink-0" /> Cộng hưởng {ELEMENT_NAME[item.element]}, đang mặc {sameElement}/9</p>
+        <ul><BonusLine need={6} have={sameElement} bonus={resonance.six} /><BonusLine need={9} have={sameElement} bonus={resonance.nine} /></ul>
+      </div>
+      <p className="border-t border-frame-line-soft pt-1.5 text-caption text-on-wood-soft">Bấm vào ô để thay, tháo hoặc so sánh.</p>
+    </div>
+  );
+}
+
 export function GearSlotButton({
   slot,
   item,
+  worn,
+  element,
   profession,
   selected,
   onClick,
@@ -309,6 +357,8 @@ export function GearSlotButton({
 }: {
   slot: GearSlot;
   item: GearItem | undefined;
+  /** Mọi món đang mặc, để đếm bộ và cộng hưởng trong thẻ thông tin. */
+  worn: readonly GearItem[];
   element: FighterConfig["element"];
   profession: FighterConfig["profession"];
   selected: boolean;
@@ -316,12 +366,11 @@ export function GearSlotButton({
   size?: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-haspopup="dialog"
-      aria-label={item ? `${SLOT_NAME[slot]}: ${gearText(item)}. Bấm để thay hoặc tháo` : `${SLOT_NAME[slot]}: trống. Bấm để chọn đồ`}
-      title={item ? gearText(item) : `${SLOT_NAME[slot]}: trống`}
+    <HoverCard
+      onActivate={onClick}
+      buttonProps={{ "aria-haspopup": "dialog" }}
+      label={item ? `${SLOT_NAME[slot]}: ${gearText(item)}. Bấm để thay hoặc tháo` : `${SLOT_NAME[slot]}: trống. Bấm để chọn đồ`}
+      content={<GearBrief slot={slot} item={item} worn={worn} wearer={element} />}
       className={`gear-slot relative flex items-center justify-center rounded-lg p-0.5 ${item ? "" : "is-empty"} ${selected ? "is-selected" : ""}`}
     >
       {item ? (
@@ -342,7 +391,7 @@ export function GearSlotButton({
           +{item.enhance}
         </span>
       )}
-    </button>
+    </HoverCard>
   );
 }
 
@@ -415,7 +464,6 @@ function Overview({
   id,
   fighter,
   bare,
-  worn,
   busy,
   onAction,
 }: {
@@ -423,7 +471,6 @@ function Overview({
   id: string;
   fighter: FighterConfig;
   bare: FighterConfig;
-  worn: readonly GearItem[];
   busy: boolean;
   onAction: (a: ProfileAction) => Promise<string | null>;
 }) {
@@ -431,7 +478,9 @@ function Overview({
   const maxed = p.level >= MAX_LEVEL;
   const xpMax = maxed ? 1 : xpToNext(p.level);
   const xpNow = maxed ? 1 : p.xp - totalXpFor(p.level);
-  const bonuses = activeBonuses(worn);
+  const base = id === MAIN_ID ? mainCharacter(fighter.element, fighter.profession) : companionById(id);
+  const apt = base ? aptitudesOf(base) : null;
+  const signature = characterSkills(fighter.profession, fighter.element, id).find((d) => d.slot === 4);
   return (
     <div className="flex flex-col gap-3">
       <Meter label="Kinh nghiệm" value={xpNow} max={xpMax} text={maxed ? "Cấp tối đa" : `${xpNow} / ${xpMax}`} />
@@ -444,18 +493,21 @@ function Overview({
           <StatCard label="Thủ" value={fighter.def} bonus={fighter.def - bare.def} />
         </dl>
       </div>
-      {bonuses.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-success" aria-label="Thưởng bộ và cộng hưởng đang kích hoạt">
-          {bonuses.map((b) => (
-            <li key={`${b.kind}-${b.id}-${b.level}`} className="flex items-center gap-1.5">
-              {b.kind === "set" ? <SetEmblem set={b.id} className="size-5 shrink-0" /> : "✦"} {bonusText(b)}
-            </li>
-          ))}
-        </ul>
+      {/* Đồ, bộ và cộng hưởng xem ở thẻ hiện khi rê vào ô trang bị; ở đây nói tướng này là người thế nào và chiêu làm nên họ. */}
+      {apt && <p className="font-serif text-[15px] leading-relaxed text-title-on-wood italic">{heroSummary(apt)}</p>}
+      {signature && (
+        <section aria-label="Chiêu làm nên tên tuổi">
+          {/* Màn máy tính thấp chỉ còn chỗ cho một dòng: tên chiêu, phần mô tả đọc ở tab Kỹ năng. */}
+          <p className="hidden items-center gap-2 text-sm xl:[@media(max-height:879px)]:flex">
+            <SkillIcon def={signature} className="size-6 shrink-0" />
+            <span className="min-w-0">Chiêu làm nên tên tuổi: <b className="font-serif text-title-on-wood">{signature.name}</b></span>
+          </p>
+          <div className="xl:[@media(max-height:879px)]:hidden">
+            <h3 className="mb-1.5 text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Chiêu làm nên tên tuổi</h3>
+            <ul className="text-sm"><ActiveSkillCard def={signature} dim={p.level < MAIN_SLOT_UNLOCK[4]!} /></ul>
+          </div>
+        </section>
       )}
-      <p className="flex items-center justify-center gap-1.5 text-sm text-[var(--on-wood-soft)]">
-        <InfoGlyph className="size-4" /> Chọn ô trang bị để thay, tháo hoặc so sánh. Điểm kỹ năng: {p.skillPoints}
-      </p>
     </div>
   );
 }
@@ -564,8 +616,9 @@ function SkillUpgrade({
   );
 }
 
-function Details({ profile, id, fighter, bare, heroOpener }: { profile: Profile; id: string; fighter: FighterConfig; bare: FighterConfig; heroOpener?: (id: string) => (() => void) | null }) {
+function Details({ profile, id, fighter, bare, worn, heroOpener }: { profile: Profile; id: string; fighter: FighterConfig; bare: FighterConfig; worn: readonly GearItem[]; heroOpener?: (id: string) => (() => void) | null }) {
   const p = progressOf(profile, id);
+  const bonuses = activeBonuses(worn);
   const ultimate = id === MAIN_ID ? dinhBoLinhUltimate(profile.profession, profile.element) : personalSkillOf(id);
   const rows: readonly [string, number, number][] = [
     ["Máu", bare.maxHp, fighter.maxHp],
@@ -596,6 +649,15 @@ function Details({ profile, id, fighter, bare, heroOpener }: { profile: Profile;
           ))}
         </tbody>
       </table>
+      {bonuses.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm text-success" aria-label="Thưởng bộ và cộng hưởng đang kích hoạt">
+          {bonuses.map((b) => (
+            <li key={`${b.kind}-${b.id}-${b.level}`} className="flex items-center gap-1.5">
+              {b.kind === "set" ? <SetEmblem set={b.id} className="size-5 shrink-0" /> : "✦"} {bonusText(b)}
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         <dt className="text-[var(--on-wood-soft)]">Nguyên tố</dt>
         <dd>{ELEMENT_NAME[fighter.element]}</dd>

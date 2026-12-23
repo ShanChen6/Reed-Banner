@@ -96,10 +96,8 @@ describe("PvP: dựng trận", () => {
     bad({ ...team(T6), sides: [{ fighters: trio(0), players: [null, "p2", "p3"], captain: 0 }, { fighters: trio(3), players: ["q1", "q2", "q3"], captain: 0 }] });
   });
 
-  it("phe điểm thấp hơn đi trước, hòa thì bốc theo seed", () => {
-    assert.equal(pvpFirstSide([1200, 1000], createRng(1)), 1);
-    assert.equal(pvpFirstSide([900, 1000], createRng(1)), 0);
-    const seen = new Set([...Array(20).keys()].map((i) => pvpFirstSide([1000, 1000], createRng(i))));
+  it("phe đi trước bốc theo seed, không xét điểm hạng", () => {
+    const seen = new Set([...Array(20).keys()].map((i) => pvpFirstSide(createRng(i))));
     assert.deepEqual([...seen].sort(), [0, 1]);
   });
 });

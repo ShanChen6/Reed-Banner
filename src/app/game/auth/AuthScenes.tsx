@@ -10,6 +10,7 @@ import type { Account, ProviderId } from "@/server/accounts";
 import { RESET_TTL_MS } from "@/server/recovery";
 import { scenePath } from "../scene";
 import { SceneLink } from "../SceneContext";
+import { PlayerAvatar } from "../AccountContext";
 import { AccountStats } from "./AccountStats";
 import { AvatarPicker } from "./AvatarPicker";
 import { AuthCard, Divider } from "./AuthCard";
@@ -41,7 +42,7 @@ export function LoginScene({
   mail: boolean;
 }) {
   return (
-    <AuthCard title="Trình danh" subtitle="Trình danh hiệu để vào trại. Chiến công theo bạn tới mọi nơi đặt chân." oauthError={q.oauthError}>
+    <AuthCard tall title="Trình danh" subtitle="Trình danh hiệu để vào trại. Chiến công theo bạn tới mọi nơi đặt chân." oauthError={q.oauthError}>
       <div className="mt-5 flex flex-col gap-3">
         <Notice show={q.emailVerified}>Thư tín đã xác nhận. Xin trình danh hiệu để vào trại.</Notice>
         <Notice show={q.passwordChanged}>Đã đổi mật lệnh và đăng xuất mọi máy. Xin trình danh lại bằng mật lệnh mới.</Notice>
@@ -75,7 +76,7 @@ export function LoginScene({
 
 export function RegisterScene({ q, providers, mail }: { q: AuthParams; providers: readonly ProviderId[]; mail: boolean }) {
   return (
-    <AuthCard title="Ghi danh" subtitle="Ghi tên vào sổ quân để giữ chiến công lâu dài. Trận đang đánh và tiến độ đã có được giữ nguyên." oauthError={q.oauthError}>
+    <AuthCard tall title="Ghi danh" subtitle="Ghi tên vào sổ quân để giữ chiến công lâu dài. Trận đang đánh và tiến độ đã có được giữ nguyên." oauthError={q.oauthError}>
       <div className="mt-5 flex flex-col gap-3">
         <ProviderButtons providers={providers} />
         <Divider>{providers.length > 0 ? "hoặc tự đặt danh hiệu" : "Tự đặt danh hiệu"}</Divider>
@@ -294,10 +295,19 @@ export function AccountScene({
 }
 
 /** Đổi mật lệnh thành màn riêng cùng thư cuộn với Trình danh (Shan 23/12/2026); đổi xong mọi máy phải trình danh lại. */
-export function ChangePasswordScene({ q, username }: { q: AuthParams; username: string | null }) {
+export function ChangePasswordScene({ q, account }: { q: AuthParams; account: Pick<Account, "name" | "username" | "avatarUrl"> }) {
+  const { username } = account;
   return (
-    <AuthCard title="Đổi mật lệnh" subtitle={username ? `Danh hiệu ${username}. Đổi xong, mọi máy phải trình danh lại bằng mật lệnh mới.` : undefined}>
-      <div className="mt-5 flex flex-col gap-3">
+    <AuthCard tall title="Đổi mật lệnh" subtitle={username ? "Đổi xong, mọi máy phải trình danh lại bằng mật lệnh mới." : undefined}>
+      <div className="mx-auto mt-4 flex w-full max-w-md flex-col gap-4">
+        {/* Tên đứng nổi giữa thư để biết chắc đang đổi mật lệnh của ai (Shan 23/12/2026). */}
+        <div className="flex items-center justify-center gap-3 border-y-2 border-current/25 py-2 sm:flex-col sm:gap-1.5 sm:text-center [@media(max-height:880px)]:flex-row [@media(max-height:880px)]:text-left">
+          <PlayerAvatar className="size-14 shrink-0 shadow-md [@media(min-height:821px)]:sm:size-20" />
+          <div className="min-w-0">
+            <p className="text-caption tracking-[0.12em] text-on-wood-soft uppercase">Danh hiệu</p>
+            <p className="font-serif text-2xl leading-tight font-extrabold break-words text-primary sm:text-3xl">{username ?? account.name}</p>
+          </div>
+        </div>
         {username ? (
           <ChangePasswordForm username={username} error={q.error} />
         ) : (

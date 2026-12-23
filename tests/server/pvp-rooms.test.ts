@@ -11,6 +11,8 @@ import { MemoryPvpStore, pvpGetMatch, pvpOverview, pvpPlay, type PvpStore } from
 import {
   normalizeRoomCode,
   makeRoomCode,
+  pvpOpenRooms,
+  pvpRoomAccess,
   pvpRoomCreate,
   pvpRoomFillAi,
   pvpRoomGet,
@@ -230,6 +232,19 @@ for (const [name, factory] of stores) {
       assert.deepEqual(await pvpRoomLeave("u2", mk(T0 + 50)), { ok: true });
       assert.equal(err(await pvpRoomJoin("u3", r.code, mk(T0 + 60))), "closed");
       assert.deepEqual(await pvpRoomLeave("u2", mk(T0 + 70)), { ok: false, error: "notMember" });
+    });
+
+    it("phòng công khai hiện trong danh sách, phòng khóa thì không; chủ phòng đổi được", async () => {
+      const { mk } = await setup();
+      const r = ok(await pvpRoomCreate("u1", mk(T0), "public"));
+      const locked = ok(await pvpRoomCreate("u2", mk(T0)));
+      assert.equal(locked.access, "locked");
+      assert.deepEqual((await pvpOpenRooms("u3", mk(T0 + 10))).map((x) => [x.code, x.seats]), [[r.code, [1, 6]]]);
+      assert.deepEqual(await pvpOpenRooms("u1", mk(T0 + 10)), []);
+      ok(await pvpRoomJoin("u3", r.code, mk(T0 + 20)));
+      assert.equal(err(await pvpRoomAccess("u3", "locked", mk(T0 + 30))), "notHost");
+      assert.equal(ok(await pvpRoomAccess("u1", "locked", mk(T0 + 30))).access, "locked");
+      assert.deepEqual(await pvpOpenRooms("u4", mk(T0 + 40)), []);
     });
 
     it("giữ chỗ: vắng dưới hạn vẫn về phòng cũ, hỏi phòng thường xuyên thì không mất chỗ", async () => {

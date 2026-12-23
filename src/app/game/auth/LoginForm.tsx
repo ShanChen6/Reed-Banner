@@ -51,12 +51,14 @@ export function LoginForm({ username, error, messages }: { username: string; err
         )
       )}
       <ReturnToInput />
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-4">
       <FormField label="Danh hiệu (tên đăng nhập)">
         <Input name="username" defaultValue={username} autoComplete="username" required autoCapitalize="none" />
       </FormField>
       <FormField label="Mật lệnh (mật khẩu)">
         <Input ref={password} name="password" type="password" autoComplete="current-password" required />
       </FormField>
+      </div>
       <Button type="submit" disabled={busy} aria-busy={busy}>
         Vào trại
       </Button>

@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, DTK_TURN_MS, chooseAction } from "../../src/core/dien-trang-ky";
+import { DTK_COLORS, DTK_GOLD, DTK_REWARDS_PER_DAY, DTK_TURN_MS, OPENING_MS, chooseAction } from "../../src/core/dien-trang-ky";
+import { QUICK_BOT_AFTER_MS } from "../../src/core/rooms";
 import { MemoryProfileStore, loadProfile } from "../../src/server/profiles";
 import { DrizzleDtkStore } from "../../src/server/db/dienTrangKy";
 import type { Db } from "../../src/server/db/store";
@@ -11,9 +12,12 @@ import {
   MemoryDtkStore,
   dtkAct,
   dtkAddBot,
+  dtkEnter,
+  dtkFind,
   dtkGet,
   dtkHost,
   dtkJoin,
+  dtkRooms,
   dtkSetColor,
   dtkRemoveSeat,
   dtkResign,
@@ -136,7 +140,7 @@ for (const [label, make] of stores) {
       assert.equal(started.turnLeftMs, DTK_TURN_MS);
 
       // Người ghế 0 để quá giờ: máy đi thay, lượt sang người khác.
-      h.tick(DTK_TURN_MS + 1);
+      h.tick(OPENING_MS + DTK_TURN_MS + 1);
       const after = ok(await dtkGet("b", room.id, h.deps()));
       assert.ok(after.seq > started.seq);
       assert.ok(after.state!.log.length > started.state!.log.length);
@@ -173,6 +177,41 @@ for (const [label, make] of stores) {
       assert.equal(gave.status, "ended");
       assert.equal(gave.state!.ranking!.at(-1), v.you);
       assert.equal(gave.reward, null);
+    });
+
+    it("phòng công khai hiện trong danh sách tới khi đủ ghế; phòng khóa thì không", async () => {
+      const h = harness(await make());
+      ok(await dtkHost("x", { element: "hoa" }, h.deps()));
+      const room = ok(await dtkHost("a", { element: "hoa", access: "public" }, h.deps()));
+      ok(await dtkAddBot("a", room.id, "tranLam", h.deps()));
+      assert.deepEqual((await dtkRooms("b", h.deps())).map((r) => [r.id, r.seats, r.bots]), [[room.id, [2, 4], 1]]);
+      ok(await dtkEnter("b", room.id, { element: "kim" }, h.deps()));
+      ok(await dtkEnter("c", room.id, { element: "kim" }, h.deps()));
+      assert.deepEqual(await dtkRooms("d", h.deps()), []);
+      assert.deepEqual(await dtkEnter("d", room.id, { element: "kim" }, h.deps()), { ok: false, error: "full" });
+    });
+
+    it("Tìm trận: đủ bốn người thì khai cuộc; quá giờ thì máy lấp ghế; người mở rời thì người sau giữ phòng", async () => {
+      const h = harness(await make());
+      const a = ok(await dtkFind("a", { element: "hoa" }, h.deps()));
+      for (const who of ["b", "c"]) assert.equal(ok(await dtkFind(who, { element: "kim" }, h.deps())).id, a.id);
+      const full = ok(await dtkFind("d", { element: "kim" }, h.deps()));
+      assert.equal(full.status, "playing");
+      assert.equal(full.seats.filter((s) => s.human).length, 4);
+
+      const e = ok(await dtkFind("e", { element: "hoa" }, h.deps()));
+      ok(await dtkFind("f", { element: "kim" }, h.deps()));
+      ok(await dtkResign("e", e.id, h.deps()));
+      const kept = ok(await dtkGet("f", e.id, h.deps()));
+      assert.equal(kept.status, "waiting");
+      assert.equal(kept.host, true);
+      h.tick(QUICK_BOT_AFTER_MS);
+      const bots = ok(await dtkGet("f", e.id, h.deps()));
+      assert.equal(bots.status, "playing");
+      assert.equal(bots.seats.length, 4);
+      assert.equal(bots.seats.filter((s) => s.human).length, 1);
+      assert.equal(new Set(bots.seats.map((s) => s.color)).size, 4);
+      assert.equal(bots.turnLeftMs, DTK_TURN_MS, "giờ chỉ chạy sau khi diễn xong bảng thứ tự và lượt của máy");
     });
   });
 }

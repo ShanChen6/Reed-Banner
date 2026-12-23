@@ -415,6 +415,7 @@ export function Board({ map, position, flipped, selected, targets, lastMove, cap
         <span id="tqk-cursor" className="sr-only" aria-live="polite">{cursorText}</span>
         <svg
           ref={svgRef}
+          data-bottom={flipped ? "blue" : "red"}
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full cursor-pointer touch-manipulation select-none"
           onPointerUp={(e) => {

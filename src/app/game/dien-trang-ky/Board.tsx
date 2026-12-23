@@ -28,7 +28,7 @@ const SPECIAL_MARK: Record<SpecialKind, string> = {
 };
 
 /** Dải màu của bốn danh thắng. */
-const SCENIC_COLOR = "#1f9e89";
+export const SCENIC_COLOR = "#1f9e89";
 /** Màu đèn lồng lễ hội nhỏ. */
 const FAIR_COLOR = "#d9432b";
 
@@ -68,6 +68,31 @@ function FairLights({ big }: { big: boolean }) {
           <circle cx={x} cy={90 - 16 * (1 - ((x - 50) / 46) ** 2) * 0.9} r={4.5} className="dtk-lantern" style={{ animationDelay: `${i * 0.25 + 0.12}s` }} />
         </g>
       ))}
+    </svg>
+  );
+}
+
+/**
+ * Cây nêu treo đèn lồng dựng trên ô có lễ hội (Shan 23/12/2026: ô lễ hội khó phân biệt với ô khác). Lễ hội nhỏ: hai đèn vàng;
+ * ô đang mở Hội Cờ Lau: cây cao hơn, cờ hội và ba đèn đỏ.
+ */
+function FestivalPole({ big }: { big: boolean }) {
+  const lamp = (x: number, y: number, r: number) => (
+    <g key={x}>
+      <path d={`M${x} ${y - r - 4} V${y - r}`} className="dtk-pole__rope" />
+      <ellipse cx={x} cy={y} rx={r} ry={r * 1.15} className="dtk-pole__lamp" />
+      <path d={`M${x - r * 0.6} ${y - r} H${x + r * 0.6} M${x - r * 0.6} ${y + r * 1.1} H${x + r * 0.6} M${x} ${y + r * 1.1} V${y + r * 1.1 + 5}`} className="dtk-pole__trim" />
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 64 100" className={cn("dtk-pole", big && "dtk-pole--fest")} aria-hidden focusable="false">
+      <ellipse cx={32} cy={97} rx={11} ry={3} className="dtk-pole__foot" />
+      <path d="M32 97 V14" className="dtk-pole__wood" />
+      <path d="M8 30 Q32 20 56 30" className="dtk-pole__bar" />
+      {big ? <path d="M32 6 L56 13 L32 21 Z" className="dtk-pole__flag" /> : <circle cx={32} cy={13} r={3.5} className="dtk-pole__flag" />}
+      {lamp(11, 45, 8)}
+      {lamp(53, 45, 8)}
+      {big && lamp(32, 46, 9)}
     </svg>
   );
 }
@@ -192,6 +217,7 @@ export function Board({ state, pickable, selected, marked, onTile, center, iso =
               state.festival === i && "shadow-[inset_0_0_0_2px_#e0482f]",
               iso && state.fairs?.includes(i) && "dtk-fair",
               iso && state.festival === i && "dtk-fest",
+              !iso && (state.festival === i ? "dtk-fest-flat" : state.fairs?.includes(i) && "dtk-fair-flat"),
             )}
             style={{
               gridRow: row + 1,
@@ -209,13 +235,19 @@ export function Board({ state, pickable, selected, marked, onTile, center, iso =
                     chữ nằm trên mặt ô song song với làn, cổng nhà quay về phía giá. Có chủ thì dải giá thành bảng tô màu chủ. */}
                 <span aria-hidden className="dtk-strip" style={{ background: t.kind === "land" ? REGION_COLOR[t.region] : t.kind === "scenic" ? SCENIC_COLOR : BOARD.rim }} />
                 <span className="dtk-plot" style={t.kind === "land" ? undefined : { background: PIECE_GROUND[t.kind === "scenic" ? SCENIC_ART[t.name]! : t.kind] }}>
-                  {(state.fairs?.includes(i) || state.festival === i) && <FairLights big={state.festival === i} />}
+                  {(state.fairs?.includes(i) || state.festival === i) && (
+                    <>
+                      <FairLights big={state.festival === i} />
+                      <FestivalPole big={state.festival === i} />
+                    </>
+                  )}
                   {t.kind !== "land" && t.kind !== "scenic" ? <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} /> : t.kind === "scenic" ? <Piece src={`/art/dien-trang-ky/scenic/${SCENIC_ART[t.name]}-${plot && plot.owner !== null && scenicCount(state, plot.owner) >= 2 ? 2 : 1}`} color={tint ?? SCENIC_NEUTRAL} /> : plot && plot.level > 0 && owner && <House level={plot.level} element={owner.element} color={tint!} className="dtk-house" style={{ "--lvl": plot.level } as CSSProperties} />}
                 </span>
                 <span className="dtk-label"><span className="dtk-flat">{t.name}</span></span>
                 <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
-                  {t.kind !== "land" && t.kind !== "scenic" ? <span className="dtk-flat dtk-price">{SPECIAL_MARK[t.kind]}</span> : owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
-                  {(state.fairs?.includes(i) || state.festival === i) && (
+                  {t.kind !== "land" && t.kind !== "scenic" ? <span className="dtk-flat dtk-price dtk-word">{SPECIAL_MARK[t.kind]}</span> : owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
+                  {/* Tô từ nghìn quan trở lên chiếm hết dải giá: hệ số xem ở thẻ thông tin ô, trên bàn đã có cột đèn. */}
+                  {(state.fairs?.includes(i) || state.festival === i) && !(owner && rentOf(state, i) >= 1000) && (
                     <span className="dtk-flat dtk-mult" title={state.festival === i ? "Đang mở Hội Cờ Lau, tô nhân thêm" : "Lễ hội nhỏ suốt ván, tô nhân thêm"}>
                       ×{((state.fairs?.includes(i) ? FAIR_RATE : 1) * (state.festival === i ? FESTIVAL_RATE : 1)).toLocaleString("vi-VN")}
                     </span>

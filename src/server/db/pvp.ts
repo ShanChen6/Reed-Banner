@@ -4,6 +4,7 @@
 import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { PvpDraft, PvpFormat, PvpPlayerResult, PvpState } from "@/core";
 import { migrateLegacyIds, PVP_ELO_START } from "@/core";
+import { ROOM_LIST_MAX, parseRoomAccess } from "@/core/rooms";
 import type { PvpDraftRecord, PvpDraftStatus, PvpMatchRecord, PvpMatchStatus, PvpQueueRow, PvpRatingRow, PvpResultInput, PvpSettled, PvpStore } from "../pvp";
 import { pvpDaily, pvpDrafts, pvpMatches, pvpPairs, pvpQueue, pvpRatings, pvpRoomMembers, pvpRooms } from "./schema";
 import type { PvpRoomRecord, PvpRoomSlot, PvpRoomStatus } from "../pvpRooms";
@@ -20,6 +21,13 @@ const toMatch = (r: typeof pvpMatches.$inferSelect): PvpMatchRecord => ({
   createdAt: r.createdAt,
   updatedAt: r.updatedAt,
   settledAt: r.settledAt,
+});
+
+const toRoom = (r: typeof pvpRooms.$inferSelect): PvpRoomRecord => ({
+  ...r,
+  status: r.status as PvpRoomStatus,
+  access: parseRoomAccess(r.access),
+  slots: migrateLegacyIds(r.slots as PvpRoomSlot[]),
 });
 
 const toQueue = (r: typeof pvpQueue.$inferSelect): PvpQueueRow => ({ ...r, format: r.format as PvpFormat });
@@ -223,7 +231,7 @@ export class DrizzlePvpStore implements PvpStore {
   async createRoom(room: PvpRoomRecord): Promise<boolean> {
     const rows = await this.db
       .insert(pvpRooms)
-      .values({ code: room.code, host: room.host, status: room.status, slots: room.slots, fillAi: room.fillAi, matchId: room.matchId, seq: room.seq, createdAt: room.createdAt, updatedAt: room.updatedAt })
+      .values({ code: room.code, host: room.host, status: room.status, access: room.access, slots: room.slots, fillAi: room.fillAi, matchId: room.matchId, seq: room.seq, createdAt: room.createdAt, updatedAt: room.updatedAt })
       .onConflictDoNothing()
       .returning({ code: pvpRooms.code });
     return rows.length === 1;
@@ -231,13 +239,23 @@ export class DrizzlePvpStore implements PvpStore {
 
   async getRoom(code: string): Promise<PvpRoomRecord | null> {
     const [r] = await this.db.select().from(pvpRooms).where(eq(pvpRooms.code, code)).limit(1);
-    return r ? { ...r, status: r.status as PvpRoomStatus, slots: migrateLegacyIds(r.slots as PvpRoomSlot[]) } : null;
+    return r ? toRoom(r) : null;
+  }
+
+  async listOpenRooms(since: number): Promise<PvpRoomRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(pvpRooms)
+      .where(and(eq(pvpRooms.status, "open"), eq(pvpRooms.access, "public"), gte(pvpRooms.updatedAt, since)))
+      .orderBy(asc(pvpRooms.createdAt))
+      .limit(ROOM_LIST_MAX);
+    return rows.map(toRoom);
   }
 
   async saveRoom(room: PvpRoomRecord, expectedSeq: number): Promise<boolean> {
     const rows = await this.db
       .update(pvpRooms)
-      .set({ host: room.host, status: room.status, slots: room.slots, fillAi: room.fillAi, matchId: room.matchId, seq: room.seq, updatedAt: room.updatedAt })
+      .set({ host: room.host, status: room.status, access: room.access, slots: room.slots, fillAi: room.fillAi, matchId: room.matchId, seq: room.seq, updatedAt: room.updatedAt })
       .where(and(eq(pvpRooms.code, room.code), eq(pvpRooms.seq, expectedSeq)))
       .returning({ code: pvpRooms.code });
     return rows.length === 1;

@@ -760,7 +760,7 @@ function MobileBar({ slots, ready, tried, onCombine }: { slots: Slots; ready: bo
  * Khung một cột. Không dùng `self-start` hay `sticky` (mục 7.3): ba cột cùng hàng lưới giãn bằng nhau, mép trên thẳng
  * hàng. Danh sách dài thì phân trang thay vì cuộn dài (mục 7.2, 7.6).
  */
-function Panel({ id, title, children, className = "", hidden = false }: { id: string; title: React.ReactNode; children: React.ReactNode; className?: string; hidden?: boolean }) {
+function Panel({ id, title, aside, children, className = "", hidden = false }: { id: string; title: React.ReactNode; /** Số liệu ngắn cùng hàng với tên khung. */ aside?: React.ReactNode; children: React.ReactNode; className?: string; hidden?: boolean }) {
   return (
     <section
       id={id}
@@ -768,7 +768,10 @@ function Panel({ id, title, children, className = "", hidden = false }: { id: st
       className={`atlas-frame atlas-frame-wood relative flex min-w-0 flex-col gap-3 p-4 xl:min-h-0 fit-short:gap-2 ${hidden ? "hidden lg:flex" : ""} ${className}`}
     >
       <AtlasCorners size="size-5" />
-      <h2 id={`${id}-title`} className="atlas-title font-serif text-lg font-bold">{title}</h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id={`${id}-title`} className="atlas-title font-serif text-lg font-bold">{title}</h2>
+        {aside}
+      </div>
       {children}
     </section>
   );
@@ -881,6 +884,9 @@ function nodeArt(node: CatalogNode): string | undefined {
 
 function NodeGlyph({ node, className = "size-6" }: { node: CatalogNode; className?: string }) {
   if (node.element) return <ElementIcon element={node.element} className={className} />;
+  // Tướng đã ghép ra: ảnh đại diện của tướng thay cho chữ cái đầu tên (Shan 23/12/2026).
+  const hero = node.characterId ? rosterCharacter(node.characterId) : undefined;
+  if (hero && node.characterId) return <Portrait id={node.characterId} element={hero.element} profession={hero.profession} className={`${className} shrink-0`} />;
   const art = nodeArt(node);
   if (art) {
     return (
@@ -1260,7 +1266,11 @@ function Altar(props: {
         ? "border-[var(--lacquer-hi)] text-[var(--on-wood)]"
         : "border-[var(--frame-line-mid)] text-[var(--on-wood)]/90";
   return (
-    <Panel id="ttk-altar" title="Đài Hợp Nguyên">
+    <Panel id="ttk-altar" title="Đài Hợp Nguyên" aside={session && (
+      <p className="text-sm">
+        Lượt này còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
+      </p>
+    )}>
       {aim && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-[var(--frame-gold)] bg-frame-gold/15 px-2 py-1 text-sm">
           <HintIcon className="size-4 shrink-0" />
@@ -1295,25 +1305,16 @@ function Altar(props: {
           Mở lượt mới, 1 phiếu
         </button>
       )}
-      {/* Cảnh báo đặt dưới nút để nút Hợp Nguyên không nhảy khi đặt lại một cặp đã thử (mục 7.4). */}
-      {session && props.tried && <PairWarning memory={props.tried} failCost="trừ 1 lần ghép" knownCost="không trừ lần ghép, cũng không ra thứ mới" />}
       {/* Khi thẻ dưới hai ô đã nói kết quả hoặc gợi ý, ô thông báo chỉ còn cho máy đọc màn hình (không lặp chữ); khung
           ngoài vẫn giữ chỗ để phần dưới không nhảy lên xuống sau mỗi lần ghép (Shan 20/11/2026). */}
       {/* Điện thoại: không có thông báo thì không hiện ô chữ hướng dẫn mặc định (Shan 17/12/2026), chỉ còn cho trình đọc màn hình. */}
-      <div className={!notice && (session || view.tickets > 0) ? "min-h-12 max-sm:h-0 max-sm:min-h-0 max-sm:overflow-hidden" : "min-h-12"}>
-        <div aria-live="polite" role="status" className={props.card && notice && notice.tone !== "invalid" ? "sr-only" : `min-h-12 rounded-lg border px-3 py-2 text-sm ${toneClass} ${!notice && (session || view.tickets > 0) ? "max-sm:sr-only" : ""}`}>
+      <div className={!notice && !props.tried && (session || view.tickets > 0) ? "min-h-12 max-sm:h-0 max-sm:min-h-0 max-sm:overflow-hidden" : "min-h-12"}>
+        {/* Cảnh báo cặp đã thử nằm ngay trong ô thông báo, không thêm hàng nên khung không cao lên (Shan 23/12/2026). */}
+        {session && props.tried && <PairWarning memory={props.tried} failCost="trừ 1 lần ghép" knownCost="không trừ lần ghép, cũng không ra thứ mới" />}
+        <div aria-live="polite" role="status" className={(session && props.tried) || (props.card && notice && notice.tone !== "invalid") ? "sr-only" : `min-h-12 rounded-lg border px-3 py-2 text-sm ${toneClass} ${!notice && (session || view.tickets > 0) ? "max-sm:sr-only" : ""}`}>
           {notice?.text ?? (session ? "Chọn hai yếu tố rồi bấm Hợp Nguyên." : view.tickets > 0 ? "Mở lượt để bắt đầu ghép." : ERROR_TEXT.noTicket)}
         </div>
       </div>
-      <p className={`text-sm ${session ? "" : "fit-short:hidden max-sm:hidden"}`}>
-        {session ? (
-          <>
-            Lượt này còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
-          </>
-        ) : (
-          <>Mỗi lượt 15 lần ghép; ghép trùng công thức đã biết không trừ lần.</>
-        )}
-      </p>
       <div role="group" aria-label={`Gợi ý, còn ${view.hintsLeft}/${view.hintsPerDay} hôm nay`} className="flex items-center gap-2 text-sm">
         <button type="button" disabled={pending || view.hintsLeft <= 0} onClick={() => props.onHint(1)} className="min-h-10 pointer-coarse:min-h-11 flex-1 rounded-lg border border-[var(--frame-line-mid)] px-2 hover:border-[var(--frame-gold)] disabled:opacity-50">
           <HintIcon className="mr-1 inline size-4 align-[-3px]" />Nhóm
@@ -1375,15 +1376,15 @@ function SlotsRow({ slots, busy, result, onClear, onSwap, picker }: { slots: Slo
 function Slot({ label, id, busy, onClear, onOpen }: { label: string; id: NodeId | null; busy: boolean; onClear: () => void; onOpen?: () => void }) {
   const catalog = useCatalog();
   const node = id ? catalog.nodes.get(id) : undefined;
-  const frame = `atlas-frame atlas-frame-paper relative flex h-28 w-full flex-col items-center gap-1 p-2 text-center lg:h-36 lg:gap-1.5 lg:pt-3 ${busy && node ? "ring-2 ring-[var(--frame-gold-hi)] motion-safe:animate-[ttk-shake_0.3s_ease-in-out_infinite]" : ""}`;
+  const frame = `atlas-frame atlas-frame-paper relative flex h-28 w-full flex-col items-center gap-1 p-2 text-center lg:h-32 lg:gap-1.5 lg:pt-3 xl:[@media(max-height:700px)]:h-[6.5rem] xl:[@media(max-height:700px)]:gap-0.5 xl:[@media(max-height:700px)]:pt-1.5 ${busy && node ? "ring-2 ring-[var(--frame-gold-hi)] motion-safe:animate-[ttk-shake_0.3s_ease-in-out_infinite]" : ""}`;
   const content = (
     <>
       <span className="text-caption font-semibold tracking-[0.15em] uppercase text-[var(--ink-soft)]">{label}</span>
-      <span className="grid size-10 shrink-0 place-items-center lg:size-12">
+      <span className="grid size-10 shrink-0 place-items-center lg:size-12 xl:[@media(max-height:700px)]:size-9">
         {node ? (
-          <NodeGlyph node={node} className="size-10 lg:size-12" />
+          <NodeGlyph node={node} className="size-10 lg:size-12 xl:[@media(max-height:700px)]:size-9" />
         ) : (
-          <span aria-hidden className="size-9 rounded-full border-2 border-dashed border-[var(--ink-soft)]/45 lg:size-11" />
+          <span aria-hidden className="size-9 rounded-full border-2 border-dashed border-[var(--ink-soft)]/45 lg:size-11 xl:[@media(max-height:700px)]:size-8" />
         )}
       </span>
       <span className={`line-clamp-2 font-serif text-sm leading-tight ${node ? "font-bold text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>{node?.nameVi ?? (onOpen ? "Bấm để chọn" : "Trống")}</span>
@@ -1631,18 +1632,19 @@ function HintCard({ hint, onUse, onFilterGroup, aimShown = false }: { hint: Hint
 }
 
 /**
- * Lịch sử 5 lần ghép gần nhất dạng icon: bấm một dòng để đặt lại đúng cặp đó vào hai ô. Khung luôn cao đủ 5 dòng
- * (Shan 20/11/2026): chưa ghép gì thì để trống, ghép thêm không đẩy bố cục xuống.
+ * Lịch sử các lần ghép gần nhất dạng icon: bấm một dòng để đặt lại đúng cặp đó vào hai ô. Từ 1280px (khung cao cố định) danh
+ * sách nhận phần còn trống của Đài, xếp hai cột và chỉ hiện những dòng vừa chỗ, không tràn khỏi khung (Shan 23/12/2026); màn khác
+ * giữ chỗ sẵn số dòng cố định nên ghép thêm không đẩy bố cục.
  */
 function History({ entries, onReplay }: { entries: readonly HistoryEntry[]; onReplay: (e: HistoryEntry) => void }) {
   return (
-    <section aria-label="Lần ghép gần đây" className="flex flex-col gap-1">
+    <section aria-label="Lần ghép gần đây" className="flex flex-col gap-1 xl:min-h-[3.25rem] xl:flex-1 xl:[@media(max-height:700px)]:hidden">
       <h3 className="text-caption text-[var(--ash)]">Lần ghép gần đây{entries.length > 0 && ", bấm để ghép lại"}</h3>
-      {/* Màn thấp (gọn, Shan 13/12/2026): giữ 3 dòng gần nhất để khung không cuộn. */}
-      {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): giữ 2 dòng gần nhất. */}
-      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden fit-short:h-[calc(3*1.625rem+2*0.25rem)] max-sm:h-[calc(2*1.625rem+0.25rem)]">
+      {/* Xếp theo cột rồi mới sang cột kế: dòng không đủ chỗ bị đẩy ra ngoài bề ngang và ẩn cả dòng, không bao giờ cắt nửa dòng.
+          Màn thấp giữ 3 dòng, điện thoại giữ 2 dòng gần nhất (Shan 13/12, 16/12/2026). */}
+      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden fit-short:max-xl:h-[calc(3*1.625rem+2*0.25rem)] max-sm:h-[calc(2*1.625rem+0.25rem)] xl:h-auto xl:min-h-0 xl:flex-1 xl:flex-wrap xl:content-start xl:gap-x-3 xl:[contain:size]">
         {entries.slice(0, HISTORY_MAX).map((e, i) => (
-          <li key={i} className={i >= 3 ? "fit-short:hidden" : i >= 2 ? "max-sm:hidden" : undefined}>
+          <li key={i} className={`xl:w-[calc(50%-0.375rem)] ${i >= 5 ? "max-xl:hidden" : i >= 3 ? "fit-short:max-xl:hidden max-sm:hidden" : i >= 2 ? "max-sm:hidden" : ""}`}>
             <button type="button" onClick={() => onReplay(e)} aria-label={`${e.text} Đặt lại cặp này`} title={e.text} className="flex h-[1.625rem] w-full items-center gap-1.5 rounded-lg border border-transparent px-1.5 text-left text-caption hover:border-[var(--frame-line-mid)]">
               <MiniGlyph id={e.first} />
               <span aria-hidden>+</span>
@@ -1658,7 +1660,7 @@ function History({ entries, onReplay }: { entries: readonly HistoryEntry[]; onRe
   );
 }
 
-const HISTORY_MAX = 5;
+const HISTORY_MAX = 10;
 
 function ResultName({ id }: { id: NodeId }) {
   return <>{nameOf(useCatalog(), id)}</>;
@@ -1760,7 +1762,7 @@ function Ledger({
     <Panel id="ttk-ledger" title={`Tướng Lục – ${found}/${entries.length}`} hidden={hidden}>
       {/* Chữ nhóm dài thì cuộn ngang khép vòng thay vì đè lên nhau (Shan 16/12/2026, quy tắc cuộn chung LoopRow). */}
       <LoopRow role="group" aria-label="Nhóm tướng" selected={activeSection}
-        className="fade-x flex gap-1 overflow-x-auto rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] p-1 [scrollbar-width:none] lg:grid lg:auto-cols-fr lg:grid-flow-col lg:overflow-visible [&>*>*]:shrink-0"
+        className="fade-x flex gap-1 overflow-x-auto rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] p-1 [scrollbar-width:none] lg:grid lg:auto-cols-[minmax(max-content,1fr)] lg:grid-flow-col lg:overflow-visible [&>*>*]:shrink-0"
         render={() => sections.map((sec) => {
           const selected = sec.id === activeSection;
           return (

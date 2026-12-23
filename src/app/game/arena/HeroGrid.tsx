@@ -12,7 +12,7 @@ import { FrameDialog } from "@/components/game-ui";
 import { Button, Input } from "@/components/ui";
 import { SlidersIcon } from "@/components/ui/icons";
 import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
-import { HeroFilterBar, filterHeroes, useHeroFilter } from "./HeroFilterBar";
+import { HeroFilterBar, HeroFilterRow, filterHeroes, useHeroFilter } from "./HeroFilterBar";
 
 export interface HeroGridItem {
   readonly id: string;
@@ -56,9 +56,9 @@ export default function HeroGrid({
   extraFilter?: { readonly node: ReactNode; readonly matches: (id: string) => boolean };
   /** Lớp thêm cho lưới; số cột tự chia theo bề rộng (thẻ chữ nhật tối thiểu 6.25rem). */
   gridClassName?: string;
-  /** Từ 1280px lưới lấp phần còn lại của khung cha (cao cố định) và số tướng mỗi trang tính theo chỗ trống; ô tìm tên
-   *  giữ trên lưới, hàng chip lọc vào hộp Lọc (như Tháp Thí Luyện) để lưới đủ chỗ. */
-  fit?: boolean;
+  /** Từ 1280px ("always": mọi cỡ màn, như trong hộp thoại cao cố định) lưới lấp phần còn lại của khung cha và số tướng mỗi
+   *  trang tính theo chỗ trống. Màn có bộ lọc riêng (`extraFilter`) thì cả bộ lọc vào hộp Lọc để lưới đủ chỗ. */
+  fit?: boolean | "always";
 }) {
   const matches = extraFilter?.matches;
   const [filter, updateFilter] = useHeroFilter();
@@ -67,15 +67,17 @@ export default function HeroGrid({
     () => filterHeroes(items, filter.query, element, profession).filter((h) => !matches || matches(h.id)),
     [items, filter.query, element, profession, matches],
   );
-  const fitting = useMediaQuery(DESKTOP_FIT_QUERY) && fit;
+  const wide = useMediaQuery(DESKTOP_FIT_QUERY);
+  const always = fit === "always";
+  const fitting = always || (wide && !!fit);
   const { areaRef, pageSize: size } = useFitPageSize(fitting, pageSize);
   const paged = usePagedItems(shown, size);
   // Đổi bộ lọc thì về trang đầu.
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => { updateFilter(patch); paged.setPage(0); };
   const [filterOpen, setFilterOpen] = useState(false);
   return (
-    <div className={cn("flex flex-col gap-2", fit && "xl:min-h-0 xl:flex-1")} role="group" aria-label={label}>
-      {fitting ? (
+    <div className={cn("flex flex-col gap-2", always ? "flex-1" : fit && "xl:min-h-0 xl:flex-1")} role="group" aria-label={label}>
+      {fitting && extraFilter ? (
         <div className="flex gap-2">
           <Input type="search" aria-label="Tìm tướng theo tên" placeholder="Tìm tên tướng…" value={filter.query}
             onChange={(e) => setFilter({ query: e.currentTarget.value })} className="min-h-11 flex-1" />
@@ -84,11 +86,14 @@ export default function HeroGrid({
             <SlidersIcon className="size-5" />
           </Button>
           <FrameDialog open={filterOpen} title="Lọc tướng" onClose={() => setFilterOpen(false)}>
-            <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} search={false} />
+            <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter.node} search={false} />
           </FrameDialog>
         </div>
       ) : (
-        <HeroFilterBar filter={filter} onChange={setFilter} extra={extraFilter?.node} />
+        <>
+          <HeroFilterRow filter={filter} onChange={setFilter} />
+          {extraFilter?.node}
+        </>
       )}
       <p className="text-caption text-on-wood-soft" role="status">
         {shown.length === items.length ? `${items.length} tướng` : `${shown.length}/${items.length} tướng khớp bộ lọc`}
@@ -96,7 +101,7 @@ export default function HeroGrid({
       {shown.length === 0 ? (
         <p className="py-4 text-center text-sm text-on-wood-soft">Không có tướng khớp bộ lọc.</p>
       ) : (
-        <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
+        <div ref={fit ? areaRef : undefined} className={cn("contents", always ? "block min-h-40 flex-1 overflow-hidden [contain:size]" : fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
         <div {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn(HERO_PICK_GRID, gridClassName)}>
           {paged.pageItems.map((h) => (
             <HeroPickCard

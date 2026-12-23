@@ -4,7 +4,7 @@
 import FighterKindIcons from "./FighterKindIcons";
 import { fusionPassiveLines, fusionSummary, isFusion } from "./special-labels";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isAlive,
   PASSIVES,
@@ -72,8 +72,30 @@ export function Bar({
   );
 }
 
-/** Số biểu tượng vừa một dòng ở thẻ hẹp nhất (cột 9rem của điện thoại xoay ngang, 10rem của máy tính bảng). */
+/** Số biểu tượng vừa một dòng ở thẻ hẹp nhất (cột 9rem của điện thoại xoay ngang), dùng khi chưa đo được hàng. */
 const EFFECT_SEATS = 4;
+/** Khe giữa hai biểu tượng (gap-1.5) và chỗ cho nhãn "+n". */
+const EFFECT_GAP = 6;
+const MORE_WIDTH = 30;
+
+/** Đo hàng hiệu ứng: `all` là số biểu tượng vừa cả hàng, `some` là số vừa khi còn chừa chỗ cho "+n" (Shan 23/12/2026: còn chỗ mà vẫn gom "+2"). */
+function useEffectSeats() {
+  const [seats, setSeats] = useState({ all: EFFECT_SEATS, some: EFFECT_SEATS - 1 });
+  const row = useCallback((el: HTMLDivElement | null) => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      // Biểu tượng vuông, cao bằng hàng.
+      const step = el.clientHeight + EFFECT_GAP;
+      if (el.clientWidth === 0 || step === EFFECT_GAP) return;
+      const fit = (width: number) => Math.max(1, Math.floor((width + EFFECT_GAP) / step));
+      const next = { all: fit(el.clientWidth), some: fit(el.clientWidth - MORE_WIDTH - EFFECT_GAP) };
+      setSeats((prev) => (prev.all === next.all && prev.some === next.some ? prev : next));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [row, seats] as const;
+}
 
 export function FighterCard({
   fighter,
@@ -104,8 +126,9 @@ export function FighterCard({
   const alive = isAlive(fighter);
   const comboBlocked = fighter.effects.some(e => e.kind === "silence" || e.kind === "freeze");
   // Bị động đầy Nộ và Cơ hội chiếm chỗ trước, còn lại dành cho hiệu ứng; thừa thì còn một ô cho "+n".
-  const seats = EFFECT_SEATS - (rageTurns > 0 ? 1 : 0) - (fighter.comboReady && fighter.comboPassive ? 1 : 0);
-  const room = fighter.effects.length > seats ? seats - 1 : seats;
+  const [effectRow, seats] = useEffectSeats();
+  const taken = (rageTurns > 0 ? 1 : 0) + (fighter.comboReady && fighter.comboPassive ? 1 : 0);
+  const room = Math.max(0, (taken + fighter.effects.length > seats.all ? seats.some : seats.all) - taken);
   const hidden = Math.max(0, fighter.effects.length - room);
   const ref = useRef<HTMLButtonElement>(null);
   const lastFloat = floats.at(-1)?.id;
@@ -220,8 +243,8 @@ export function FighterCard({
         )}
       </div>
       {/* Hàng hiệu ứng luôn giữ chỗ đúng một dòng biểu tượng, kể cả khi trống, để thẻ không cao thấp theo hiệu ứng
-          (Shan 23/12/2026: thẻ nhảy khi nhận hoặc hết hiệu ứng). Quá số ô thì gom vào "+n". */}
-      <div className="fighter-effects mt-1.5 flex h-7 items-center gap-1 overflow-hidden lg:mt-1 lg:h-5">
+          (Shan 23/12/2026: thẻ nhảy khi nhận hoặc hết hiệu ứng). Quá số ô vừa hàng thì gom vào "+n". Không cắt phần tràn: số ở góc biểu tượng nhô ra ngoài hàng. */}
+      <div ref={effectRow} className="fighter-effects mt-1.5 flex h-7 items-center gap-1.5 lg:mt-1 lg:h-5">
           {rageTurns > 0 && (
             <span
               className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-stat-rage/40 lg:size-5"
@@ -285,7 +308,8 @@ function PhoneFace({ fighter, leader, rage, rageTurns, combo }: {
     ...(combo ? [<PassiveIcon key="combo" id={combo.id} name={COMBO_PASSIVES[combo.id].name} className={`size-4 rounded-full ${combo.blocked ? "bg-ash/60" : "bg-frame-bronze/60"}`} />] : []),
     ...fighter.effects.map((e) => <EffectBadge key={e.kind} kind={e.kind} value={e.value} turns={e.turns} className="size-5" />),
   ];
-  const shown = icons.slice(0, 3);
+  // Avatar chứa vừa ba ô: quá ba thì nhường ô cuối cho "+n", không để ô đầu bị cắt ở mép.
+  const shown = icons.length > 3 ? icons.slice(0, 2) : icons;
   const more = icons.length - shown.length;
   return (
     <div className="flex flex-col gap-1 sm:hidden">
