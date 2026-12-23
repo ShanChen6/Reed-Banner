@@ -54,13 +54,14 @@
 | Luật trận | [Trận đấu mục 3](../../01-gameplay/tran-dau.md#3-luật-1vs1), máu ×2 | [Trận đấu mục 2](../../01-gameplay/tran-dau.md#2-luật-3vs3) |
 | Điểm | Elo 1vs1 riêng | Elo 3vs3 riêng |
 
-Phe đi trước bốc ngẫu nhiên hoặc phe điểm thấp hơn đi trước (đề xuất, bù lợi thế đi trước của match-3).
+Phe đi trước bốc ngẫu nhiên ở mọi thể thức (Shan 23/12/2026).
 
 ### 3.2 Ghép trận
 
 - **Hàng đợi theo Elo**, mở rộng khoảng cách điểm dần theo thời gian chờ; chỉ giữ người đang mở màn Quần Hùng (hết hạn nếu im lặng quá vài chục giây).
 - **3vs3 cần sáu người cùng lúc.** Ba đường vào: (a) hàng đợi cá nhân, hệ thống ghép đủ sáu và chia đội cân điểm; (b) **phòng mời bạn bè bằng mã**, đủ sáu người thì bắt đầu; (c) hết thời gian chờ thì **điền AI** vào chỗ trống. Trận có AI điền: AI điều khiển tướng đó theo luật AI hiện có. **Trận vẫn tính Elo nhưng được ít điểm hơn** (mục 3.6).
 - Phòng mời bạn bè dùng được cho **giao hữu không tính Elo, không thưởng** (Shan đồng ý).
+- **Phòng công khai và phòng khóa (Shan 23/12/2026):** chủ phòng 3vs3 chọn cho hiện trong danh sách hay chỉ vào bằng mã; [luật phòng chung](../README.md#510-phòng-và-tìm-trận-shan-23122026).
 - **Giữ chỗ trong phòng (20/11/2026):** mỗi lần người trong phòng hỏi phòng hay thao tác là một tín hiệu còn ở đó (ghi tối đa 20 giây một lần). Vắng quá **3 phút** (`PVP_ROOM_SEAT_TTL_MS`) thì mất chỗ, nên mất mạng hay tải lại trang trong 3 phút vẫn về phòng cũ, còn bỏ đi nhiều ngày thì vào lại là ở ngoài phòng. Chủ phòng rời hay mất chỗ thì người còn lại hoạt động gần nhất làm chủ; hết người thì phòng đóng. Việc định kỳ mỗi ngày xóa phòng không đổi gì quá một ngày.
 - Chặn đánh lại **cùng một người** quá N lần mỗi ngày để tránh đổi điểm qua lại giữa hai tài khoản.
 

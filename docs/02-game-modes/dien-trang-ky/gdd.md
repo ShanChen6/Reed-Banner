@@ -15,9 +15,9 @@ Mã: lõi thuần `src/core/dien-trang-ky/` (`board.ts` bàn và số liệu, `g
 | --- | --- | --- |
 | Đấu sứ quân có thưởng: một người với 1–3 sứ quân máy | Server trọng tài, máy đi ngay trong request | Vàng theo hạng |
 | Cùng máy: 2–4 ghế, mỗi ghế là người ngồi chung máy hoặc sứ quân máy | Trình duyệt, lưu ván dở ở máy | Không |
-| Phòng mã: chủ phòng mở phòng, người khác vào bằng mã 6 ký tự, chủ phòng thêm sứ quân máy vào ghế trống rồi khai cuộc | Server trọng tài, hỏi lại mỗi 1,5 giây | Vàng theo hạng |
+| Thương hội (Shan 23/12/2026): Tìm trận ghép tới 4 người, quá 60 giây thì sứ quân ngồi vào ghế trống; hoặc mở phòng công khai, phòng khóa ([luật phòng](../README.md#510-phòng-và-tìm-trận-shan-23122026)), chủ phòng thêm sứ quân máy vào ghế trống rồi khai cuộc | Server trọng tài, hỏi lại mỗi 1,5 giây | Vàng theo hạng |
 
-Ván có từ hai người thật (phòng mã, cùng máy nhiều người): mỗi quyết định 45 giây (Shan 13/12/2026). Quá giờ thì tự đổ xúc xắc và chỉ đi tới ô: không mua, không xây, không mua lại, không chọn ô; tô bắt buộc vẫn nộp, thiếu tiền thì bán đất như máy (`timeoutAction`). Phòng mã quá giờ hai lần liền thì cứ thế đi thay tới khi người đó ra lệnh lại. Phòng chờ hết hạn sau 30 phút.
+Mọi ván, kể cả đấu sứ quân (Shan 23/12/2026): mỗi quyết định 45 giây, vòng giờ chạy quanh thẻ người tới lượt. Đấu sứ quân thì đồng hồ dừng khi rời trang. Quá giờ thì tự đổ xúc xắc và chỉ đi tới ô: không mua, không xây, không mua lại, không chọn ô; tô bắt buộc vẫn nộp, thiếu tiền thì bán đất như máy (`timeoutAction`). Phòng mã quá giờ hai lần liền thì cứ thế đi thay tới khi người đó ra lệnh lại. Phòng chờ hết hạn sau 30 phút.
 
 ## 3. Bàn 40 ô (mục 2)
 
@@ -61,7 +61,8 @@ Nguyên tắc: một lần thu tô (chưa tính hùng cứ, lễ hội) không v
 - **Thiên tai** (Shan 27/11): người rút quẻ chọn một ngôi nhà của nhà khác (bậc 1 tới 4). Động đất: nhà đó sập một bậc. Bão lũ: nhà đó giữ nguyên bậc nhưng phải sửa 1 tới 3 lượt của chủ (ngẫu nhiên), trong lúc sửa không thu tô, người dừng chỉ được chọn mua lại hoặc đi tiếp. Hai hiệu ứng không xảy ra cùng lúc. Đất chưa xây và Trang ấp (nhà cao cấp) không bị ảnh hưởng. Không có nhà nào hợp lệ thì quẻ qua.
 - **Nguyên tố** chỉ quyết định kiểu nhà (vật trên nóc, chi tiết), không đổi tô hay luật.
 - **Màu nhà** (Shan 28/11): mỗi ghế một màu trong 8 màu (`DTK_COLORS`: đỏ son, lam, lục, vàng nghệ, tím, cam, hồng, chàm), tô mái nhà, viền ô đất, quân và khung tên, nên hai nhà cùng hệ vẫn phân biệt được. Người thật tự chọn; màu đã có người chọn bị khóa. Cùng máy: mỗi ghế người thật chọn hệ và màu riêng ở sảnh. Phòng mã (Shan 14/12/2026): server chia màu ngẫu nhiên trong các màu còn trống lúc mở hoặc vào phòng, trong phòng chờ đổi được sang màu chưa ai giữ, server từ chối màu trùng. Máy lấy màu còn trống.
-- **Thứ tự đi** (Shan 14/12/2026): lúc khai cuộc bốc ngẫu nhiên thứ tự ghế (`seatOrder`) ở cả ba cách chơi; máy bốc được lượt đầu thì đi ngay.
+- **Thứ tự đi** (Shan 14/12/2026): lúc khai cuộc bốc ngẫu nhiên thứ tự ghế (`seatOrder`) ở cả ba cách chơi. Vào ván hiện bảng thứ tự đi của từng nhà trước, xem xong mới có lượt đầu, kể cả khi máy bốc được lượt đầu (Shan 23/12/2026).
+- **Hiển thị trong ván** (Shan 23/12/2026): quân đi tới nơi rồi mới hiện thông tin ô; tiền và tài sản trên thẻ đổi ngay theo việc đang diễn; ô thuế và cống nạp hỏi trước rồi mới trừ; hộp mua đất luôn hiện đủ giá các bậc, bậc không đủ tiền thì khóa; bấm một ô để xem, bấm chỗ khác trên bàn để đóng, thẻ thông tin ô tách khỏi kết quả xúc xắc; nút đổ thử và nộp tiền chuộc chỉ hiện ở lượt của mình; ô có lễ hội khác hẳn ô thường và mở hội xong là thấy ngay; nhật ký giữ mọi việc của ván.
 - **Hoạt ảnh** (Shan 28/11): luật chạy xong ngay trong lõi, màn diễn lại nhật ký mới (`usePlayback.ts`): xúc xắc lăn khoảng nửa giây, quân nhảy từng ô (đi xa thì nhanh hơn, tối đa 1,5 giây), dừng một nhịp ở việc đáng đọc. Trong lúc diễn bàn giữ hình trước nước đi, nút khóa, máy chờ diễn xong mới đi. Máy bật giảm chuyển động thì diễn rút gọn.
 
 ## 6. Vận khí

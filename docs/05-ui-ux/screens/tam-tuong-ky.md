@@ -41,8 +41,8 @@ Ba khung cùng một hàng lưới trên máy tính, mép trên thẳng hàng v�
 - Nút Hợp Nguyên chỉ bấm được khi đủ hai ô và còn lần ghép.
 - Ô thông báo `aria-live`: khám phá mới, tìm thấy chân dung, đã biết (không trừ lần ghép), chưa tìm được mối liên hệ, yếu tố không hợp lệ, lời gợi ý. Khi thẻ dưới hai ô đã nói điều đó thì ô thông báo chỉ còn cho máy đọc màn hình (không lặp chữ); lỗi luôn hiện.
 - Số lần ghép còn lại của lượt (15) và nút “Lượt mới” khi hết; một hàng gợi ý: “Nhóm”, “Nguyên liệu” (kèm icon đèn dầu vẽ tay `HintIcon`, không dùng emoji), “còn x/2” hôm nay.
-- “Lần ghép gần đây”: 5 lần gần nhất, mỗi dòng dạng icon `A + B → C` (không ra gì: `✕`); bấm một dòng thì đặt lại đúng cặp đó vào hai ô. Khung luôn cao đủ 5 dòng, chưa ghép gì thì để trống; ô thông báo khi chỉ còn cho máy đọc màn hình vẫn giữ chỗ. Ghép thêm không đẩy bố cục (Shan 20/11/2026).
-- Đặt lại một cặp đã ghép mà không ra gì (cả Thường và Hạng): hiện cảnh báo “Bạn đã ghép cặp này ở lần trước…” ngay dưới nút (để nút không nhảy); nút vẫn ghi “Hợp Nguyên” (Shan, 06/11/2026: không đổi chữ trên nút). Không nói công thức sai. Xem [cảnh báo cặp đã thử](../../02-game-modes/tam-tuong-ky/can-bang-va-canh-bao.md#2-cảnh-báo-cặp-đã-thử).
+- “Lần ghép gần đây”: 5 lần gần nhất, mỗi dòng dạng icon `A + B → C` (không ra gì: `✕`); bấm một dòng thì đặt lại đúng cặp đó vào hai ô. Khung luôn cao đủ 5 dòng, chưa ghép gì thì để trống; từ 1280px khung lấy phần cao còn lại của cột, hai cột, chỉ hiện dòng trọn vẹn, tới 10 lần (Shan 23/12/2026), cửa sổ thấp hơn 700px thì ẩn; ô thông báo khi chỉ còn cho máy đọc màn hình vẫn giữ chỗ. Ghép thêm không đẩy bố cục (Shan 20/11/2026).
+- Đặt lại một cặp đã ghép mà không ra gì (cả Thường và Hạng): hiện cảnh báo “Bạn đã ghép cặp này ở lần trước…” trong ô thông báo dưới nút (để nút không nhảy, khung không cao lên); nút vẫn ghi “Hợp Nguyên” (Shan, 06/11/2026: không đổi chữ trên nút). Không nói công thức sai. Xem [cảnh báo cặp đã thử](../../02-game-modes/tam-tuong-ky/can-bang-va-canh-bao.md#2-cảnh-báo-cặp-đã-thử).
 
 **Tướng Lục**
 - Đủ số tướng của sổ đang chạy (A-15), chia **nhóm theo quan hệ** (chỉ để hiển thị; gói phát hành giữ nguyên trong code và thành tựu): Cờ lau Hoa Lư (Đinh Bộ Lĩnh và 6 tướng theo ông), Thập nhị sứ quân, Kỳ nhân (Minh Nguyệt, Trần Vũ Phong), 8 nhóm tướng thường theo nghề. Bộ lọc hai tầng, mỗi tầng một hàng: thanh 4 mục **Hoa Lư · Sứ quân · Kỳ nhân · Tướng thường** kèm `x/y`; chọn Tướng thường thì hiện hàng icon 8 nghề (tên và `x/y` ở nhãn, `title`). Thêm nghề hay nhóm mới không thêm hàng. Mặc định nhóm đầu tiên chưa đủ; một dòng tên nhóm và giới thiệu (chữ của trò chơi). Logic ở `ledgerGroup`, `ledgerGroups`, `ledgerSections` (`altar.ts`).
@@ -56,7 +56,7 @@ Ba khung cùng một hàng lưới trên máy tính, mép trên thẳng hàng v�
 
 - Góc phải tiêu đề: **Phiếu x/10**.
 - Chưa có lượt: nút chính là **Mở lượt mới · 1 phiếu**; hết phiếu thì nút mờ và ô thông báo chỉ cách nhận phiếu (nhiệm vụ ngày, nhiệm vụ tuần “Thắng 15 trận”, mốc điểm danh tháng 7/14/21/28 ngày).
-- Có lượt: nút **Hợp Nguyên** và dòng “Lượt này còn x/15 lần ghép”.
+- Có lượt: nút **Hợp Nguyên** và dòng “Lượt này còn x/15 lần ghép” ở hàng tiêu đề của đài.
 - Sổ mới (chưa ghép công thức nào): ô thông báo hiện mẹo “chọn Mộc vào ô trước và Mộc vào ô sau”.
 - Mọi nút khóa trong lúc chờ server (chống bấm đúp); lỗi mạng thì bấm lại gửi cùng `requestId`.
 - Sổ, phiếu, lượt và gợi ý lưu theo tài khoản; tải lại trang hay đổi máy vẫn còn. Chi tiết ở [server LT-04](../../02-game-modes/tam-tuong-ky/server.md).
