@@ -68,7 +68,8 @@ import {
   TONE_TEXT,
 } from "./StoryBeats";
 import { useScene } from "../SceneContext";
-import { guideFirst, markGuideSeen, ModeGuidePanel } from "../ModeGuide";
+import { guideFirst, markGuideSeen } from "../guideSeen";
+import { ModeGuidePanel } from "../ModeGuide";
 
 /** Bước đang xem của nhiệm vụ: chỉ là tiện ích hiển thị, không phải tiến độ. */
 const STEP_KEY = "coLau.campaign.v2.step";

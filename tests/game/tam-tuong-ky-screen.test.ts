@@ -28,7 +28,7 @@ import {
   swapSlots,
 } from "../../src/app/game/tam-tuong-ky/altar";
 import TamTuongKyScreen from "../../src/app/game/tam-tuong-ky/TamTuongKyScreen";
-import { markGuideSeen } from "../../src/app/game/ModeGuide";
+import { markGuideSeen } from "../../src/app/game/guideSeen";
 
 // Test dựng thẻ Chơi: coi như đã qua màn Hướng dẫn mở đầu (vào chế độ gặp Hướng dẫn trước từ 19/11/2026).
 markGuideSeen("TAM_TUONG_KY");

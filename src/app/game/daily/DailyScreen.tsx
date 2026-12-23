@@ -1,6 +1,6 @@
 "use client";
 
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, usePhoneFill } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, usePhoneFill } from "@/components/game-ui";
 import { Alert, Button, buttonVariants, ScrollTextIcon, SwordsIcon, Tabs, TrophyIcon } from "@/components/ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 
@@ -28,7 +28,8 @@ import {
 } from "../battle/online";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { SceneLink, useScene } from "../SceneContext";
-import { ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { ModeGuideTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import CheckInPanel from "../quests/CheckInPanel";
 import DailyQuestsPanel from "../quests/DailyQuestsPanel";
 import { RankBoard } from "../leaderboard/RankBoard";
@@ -134,7 +135,7 @@ export default function DailyScreen() {
         {data ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa nhận được Nhật Lệnh hôm nay. Xin tải lại trang.</p>
         ) : (
-          <ModeSkeleton guide={guideFirst("DAILY")} label="Đang tải Nhật Lệnh…" />
+          <SceneSkeleton scene="DAILY" label="Đang tải Nhật Lệnh…" />
         )}
       </ModeScreen>
     );

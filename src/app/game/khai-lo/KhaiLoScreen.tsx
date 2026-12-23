@@ -36,8 +36,9 @@ import { ELEMENT_COLOR } from "../art/icons";
 import { ELEMENT_NAME } from "../battle/labels";
 import { readStorage, writeStorage } from "../formation/storage";
 import { Button, buttonVariants, choiceVariants } from "@/components/ui";
-import { fitAreaHeight, ModeScreen, ModeSkeleton, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
-import { ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { fitAreaHeight, ModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { ModeGuideTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { PlayCard } from "../PlayCard";
 import { ColumnFill } from "../ColumnFill";
 import { ClockIcon, GemIcon } from "@/components/ui/icons";
@@ -394,7 +395,7 @@ export default function KhaiLoScreen() {
   if (!state) {
     return (
       <Shell>
-        <ModeSkeleton guide={guideFirst("KHAI_LO")} label="Đang bày bàn…" tabs={2} />
+        <SceneSkeleton scene="KHAI_LO" label="Đang bày bàn…" />
       </Shell>
     );
   }

@@ -7,13 +7,14 @@
 import { useEffect, useState } from "react";
 import type { ArenaTier, GearItem } from "@/core";
 import { Alert, buttonVariants } from "@/components/ui";
-import { ModeBanner, ModeLoading, ModeScreen, OrnateFrame } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, OrnateFrame } from "@/components/game-ui";
 import { fetchProfile } from "../battle/online";
 import { TierLadder } from "../leaderboard/RankBoard";
 import { ladderOf, tierClaimNote, tierErrorNote, tierRewards } from "../arena/tiers";
 import { SceneLink } from "../SceneContext";
 import { SCENES, type Scene } from "../scene";
 import { useAudio } from "../audio/AudioProvider";
+import { SceneSkeleton } from "../SceneSkeleton";
 
 interface LadderView {
   readonly id: string;
@@ -72,8 +73,8 @@ export default function TiersScreen() {
 
   if (!ladders)
     return (
-      <ModeScreen card label="Ban Thưởng">
-        <ModeLoading error={failed ? "Chưa mở được Ban Thưởng. Xin tải lại trang." : null} label="Đang tải Ban Thưởng…" />
+      <ModeScreen card fit="scroll" label="Ban Thưởng">
+        {failed ? <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được Ban Thưởng. Xin tải lại trang.</p> : <SceneSkeleton scene="TIERS" label="Đang tải Ban Thưởng…" />}
       </ModeScreen>
     );
 

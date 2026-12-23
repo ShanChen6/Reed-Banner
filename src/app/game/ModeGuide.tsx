@@ -13,6 +13,7 @@ import { ReachDiagram } from "./tam-quan-ky/ReachDiagram";
 import { House } from "./dien-trang-ky/House";
 import { colorHex } from "@/core/dien-trang-ky";
 import { FactionFlag, STATE_COLOR } from "./campaign/WorldMap";
+import { guideFirst, markGuideSeen } from "./guideSeen";
 import { MODE_GUIDES, type GuideIcon, type GuideItems, type GuideScene, type ModeGuide as ModeGuideData } from "./modeGuides";
 
 const SECTIONS: readonly { readonly key: Exclude<keyof ModeGuideData, "goal" | "items" | "places">; readonly title: string }[] = [
@@ -98,28 +99,6 @@ function GuideText({ text }: { text: string }) {
 function ModeLine({ text }: { text: string }) {
   const at = text.indexOf(":");
   return <><strong className="text-title-on-wood">{text.slice(0, at)}</strong>{text.slice(at)}</>;
-}
-
-/**
- * Chế độ đã qua màn hướng dẫn trong lần vào này. Vào một chế độ từ Chiến Trường thì gặp Hướng dẫn trước (Shan chốt
- * 19/11/2026); đã bấm "Vào chơi" thì quay lại màn sau một trận vẫn ở thẻ Chơi. Về Chiến Trường thì xóa để lần vào sau
- * lại gặp Hướng dẫn. Tải lại trang cũng xóa (bộ nhớ trong phiên chạy).
- */
-const entered = new Set<GuideScene>();
-
-/** Gọi khi về Chiến Trường: lần vào chế độ tiếp theo mở Hướng dẫn trước. */
-export function resetModeGuides(): void {
-  entered.clear();
-}
-
-/** Chế độ còn phải mở Hướng dẫn trước không. */
-export function guideFirst(scene: GuideScene): boolean {
-  return !entered.has(scene);
-}
-
-/** Đánh dấu đã qua Hướng dẫn của chế độ. */
-export function markGuideSeen(scene: GuideScene): void {
-  entered.add(scene);
 }
 
 /** Nội dung Hướng dẫn của một chế độ: mục tiêu, các bước, luật, thưởng, mẹo. Dùng cả ở màn có thẻ riêng (Bình Loạn, Trận Đồ). */

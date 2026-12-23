@@ -5,8 +5,8 @@
 // server, client chỉ giữ bản công khai). Luật ở src/core/binh-phap, spec ở docs/02-game-modes/tran-do/gdd.md,
 // giao diện ở docs/05-ui-ux/screens/tran-do.md.
 
-import { guideFirst } from "../ModeGuide";
-import { ModeScreen as GameModeScreen, ModeSkeleton, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
+import { SceneSkeleton } from "../SceneSkeleton";
+import { ModeScreen as GameModeScreen, OrnateFrame, ResultModal, SurrenderButton } from "@/components/game-ui";
 import { buttonVariants } from "@/components/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -301,7 +301,7 @@ export default function FormationScreen({ rankedEnabled = false }: { rankedEnabl
     [ranked, applyRanked, apply],
   );
 
-  if (!ready) return <Shell fit><ModeSkeleton guide={guideFirst("FORMATION")} label="Đang bày sa bàn…" tabs={4} layout="side" /></Shell>;
+  if (!ready) return <Shell fit><SceneSkeleton scene="FORMATION" label="Đang bày sa bàn…" /></Shell>;
 
   if (!playState || !playRules)
     return (

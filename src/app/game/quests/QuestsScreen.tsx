@@ -1,7 +1,7 @@
 "use client";
 
 import { Alert, buttonVariants, MapIcon, ScrollTextIcon, TrophyIcon, UsersIcon } from "@/components/ui";
-import { FrameInset, ModeBanner, ModeLoading, ModeScreen, OrnateFrame, SectionTitle, StickyTabBar } from "@/components/game-ui";
+import { FrameInset, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StickyTabBar } from "@/components/game-ui";
 import { cn } from "@/lib/cn";
 
 // Nhiệm vụ: nhiệm vụ tuần, thành tựu; điểm danh và nhiệm vụ ngày nằm ở Nhật Lệnh (ở đây chỉ còn thẻ dẫn sang). Tiến độ do server cộng khi trận kết thúc; bấm
@@ -21,6 +21,7 @@ import { QuestItem, claimable, questRow, type Row } from "./QuestItem";
 import SpecialQuestsPanel from "./SpecialQuestsPanel";
 import { useProfile } from "../profile/useProfile";
 import { SceneLink } from "../SceneContext";
+import { SceneSkeleton } from "../SceneSkeleton";
 
 /** Thành tựu Tầm Tướng Ký (`ttk.*`) chỉ hiện khi chế độ đã bật, để không lộ chế độ chưa phát hành. */
 export const isTamTuongKyAchievement = (id: string) => id.startsWith("ttk.");
@@ -46,7 +47,7 @@ export default function QuestsScreen({
   if (!profile) {
     return (
       <Shell>
-        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang tải Nhiệm vụ…" tabs={4} />
+        {loadError ? <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được hồ sơ. Xin tải lại trang.</p> : <SceneSkeleton scene="QUESTS" label="Đang tải Nhiệm vụ…" />}
       </Shell>
     );
   }
