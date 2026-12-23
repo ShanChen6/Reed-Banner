@@ -8,6 +8,7 @@ import { ELEMENTS, PROFESSIONS, type Element, type Profession } from "@/core";
 import { FilterBar } from "@/components/game-ui";
 import { ChoiceChip, Input } from "@/components/ui";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 
 export interface HeroFilter {
@@ -37,6 +38,20 @@ export function useHeroFilter() {
   const [filter, setFilter] = useState<HeroFilter>({ query: "", element: "all", profession: "all" });
   const update = (patch: Partial<HeroFilter>) => setFilter((f) => ({ ...f, ...patch }));
   return [filter, update] as const;
+}
+
+/** Bộ lọc gọn một hàng (Shan 23/12/2026: hai hàng chip hệ, nghề chiếm chỗ của lưới tướng): ô tìm tên, dropdown nghề, dropdown hệ. */
+export function HeroFilterRow({ filter, onChange }: { filter: HeroFilter; onChange: (patch: Partial<HeroFilter>) => void }) {
+  return (
+    <div role="group" aria-label="Bộ lọc tướng" className="flex items-center gap-2">
+      <Input type="search" aria-label="Tìm tướng theo tên" placeholder="Tìm tên tướng…" value={filter.query}
+        onChange={(e) => onChange({ query: e.currentTarget.value })} className="min-h-11 min-w-0 flex-1" />
+      <ProfessionDropdown showLabel className="max-sm:[&_button>span:nth-child(2)]:hidden sm:w-40" value={filter.profession === "all" ? null : filter.profession}
+        onChange={(p) => onChange({ profession: p ?? "all" })} alignEnd />
+      <ElementDropdown showLabel className="max-sm:[&_button>span:nth-child(2)]:hidden sm:w-36" value={filter.element === "all" ? null : filter.element}
+        onChange={(e) => onChange({ element: e ?? "all" })} alignEnd />
+    </div>
+  );
 }
 
 export function HeroFilterBar({

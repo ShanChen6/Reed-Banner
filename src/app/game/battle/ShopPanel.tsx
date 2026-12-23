@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ChoiceChip, buttonVariants } from "@/components/ui";
+import { Button, ChoiceChip } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
@@ -148,7 +148,7 @@ export default function ShopPanel({
   profile: Profile;
   locked: boolean;
   onAction: (a: ProfileAction) => Promise<string | null>;
-  /** Chỉ chọn đội (sảnh Giao Tranh): ẩn phần bán tướng, thay bằng lối sang Cửa Hàng. */
+  /** Chỉ chọn đội, lấp đầy hộp Đổi phó tướng ở sảnh Giao Tranh: ẩn phần bán tướng (lối sang Cửa Hàng ở đáy hộp). */
   compact?: boolean;
   /** Chỉ bán tướng (màn Cửa Hàng): ẩn khối chọn đội, việc chọn đội ở Doanh Trại và sảnh Giao Tranh. */
   sellOnly?: boolean;
@@ -207,7 +207,7 @@ export default function ShopPanel({
   );
 
   return (
-    <section aria-label={sellOnly ? "Tuyển tướng" : "Đội hình và cửa hàng"} className={cn("text-caption text-on-wood", sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>
+    <section aria-label={sellOnly ? "Tuyển tướng" : "Đội hình và cửa hàng"} className={cn("text-caption text-on-wood", sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col", compact && "flex flex-1 flex-col")}>
       {sellOnly ? (
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <p className="text-caption text-on-wood-soft">
@@ -217,8 +217,8 @@ export default function ShopPanel({
           {message && <span role="alert" className="text-danger">{message}</span>}
         </div>
       ) : (<>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="ui-title-on-wood text-base">Đội hình 3vs3</h2>
+      <div className={cn("mb-2 flex flex-wrap items-center justify-between gap-2", compact && !message && "hidden")}>
+        {!compact && <h2 className="ui-title-on-wood text-base">Đội hình 3vs3</h2>}
         {message && <span role="alert" className="text-danger">{message}</span>}
       </div>
       {locked && <p className="mb-2 text-on-wood-soft">Đang trong trận: đổi đội và chiêu mộ tướng quân sau khi trận kết thúc.</p>}
@@ -233,16 +233,11 @@ export default function ShopPanel({
         onSelect={(id) => pick(id)}
         disabled={locked || busy}
         pageSize={15}
+        fit={compact ? "always" : false}
         badge={(id) => (profile.team.includes(id) ? <span className="text-jade">Ra trận</span> : null)}
       />
       </>)}
-      {compact ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-caption text-on-wood-soft">Tuyển thêm tướng hoặc đổi đội chi tiết:</span>
-          <SceneLink scene="SHOP" className={buttonVariants({ variant: "secondary", size: "sm" })}>Cửa Hàng</SceneLink>
-          <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary", size: "sm" })}>Doanh Trại</SceneLink>
-        </div>
-      ) : (<>
+      {!compact && (<>
       <div className={cn("mt-3 flex flex-wrap items-center gap-2", sellOnly && "ui-filter-sticky")}>
         {sellOnly && (
           <div role="group" aria-label="Nhóm tướng" className="flex flex-wrap gap-2 max-sm:fade-x max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto sm:mr-auto">

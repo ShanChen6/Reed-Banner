@@ -1884,6 +1884,16 @@ html {
   padding: 1rem 1.5rem;
   transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
 }
+/* Đặt khung vào đúng điểm ảnh nguyên: lệch nửa điểm ảnh thì lúc quân cờ, thẻ tướng chạy hoạt ảnh trình duyệt vẽ lớp ảnh bị nhòe
+   (Shan 23/12/2026: ảnh trong giao tranh thỉnh thoảng bị mờ). */
+@supports (left: round(1.5px, 1px)) {
+  .ui-stage {
+    top: round(calc((100% - 832px * var(--stage-scale, 1)) / 2), 1px);
+    left: round(calc((100% - 1600px * var(--stage-scale, 1)) / 2), 1px);
+    transform: scale(var(--stage-scale, 1));
+    transform-origin: 0 0;
+  }
+}
 /* Sân đấu: cao như cửa sổ 1600×900 (md:h-44), không theo chiều cao cửa sổ thật. */
 .ui-stage .battle-stage-view {
   height: 11rem;
