@@ -49,14 +49,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
   });
 }
 
-test("Cửa Hàng: bộ lọc một hàng tìm tên không dấu, lọc nhóm tướng", async ({ page }) => {
+test("Cửa Hàng: bộ lọc một hàng tìm tên không dấu, lọc nghề và hệ", async ({ page }) => {
   await page.goto("/game/shop");
   const row = page.getByRole("group", { name: "Bộ lọc tướng" });
   await row.getByRole("searchbox").fill("vu loi");
   await expect(page.locator('[data-list="shop"] > li')).toHaveCount(1);
   await row.getByRole("searchbox").fill("");
-  await row.getByRole("button", { name: /^Nhóm tướng/ }).click();
-  await page.getByRole("option", { name: /^Sứ quân/ }).click();
+  // Đúng ba ô: tên, nghề, hệ (Shan 24/12/2026: "Mọi nghề", "Mọi hệ" thay cho "Tất cả" rồi).
+  await expect(row.getByRole("button")).toHaveCount(2);
+  const all = await page.locator('[data-list="shop"] > li').count();
+  await row.getByRole("button", { name: /hệ/i }).click();
+  await page.getByRole("option", { name: "Hỏa" }).click();
+  expect(await page.locator('[data-list="shop"] > li').count()).toBeLessThanOrEqual(all);
   await expect(page.locator('[data-list="shop"] > li').first()).toBeVisible();
 });
 

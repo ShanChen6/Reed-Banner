@@ -4,6 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { filterHeroes } from "../../src/app/game/arena/HeroFilterBar";
 import LeaderBuildPicker from "../../src/app/game/arena/LeaderBuildPicker";
+import { ElementDropdown, ProfessionDropdown } from "../../src/app/game/art/KindDropdown";
+import type { IconDropdownProps } from "../../src/components/ui/IconDropdown";
 
 const heroes = [
   { id: "haVan", name: "Hà Vân", element: "kim", profession: "phapSu" },
@@ -20,20 +22,16 @@ describe("lưới tướng Đấu người", () => {
     assert.deepEqual(filterHeroes(heroes, "", "kim", "binhLinh"), []);
   });
 
-  it("chọn nghề và hệ Đinh Bộ Lĩnh bằng chip, mục bị cấm không bấm được", () => {
-    const html = renderToStaticMarkup(
-      createElement(LeaderBuildPicker, {
-        element: "moc",
-        profession: "tuongSi",
-        onChange: () => {},
-        bannedElements: ["hoa"],
-        bannedProfessions: ["ySu"],
-      }),
-    );
-    assert.match(html, /aria-label="Nghề của Đinh Bộ Lĩnh"/);
-    assert.match(html, /aria-label="Hệ của Đinh Bộ Lĩnh"/);
-    assert.match(html, /aria-pressed="true"[^>]*>.*?Tướng sĩ/);
-    assert.match(html, /disabled=""[^>]*title="Hệ này đã bị cấm"/);
-    assert.match(html, /disabled=""[^>]*title="Nghề này đã bị cấm"/);
+  it("chọn nghề và hệ Đinh Bộ Lĩnh bằng hai ô thả xuống, hiện tên mục đang chọn", () => {
+    const html = renderToStaticMarkup(createElement(LeaderBuildPicker, { element: "moc", profession: "tuongSi", onChange: () => {} }));
+    assert.match(html, /aria-haspopup="listbox"[^>]*aria-label="Nghề của Đinh Bộ Lĩnh: Tướng sĩ"/);
+    assert.match(html, /aria-haspopup="listbox"[^>]*aria-label="Hệ của Đinh Bộ Lĩnh: Mộc"/);
+  });
+
+  it("mục bị cấm ở lượt chọn 3vs3 không chọn được", () => {
+    // Bảng của ô thả xuống chỉ vẽ khi mở, nên kiểm danh sách mục đưa vào ô.
+    const disabled = (dropdown: { props: IconDropdownProps<string> }) => dropdown.props.options.filter((o) => o.disabled).map((o) => o.value);
+    assert.deepEqual(disabled(ElementDropdown({ value: "moc", allLabel: null, banned: ["hoa"], onChange: () => {} })), ["hoa"]);
+    assert.deepEqual(disabled(ProfessionDropdown({ value: "tuongSi", allLabel: null, banned: ["ySu"], onChange: () => {} })), ["ySu"]);
   });
 });
