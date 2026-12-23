@@ -11,8 +11,8 @@ import styles from "./AuthLinks.module.css";
 import { PROVIDER_NAME, ProviderLogo } from "./ProviderLogo";
 
 const PROVIDER_BLURB: Record<ProviderId, string> = {
-  google: "Lần đầu thì tự ghi danh bằng tài khoản Google",
-  github: "Lần đầu thì tự ghi danh bằng tài khoản GitHub",
+  google: "Lần đầu thì tự ghi danh",
+  github: "Lần đầu thì tự ghi danh",
 };
 
 /** Sang phân cảnh tài khoản khác, giữ nguyên `returnTo`. */
@@ -46,12 +46,12 @@ export function ProviderButtons({ providers }: { providers: readonly ProviderId[
     <ul className={styles.providers}>
       {providers.map((p) => (
         <li key={p}>
-          <a href={`/api/auth/${p}?returnTo=${encodeURIComponent(returnTo)}`} className={styles.provider}>
+          <a href={`/api/auth/${p}?returnTo=${encodeURIComponent(returnTo)}`} aria-label={`Vào trại bằng ${PROVIDER_NAME[p]}`} title={PROVIDER_BLURB[p]} className={styles.provider}>
             <span className={styles.providerMark} aria-hidden>
               <ProviderLogo provider={p} />
             </span>
             <span className={styles.providerText}>
-              <span className={styles.providerName}>Vào trại bằng {PROVIDER_NAME[p]}</span>
+              <span className={styles.providerName}><span className={styles.providerLead}>Vào trại bằng </span>{PROVIDER_NAME[p]}</span>
               <span className={styles.providerBlurb}>{PROVIDER_BLURB[p]}</span>
             </span>
             <span aria-hidden className={styles.chev}>

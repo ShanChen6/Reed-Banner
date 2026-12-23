@@ -11,17 +11,20 @@ export function AuthCard({
   title,
   subtitle,
   oauthError,
+  tall = false,
   children,
 }: {
   title: string;
   /** Một câu nghiêng dưới tiêu đề, như lời đề thư. */
   subtitle?: string;
   oauthError?: boolean;
+  /** Thư rộng, cao gần bằng cửa sổ và không phải cuộn trên máy tính (Shan 23/12/2026: Trình danh, Ghi danh, Đổi mật lệnh). */
+  tall?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <main className={`ui-mode-screen ${styles.screen}`}>
-      <ParchmentScroll className={styles.scroll} bodyClassName={`ui-on-paper ${styles.body}`}>
+      <ParchmentScroll fill={tall} className={tall ? `${styles.scroll} ${styles.tall}` : styles.scroll} bodyClassName={`ui-on-paper ${styles.body} ${tall ? styles.bodyTall : ""}`}>
         <header className={styles.head}>
           <h1 className={styles.title}>{title}</h1>
           {subtitle && <p className={styles.sub}>{subtitle}</p>}
@@ -32,7 +35,7 @@ export function AuthCard({
             <Alert className="mt-4">Trình danh chưa thành. Xin thử lại.</Alert>
           </OnArrival>
         )}
-        {children}
+        <div className={styles.content}>{children}</div>
       </ParchmentScroll>
     </main>
   );

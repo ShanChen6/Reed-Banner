@@ -53,7 +53,7 @@ export default async function GamePage({
         account
           ? {
               ACCOUNT: <AccountScene q={auth} account={account} linkable={providers.filter((p) => !account.providers.includes(p))} mail={mail} />,
-              CHANGE_PASSWORD: <ChangePasswordScene q={auth} username={account.username} />,
+              CHANGE_PASSWORD: <ChangePasswordScene q={auth} account={account} />,
               ...recovery,
             }
           : {
