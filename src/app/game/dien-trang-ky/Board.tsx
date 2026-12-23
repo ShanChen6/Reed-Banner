@@ -246,7 +246,8 @@ export function Board({ state, pickable, selected, marked, onTile, center, iso =
                 <span className="dtk-label"><span className="dtk-flat">{t.name}</span></span>
                 <span className="dtk-pricebar" style={tint ? { background: tint } : undefined}>
                   {t.kind !== "land" && t.kind !== "scenic" ? <span className="dtk-flat dtk-price dtk-word">{SPECIAL_MARK[t.kind]}</span> : owner ? <span className="dtk-flat dtk-rent" title="Tô khi dừng chân">{rentOf(state, i).toLocaleString("vi-VN")}</span> : <span className="dtk-flat dtk-price">{t.price}</span>}
-                  {(state.fairs?.includes(i) || state.festival === i) && (
+                  {/* Tô từ nghìn quan trở lên chiếm hết dải giá: hệ số xem ở thẻ thông tin ô, trên bàn đã có cột đèn. */}
+                  {(state.fairs?.includes(i) || state.festival === i) && !(owner && rentOf(state, i) >= 1000) && (
                     <span className="dtk-flat dtk-mult" title={state.festival === i ? "Đang mở Hội Cờ Lau, tô nhân thêm" : "Lễ hội nhỏ suốt ván, tô nhân thêm"}>
                       ×{((state.fairs?.includes(i) ? FAIR_RATE : 1) * (state.festival === i ? FESTIVAL_RATE : 1)).toLocaleString("vi-VN")}
                     </span>
