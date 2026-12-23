@@ -827,9 +827,10 @@ function GoodsCard({ id, q, tab, have, open, onClick }: { id: TradeItemId; q: Ma
     >
       <GoodsIcon id={id} count={count} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {/* Tên một dòng, dài thì cắt "…" (Shan 17/12/2026); hàng bày theo phiên chỉ còn icon đồng hồ nhỏ thay dòng chữ. */}
-        <b className="flex min-w-0 items-center gap-1 pr-5 leading-tight" title={q?.rotating ? `${it.name}, bày theo phiên` : it.name}>
-          <span className="truncate">{it.name}</span>
+        {/* Tên một dòng, dài thì cắt "…" (Shan 17/12/2026); điện thoại ô hẹp nên cho xuống hai dòng, đọc đủ tên (23/12/2026).
+            Hàng bày theo phiên chỉ còn icon đồng hồ nhỏ thay dòng chữ. */}
+        <b className="flex min-w-0 items-center gap-1 leading-tight sm:pr-5" title={q?.rotating ? `${it.name}, bày theo phiên` : it.name}>
+          <span className="line-clamp-2 sm:line-clamp-1 sm:break-all">{it.name}</span>
           {q?.rotating && <ClockIcon aria-hidden className="size-3.5 shrink-0 text-on-wood-soft" />}
         </b>
         {price !== null ? (
@@ -841,10 +842,11 @@ function GoodsCard({ id, q, tab, have, open, onClick }: { id: TradeItemId; q: Ma
           <span className="text-caption text-on-wood-soft">Không thu</span>
         )}
       </span>
+      {/* Điện thoại: dải chéo đè lên tên và % giá trong ô hẹp, nên thành nhãn nằm trên đầu ô hình. */}
       {ribbon && (
         <span
           aria-hidden
-          className={`absolute -right-6 top-2 w-24 rotate-45 py-px text-center text-[11px] font-semibold leading-tight ${ribbon === "Hiếm" ? "bg-lacquer text-on-wood" : "bg-jade text-wood"}`}
+          className={`absolute py-px text-center text-[11px] font-semibold leading-tight whitespace-nowrap max-sm:left-1 max-sm:top-1 max-sm:w-[3.25rem] max-sm:rounded-control sm:-right-6 sm:top-2 sm:w-24 sm:rotate-45 ${ribbon === "Hiếm" ? "bg-lacquer text-on-wood" : "bg-jade text-wood"}`}
         >
           {ribbon}
         </span>

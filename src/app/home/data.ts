@@ -62,7 +62,7 @@ export const LANDING_CHAIN = [
 export const FAQ: readonly { readonly q: string; readonly a: string }[] = [
   {
     q: "Tôi có thể chơi Cờ Lau trên những thiết bị nào?",
-    a: "Ngay trên trình duyệt, không cần cài đặt. Máy tính dùng chuột hoặc bàn phím; điện thoại xoay ngang và vuốt để đổi ô.",
+    a: "Ngay trên trình duyệt, không cần cài đặt. Máy tính dùng chuột hoặc bàn phím; điện thoại vuốt để đổi ô, cầm dọc hay xoay ngang đều được.",
   },
   {
     q: "Chơi Cờ Lau có mất phí không?",

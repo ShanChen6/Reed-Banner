@@ -96,7 +96,7 @@ export function ModeSkeleton({ label = "Đang tải…", title, chips = 2, tabs 
   ruled?: boolean;
   /**
    * Màn sẽ mở ở thẻ Hướng dẫn (lần đầu vào chế độ trong phiên, `guideFirst`): phần dưới thẻ là khung Hướng dẫn thay cho
-   * các cột chơi (Shan 15/12/2026). Điện thoại không có thẻ Hướng dẫn nên vẫn vẽ khung chơi.
+   * các cột chơi (Shan 15/12/2026). Điện thoại (cầm dọc, xoay ngang) không có thẻ Hướng dẫn nên vẫn vẽ khung chơi.
    */
   guide?: boolean;
   /** Phần chơi từ 640px trở lên. */
@@ -125,29 +125,28 @@ export function ModeSkeleton({ label = "Đang tải…", title, chips = 2, tabs 
           {tabs > 0 && (
             <div className={cn("flex gap-2", ruled && "border-b border-frame-line-soft pb-3 sm:*:h-12")}>
               {Array.from({ length: tabs }, (_, i) => (
-                <Skeleton key={i} inset className={cn("h-11 flex-1 max-sm:w-12 max-sm:flex-none", i === tabs - 1 && "max-sm:ml-auto")} />
+                <Skeleton key={i} inset className={cn("h-11 flex-1 max-sm:w-11 max-sm:flex-none", i === 0 && "max-sm:w-32", i === tabs - 1 && "max-sm:ml-auto")} />
               ))}
             </div>
           )}
         </>
       )}
       <PhoneSkeleton />
-      {guide ? <GuideSkeleton /> : (
-        <div className="contents max-sm:hidden">
-          {children ?? (
-            <div className="grid gap-3.5 xl:min-h-0 xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)]">
-              {Array.from({ length: 2 }, (_, i) => (
-                <OrnateFrame key={i} as="div" className="flex min-h-48 flex-col gap-3 xl:min-h-0">
-                  <Skeleton className="h-6 w-40 max-w-[70%]" />
-                  {Array.from({ length: 4 }, (_, j) => (
-                    <Skeleton key={j} className="h-14" />
-                  ))}
-                </OrnateFrame>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {guide && <div className="contents sm:landscape-short:hidden"><GuideSkeleton /></div>}
+      <div className={guide ? "hidden sm:landscape-short:contents" : "contents max-sm:hidden"}>
+        {children ?? (
+          <div className="grid gap-3.5 xl:min-h-0 xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)]">
+            {Array.from({ length: 2 }, (_, i) => (
+              <OrnateFrame key={i} as="div" className="flex min-h-48 flex-col gap-3 xl:min-h-0">
+                <Skeleton className="h-6 w-40 max-w-[70%]" />
+                {Array.from({ length: 4 }, (_, j) => (
+                  <Skeleton key={j} className="h-14" />
+                ))}
+              </OrnateFrame>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

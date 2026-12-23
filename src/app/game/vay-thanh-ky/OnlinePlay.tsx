@@ -18,7 +18,7 @@ import { ReplayBar, useReplay } from "../Replay";
 import { RoomActions, RoomKindPicker, RoomList, quickWait, waitingNote, type RoomKind } from "../rooms/RoomLobby";
 import { WaitingHall } from "../WaitingHall";
 import type { GoOpenRoom } from "@/server/coVay";
-import { LEVEL_NAME, LEVELS, Options, RivalPicker, RivalPortraits, TqkLobby, rivalById } from "../tam-quan-ky/parts";
+import { LEVEL_NAME, LEVELS, Options, PhoneRivalPrep, RivalPicker, RivalPortraits, TqkLobby, rivalById } from "../tam-quan-ky/parts";
 import { Board } from "./Board";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
 import { GO_API, SERVER_ERROR, useOnlineMatch, type ServerKind } from "./useOnlineMatch";
@@ -166,18 +166,33 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
     <RoomActions busy={s.busy} kind={roomKind} onFind={() => void s.find(roomSetup)} onHost={() => void s.host({ ...roomSetup, access: roomKind })} onJoin={(code) => void s.join(code, element)} />
   );
 
+  const pickRival = (id: string) => {
+    setRivalId(id);
+    setRivalElement(rivalById(id).element);
+  };
+  const rivalElements = (
+    <>
+      <ElementPicker label="Nguyên tố của bạn" value={element} taken={rivalElement} onChange={setElement} />
+      <ElementPicker label={`Nguyên tố của ${rival.name}`} value={rivalElement} taken={element} onChange={setRivalElement} />
+    </>
+  );
+  const rewardOptions = (
+    <>
+      <Options label="Bạn đi" value={human} onChange={setHuman} options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
+      <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
+      <p className="text-caption text-on-wood-soft">
+        Ván chạy trên máy chủ: không đi lại, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
+      </p>
+    </>
+  );
+
   const setup =
     !online ? (
       <div className="flex flex-col gap-4">
         {ruleAndSize}
-        <RivalPicker value={rivalId} onChange={(id) => { setRivalId(id); setRivalElement(rivalById(id).element); }} />
-        <ElementPicker label="Nguyên tố của bạn" value={element} taken={rivalElement} onChange={setElement} />
-        <ElementPicker label={`Nguyên tố của ${rival.name}`} value={rivalElement} taken={element} onChange={setRivalElement} />
-        <Options label="Bạn đi" value={human} onChange={setHuman} options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
-        <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
-        <p className="text-caption text-on-wood-soft">
-          Ván chạy trên máy chủ: không đi lại, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
-        </p>
+        <RivalPicker value={rivalId} onChange={pickRival} />
+        {rivalElements}
+        {rewardOptions}
         <Button disabled={s.busy} onClick={startAi}>
           Vào trận đấu {rival.name}
         </Button>
@@ -202,7 +217,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
       <TqkLobby leftLabel="Đối thủ và nguyên tố"
         left={
           <>
-            <RivalPortraits value={rivalId} onChange={(id) => { setRivalId(id); setRivalElement(rivalById(id).element); }} />
+            <RivalPortraits value={rivalId} onChange={pickRival} />
             <ElementPicker row label="Nguyên tố của bạn" value={element} taken={rivalElement} onChange={setElement} />
             <ElementPicker row label={`Nguyên tố của ${rival.name}`} value={rivalElement} taken={element} onChange={setRivalElement} />
           </>
@@ -210,11 +225,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
         right={
           <>
             {ruleAndSize}
-            <Options label="Bạn đi" value={human} onChange={setHuman} options={[{ value: BLACK, label: "Đi trước" }, { value: WHITE, label: "Đi sau, được cộng điểm" }]} />
-            <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
-            <p className="text-caption text-on-wood-soft">
-              Ván chạy trên máy chủ: không đi lại, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
-            </p>
+            {rewardOptions}
             {errorLine}
           </>
         }
@@ -255,13 +266,20 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
     return (
       <>
         <section className="ui-frame p-4 max-sm:hidden" aria-label="Chuẩn bị ván">{setup}</section>
-        {phone && (
+        {phone && !online && (
+          <PhoneRivalPrep rivalId={rivalId} onRival={pickRival} summary={`${LEVEL_NAME[level]}, ${GOLD[level]} vàng, ${size}×${size}`} busy={s.busy} error={errorLine} onStart={startAi}>
+            {rivalElements}
+            {ruleAndSize}
+            {rewardOptions}
+          </PhoneRivalPrep>
+        )}
+        {phone && online && (
           <>
             {/* Điện thoại (Shan 17/12/2026: nút đứng trơ sát hàng thẻ như bị đè): bọc khung như các thẻ khác. */}
             <section className="phone-grow ui-frame flex flex-col items-center justify-center gap-3 p-4 text-center sm:hidden" aria-label="Chuẩn bị ván">
-              <p className="font-serif text-lg font-bold text-title-on-wood">{kind === "reward" ? `Đấu ${rival.name}, ${LEVEL_NAME[level]}` : "Đấu người"}</p>
+              <p className="font-serif text-lg font-bold text-title-on-wood">Đấu người</p>
               <Button aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="w-full">Chuẩn bị ván</Button>
-              {kind === "online" && <div className="mt-2 flex min-h-0 w-full flex-1 flex-col text-left">{rooms}{errorLine}</div>}
+              <div className="mt-2 flex min-h-0 w-full flex-1 flex-col text-left">{rooms}{errorLine}</div>
             </section>
             <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">{setup}</BottomSheet>
           </>

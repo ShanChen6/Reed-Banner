@@ -71,3 +71,30 @@ test("844×390: Nhiệm vụ, Tam Quân Kỳ, Viễn Chinh dùng được khi xo
   await expectInWindow(page, start, "nút Xuất quân");
   await expectApart(start, page.getByRole("list", { name: "Biệt Đạo" }), "nút Xuất quân đè ô tướng");
 });
+
+test("844×390: sảnh cờ cuộn được, nút Vào trận luôn trong màn; Hướng dẫn mở từ nút ?", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/game/go");
+  const tabs = page.getByRole("tablist", { name: "Màn chế độ" });
+  await expect(tabs.getByRole("tab", { name: "Hướng dẫn" })).toHaveCount(0);
+  await tabs.getByRole("tab", { name: "Luyện kỳ" }).click();
+  const start = page.getByRole("button", { name: "Vào trận" });
+  await expectInWindow(page, start, "nút Vào trận");
+  const level = page.getByRole("group", { name: "Độ khó" });
+  await level.scrollIntoViewIfNeeded();
+  await expectApart(level, start, "nút Vào trận đè ô chọn độ khó");
+  await page.getByRole("button", { name: "Hướng dẫn", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Hướng dẫn" })).toBeVisible();
+});
+
+test("360×740: Đoạt bảo hiện sẵn sứ quân, bốn thẻ vừa một hàng", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const slug of ["go", "three-armies"]) {
+    await page.goto(`/game/${slug}`);
+    const tabs = page.getByRole("tablist", { name: "Màn chế độ" });
+    await tabs.getByRole("tab", { name: "Đoạt bảo" }).click();
+    await expect(page.getByRole("group", { name: "Chọn sứ quân" }).filter({ visible: true }).getByRole("button")).toHaveCount(12);
+    await expectInWindow(page, page.getByRole("button", { name: "Chuẩn bị", exact: true }), `${slug}: nút Chuẩn bị`);
+    expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth), `${slug}: hàng thẻ tràn`).toBeLessThanOrEqual(1);
+  }
+});

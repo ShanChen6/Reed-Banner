@@ -1019,7 +1019,7 @@ function LibraryBody({
       </label>
       {/* Mọi nhóm là một hàng tab, cuộn ngang khép vòng khi chật, nhóm đang chọn tự vào giữa (LoopRow; hộp thoại chọn
           nguyên liệu tính chiều cao theo một hàng). */}
-      <LoopRow className="fade-x flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Lọc theo nhóm" selected={group ?? "all"}
+      <LoopRow className="fade-x flex shrink-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Lọc theo nhóm" selected={group ?? "all"}
         render={() => [{ id: null, name: "Tất cả" }, ...groups].map((g) => (
           <button
             key={g.id ?? "all"}
@@ -1269,8 +1269,8 @@ function Altar(props: {
         : "border-[var(--frame-line-mid)] text-[var(--on-wood)]/90";
   return (
     <Panel id="ttk-altar" title="Đài Hợp Nguyên" aside={session && (
-      <p className="text-sm">
-        Lượt này còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
+      <p className="text-sm max-sm:whitespace-nowrap max-sm:first-letter:uppercase">
+        <span className="max-sm:hidden">Lượt này </span>còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
       </p>
     )}>
       {aim && (

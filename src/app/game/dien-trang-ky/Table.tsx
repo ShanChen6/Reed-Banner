@@ -34,7 +34,7 @@ import { Button } from "@/components/ui";
 import { FrameDialog, TurnRing, TurnRun } from "@/components/game-ui";
 import { LockIcon, ScrollTextIcon } from "@/components/ui/icons";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { ELEMENT_NAME } from "../battle/labels";
 import { Board, REGION_COLOR, regionName } from "./Board";
@@ -105,8 +105,8 @@ function LogList({ lines }: { lines: readonly { readonly n: number; readonly tex
   );
 }
 
-/** Đủ sáu bậc trên một hàng, ô co theo bề rộng hộp hỏi. */
-const LEVEL_ROW = "flex w-full justify-center gap-1";
+/** Đủ sáu bậc trên một hàng, ô co theo bề rộng hộp hỏi; điện thoại lòng bàn hẹp nên xếp ba cột hai hàng cho đủ chỗ. */
+const LEVEL_ROW = "flex w-full justify-center gap-1 max-sm:grid max-sm:grid-cols-3 max-sm:justify-items-stretch";
 
 /**
  * Nút chọn bậc nhà bằng tranh kèm giá. Ô nào cũng hiện đủ mọi bậc (Shan 23/12/2026): bậc đã có, thiếu tiền hay chưa giữ đủ dãy
@@ -134,7 +134,7 @@ function LevelButton({ level, label, cost, lock, owned, element, color, disabled
       aria-label={owned ? text : `${label} ${money(cost)}${lock ? `, ${lock}` : ""}`}
       title={text}
       className={cn(
-        "ui-frame-inset relative flex w-full max-w-[3.75rem] min-w-0 flex-col items-center gap-0.5 rounded-lg border p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed",
+        "ui-frame-inset relative flex w-full max-w-[3.75rem] max-sm:max-w-none min-w-0 flex-col items-center gap-0.5 rounded-lg border p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed",
         owned === "now" ? "border-frame-gold-hi" : "border-frame-line",
       )}
     >
@@ -159,6 +159,8 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
   const [logOpen, setLogOpen] = useState(false);
   // Từ 1280px (Shan 13/12/2026): bàn giữa cao bằng khung, các nhà hai bên, lệnh của lượt nằm trong lòng bàn.
   const wide = useMediaQuery(DESKTOP_FIT_QUERY);
+  // Điện thoại: ô không ghi tên và giá, nên khi phải chọn ô thì chạm lần đầu mở thẻ thông tin, nút trong thẻ (hay chạm lần nữa) mới chọn.
+  const phone = useMediaQuery(PHONE_QUERY);
   const pb = usePlayback(state, me === undefined ? controls : (seat) => seat === me);
   useEffect(() => onPlaying?.(pb.playing), [pb.playing, onPlaying]);
   const ph = state.phase;
@@ -207,9 +209,15 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
 
   const tap = (i: number) => {
     if (can && pickable?.has(i)) {
-      if (ph.k === "raise") mark(selling.includes(i) ? selling.filter((x) => x !== i) : [...selling, i]);
-      else onAction({ t: "pick", tile: i });
-      setSelected(null);
+      if (ph.k === "raise") {
+        const off = selling.includes(i);
+        mark(off ? selling.filter((x) => x !== i) : [...selling, i]);
+        setSelected(phone && !off ? i : null);
+      } else if (phone && selected !== i) setSelected(i);
+      else {
+        onAction({ t: "pick", tile: i });
+        setSelected(null);
+      }
       return;
     }
     setSelected((cur) => (cur === i ? null : i));
@@ -225,7 +233,8 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
   const dismiss = (e: MouseEvent) => {
     if (selected !== null && !(e.target as Element).closest("button, [data-tile-card]")) setSelected(null);
   };
-  const tileCard = (className?: string) => selected !== null && <TileCard state={pb.view} tile={selected} onClose={() => setSelected(null)} className={className} />;
+  const tileCard = (className?: string) => selected !== null && <TileCard state={pb.view} tile={selected} onClose={() => setSelected(null)} className={className}
+    action={phone && can && ph.k === "pick" && pickable?.has(selected) && <Button className="self-end" onClick={() => tap(selected)}>Chọn ô này</Button>} />;
 
   const lines = useMemo(
     () => log.flatMap((e) => { const text = e.n > pb.shownN || (e.k === "move" && !e.back) ? null : eventText(e, state); return text ? [{ n: e.n, text }] : []; }).reverse(),
@@ -412,7 +421,7 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
       {dice()}
       <p aria-hidden className="text-sm font-semibold leading-snug">{pb.playing && lines[0] ? lines[0].text : prompt}</p>
       {status && <div className="text-caption text-on-wood-soft">{status}</div>}
-      {buttons && <div className="flex flex-wrap items-center justify-center gap-1.5">{buttons}</div>}
+      {buttons && <div className="flex w-full flex-wrap items-center justify-center gap-1.5">{buttons}</div>}
     </div>
   );
   return (

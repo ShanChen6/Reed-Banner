@@ -123,7 +123,7 @@ export default function Barracks({
         <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
           <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
             <div
-              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-0 sm:max-w-[34rem] md:grid md:grid-cols-3"
+              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-0 max-sm:gap-1 sm:max-w-[34rem] md:grid md:grid-cols-3"
               role="tablist"
               aria-label="Mục Doanh Trại"
             >
@@ -137,7 +137,7 @@ export default function Barracks({
                   aria-controls="barracks-panel"
                   onClick={() => setTab(t.id)}
                   title={t.name}
-                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 font-serif text-base font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
+                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1 max-sm:px-0 max-sm:aria-selected:flex-none max-sm:aria-selected:px-1.5 font-serif text-[15px] font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
                 >
                   <t.icon className="size-5" />
                   <span className="ui-icon-label">{t.name}</span>
@@ -211,7 +211,7 @@ export default function Barracks({
                 <section
                   ref={detailTop}
                   aria-label="Chi tiết tướng quân"
-                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-20 rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto xl:flex xl:flex-col xl:overflow-hidden ${mobileDetail ? "block" : "hidden"}`}
+                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-[calc(var(--game-header-h)+var(--sticky-tabs-h,4rem)+0.5rem)] rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto xl:flex xl:flex-col xl:overflow-hidden ${mobileDetail ? "block" : "hidden"}`}
                 >
                   {selected ? (
                     <HeroDetail

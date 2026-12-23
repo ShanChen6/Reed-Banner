@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { BottomSheet, FitPages, FrameInset, OrnateFrame, StickyTabBar, type FitUnit } from "@/components/game-ui";
-import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { ANY_PHONE_QUERY, DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Button, choiceVariants, Tabs } from "@/components/ui";
 import { CircleHelpIcon } from "@/components/ui/icons";
 import { ElementIcon, SuLoAidIcon } from "./art/icons";
@@ -331,6 +331,8 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
 }) {
   // Điện thoại: không có thẻ Hướng dẫn, thay bằng nút "?" mở bảng trượt đáy (Shan chọn 5B, 21/11/2026).
   const phone = useMediaQuery(PHONE_QUERY);
+  // Xoay ngang cũng vậy: khung thấp chia Hướng dẫn thành mấy chục trang (Shan đồng ý đổi 23/12/2026).
+  const guideSheet = useMediaQuery(ANY_PHONE_QUERY);
   // Bố cục vừa khung chỉ có từ 1280px; hẹp hơn thì thẻ và Hướng dẫn như màn thường (còn nút "Vào chơi").
   const desktopFit = useMediaQuery(DESKTOP_FIT_QUERY);
   const fitOn = fit === true && desktopFit;
@@ -339,7 +341,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
     if (next !== "guide") markGuideSeen(scene);
     setViewState(next);
   };
-  const shown = phone && view === "guide" ? "play" : view;
+  const shown = guideSheet && view === "guide" ? "play" : view;
   const extra = extraTabs.find((tab) => tab.value === shown);
   // Điện thoại chỉ một thẻ chơi (cạnh nút Hướng dẫn): thẻ giãn hết hàng và giữ chữ cho khỏi trống (Shan 12/12/2026).
   const single = phone && !playTabs && extraTabs.length === 0;
@@ -372,10 +374,10 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
           items={[
             ...plays,
             ...extraTabs.map(({ value, label, icon, badge }) => ({ value, label: badge ? <span className="flex items-center">{withIcon(tabIcon && icon, label)}{badge}</span> : withIcon(tabIcon && icon, label) })),
-            ...(phone ? [] : [{ value: "guide", label: withIcon(tabIcon && CircleHelpIcon, "Hướng dẫn") }]),
+            ...(guideSheet ? [] : [{ value: "guide", label: withIcon(tabIcon && CircleHelpIcon, "Hướng dẫn") }]),
           ]}
         />
-        {phone && <GuideSheetButton scene={scene} />}
+        {guideSheet && <GuideSheetButton scene={scene} />}
       </StickyTabBar>
       {fit ? (
         // Vừa khung: thẻ đứng yên, phần dưới thẻ chiếm chỗ còn lại của khung và tự cuộn khi dài (components.css).

@@ -689,10 +689,12 @@
     /* Màn đã tự gói vừa một màn hình (điện thoại chia bước, ví dụ thân tháp) thì không giữ cao tối thiểu. */
     .ui-tab-body:has([data-phone-fit]) { min-height: 0; }
   }
-  /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, kể cả thẻ đang chọn (chỉ sáng lên, như app Facebook; Shan chốt 12/12/2026); thanh
-     điều hướng dưới không dùng lớp này nên giữ chữ. Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
+  /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, riêng thẻ đang mở có thêm tên cạnh icon (Shan đồng ý
+     23/12/2026, thay quy tắc 12/12 "chỉ icon kể cả thẻ đang chọn"); thanh điều hướng dưới không dùng lớp này nên giữ chữ.
+     Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
   @media (max-width: 767.98px) {
     .ui-icon-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :is([aria-selected="true"], [aria-current="page"]) .ui-icon-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
   }
   /* Điện thoại: thanh hành động chính dính đáy. */
   .ui-action-bar {
@@ -883,6 +885,11 @@
   @keyframes ui-sheet-up { from { transform: translateY(100%); } }
   @keyframes ui-sheet-fade { from { opacity: 0; transform: translateY(0.5rem); } }
   @media (prefers-reduced-motion: reduce) { .ui-sheet[open] { animation: none; } }
+  /* Thẻ có icon trên điện thoại (!important vì lớp đệm của nút nằm ở tầng utilities): đệm hẹp lại (thẻ chưa mở còn 44px) để bốn thẻ, một thẻ kèm tên, vừa một hàng cạnh nút "?". */
+  @media (max-width: 639.98px) {
+    .ui-tabs-row:has(.ui-icon-label) { gap: 0.3rem !important; }
+    .ui-tabs-row [role="tab"]:has(.ui-icon-label) { padding-inline: 0.8125rem !important; }
+  }
   /* Thanh tab một hàng trên điện thoại: thiếu chỗ thì cuộn ngang, ẩn thanh cuộn. */
   .ui-tabs-row::-webkit-scrollbar { display: none; }
   /* Khung xương khi tải (Skeleton.tsx): khối gỗ lõm, một vệt sáng đồng lướt qua. Giảm chuyển động thì đứng yên. */

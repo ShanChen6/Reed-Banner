@@ -27,6 +27,9 @@ export function useMediaQuery(query: string, fallback = false): boolean {
  */
 export const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 499px) and (min-width: 640px)";
 
+/** Điện thoại, cầm dọc hay xoay ngang: Hướng dẫn mở thành bảng cuộn từ nút "?" (Shan đồng ý cho màn ngang 23/12/2026). */
+export const ANY_PHONE_QUERY = `${PHONE_QUERY}, ${LANDSCAPE_PHONE}`;
+
 /**
  * Máy tính đủ rộng để màn chế độ khóa đúng chiều cao cửa sổ (Shan chốt 28/11/2026, làm mẫu ở Bình Loạn): từ 1280px
  * khung chế độ cao bằng màn hình, nội dung dài thì chia trang thay vì kéo dài trang. Hẹp hơn thì trang cuộn như cũ.

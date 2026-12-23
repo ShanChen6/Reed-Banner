@@ -611,7 +611,7 @@ export default function DestinyScreen() {
 
   const lockButton = (
     <Button disabled={busy || roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
-      onClick={() => void startRun()} className="min-h-11 w-full">
+      onClick={() => void startRun()} className="min-h-11 w-full landscape-short:sticky landscape-short:bottom-0 landscape-short:z-10 landscape-short:shrink-0">
       {busy ? "Đang khóa đội hình…" : `Khóa đội hình và bắt đầu leo`}
     </Button>
   );
@@ -642,9 +642,9 @@ export default function DestinyScreen() {
       </div>
       {/* Lưới 9 ô (Shan chọn 12/12/2026): Đinh Bộ Lĩnh cố định ô đầu, 8 ô tướng kèm; ô trống viền chờ. Vừa khung thì xếp hai
           hàng (Đinh Bộ Lĩnh rộng gấp đôi) để ô đứng như tranh chân dung: ba hàng làm ô bè ngang, tranh bị cắt mất tóc và cằm
-          (Shan 23/12/2026). */}
-      <ul aria-label="Đội hình đang chọn" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1 xl:grid-cols-5">
-        <li className="xl:col-span-2">
+          (Shan 23/12/2026). Điện thoại xoay ngang: ba cột cao theo nội dung, khung cuộn, nút khóa dính đáy khung. */}
+      <ul aria-label="Đội hình đang chọn" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1 xl:grid-cols-5 landscape-short:flex-none! landscape-short:grid-cols-3!">
+        <li className="xl:col-span-2 landscape-short:col-span-1!">
           {/* Ô có tướng là thẻ tranh bán thân như thẻ chọn tướng (Shan 13/12/2026): icon hệ, nghề góc trái, tên dưới. */}
           <div className="ui-lineup__slot" data-state="leader" data-art="">
             <span className="ui-lineup__art"><HeroArt id={MAIN_ID} element={profile?.element} profession={profile?.profession} /></span>
@@ -1285,7 +1285,7 @@ export default function DestinyScreen() {
         ),
       }]}>
         {message && <Alert className="p-3 text-sm" role="alert">{message}</Alert>}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(320px,0.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(320px,0.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] landscape-short:grid-cols-[minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.8fr)]! xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
           <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
             {phoneStrip}
             <DestinyTower floorCount={floorCount} version={version} cleared={clearedInRun} current={currentFloor} best={best}

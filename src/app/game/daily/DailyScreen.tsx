@@ -244,7 +244,7 @@ export default function DailyScreen() {
       {phone && <Tabs label="Phần Nhật Lệnh" items={DAILY_PARTS} value={part} onChange={setPart} fullWidth panelId="daily-part" />}
       <div id={phone ? "daily-part" : undefined} role={phone ? "tabpanel" : undefined} className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,0.95fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
         {show("setup") && (
-        <OrnateFrame className="flex min-w-0 flex-col gap-3 lg:col-span-2 xl:col-span-1 xl:min-h-0">
+        <OrnateFrame className="flex min-w-0 flex-col gap-3 lg:col-span-2 xl:col-span-1 xl:min-h-0 landscape-short:overflow-y-auto">
           <SectionTitle
             description={`Cấp ${DAILY_LEVEL}, không trang bị, đối thủ mức ${DIFFICULTY_NAME[setup.difficulty]}${
               warlord ? `, sân nhà ${warlord.place}` : ""
@@ -252,7 +252,7 @@ export default function DailyScreen() {
           >
             Đề hôm nay
           </SectionTitle>
-          <div ref={setupRef} className="ui-scroll-fade grid gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:items-stretch xl:justify-center xl:gap-2">
+          <div ref={setupRef} className="ui-scroll-fade grid gap-3 max-sm:overflow-y-auto max-sm:overscroll-contain sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:items-stretch xl:justify-center xl:gap-2 landscape-short:flex-none!">
             <div>
               <h3 className="mb-1 text-sm font-semibold text-frame-gold">Đội của bạn</h3>
               <Fighters list={setup.team} foes={setup.foes} />

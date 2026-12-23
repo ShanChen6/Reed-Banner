@@ -1611,9 +1611,10 @@ html {
 .play-card {
   position: relative;
 }
-/* Khai Lộ trên điện thoại dọc đã vừa một khung; nút phóng to nổi đè lên nút Kết thúc màn nên ẩn. */
+/* Điện thoại cầm dọc: bàn chơi đã rộng hết màn nên phóng to không lớn thêm, mà nút nổi đè lên chữ và nút của màn (số lần ghép
+   ở Tầm Tướng Ký, dòng vàng thưởng ở Tam Quân Kỳ, nút Kết thúc màn ở Khai Lộ), nên ẩn ở mọi chế độ (23/12/2026). */
 @media (max-width: 639px) {
-  .kl-play > .play-card-toggle { display: none; }
+  .play-card:not(:fullscreen):not(.play-card--overlay) > .play-card-toggle { display: none; }
 }
 .play-card-body {
   display: flex;
@@ -2466,7 +2467,7 @@ html {
     width: auto;
   }
   .ui-mode-fit:not(.battle-live) [data-slot="sticky-tabs"] [role="tab"] { min-width: 2.75rem; min-height: 2.75rem; padding-inline: 0.5rem; }
-  .ui-mode-fit:not(.battle-live) [data-slot="sticky-tabs"] .ui-icon-label {
+  .ui-mode-fit:not(.battle-live) [data-slot="sticky-tabs"]:not(.atlas-tabs) .ui-icon-label {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
 }

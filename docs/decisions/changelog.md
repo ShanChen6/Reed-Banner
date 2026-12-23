@@ -4,6 +4,9 @@
 
 ## 23/12/2026
 
+**Điện thoại: bày riêng, không bê nguyên giao diện máy tính (Shan "đồng ý và triển khai")**
+- Thẻ chế độ đang mở có thêm tên cạnh icon, thay quy tắc 12/12 "chỉ icon". Bàn Điền Trang Ký bỏ chữ trong ô, chạm ô mới hiện tên và giá. Đoạt bảo của Vây Thành Kỳ, Tam Quân Kỳ hiện luôn danh sách sứ quân. Bộ lọc quầy Trang bị một hàng vuốt ngang. Xoay ngang thì Hướng dẫn là bảng cuộn mở từ nút "?" ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
+
 **Tầm Tướng Ký: công thức vai trò dùng vật mang hệ (Shan chọn "Thay nguyên tố bằng vật mang hệ")**
 - Vai trò ghép từ Tri thức nghề với một vật mang hệ (sắt rèn, tre, sương, than…) thay cho nguyên tố gốc. Mỗi tướng thêm một lần ghép: thường 8, đặc biệt 10, lịch sử 13. Vật phẩm đã tìm được giữ nguyên ([Design Freeze](../02-game-modes/tam-tuong-ky/design-freeze.md)).
 

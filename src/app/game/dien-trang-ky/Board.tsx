@@ -2,7 +2,9 @@
 
 // Bàn 40 ô của Điền Trang Ký trên lưới 11×11: Hoa Lư ở góc dưới phải, đi ngược chiều kim đồng hồ. Mỗi ô đất có dải màu
 // vùng, viền và nền theo hệ chủ đất, nhà năm bậc theo tranh (House.tsx). Giữa bàn là xúc xắc và dòng nhật ký mới nhất.
-// Bàn nghiêng dùng tranh Shan vẽ cho nhà, quân, danh thắng và ô đặc biệt; bàn phẳng (màn thấp) còn icon vẽ bằng code.
+// Bàn nghiêng dùng tranh Shan vẽ cho nhà, quân, danh thắng và ô đặc biệt; bàn phẳng (màn hẹp) còn icon vẽ bằng code.
+// Điện thoại (Shan đồng ý 23/12/2026): ô chỉ rộng chừng 33px nên bỏ hết chữ, chỉ còn màu dãy đất và hình to; tên và giá xem ở
+// thẻ thông tin khi chạm vào ô.
 
 import type { CSSProperties, ReactNode } from "react";
 import { FAIR_RATE, FESTIVAL_RATE, REGIONS, TILES, colorHex, colorOf, rentOf, scenicCount, type DtkState, type SpecialKind } from "@/core/dien-trang-ky";
@@ -35,7 +37,7 @@ const FAIR_COLOR = "#d9432b";
 /** Núi và mái chùa nhỏ cho ô danh thắng. */
 function ScenicIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="dtk-up size-[34%] max-h-6" aria-hidden focusable="false">
+    <svg viewBox="0 0 24 24" className="dtk-up size-[34%] max-h-6 max-sm:my-auto max-sm:size-[66%] max-sm:max-h-none" aria-hidden focusable="false">
       <path d="M2 20 L8 9 L12 15 L16 7 L22 20 Z" fill={SCENIC_COLOR} opacity={0.75} />
       <path d="M12 6 L9 9 H15 Z M10 9 V12 H14 V9" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinejoin="round" />
     </svg>
@@ -104,8 +106,8 @@ function RuinMark({ left }: { left: number }) {
       <svg viewBox="0 0 24 24" className="absolute inset-0 size-full" preserveAspectRatio="none" focusable="false">
         <path d="M14 0 L10 7 L15 11 L8 17 L12 24" fill="none" stroke="#2b1d10" strokeWidth={1.2} opacity={0.7} />
       </svg>
-      <span className="relative rounded-lg px-0.5 text-[clamp(5px,0.9vw,9px)] font-bold text-white" style={{ background: "#5a4632" }}>
-        Sửa {left}
+      <span className="relative rounded-lg px-0.5 text-[clamp(5px,0.9vw,9px)] font-bold text-white max-sm:px-1 max-sm:text-[13px]" style={{ background: "#5a4632" }}>
+        <span className="max-sm:hidden">Sửa </span>{left}
       </span>
     </span>
   );
@@ -170,7 +172,7 @@ function SpecialIcon({ kind }: { kind: SpecialKind }) {
     market: <path {...common} d="M3 9 L5 4 H19 L21 9 Z M5 9 V20 H19 V9 M10 20 V14 H14 V20" />,
   };
   return (
-    <svg viewBox="0 0 24 24" className="dtk-up size-[42%] max-h-7" aria-hidden focusable="false">
+    <svg viewBox="0 0 24 24" className="dtk-up size-[42%] max-h-7 max-sm:my-auto max-sm:size-[70%] max-sm:max-h-none" aria-hidden focusable="false">
       {paths[kind]}
     </svg>
   );
@@ -200,6 +202,8 @@ export function Board({ state, pickable, selected, marked, onTile, center, iso =
         const here = state.players.flatMap((p, seat) => (!p.out && p.pos === i ? [seat] : []));
         const can = pickable?.has(i) ?? false;
         const tint = plot && plot.owner !== null ? colorHex(colorOf(state, plot.owner)) : null;
+        // Bàn phẳng: ô có chủ đã có viền màu chủ, nên viền "chọn được" (vàng) và "đang xem" (trắng) phải vẽ cùng.
+        const ring = iso ? "" : selected === i ? "0 0 0 3px #fff, " : can ? "0 0 0 2px #f5c542, " : "";
         return (
           <button
             key={i}
@@ -213,7 +217,7 @@ export function Board({ state, pickable, selected, marked, onTile, center, iso =
               "relative flex min-w-0 flex-col items-center justify-between overflow-hidden text-center leading-none transition-[box-shadow,filter]",
               can && "z-10 animate-pulse shadow-[0_0_0_2px_#f5c542] brightness-110",
               marked?.has(i) && "dtk-marked z-10 animate-none",
-              selected === i && "z-10 shadow-[0_0_0_2px_#fff]",
+              selected === i && "z-10 shadow-[0_0_0_2px_#fff] max-sm:animate-none max-sm:shadow-[0_0_0_3px_#fff]",
               state.festival === i && "shadow-[inset_0_0_0_2px_#e0482f]",
               iso && state.fairs?.includes(i) && "dtk-fair",
               iso && state.festival === i && "dtk-fest",
@@ -225,7 +229,7 @@ export function Board({ state, pickable, selected, marked, onTile, center, iso =
               // Bàn nghiêng: ô xa (hàng + cột nhỏ) nằm sau, nhà ô gần che nhà ô xa.
               zIndex: iso ? row + col + 1 : undefined,
               backgroundColor: iso && corner ? PIECE_GROUND[t.kind] : corner ? BOARD.corner : BOARD.tile,
-              ...(tint ? { backgroundImage: `linear-gradient(${tint}40, ${tint}26)`, boxShadow: `inset 0 0 0 2px ${tint}` } : {}),
+              ...(tint ? { backgroundImage: `linear-gradient(${tint}40, ${tint}26)`, boxShadow: `${ring}inset 0 0 0 2px ${tint}` } : {}),
             }}
           >
             {iso && !corner ? (
@@ -258,28 +262,28 @@ export function Board({ state, pickable, selected, marked, onTile, center, iso =
               <Piece src={`/art/dien-trang-ky/tiles/${t.kind}`} />
             ) : t.kind === "land" ? (
               <>
-                <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: REGION_COLOR[t.region] }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
-                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto" style={{ "--lvl": plot.level } as CSSProperties} /> : <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
+                <span aria-hidden className="h-[14%] w-full shrink-0 max-sm:h-[26%]" style={{ background: REGION_COLOR[t.region] }} />
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden max-sm:hidden dtk-name">{t.name}</span>
+                {plot && plot.level > 0 && owner ? <House level={plot.level} element={owner.element} color={tint!} className="dtk-up dtk-house h-[46%] w-auto max-sm:my-auto max-sm:h-[66%]" style={{ "--lvl": plot.level } as CSSProperties} /> : <span className="dtk-up dtk-price max-sm:hidden text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{t.price}</span>}
               </>
             ) : t.kind === "scenic" ? (
               <>
-                <span aria-hidden className="h-[14%] w-full shrink-0" style={{ background: SCENIC_COLOR }} />
-                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden dtk-name">{t.name}</span>
+                <span aria-hidden className="h-[14%] w-full shrink-0 max-sm:h-[26%]" style={{ background: SCENIC_COLOR }} />
+                <span className="line-clamp-2 px-px text-[clamp(5px,1.05vw,10px)] font-semibold fit-short:hidden max-sm:hidden dtk-name">{t.name}</span>
                 <ScenicIcon />
-                <span className="dtk-up dtk-price text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>
+                <span className="dtk-up dtk-price max-sm:hidden text-[clamp(5px,0.95vw,9px)] opacity-75 fit-short:mb-1 fit-short:text-caption fit-short:font-semibold fit-short:opacity-90">{owner ? "Danh thắng" : t.price}</span>
               </>
             ) : (
               <>
-                <span className={cn("dtk-name px-px pt-0.5 font-semibold fit-short:hidden", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
+                <span className={cn("dtk-name px-px pt-0.5 font-semibold fit-short:hidden max-sm:hidden", corner ? "text-[clamp(6px,1.15vw,11px)]" : "text-[clamp(5px,1vw,9px)]")}>{t.name}</span>
                 <SpecialIcon kind={t.kind} />
-                <span className="dtk-name pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75">{SPECIAL_MARK[t.kind]}</span>
+                <span className="dtk-name pb-0.5 text-[clamp(5px,0.85vw,8px)] opacity-75 max-sm:hidden">{SPECIAL_MARK[t.kind]}</span>
               </>
             )}
             {!iso && state.fairs?.includes(i) && <FairMark />}
             {(plot?.ruin ?? 0) > 0 && <RuinMark left={plot!.ruin!} />}
             {here.length > 0 && (
-              <span className={cn("dtk-up pointer-events-none absolute inset-x-0 flex justify-center", iso ? "dtk-pawns bottom-[30%] z-10" : "bottom-[18%] gap-px")}>
+              <span className={cn("dtk-up pointer-events-none absolute inset-x-0 flex justify-center", iso ? "dtk-pawns bottom-[30%] z-10" : "bottom-[18%] gap-px max-sm:bottom-0.5 max-sm:flex-wrap")}>
                 {here.map((seat) => (iso ? <Pawn key={seat} seat={seat} state={state} /> : <Token key={seat} seat={seat} state={state} />))}
               </span>
             )}
@@ -317,7 +321,7 @@ export function Token({ seat, state, className }: { seat: number; state: DtkStat
   return (
     <span
       aria-hidden
-      className={cn("grid size-[clamp(8px,2.1vw,18px)] place-items-center rounded-full border text-[clamp(5px,1vw,9px)] font-bold text-white shadow", active ? "border-white ring-1 ring-frame-gold" : "border-black/40", className)}
+      className={cn("grid size-[clamp(8px,2.1vw,18px)] max-sm:size-3.5 max-sm:text-[0px] place-items-center rounded-full border text-[clamp(5px,1vw,9px)] font-bold text-white shadow", active ? "border-white ring-1 ring-frame-gold" : "border-black/40", className)}
       style={{ background: colorHex(colorOf(state, seat)) }}
     >
       {seat + 1}

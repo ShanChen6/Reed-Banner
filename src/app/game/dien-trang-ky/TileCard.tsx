@@ -36,7 +36,7 @@ const SPECIAL_HELP = {
 } as const;
 
 /** Thông tin một ô người chơi bấm xem (Shan 23/12/2026): thẻ riêng, tách khỏi xúc xắc và lệnh của lượt; bấm X hay chỗ khác để cất. */
-export function TileCard({ state, tile, onClose, className }: { state: DtkState; tile: number; onClose: () => void; className?: string }) {
+export function TileCard({ state, tile, onClose, action, className }: { state: DtkState; tile: number; onClose: () => void; /** Nút chọn ô này (điện thoại). */ action?: ReactNode; className?: string }) {
   const t = TILES[tile]!;
   const plot = state.plots[tile];
   const ownerSeat = plot?.owner ?? null;
@@ -78,6 +78,7 @@ export function TileCard({ state, tile, onClose, className }: { state: DtkState;
         t.kind !== "land" && t.kind !== "scenic" && <p className="text-sm text-on-wood-soft">{SPECIAL_HELP[t.kind]}</p>
       )}
       {t.kind === "scenic" && <p className="text-caption text-on-wood-soft">Không xây nhà. Giữ 1, 2, 3, 4 danh thắng thì tô mỗi nơi là {SCENIC_RENT.slice(1).join(", ")} quan.</p>}
+      {action}
     </section>
   );
 }
