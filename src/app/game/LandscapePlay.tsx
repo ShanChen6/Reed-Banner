@@ -7,14 +7,13 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
+import { canLockLandscape, goLandscape, unlockOrientation } from "@/lib/landscape";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 
 /** Điện thoại cầm dọc, hoặc màn ngang thấp dưới 500px. */
 const PHONE_PLAY = `${PHONE_QUERY}, (orientation: landscape) and (max-height: 499px)`;
 /** Đang cầm dọc: vùng chơi phải tự quay. */
 const UPRIGHT = `${PHONE_QUERY} and (orientation: portrait)`;
-
-type LockableOrientation = ScreenOrientation & { lock?: (o: "landscape") => Promise<void> };
 
 const LandContext = createContext(false);
 /** Vùng chơi đang ở dạng ngang của điện thoại. */
@@ -31,28 +30,18 @@ export function LandscapePlay({ label, className, children, fallback }: {
   const upright = useMediaQuery(UPRIGHT);
 
   useEffect(() => {
-    if (!land) return;
-    const root = document.documentElement;
-    const orientation = screen.orientation as LockableOrientation | undefined;
-    if (typeof orientation?.lock !== "function" || typeof root.requestFullscreen !== "function") return;
+    if (!land || !canLockLandscape()) return;
     let entered = false;
     let left = false;
     const leave = () => {
-      orientation.unlock?.();
-      if (entered && document.fullscreenElement === root) void document.exitFullscreen().catch(() => {});
+      unlockOrientation();
+      if (entered && document.fullscreenElement === document.documentElement) void document.exitFullscreen().catch(() => {});
     };
-    void (async () => {
-      try {
-        if (!document.fullscreenElement) {
-          await root.requestFullscreen({ navigationUI: "hide" });
-          entered = true;
-        }
-        await orientation.lock!("landscape");
-      } catch {
-        // Trình duyệt không cho (chưa có thao tác chạm, máy không hỗ trợ): vùng chơi vẫn tự quay bằng CSS.
-      }
+    // Trình duyệt không cho (chưa có thao tác chạm, máy không hỗ trợ): vùng chơi vẫn tự quay bằng CSS.
+    void goLandscape().then((r) => {
+      entered = r.entered;
       if (left) leave();
-    })();
+    });
     return () => {
       left = true;
       leave();

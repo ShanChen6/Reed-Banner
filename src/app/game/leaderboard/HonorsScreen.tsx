@@ -112,14 +112,14 @@ export default function HonorsScreen({
             ) },
           ]} />
       </StickyTabBar>
-      <div data-slot="mode-fit-body" className="ui-tab-body flex w-full min-w-0 flex-col gap-4 *:shrink-0">
+      <div data-slot="mode-fit-body" className="ui-tab-body flex w-full min-w-0 flex-col gap-4 *:shrink-0 tab-land:gap-3">
         {tab === "rewards" ? <TiersPanel api={ladders} /> : <>
-        <OrnateFrame className="flex flex-col gap-3">
+        <OrnateFrame className="flex flex-col gap-3 tab-land:gap-2">
           <SectionTitle description={<span className="max-sm:hidden">Hạng hiện tại của bạn ở từng chế độ có xếp hạng. Bảng đầy đủ xem ngay trong màn của chế độ đó.</span>}>Mùa này</SectionTitle>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-2 sm:grid-cols-2 tab-land:gap-1.5">
             {standings.map((s) => (
               // Điện thoại (Shan 16/12/2026, kiểu app): mỗi bảng một dòng, tên chế độ trái, hạng phải.
-              <li key={s.title} className="flex items-center justify-between gap-3 rounded-control border border-frame-line-soft bg-wood-inset px-3 py-2 sm:block">
+              <li key={s.title} className="flex items-center justify-between gap-3 rounded-control border border-frame-line-soft bg-wood-inset px-3 py-2 sm:block tab-land:py-1">
                 <p className="min-w-0 text-sm text-on-wood-soft sm:text-caption">{s.title}</p>
                 <p className={`shrink-0 text-right font-semibold max-sm:text-sm sm:text-left ${s.text ? "text-title-on-wood" : "text-on-wood-soft sm:text-title-on-wood"}`}>
                   {s.text === undefined ? <><SkeletonText className="w-20 sm:w-40" /><span className="sr-only">Đang tải…</span></> : (s.text ?? <>Chưa có tên<span className="max-sm:hidden"> trên bảng</span></>)}
@@ -129,7 +129,7 @@ export default function HonorsScreen({
           </ul>
         </OrnateFrame>
 
-        <OrnateFrame className="flex flex-col gap-3">
+        <OrnateFrame className="flex flex-col gap-3 tab-land:gap-2">
           <SectionTitle description="Các kỳ đã khép mà bạn nhận thưởng hạng, mới nhất trước.">Các mùa trước</SectionTitle>
           {!honors?.items ? (
             honors?.error ? (

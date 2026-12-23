@@ -102,7 +102,6 @@ import { BattleResult } from "./BattleResult";
 
 import {
   TurnClock,
-  WaveBanner,
   type Aim,
   type WhirlAim,
   whirlHint,
@@ -111,6 +110,7 @@ import {
 import { prefersReducedMotion, type Float } from "./FighterCard";
 import { floatsDuration, floatsFor } from "./floats";
 import { CampaignResult } from "./CampaignResult";
+import { SpinButtons } from "./SpinButtons";
 import { SkillBar } from "./SkillBar";
 import { useBattleKeyboard } from "./useBattleKeyboard";
 import { TeamColumn } from "./TeamColumn";
@@ -1262,9 +1262,6 @@ export default function DemoGame({
               : `${expeditionObjective.type === "hold" ? "Giữ vị trí" : "Hộ tống đoàn dân"}: đã giữ ${Math.min(completedPlayerTurns(live), expeditionObjective.turns)}/${expeditionObjective.turns} lượt của bạn, hoặc hạ hết đối thủ.`}
           </p>
         )}
-        {survival && started && (
-          <WaveBanner survival={survival} resting={atBreak} />
-        )}
 
         {resuming && <ModeSkeleton chrome={false} />}
         {!started && !booting && !resuming && (
@@ -1408,6 +1405,13 @@ export default function DemoGame({
                     {turnBanner.side === AI ? "Lượt đối thủ" : "Đến lượt bạn"}
                   </div>
                 )}
+                {whirlAim?.center && (
+                  <SpinButtons center={whirlAim.center} rows={board.rows} cols={board.cols} options={spinOptions} onPreview={setSpinPreview}
+                    onSpin={(t) => {
+                      setSpinPreview(null);
+                      spinWhirl(t);
+                    }} />
+                )}
                 {toast && (
                   <div className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-lg bg-black/70 px-3 py-1.5 text-sm text-white">
                     {toast}
@@ -1453,8 +1457,7 @@ export default function DemoGame({
 
             {skillBar(false)}
             {aim && (
-              // Không hiện chữ hướng dẫn trong ván (Shan 17/12/2026); trình đọc màn hình vẫn đọc. Đặt ngoài battle-aim-slot: chữ ẩn
-              // trong ô đó làm ô hết rỗng, thêm khoảng cách và bàn cờ co lại khi chọn kỹ năng (Shan 17/12/2026).
+              // Không hiện chữ hướng dẫn trong ván (Shan 17/12/2026); trình đọc màn hình vẫn đọc.
               <p className="sr-only" aria-live="polite">
                 {pendingWhirl &&
                   `Đã chọn xoay ${pendingWhirl.turns > 0 ? "↻" : "↺"}${Math.abs(pendingWhirl.turns) > 1 ? ` ×${Math.abs(pendingWhirl.turns)}` : ""} quanh hàng ${pendingWhirl.center.row + 1}, cột ${pendingWhirl.center.col + 1}. `}
@@ -1470,31 +1473,6 @@ export default function DemoGame({
               </p>
             )}
             {whirlAim && <span className="sr-only" aria-live="polite">{whirlHint(whirlAim)} Esc để hủy.</span>}
-            <div className="battle-aim-slot flex flex-col gap-2 empty:hidden">
-            {whirlAim?.center && (
-              <div className="flex flex-wrap items-center gap-1.5 text-caption">
-                {spinOptions.map(({ turns: t, matched }) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => {
-                        setSpinPreview(null);
-                        spinWhirl(t);
-                      }}
-                      onPointerEnter={() => setSpinPreview(t)}
-                      onPointerLeave={() => setSpinPreview(null)}
-                      onFocus={() => setSpinPreview(t)}
-                      onBlur={() => setSpinPreview(null)}
-                      className="rounded-lg bg-info px-2 py-1 font-bold text-white"
-                      aria-label={`Xoay ${t} nấc theo chiều kim đồng hồ, ${matched.size > 0 ? `ghép được ${matched.size} ô` : "không ghép được ô nào"}`}
-                    >
-                      ↻{t > 1 ? ` ×${t}` : ""}
-                      <span className="ml-1 font-normal opacity-90">{matched.size > 0 ? `ghép ${matched.size}` : "không ghép"}</span>
-                    </button>
-                  ))}
-              </div>
-            )}
-            </div>
             {/* Cách đổi ô và phím tắt nằm ở thẻ Hướng dẫn (Shan 20/11/2026: gợi ý đưa hết vào Hướng dẫn). */}
           </div>
 

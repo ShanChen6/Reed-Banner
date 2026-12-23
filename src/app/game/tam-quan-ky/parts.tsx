@@ -102,10 +102,10 @@ export function RivalPicker({ value, onChange, listRef }: {
     <div className={inSheet ? PICK_ROW : "flex flex-col gap-2"}>
       <h2 className="ui-title-on-wood font-bold">Sứ quân đối địch</h2>
       {inSheet && (
-        <IconDropdown label="Sứ quân đối địch" value={value} showLabel floating alignEnd className="sm:hidden" onChange={onChange}
+        <IconDropdown label="Sứ quân đối địch" value={value} showLabel floating alignEnd className="min-[1280px]:hidden" onChange={onChange}
           options={RIVALS.map((r) => ({ value: r.id, label: r.name, icon: <Portrait id={r.id} element={r.element} profession={r.profession} /> }))} />
       )}
-      <div ref={listRef} className={cn(inSheet && "max-sm:hidden", "ui-scroll-fade grid grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3")}
+      <div ref={listRef} className={cn(inSheet && PICK_CHIPS, "ui-scroll-fade grid grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3")}
         role="group" aria-label="Chọn sứ quân">
         {RIVALS.map((r) => (
           <ChoiceChip key={r.id} selected={r.id === value} size="md" onClick={() => onChange(r.id)} className="justify-start text-left">
@@ -293,9 +293,12 @@ export const pieceLabel = (stack: Stack) =>
     .map((p) => `${p.color === RED ? "Đỏ" : "Xanh"} ${PIECE_NAME[p.type]}${p.hero ? " (anh hùng)" : ""}`)
     .join(", ");
 
-/** Một lựa chọn trước ván: máy tính là tên trên, các nút dưới; điện thoại là một hàng, tên bên trái và ô thả xuống bên phải. */
-export const PICK_ROW = "flex flex-col gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] max-sm:items-center";
-export const PICK_BOX = "min-h-11 w-full text-sm sm:hidden";
+/** Một lựa chọn trước ván: từ 1280px là tên trên, các nút dưới; điện thoại, máy tính bảng là một hàng, tên bên trái và ô thả
+ *  xuống bên phải (Shan 23 và 24/12/2026: bày hết nút làm sảnh tràn). */
+export const PICK_ROW = "flex flex-col gap-2 max-[1279.98px]:grid max-[1279.98px]:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] max-[1279.98px]:items-center";
+export const PICK_BOX = "min-h-11 w-full text-sm min-[1280px]:hidden";
+/** Dãy nút của lựa chọn, chỉ hiện từ 1280px. */
+export const PICK_CHIPS = "max-[1279.98px]:hidden";
 
 export function Options<T extends string | number>({ label, value, options, onChange }: {
   label: string;
@@ -306,12 +309,11 @@ export function Options<T extends string | number>({ label, value, options, onCh
   return (
     <div className={PICK_ROW}>
       <h2 className="ui-title-on-wood font-bold">{label}</h2>
-      {/* Điện thoại (Shan 23/12/2026): mỗi lựa chọn là một ô thả xuống cùng hàng với tên, không bày hết nút. */}
       <Select aria-label={label} value={String(value)} className={PICK_BOX}
         onChange={(e) => { const next = options.find((o) => String(o.value) === e.target.value); if (next) onChange(next.value); }}>
         {options.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}
       </Select>
-      <div className="flex flex-wrap gap-2 max-sm:hidden" role="group" aria-label={label}>
+      <div className={cn("flex flex-wrap gap-2", PICK_CHIPS)} role="group" aria-label={label}>
         {options.map((o) => (
           <ChoiceChip key={String(o.value)} selected={o.value === value} size="md" onClick={() => onChange(o.value)}>
             {o.label}

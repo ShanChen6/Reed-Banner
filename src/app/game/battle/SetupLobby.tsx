@@ -254,7 +254,7 @@ export default function SetupLobby({
         <div className="flex min-w-0 flex-col gap-4">
           <section aria-labelledby="lobby-leader" className="lobby-leader ui-frame-inset flex flex-1 flex-col gap-4 rounded-lg p-3 sm:p-4">
             <h3 id="lobby-leader" className="ui-title-on-wood font-serif text-lg font-bold max-sm:sr-only">Chủ tướng</h3>
-            <Row title="Nguyên tố" className="max-sm:hidden">
+            <Row title="Nguyên tố" className="max-[1279.98px]:hidden">
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Nguyên tố chủ tướng">
                 {elements.map((e) => (
                   <button key={e} type="button" role="radio" aria-checked={element === e} onClick={() => onElement(e)} title={ELEMENT_TRAIT[e].role} className={`${chip(element === e)} min-h-11 gap-1.5`}>
@@ -268,7 +268,7 @@ export default function SetupLobby({
               </p>
             </Row>
 
-            <Row title="Nghề" className="max-sm:hidden">
+            <Row title="Nghề" className="max-[1279.98px]:hidden">
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Nghề chủ tướng">
                 {PROFESSIONS.map((p) => (
                   <button key={p} type="button" role="radio" aria-checked={profession === p} onClick={() => onProfession(p)} title={PROFESSION_PERK[p]} className={`${chip(profession === p)} min-h-11 gap-1.5`}>
@@ -280,9 +280,21 @@ export default function SetupLobby({
               <p className="mt-1.5 text-caption text-on-wood-soft">{PROFESSION_PERK[profession]}</p>
             </Row>
 
+            {/* Hệ, nghề chọn ở thẻ bên phải: ở đây chỉ còn lời tả của lựa chọn đang có. */}
+            <dl className="flex flex-col gap-2 text-sm max-sm:hidden min-[1280px]:hidden">
+              <div>
+                <dt className="flex items-center gap-1.5 font-semibold text-title-on-wood"><ElementIcon element={element} className="size-5" /> {ELEMENT_NAME[element]}, {PASSIVES[element].name}</dt>
+                <dd className="text-on-wood-soft">{ELEMENT_TRAIT[element].role}</dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 font-semibold text-title-on-wood"><ProfessionIcon profession={profession} className="size-5" /> {PROFESSION_NAME[profession]}</dt>
+                <dd className="text-on-wood-soft">{PROFESSION_PERK[profession]}</dd>
+              </div>
+            </dl>
+
             <Row title="Kỹ năng">
               {/* Chỉ bày biểu tượng: rê chuột hoặc chạm vào để đọc mô tả (Shan 23/12/2026: mô tả bên dưới bị trùng). */}
-              <ul className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+              <ul className="grid grid-cols-5 gap-1.5 min-[1280px]:grid-cols-10">
                 {characterSkills(profession, element).map((def) => {
                   const locked = !practice && level < MAIN_SLOT_UNLOCK[def.slot!]!;
                   return (
@@ -372,15 +384,15 @@ export default function SetupLobby({
               </div>
             </div>
           )}
-          {/* Điện thoại (Shan 23/12/2026): nguyên tố, nghề, độ khó là ba ô thả xuống một hàng thay vì bày hết. */}
-          <div className="grid grid-cols-2 gap-1.5 sm:hidden">
+          {/* Điện thoại, máy tính bảng (Shan 23 và 24/12/2026): nguyên tố, nghề, độ khó là ba ô thả xuống thay vì bày hết. */}
+          <div className="grid grid-cols-2 gap-1.5 min-[1280px]:hidden">
             <ElementDropdown label="Nguyên tố chủ tướng" allLabel={null} showLabel elements={elements} value={element} onChange={(e) => e && onElement(e)} />
             <ProfessionDropdown label="Nghề chủ tướng" allLabel={null} showLabel value={profession} onChange={(p) => p && onProfession(p)} />
             <Select aria-label="Độ khó" value={difficulty} onChange={(e) => onDifficulty(e.target.value as Difficulty)} className="col-span-2 min-h-11 w-full text-sm">
               {difficulties.map((d) => <option key={d} value={d}>Độ khó: {DIFFICULTY_NAME[d]}</option>)}
             </Select>
           </div>
-          <div className="flex flex-col gap-1.5 max-sm:hidden">
+          <div className="flex flex-col gap-1.5 max-[1279.98px]:hidden">
             <span className="text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Độ khó</span>
             <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Độ khó">
               {difficulties.map((d) => (

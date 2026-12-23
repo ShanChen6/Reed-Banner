@@ -20,6 +20,8 @@ export interface HeroGridItem {
   readonly level?: number;
   /** Lý do không chọn được; có thì thẻ mờ và không bấm được. */
   readonly blocked?: string | null;
+  /** Dòng nhỏ dưới tên khi chọn được (ví dụ máu còn lại). */
+  readonly note?: string;
   /** Tướng đổi được hệ và nghề (Đinh Bộ Lĩnh): khớp mọi bộ lọc hệ, nghề. */
   readonly anyBuild?: boolean;
 }
@@ -36,7 +38,6 @@ export default function HeroGrid({
   isSelected,
   badge,
   cardStyle,
-  extraFilter,
   gridClassName,
   fit = false,
   note,
@@ -54,8 +55,6 @@ export default function HeroGrid({
   /** Nhãn ở góc phải thẻ (ví dụ đạo quân đang chứa tướng). */
   badge?: (id: string) => ReactNode;
   cardStyle?: (id: string) => CSSProperties | undefined;
-  /** Bộ lọc riêng của màn: ô thả xuống đặt cuối hàng lọc; `matches` lọc thêm danh sách. */
-  extraFilter?: { readonly node: ReactNode; readonly matches: (id: string) => boolean };
   /** Lớp thêm cho lưới; số cột tự chia theo bề rộng (thẻ chữ nhật tối thiểu 6rem). */
   gridClassName?: string;
   /** Từ 1280px ("always": mọi cỡ màn, như trong hộp thoại cao cố định) lưới lấp phần còn lại của khung cha và số tướng mỗi
@@ -66,12 +65,11 @@ export default function HeroGrid({
   /** Tên để khung chờ nhớ số thẻ của lưới này (listMemory). */
   remember?: string;
 }) {
-  const matches = extraFilter?.matches;
   const [filter, updateFilter] = useHeroFilter();
   const { element, profession } = filter;
   const shown = useMemo(
-    () => filterHeroes(items, filter.query, element, profession).filter((h) => !matches || matches(h.id)),
-    [items, filter.query, element, profession, matches],
+    () => filterHeroes(items, filter.query, element, profession),
+    [items, filter.query, element, profession],
   );
   const wide = useMediaQuery(DESKTOP_FIT_QUERY);
   const always = fit === "always";
@@ -83,7 +81,7 @@ export default function HeroGrid({
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => { updateFilter(patch); paged.setPage(0); };
   return (
     <div className={cn("flex flex-col gap-2", always ? "flex-1" : fit && "xl:min-h-0 xl:flex-1")} role="group" aria-label={label}>
-      <HeroFilterRow filter={filter} onChange={setFilter} extra={extraFilter?.node} />
+      <HeroFilterRow filter={filter} onChange={setFilter} />
       <p className="text-caption text-on-wood-soft" role="status">
         {shown.length === items.length ? `${items.length} tướng` : `${shown.length}/${items.length} tướng khớp bộ lọc`}
         {note}
@@ -105,7 +103,7 @@ export default function HeroGrid({
               style={cardStyle?.(h.id)}
               disabled={disabled || !!h.blocked}
               title={h.blocked ?? undefined}
-              note={h.blocked}
+              note={h.blocked ?? h.note}
               badge={badge?.(h.id)}
               onClick={() => onSelect(h.id, { element, profession })}
             />

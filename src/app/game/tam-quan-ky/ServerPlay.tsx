@@ -39,10 +39,9 @@ interface Props {
   readonly onRival: (id: string) => void;
   readonly phone: boolean;
   /** Báo số nước đã đi cho banner. */
-  readonly onMoves: (n: number) => void;
 }
 
-export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phone, onMoves }: Props) {
+export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phone }: Props) {
   const s = useServerMatch(kind);
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const { play: playSound } = useAudio();
@@ -85,7 +84,6 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
   useMatchMusic("tam_quan_ky", view?.status === "playing" && !result);
   const canMove = !!view && s.myTurn && !pending && !s.busy && !result;
 
-  useEffect(() => onMoves(moves.length), [moves.length, onMoves]);
   // Server ghi thêm nước (của mình hay đối thủ): các tiếng của nước cuối (moveSounds). Lần đầu nạp ván chỉ ghi nhớ số nước.
   const heardMoves = useRef<number | null>(null);
   useEffect(() => {

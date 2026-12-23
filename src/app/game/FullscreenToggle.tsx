@@ -9,6 +9,8 @@
 // cách duy nhất bỏ được thanh địa chỉ.
 
 import { useCallback, useSyncExternalStore } from "react";
+import { lockLandscape } from "@/lib/landscape";
+import { TABLET_QUERY } from "@/lib/useMediaQuery";
 import { FULLSCREEN_SCENES, type Scene } from "./scene";
 
 function subscribe(onChange: () => void) {
@@ -30,7 +32,10 @@ export function useFullscreen() {
   const toggle = useCallback(() => {
     // Trình duyệt từ chối (chính sách trang, iframe thiếu allowfullscreen) thì thôi, nút giữ nguyên trạng thái.
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    else void document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    else void document.documentElement.requestFullscreen({ navigationUI: "hide" })
+      // Máy tính bảng chỉ chơi màn ngang (Shan 24/12/2026): đang toàn màn hình thì khóa luôn hướng ngang nếu máy cho.
+      .then(() => { if (window.matchMedia(TABLET_QUERY).matches) void lockLandscape(); })
+      .catch(() => {});
   }, []);
   return { supported, active, toggle };
 }

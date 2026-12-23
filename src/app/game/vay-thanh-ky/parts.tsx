@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { LANDSCAPE_PHONE, useMediaQuery } from "@/lib/useMediaQuery";
 import { usePlayCardExpanded } from "../PlayCard";
 import { ELEMENT_NAME } from "../battle/labels";
-import { PICK_ROW, formatClock } from "../tam-quan-ky/parts";
+import { PICK_CHIPS, PICK_ROW, formatClock } from "../tam-quan-ky/parts";
 import { OrbIcon } from "./Board";
 import { THEME, panelArt } from "./theme";
 
@@ -31,10 +31,10 @@ export function ElementPicker({ label, value, taken, onChange, row = false }: { 
   return (
     <div className={PICK_ROW}>
       <h2 className="ui-title-on-wood font-bold">{label}</h2>
-      <IconDropdown label={label} value={value} showLabel floating alignEnd className="sm:hidden" onChange={onChange}
+      <IconDropdown label={label} value={value} showLabel floating alignEnd className="min-[1280px]:hidden" onChange={onChange}
         options={ELEMENTS.map((e) => ({ value: e, label: ELEMENT_NAME[e], icon: <OrbIcon element={e} />, disabled: e === taken }))} />
       {/* `row`: sảnh chờ vừa khung, bảy hệ một hàng (Shan 13/12/2026). */}
-      <div className={cn("max-sm:hidden", row ? "grid grid-cols-7 gap-1.5" : "flex flex-wrap gap-2")} role="group" aria-label={label}>
+      <div className={cn(PICK_CHIPS, row ? "grid grid-cols-7 gap-1.5" : "flex flex-wrap gap-2")} role="group" aria-label={label}>
         {ELEMENTS.map((e) => (
           <ChoiceChip key={e} selected={e === value} disabled={e === taken} size={row ? "sm" : "md"} className={row ? "justify-center gap-1.5 px-1" : undefined} onClick={() => onChange(e)} title={e === taken ? "Bên kia đã chọn hệ này" : undefined}>
             <OrbIcon element={e} className={row ? "size-6" : "size-7"} />

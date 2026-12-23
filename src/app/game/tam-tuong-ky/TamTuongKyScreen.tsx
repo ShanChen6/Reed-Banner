@@ -5,12 +5,11 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, SkeletonText } from "@/components/game-ui";
-import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen } from "@/components/game-ui";
+import { ChoiceChip, buttonVariants, Select, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { LoopRow } from "@/components/ui/LoopRow";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { PROFESSION_DISPLAY_NAME, type Element, type Profession } from "@/core/battle";
+import { PROFESSION_DISPLAY_NAME, type Element } from "@/core/battle";
 import { HINT_GROUP_NAMES, catalogForPack, heroStepsLeft, openIngredients, pickRecipes, rosterCharacter, type Catalog, type CatalogNode, type DiscoveryState, type Hint, type HintLevel, type NodeId } from "@/core/tam-tuong-ky";
 import { AtlasCorners } from "../campaign/AtlasFrame";
 import { ELEMENT_COLOR, ElementIcon, HintIcon, ProfessionIcon } from "../art/icons";
@@ -25,7 +24,6 @@ import {
   altarResult,
   clearSlot,
   putInto,
-  defaultLedgerGroup,
   discoveredNodes,
   filterNodes,
   groupsOf,
@@ -35,10 +33,9 @@ import {
   ledger,
   ledgerGroup,
   ledgerGroups,
-  ledgerSections,
+  ledgerShown,
   nameOf,
   rankedNodes,
-  sectionOf,
   noticeFor,
   pairMemory,
   type PairMemory,
@@ -53,7 +50,7 @@ import {
   type AltarResult,
   type HistoryEntry,
   type LedgerEntry,
-  type LedgerGroupId,
+  type LedgerFilter,
   type Notice,
   type Slots,
 } from "./altar";
@@ -80,6 +77,7 @@ import { PlayCard, usePlayCardExpanded } from "../PlayCard";
 import { useAudio } from "../audio/AudioProvider";
 import { combineCue, slotCue } from "./sounds";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
+import { BoardColumns } from "../leaderboard/boards";
 
 /** Thẻ Bậc thưởng của Tầm Tướng Ký: bậc theo số tướng đã khám phá (cả chế độ Thường và Hạng). */
 // Thẻ Công trạng (Shan 17/12/2026, thay Ban thưởng): Điểm, Đã tiêu, hạng và bảng Đoạt tướng cùng bậc thưởng, để màn chơi
@@ -87,6 +85,7 @@ import ModeTierPanel from "../leaderboard/ModeTierPanel";
 const TTK_TIER_TAB = [{ value: "tier", label: "Công trạng", icon: TrophyIcon, content: <TtkHonors /> }];
 
 function TtkHonors() {
+  const phone = useMediaQuery(PHONE_QUERY);
   const [view, setView] = useState<TtkRankedView | null>(null);
   useEffect(() => {
     let alive = true;
@@ -95,37 +94,40 @@ function TtkHonors() {
       alive = false;
     };
   }, []);
+  const week = view && (
+    <section aria-labelledby="ttk-honors-title" className="ui-frame flex flex-col gap-2 p-3 sm:p-4">
+      <h2 id="ttk-honors-title" className="font-serif text-lg font-bold text-[var(--title-on-wood)]">Đoạt tướng tuần này</h2>
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        {([
+          ["Điểm", view.points],
+          ["Đã tiêu", view.unitsSpent],
+          ["Hạng", view.board.mine ? `#${view.board.mine.rank}` : "–"],
+        ] as const).map(([k, v]) => (
+          <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
+            <dt className="text-caption text-on-wood-soft">{k}</dt>
+            <dd className="font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className="font-serif font-bold text-[var(--title-on-wood)]">Bảng tuần</h3>
+      {view.board.top.length === 0 ? (
+        <p className="text-sm text-[var(--ash)]">Chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</p>
+      ) : (
+        <ol className="space-y-0.5 text-sm">
+          {view.board.top.map((e) => (
+            <li key={e.rank} className={e.mine ? "font-bold text-[var(--title-on-wood)]" : ""}>
+              {e.rank}. {e.name}, {e.points} điểm
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+  // Màn rộng: bậc và bảng tuần đứng hai cột như Công trạng của các chế độ khác, không phải cuộn (Shan 24/12/2026).
+  if (!phone) return <BoardColumns left={<ModeTierPanel mode="tamTuongKy" />} right={week} />;
   return (
     <div className="flex flex-col gap-3">
-      {view && (
-        <section aria-labelledby="ttk-honors-title" className="ui-frame flex flex-col gap-2 p-3 sm:p-4">
-          <h2 id="ttk-honors-title" className="font-serif text-lg font-bold text-[var(--title-on-wood)]">Đoạt tướng tuần này</h2>
-          <dl className="grid grid-cols-3 gap-2 text-center">
-            {([
-              ["Điểm", view.points],
-              ["Đã tiêu", view.unitsSpent],
-              ["Hạng", view.board.mine ? `#${view.board.mine.rank}` : "–"],
-            ] as const).map(([k, v]) => (
-              <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
-                <dt className="text-caption text-on-wood-soft">{k}</dt>
-                <dd className="font-semibold tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3 className="font-serif font-bold text-[var(--title-on-wood)]">Bảng tuần</h3>
-          {view.board.top.length === 0 ? (
-            <p className="text-sm text-[var(--ash)]">Chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</p>
-          ) : (
-            <ol className="space-y-0.5 text-sm">
-              {view.board.top.map((e) => (
-                <li key={e.rank} className={e.mine ? "font-bold text-[var(--title-on-wood)]" : ""}>
-                  {e.rank}. {e.name}, {e.points} điểm
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      )}
+      {week}
       <ModeTierPanel mode="tamTuongKy" />
     </div>
   );
@@ -191,9 +193,12 @@ function useFitGrid(cell: FitCell, wanted = true): { ref: React.RefCallback<HTML
   return enabled ? { ref, fit } : { ref: undefined, fit: null };
 }
 
-/** Ô Vạn Vật Lục: rộng tối thiểu 88px, cao 5.25rem; Tướng Lục: rộng tối thiểu 100px, cao 6.75rem. */
-const LIBRARY_CELL: FitCell = { minWidth: 88, height: 84, gap: 6 };
-const LEDGER_CELL: FitCell = { minWidth: 100, height: 108, gap: 8 };
+/** Cỡ ô trong lưới tự lấp chỗ. Cột máy tính bảng hẹp thì ô nhỏ lại để vẫn đủ ba cột (Shan 24/12/2026: ít ô, nhiều trang). */
+const LIBRARY_CELL: FitCell = { minWidth: 80, height: 78, gap: 6 };
+const LIBRARY_CELL_NARROW: FitCell = { ...LIBRARY_CELL, minWidth: 66 };
+const LEDGER_CELL: FitCell = { minWidth: 80, height: 96, gap: 6 };
+const LEDGER_CELL_NARROW: FitCell = { ...LEDGER_CELL, minWidth: 66, height: 82 };
+const NARROW_COLUMNS = "(max-width: 1279.98px)";
 
 /**
  * Thẻ dưới hai ô (mục 7.5, mở rộng 06/11/2026): kết quả lần ghép vừa rồi, sổ công thức của yếu tố vừa bấm, hoặc
@@ -276,7 +281,7 @@ function TtkShell({ banner, playTabs, children }: { banner: Partial<React.Compon
 /** Chờ dữ liệu hoặc lỗi tải. */
 function TtkLoading({ error, label, playTabs }: { error: string | null; label: string; playTabs?: ModePlayTabs }) {
   return (
-    <TtkShell banner={error ? {} : { stats: [{ label: "Phiếu", value: <SkeletonText className="w-10" /> }] }} playTabs={playTabs}>
+    <TtkShell banner={{}} playTabs={playTabs}>
       {error ? <p role="alert" className="py-24 text-center">{error}</p> : <SceneSkeleton scene="TAM_TUONG_KY" label={label} chrome={false} />}
     </TtkShell>
   );
@@ -303,7 +308,7 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
   const [hintAsk, setHintAsk] = useState<HintLevel | null>(null);
   /** Yêu cầu Vạn Vật Lục đổi bộ lọc (bấm thẻ gợi ý nhóm, gợi ý nguyên liệu). */
   const [filter, setFilter] = useState<{ readonly group: string | null; readonly seq: number } | null>(null);
-  const [ledgerTab, setLedgerTab] = useState<LedgerGroupId | null>(null);
+  const [ledgerTab, setLedgerTab] = useState<LedgerFilter>("all");
   const [ledgerFocus, setLedgerFocus] = useState<Focus | null>(null);
   // Tướng mục tiêu của gợi ý gần nhất (Shan 17/12/2026): giữ một dải trên Đài, số lần ghép còn thiếu tự trừ theo những gì đã
   // tìm, tìm được tướng thì dải tự tắt. Lưu máy để mở lại vẫn còn.
@@ -447,7 +452,7 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
   );
   return (
     <CatalogContext.Provider value={catalog}>
-    <TtkShell playTabs={playTabs} banner={{ stats: [{ label: "Phiếu", value: `${view.tickets}/${view.maxTickets}` }] }}>
+    <TtkShell playTabs={playTabs} banner={{}}>
         {phone && book && (
           // Thẻ sổ trên điện thoại: khung sổ giãn kín thân thẻ, công thức của yếu tố đang xem dính đáy.
           <div className="phone-grow flex flex-col gap-2 [&>section]:flex-1">
@@ -765,7 +770,7 @@ function NodeChip({ node, onPick, badge, count, flash, hint, selected }: { node:
       aria-current={selected || undefined}
       title={node.nameVi}
       aria-label={`${node.nameVi}${count !== undefined ? `, còn ${count}` : ""}${badge ? ", còn công thức chưa tìm" : ""}${hint ? ", được gợi ý" : ""}`}
-      className={`relative flex h-[5.25rem] w-full flex-col items-center justify-center gap-1 rounded-lg border bg-[var(--wood-lo)] px-1 pt-1.5 pb-1 text-center transition-colors hover:border-[var(--frame-gold)] focus-visible:outline-2 focus-visible:outline-[var(--frame-gold-hi)] ${flash ? "border-[var(--frame-gold-hi)] motion-safe:animate-[ttk-flash_0.9s_ease-out]" : selected ? "border-[var(--frame-gold)] bg-[var(--wood-hi)]" : "border-[var(--frame-line-mid)]"} ${hint ? "ring-2 ring-[var(--frame-gold-hi)]" : ""}`}
+      className={`relative flex h-[5.25rem] w-full flex-col items-center justify-center gap-1 rounded-lg border bg-[var(--wood-lo)] px-1 pt-1.5 pb-1 in-[.ttk-fit]:h-[4.875rem] in-[.ttk-fit]:gap-0.5 text-center transition-colors hover:border-[var(--frame-gold)] focus-visible:outline-2 focus-visible:outline-[var(--frame-gold-hi)] ${flash ? "border-[var(--frame-gold-hi)] motion-safe:animate-[ttk-flash_0.9s_ease-out]" : selected ? "border-[var(--frame-gold)] bg-[var(--wood-hi)]" : "border-[var(--frame-line-mid)]"} ${hint ? "ring-2 ring-[var(--frame-gold-hi)]" : ""}`}
     >
       {hint && <HintIcon className="absolute top-0.5 left-0.5 size-4" />}
       <NodeGlyph node={node} className="size-9" />
@@ -974,41 +979,34 @@ function LibraryBody({
   // 2 cột × 8 hàng trên máy tính, 12 ô trên điện thoại (mục 7.6). Đổi từ khóa/nhóm thì về trang 1 (key mới);
   // có yếu tố mới trong danh sách đang lọc thì mở trang có nó.
   const desktop = useIsDesktop();
-  const { ref: boxRef, fit } = useFitGrid(LIBRARY_CELL, fitToBox);
+  const narrow = useMediaQuery(NARROW_COLUMNS);
+  const { ref: boxRef, fit } = useFitGrid(narrow ? LIBRARY_CELL_NARROW : LIBRARY_CELL, fitToBox);
   const pageSize = fit ? fit.cols * fit.rows : (layout?.pageSize ?? (desktop ? 24 : 16));
   const flashIndex = flash ? nodes.findIndex((n) => n.id === flash.id) : -1;
   const listKey = `${query}|${group ?? ""}${flashIndex >= 0 ? `|${flash!.seq}` : ""}`;
   return (
     <>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="sr-only">Tìm yếu tố</span>
+      {/* Một hàng: ô tìm và ô thả nhóm (Shan 24/12/2026: hàng chip nhóm chiếm chỗ của lưới, phải lật nhiều trang). */}
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 tab-land:grid-cols-[minmax(0,1fr)_7rem]">
         <input
           type="search"
+          aria-label="Tìm yếu tố"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm yếu tố, ví dụ: thap dao"
+          placeholder="Tìm yếu tố"
+          title="Gõ không dấu cũng được, ví dụ: thap dao"
           autoFocus={autoFocus}
-          className="min-h-11 rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] px-3 text-[var(--on-wood)] placeholder:text-[var(--ash)]"
+          className="min-h-11 min-w-0 rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] px-3 text-sm text-ellipsis text-[var(--on-wood)] placeholder:text-[var(--ash)] tab-land:px-2"
         />
-      </label>
-      {/* Mọi nhóm là một hàng tab, cuộn ngang khép vòng khi chật, nhóm đang chọn tự vào giữa (LoopRow; hộp thoại chọn
-          nguyên liệu tính chiều cao theo một hàng). */}
-      <LoopRow className="fade-x flex shrink-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Lọc theo nhóm" selected={group ?? "all"}
-        render={() => [{ id: null, name: "Tất cả" }, ...groups].map((g) => (
-          <button
-            key={g.id ?? "all"}
-            type="button"
-            aria-pressed={group === g.id}
-            onClick={() => setGroup(g.id)}
-            className={`min-h-8 pointer-coarse:min-h-11 shrink-0 rounded-full border px-2.5 text-caption whitespace-nowrap ${group === g.id ? "border-[var(--frame-gold)] bg-[var(--wood-hi)] text-[var(--title-on-wood)]" : "border-[var(--frame-line-mid)]"}`}
-          >
-            {g.name}
-          </button>
-        ))} />
+        <Select aria-label="Lọc theo nhóm" value={group ?? ""} onChange={(e) => setGroup(e.target.value || null)} className="min-h-11 w-full min-w-0 whitespace-nowrap text-sm tab-land:pl-2">
+          <option value="">Mọi nhóm</option>
+          {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </Select>
+      </div>
       {(help || units !== undefined) && (
         <p className="text-caption text-[var(--ash)]">
           {/* Lời hướng dẫn chỉ trên máy tính; điện thoại bỏ (Shan 17/12/2026: bỏ chữ hướng dẫn trong màn chơi). */}
-          {help && <span className="max-sm:hidden">{help}</span>}
+          {help && <span className="max-sm:hidden tab-land:hidden">{help}</span>}
           {units !== undefined && `Bảy nguyên tố dùng chung túi (còn ${units} đơn vị).`}
         </p>
       )}
@@ -1278,7 +1276,7 @@ function Altar(props: {
           onClick={props.onOpenSession}
           className={buttonVariants({ className: "min-h-12 text-lg" })}
         >
-          Mở lượt mới, 1 phiếu
+          Mở lượt mới, 1 phiếu (còn {view.tickets})
         </button>
       )}
       {/* Khi thẻ dưới hai ô đã nói kết quả hoặc gợi ý, ô thông báo chỉ còn cho máy đọc màn hình (không lặp chữ); khung
@@ -1428,16 +1426,17 @@ const NARROW_QUERY = "(max-width: 399.98px)";
 function InfoCard({ id, state }: { id: NodeId; state: DiscoveryState }) {
   const catalog = useCatalog();
   const [full, setFull] = useState(false);
-  const phone = useMediaQuery(PHONE_QUERY);
   const narrow = useMediaQuery(NARROW_QUERY);
+  // Đài trên máy tính bảng cũng hẹp như điện thoại (Shan 24/12/2026: gợi ý công thức tràn viền).
+  const tablet = useMediaQuery(NARROW_COLUMNS);
   const node = catalog.nodes.get(id);
   if (!node) return null;
   const book = recipeBook(catalog, state, id);
   const name = (x: NodeId) => nameOf(catalog, x);
   // Điện thoại: hàng công thức vừa một dòng trong khung (Shan 17/12/2026: bị tràn), phần còn lại ở nút +n. Màn hẹp
   // dưới 400px (Galaxy A55 360px, Shan 19/12/2026 vẫn tràn) chỉ vừa một ô công thức.
-  const USED_MAX = narrow ? 1 : phone ? 2 : 4;
-  const MADE_MAX = phone ? 1 : 2;
+  const USED_MAX = narrow ? 1 : tablet ? 2 : 4;
+  const MADE_MAX = tablet ? 1 : 2;
   const more = (count: number) => (
     <button type="button" onClick={() => setFull(true)} aria-haspopup="dialog" aria-label={`Xem đủ công thức đã biết của ${node.nameVi}`} title="Xem đủ công thức đã biết" className="shrink-0 rounded-lg border border-[var(--frame-gold)] px-1.5 font-bold text-[var(--frame-gold-hi)] hover:bg-[var(--wood-hi)]">
       +{count}
@@ -1718,85 +1717,38 @@ function Ledger({
   entries: readonly LedgerEntry[];
   found: number;
   hidden: boolean;
-  group: LedgerGroupId | null;
-  onGroup: (g: LedgerGroupId) => void;
+  group: LedgerFilter;
+  onGroup: (g: LedgerFilter) => void;
   focus: Focus | null;
   aimId?: NodeId;
 }) {
   const groups = ledgerGroups(entries);
-  const sections = ledgerSections(groups);
-  const active = groups.find((g) => g.id === group) ?? groups.find((g) => g.id === defaultLedgerGroup(groups)) ?? groups[0];
-  const activeSection = active ? sectionOf(active.id) : undefined;
+  const active = groups.find((g) => g.id === group);
+  const shown = ledgerShown(entries, group);
   const desktop = useIsDesktop();
-  const { ref: boxRef, fit } = useFitGrid(LEDGER_CELL);
-  const pageSize = fit ? fit.cols * fit.rows : desktop ? 9 : 6;
-  const focusIndex = active && focus ? active.entries.findIndex((e) => e.nodeId === focus.id) : -1;
+  const narrow = useMediaQuery(NARROW_COLUMNS);
+  const { ref: boxRef, fit } = useFitGrid(narrow ? LEDGER_CELL_NARROW : LEDGER_CELL);
+  const pageSize = fit ? fit.cols * fit.rows : desktop ? 9 : 8;
+  const focusIndex = focus ? shown.findIndex((e) => e.nodeId === focus.id) : -1;
   const [detail, setDetail] = useState<LedgerEntry | null>(null);
-  const pickSection = (sec: (typeof sections)[number]) => onGroup((defaultLedgerGroup(sec.groups) ?? sec.groups[0]!.id) as LedgerGroupId);
-  const professions = sections.find((x) => x.id === "thuong")?.groups ?? [];
   return (
     <Panel id="ttk-ledger" title={`Tướng Lục – ${found}/${entries.length}`} hidden={hidden}>
-      {/* Dưới 1280px cột hẹp hơn hàng nhóm nên vẫn cuộn, không thì các bản lặp tràn ra làm cả trang trượt ngang (23/12/2026). */}
-      {/* Chữ nhóm dài thì cuộn ngang khép vòng thay vì đè lên nhau (Shan 16/12/2026, quy tắc cuộn chung LoopRow). */}
-      <LoopRow role="group" aria-label="Nhóm tướng" selected={activeSection}
-        className="fade-x flex gap-1 overflow-x-auto rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] p-1 [scrollbar-width:none] lg:grid lg:auto-cols-[minmax(max-content,1fr)] lg:grid-flow-col lg:overflow-visible lg:max-[1279.98px]:flex lg:max-[1279.98px]:overflow-x-auto [&>*>*]:shrink-0"
-        render={() => sections.map((sec) => {
-          const selected = sec.id === activeSection;
-          return (
-            <button
-              key={sec.id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => pickSection(sec)}
-              className={`flex min-w-0 flex-col items-center rounded-lg px-3 py-1 leading-tight lg:px-1 ${selected ? "bg-[var(--wood-hi)] text-[var(--title-on-wood)] ring-1 ring-[var(--frame-gold)]" : "hover:bg-[var(--wood-hi)]/60"}`}
-            >
-              <span className="whitespace-nowrap text-caption font-semibold lg:truncate">{sec.name}</span>
-              <span className="text-caption text-[var(--ash)] tabular-nums">
-                {sec.found}/{sec.total}
-              </span>
-            </button>
-          );
-        })} />
-      {activeSection === "thuong" && professions.length > 0 && (
-        <div role="group" aria-label="Nghề" className="flex justify-between gap-1">
-          {professions.map((g) => {
-            const profession = g.id.slice("nghe.".length) as Profession;
-            const selected = g.id === active?.id;
-            return (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={selected}
-                aria-label={`${g.name} ${g.found}/${g.entries.length}`}
-                title={`${g.name} ${g.found}/${g.entries.length}`}
-                onClick={() => onGroup(g.id)}
-                className={`flex min-w-0 flex-1 flex-col items-center rounded-lg border px-0.5 py-1 ${selected ? "border-[var(--frame-gold)] bg-[var(--wood-hi)]" : "border-transparent hover:border-[var(--frame-line-mid)]"}`}
-              >
-                <ProfessionIcon profession={profession} className="size-7" />
-                <span aria-hidden className="text-caption text-[var(--ash)] tabular-nums">{g.found}/{g.entries.length}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {active && (
-        <>
-          <p className="text-caption text-[var(--ash)] italic">
-            <span className="font-semibold not-italic">{active.name}.</span> {active.intro}
-          </p>
-          <LedgerPage
-            key={`${active.id}${focusIndex >= 0 ? `|${focus!.seq}` : ""}`}
-            entries={active.entries}
-            pageSize={pageSize}
-            initialPage={focusIndex >= 0 ? Math.floor(focusIndex / pageSize) : 0}
-            focusId={focusIndex >= 0 ? focus!.id : undefined}
-            onOpen={setDetail}
-            aimId={aimId}
-            boxRef={boxRef}
-            cols={fit?.cols}
-          />
-        </>
-      )}
+      {/* Một ô thả thay hàng nhóm và hàng nghề (Shan 24/12/2026), có mục Tất cả. */}
+      <Select aria-label="Nhóm tướng" title={active?.intro} value={active?.id ?? "all"} onChange={(e) => onGroup(e.target.value as LedgerFilter)} className="min-h-11 w-full shrink-0 text-sm">
+        <option value="all">Tất cả ({found}/{entries.length})</option>
+        {groups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.found}/{g.entries.length})</option>)}
+      </Select>
+      <LedgerPage
+        key={`${active?.id ?? "all"}${focusIndex >= 0 ? `|${focus!.seq}` : ""}`}
+        entries={shown}
+        pageSize={pageSize}
+        initialPage={focusIndex >= 0 ? Math.floor(focusIndex / pageSize) : 0}
+        focusId={focusIndex >= 0 ? focus!.id : undefined}
+        onOpen={setDetail}
+        aimId={aimId}
+        boxRef={boxRef}
+        cols={fit?.cols}
+      />
       <HeroDetail entry={detail} onClose={() => setDetail(null)} />
     </Panel>
   );
@@ -1829,7 +1781,7 @@ function LedgerPage({
 }) {
   const paged = usePagedItems(entries, pageSize, initialPage, ledgerImages);
   const list = (
-      <ul {...paged.listProps} style={fitStyle(paged.listProps.style, cols)} className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
+      <ul {...paged.listProps} style={fitStyle(paged.listProps.style, cols)} className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-3">
         {paged.pageItems.map((e) => (
           <li key={e.nodeId} className={e.nodeId === focusId ? "rounded-lg motion-safe:animate-[ttk-glow_1.1s_ease-out_2]" : undefined}>
             <LedgerTile entry={e} onOpen={onOpen} aim={e.nodeId === aimId} />
@@ -1854,12 +1806,12 @@ const TIER_RING: Readonly<Record<string, string>> = {
 
 /** Ô chân dung trong Tướng Lục. Chưa tìm: bóng “?”, viền theo bậc, không tên, không nghề/hệ (P-24). */
 function LedgerTile({ entry, onOpen, aim = false }: { entry: LedgerEntry; onOpen: (e: LedgerEntry) => void; aim?: boolean }) {
-  const tile = "flex h-[6.75rem] w-full flex-col items-center justify-center gap-1 rounded-lg border p-1.5 text-center";
+  const tile = "flex h-24 [@media(width<80rem)]:h-[5.125rem] w-full flex-col items-center justify-center gap-1 rounded-lg border p-1 text-center";
   if (!entry.found)
     return (
       // Ô của tướng mục tiêu gợi ý sáng viền vàng liền, để biết đang lấp ô nào (Shan 17/12/2026).
       <div data-aim={aim || undefined} className={`${tile} ${aim ? "border-2 border-[var(--frame-gold-hi)] bg-frame-gold/15 shadow-[0_0_12px_var(--frame-gold)]" : "border-dashed border-[var(--frame-line-mid)] opacity-80"}`} title={aim ? "Tướng mục tiêu của gợi ý" : `Tướng chưa tìm thấy, ${TIER_NAME[entry.tier]}`}>
-        <span aria-hidden className={`grid size-12 place-items-center rounded-full border-2 bg-[var(--wood-lo)] font-serif text-xl ${aim ? "border-[var(--frame-gold-hi)] text-[var(--title-on-wood)]" : `text-[var(--ash)] ${TIER_RING[entry.tier]}`}`}>?</span>
+        <span aria-hidden className={`grid size-11 [@media(width<80rem)]:size-9 place-items-center rounded-full border-2 bg-[var(--wood-lo)] font-serif text-xl ${aim ? "border-[var(--frame-gold-hi)] text-[var(--title-on-wood)]" : `text-[var(--ash)] ${TIER_RING[entry.tier]}`}`}>?</span>
         <span className="sr-only">{aim ? "Tướng mục tiêu của gợi ý, chưa tìm thấy" : "Tướng chưa tìm thấy"}</span>
         <span className={`text-caption leading-tight ${aim ? "font-semibold text-[var(--title-on-wood)]" : "text-[var(--ash)]"}`}>{aim ? "Mục tiêu" : TIER_NAME[entry.tier]}</span>
       </div>
@@ -1871,7 +1823,7 @@ function LedgerTile({ entry, onOpen, aim = false }: { entry: LedgerEntry; onOpen
       aria-label={`${entry.name}, ${TIER_NAME[entry.tier]}. Xem chi tiết`}
       className={`${tile} border-[var(--frame-gold)] bg-[var(--wood-hi)] hover:border-[var(--frame-gold-hi)]`}
     >
-      <Portrait id={entry.characterId} element={entry.info.element} profession={entry.info.profession} className="size-12 shrink-0" />
+      <Portrait id={entry.characterId} element={entry.info.element} profession={entry.info.profession} className="size-11 shrink-0 [@media(width<80rem)]:size-9" />
       <span className="line-clamp-2 font-serif text-caption leading-tight font-bold text-[var(--title-on-wood)]">{entry.name}</span>
     </button>
   );

@@ -719,9 +719,9 @@ function Market(props: {
         </div>
       ) : (
         <>
-          {/* Điện thoại xoay ngang: Mua/Bán và cách xếp chung một hàng (cuộn ngang nếu chật) để còn chỗ cho thẻ hàng. */}
-          <div className="flex flex-wrap items-center justify-between gap-2 landscape-short:flex-nowrap landscape-short:overflow-x-auto">
-            <div className="min-w-0 max-sm:flex-1 landscape-short:shrink-0">
+          {/* Mọi máy: Mua/Bán và ô thả cách xếp chung một hàng, chừa chỗ cho thẻ hàng (Shan 24/12/2026: chỉ thấy 4 món mỗi trang). */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 max-sm:flex-1">
             <Tabs<"buy" | "sell">
               label="Mua hay bán"
               size="sm"
@@ -736,17 +736,9 @@ function Market(props: {
               ]}
             />
             </div>
-            {/* Điện thoại: cách xếp là ô thả xuống cùng hàng Mua/Bán cho gọn (Shan 16/12/2026). */}
-            <Select uiSize="sm" aria-label="Xếp thẻ hàng" className="sm:hidden" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            <Select uiSize="sm" aria-label="Xếp thẻ hàng" className="w-auto shrink-0" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
               {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </Select>
-            <div className="flex flex-wrap gap-1 max-sm:hidden landscape-short:shrink-0 landscape-short:flex-nowrap" role="group" aria-label="Xếp thẻ hàng">
-              {SORTS.map((s) => (
-                <ChoiceChip key={s.value} size="sm" selected={sort === s.value} onClick={() => setSort(s.value)}>
-                  {s.label}
-                </ChoiceChip>
-              ))}
-            </div>
           </div>
           {sorted.length === 0 ? (
             <p className="my-auto py-4 text-center text-sm text-on-wood-soft">{tab === "buy" ? "Phiên này chợ chưa bày hàng." : "Khoang chưa có hàng để bán."}</p>
@@ -809,7 +801,7 @@ const goodsImages = (id: TradeItemId) => [`/art/trade/goods/${id}.webp`];
 function GoodsIcon({ id, count, small = false }: { id: TradeItemId; count: number | null; small?: boolean }) {
   const it = tradeItem(id);
   return (
-    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-wood-lo ${small ? "size-7 border" : "size-11 border-2 sm:size-14"} ${TIER_FRAME[it.tier]}`}>
+    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-wood-lo ${small ? "size-7 border" : "size-11 border-2 sm:size-14 tab-land:size-11"} ${TIER_FRAME[it.tier]}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng tĩnh 160px, dùng lại ở mọi thẻ */}
       <img src={`/art/trade/goods/${id}.webp`} alt="" className="size-full object-contain p-0.5" draggable={false} decoding="sync" />
       {count !== null && <span className="absolute bottom-0 left-0 rounded-tr-control bg-wood/90 px-1 text-[11px] leading-tight text-on-wood tabular-nums">{count}</span>}

@@ -11,11 +11,10 @@ import {
   hintText,
   LEDGER_GROUPS,
   altarResult,
-  defaultLedgerGroup,
   ledger,
   ledgerGroup,
   ledgerGroups,
-  ledgerSections,
+  ledgerShown,
   libraryGroups,
   libraryNodes,
   noticeFor,
@@ -186,19 +185,16 @@ describe("Tướng Lục", () => {
     assert.equal(LEDGER_GROUPS.length, 11);
     // Đinh Bộ Lĩnh (bậc đặc biệt) xếp vào Hoa Lư, không vào Kỳ nhân; sứ quân ở Gói 1 vẫn vào Thập nhị sứ quân.
     assert.deepEqual(["dinhBoLinh", "nguyenBac", "phamBachHo", "minhNguyet", "vuPhong", "docAnh"].map(ledgerGroup), ["hoaLu", "hoaLu", "suQuan", "kyNhan", "kyNhan", "nghe.satThu"]);
-    assert.equal(defaultLedgerGroup(groups), "hoaLu");
-    // Bộ lọc tầng trên luôn 4 mục dù có thêm nghề; tầng dưới là 8 nghề.
-    const sections = ledgerSections(groups);
-    assert.deepEqual(sections.map((x) => [x.name, x.total]), [["Hoa Lư", 7], ["Sứ quân", 12], ["Kỳ nhân", 2], ["Tướng thường", 56]]);
-    assert.equal(sections[3]!.groups.length, 8);
   });
 
-  it("nhóm mặc định là nhóm đầu tiên chưa tìm đủ", () => {
+  it("lọc Tất cả đưa tướng đã tìm lên trước, lọc nhóm chỉ còn nhóm ấy", () => {
     const c = catalogForPack("pack-1-2-3");
-    const hoaLu = c.pack.nodes.filter((n) => n.characterId && ledgerGroup(n.characterId) === "hoaLu").map((n) => n.id);
-    const groups = ledgerGroups(ledger(c, { discoveredNodeIds: hoaLu, discoveredRecipeIds: [] } as unknown as DiscoveryState));
-    assert.equal(groups[0]!.found, 7);
-    assert.equal(defaultLedgerGroup(groups), "suQuan");
+    const suQuan = c.pack.nodes.filter((n) => n.characterId && ledgerGroup(n.characterId) === "suQuan").map((n) => n.id);
+    const entries = ledger(c, { discoveredNodeIds: suQuan, discoveredRecipeIds: [] } as unknown as DiscoveryState);
+    const all = ledgerShown(entries, "all");
+    assert.equal(all.length, entries.length);
+    assert.deepEqual(all.map((e) => e.found), [...all].map((_, i) => i < suQuan.length));
+    assert.deepEqual(ledgerShown(entries, "kyNhan").map((e) => e.group), ["kyNhan", "kyNhan"]);
   });
 
   it("tìm thấy thì có nghề/hệ từ roster và vật biểu trưng", () => {
@@ -247,19 +243,18 @@ describe("Màn chơi", () => {
     const r = await getTamTuongKy({ profiles: new MemoryProfileStore(), now: Date.parse("2026-11-04T05:00:00Z"), enabled: true, isSignedIn: async () => true }, "acc-1");
     assert.ok(r.ok);
     const html = renderToStaticMarkup(createElement(TamTuongKyScreen, { initial: r.view }));
-    assert.match(html, />Phiếu<\/div><div[^>]*>3\/20<\/div>/);
-    assert.match(html, /Mở lượt mới, 1 phiếu/);
+    assert.match(html, /Mở lượt mới, 1 phiếu \(còn (<!-- -->)?3/);
     assert.match(html, /Mẹo: chọn Mộc vào ô trước và Mộc vào ô sau/);
     for (const t of ["Vạn Vật Lục", "Đài Hợp Nguyên", "Tướng Lục", "Ô trước", "Ô sau", "aria-live"]) assert.match(html, new RegExp(t));
     assert.equal(tutorialTip(r.view.discovery) !== null, true);
     for (const name of PACK_1_NAMES) assert.doesNotMatch(html, new RegExp(name));
     assert.match(html, /Công thức biểu trưng của trò chơi, không phải diễn giải sử học/);
     for (const bad of ["Nhận tướng", "Chiêu mộ", "vàng"]) assert.doesNotMatch(html, new RegExp(bad));
-    // Tướng Lục chia nhóm và phân trang (mục 7.2): 12 tướng Gói 1, nhóm đầu Cờ lau Hoa Lư có 6 người, vừa một trang.
+    // Tướng Lục mở ra là Tất cả 12 tướng Gói 1, lọc nhóm bằng ô thả; mỗi trang 9 ô khi chưa đo được chỗ.
     assert.match(html, /Tướng Lục – 0\/12/);
     assert.match(html, /Cờ lau Hoa Lư/);
     // Ô chân dung: chữ cho máy đọc màn hình, mỗi ô một lần.
-    assert.equal((html.match(/>Tướng chưa tìm thấy</g) ?? []).length, 6);
+    assert.equal((html.match(/>Tướng chưa tìm thấy</g) ?? []).length, 9);
   });
 
   it("có phân cảnh /game/tam-tuong-ky; cờ mặc định tắt, chỉ chuỗi true mới bật", () => {
@@ -328,13 +323,12 @@ describe("Tướng Lục khi bật Gói 2", () => {
     assert.ok(r.ok && r.view.packId === "pack-1-2");
     const html = renderToStaticMarkup(createElement(TamTuongKyScreen, { initial: r.view }));
     assert.match(html, /Tướng Lục – 0\/21/);
-    // Tầng trên: Hoa Lư · Sứ quân · Kỳ nhân (Gói 1 + 2 chưa có tướng thường nên không có mục Tướng thường).
-    for (const chip of [/>Hoa Lư<\/span><span[^>]*>0\/7</, />Sứ quân<\/span><span[^>]*>0\/12</, />Kỳ nhân<\/span><span[^>]*>0\/2</]) assert.match(html, chip);
-    assert.doesNotMatch(html, />Tướng thường</);
+    // Một ô thả: Tất cả rồi tới từng nhóm (Gói 1 + 2 chưa có tướng thường nên không có mục nghề).
+    const picks = [...html.matchAll(/<option[^>]*>([^<]*\(\d+\/\d+\))<\/option>/g)].map((m) => m[1]);
+    assert.deepEqual(picks, ["Tất cả (0/21)", "Cờ lau Hoa Lư (0/7)", "Thập nhị sứ quân (0/12)", "Kỳ nhân (0/2)"]);
     assert.doesNotMatch(html, /Gói 1: Dẹp loạn|Gói 2: Thập nhị sứ quân/);
-    // Nhóm mặc định Cờ lau Hoa Lư: 7 ô, vừa một trang 9 ô.
-    assert.equal((html.match(/>Tướng chưa tìm thấy</g) ?? []).length, 7);
-    assert.doesNotMatch(html, /Trang 1\/2/);
+    // Mở ra là Tất cả: 21 tướng, mỗi trang 9 ô khi chưa đo được chỗ.
+    assert.equal((html.match(/>Tướng chưa tìm thấy</g) ?? []).length, 9);
     for (const name of ["Đinh Bộ Lĩnh", "Lý Khuê", "Ngô Xương Xí"]) assert.doesNotMatch(html, new RegExp(name));
   });
 });

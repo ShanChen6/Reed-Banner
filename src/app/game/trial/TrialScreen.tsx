@@ -199,6 +199,10 @@ export default function TrialScreen() {
             setMessage(null);
           }
         }}
+        onCompanions={(ids) => {
+          setCompanions(ids);
+          setMessage(null);
+        }}
         onBuild={setBuild}
         onStart={() => void start()}
         onAbandon={() => void abandon()}

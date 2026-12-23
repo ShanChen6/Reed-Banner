@@ -10,7 +10,7 @@ import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 
 import { useEffect, useState } from "react";
 import {
-  DAILY_GOLD,
+ 
   DAILY_LEVEL,
   warlordEncounter,
   type DailyScore,
@@ -189,10 +189,6 @@ export default function DailyScreen() {
         kicker={day ? `Ngày ${day}` : "Mỗi ngày"}
         art="/art/home/daily.webp"
         description="Một đề chung cho mọi người, mỗi người đánh một lần. Đề mới lúc 0 giờ."
-        stats={[
-          { label: "Thắng", value: `${DAILY_GOLD.win} vàng` },
-          { label: "Thua", value: `${DAILY_GOLD.loss} vàng` },
-        ]}
       />
       <ModeGuideTabs fit
         scene="DAILY"
@@ -272,18 +268,18 @@ export default function DailyScreen() {
               {message}
             </Alert>
           )}
-          <div className="flex flex-wrap items-center gap-3 xl:mt-auto">
+          <div className="flex flex-wrap items-center gap-3 tab-land:gap-2 xl:mt-auto">
             {mine?.result ? (
               <Alert tone="success" className="p-3 text-sm font-semibold">
                 Chúa công đã đánh hôm nay: {scoreText(mine.result)}
                 {mine.rank !== null && `, hạng ${mine.rank}`}
               </Alert>
             ) : (
-              <Button size="lg" type="button" disabled={busy} onClick={() => void play()} className="min-h-11">
+              <Button size="lg" type="button" disabled={busy} onClick={() => void play()} className="min-h-11 tab-land:flex-1 tab-land:px-3 tab-land:text-base">
                 {busy ? "Đang vào trận…" : mine ? "Tiếp tục trận" : "Đánh (1 lần)"}
               </Button>
             )}
-            <SceneLink scene="SURVIVAL" className={buttonVariants({ variant: "secondary", className: "min-h-11" })}>
+            <SceneLink scene="SURVIVAL" className={buttonVariants({ variant: "secondary", className: "min-h-11 tab-land:px-3" })}>
               Sang Trấn Ải
             </SceneLink>
           </div>

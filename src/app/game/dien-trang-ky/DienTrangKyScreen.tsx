@@ -786,8 +786,6 @@ export default function DienTrangKyScreen() {
         title="Điền Trang Ký"
         kicker="Phú hộ, bản thử"
         description={MODE_TEXT.DIEN_TRANG_KY}
-        phoneStats={false}
-        stats={[{ label: "Cách chơi", value: mode === "reward" ? "Sứ quân" : mode === "local" ? "Cùng máy" : "Đấu người" }]}
       />
       <ModeGuideTabs fit scene="DIEN_TRANG_KY" playTabs={playTabs}>
         {mode === "local" ? <LocalPlay fit={fit} /> : <ServerPlay key={mode} kind={mode} fit={fit} />}

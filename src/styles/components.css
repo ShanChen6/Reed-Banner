@@ -252,9 +252,10 @@
   .ui-board-cols .ui-board-mode { display: contents; }
   /* Thẻ Công trạng hai cột (Shan chọn 12/12/2026): khung cuối mỗi cột giãn chạm đáy khung màn. */
   @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
-    .ui-board-cols > div > :last-child { flex: 1 0 auto; }
+    /* Cột đứng yên, chỉ nội dung trong khung cuối cuộn (Shan 24/12/2026); khung trên cao quá thì cột mới cuộn. */
+    .ui-board-cols > div > :last-child { flex: 1 1 0; min-height: min(100%, 15rem); overflow-y: auto; overscroll-behavior: contain; }
     /* Bộ nội dung đổi bằng thẻ (Quần Hùng): con cuối của bộ đang hiện giãn chạm đáy. */
-    .ui-board-cols > div > .ui-board-mode:last-child > :last-child { flex: 1 0 auto; }
+    .ui-board-cols > div > .ui-board-mode:last-child > :last-child { flex: 1 1 0; min-height: min(100%, 15rem); overflow-y: auto; overscroll-behavior: contain; }
   }
   /* Lưới đội hình 9 ô (Tháp Thiên Mệnh, Shan chọn 12/12/2026): ô đầu thủ lĩnh, ô tướng bấm để bỏ, ô trống viền đứt. */
   .ui-lineup { grid-auto-rows: minmax(6.5rem, 1fr); }
@@ -265,6 +266,15 @@
     justify-content: center; gap: 0.25rem; padding: 0.5rem 0.375rem; border-radius: 0.5rem; text-align: center;
     border: 1px solid var(--frame-line); background: var(--wood-inset); color: var(--on-wood); }
   .ui-lineup__slot[data-state="leader"] { border-color: var(--frame-gold-hi); background: var(--wood-hi); }
+  button.ui-lineup__slot { cursor: pointer; }
+  button.ui-lineup__slot:focus-visible { outline: 2px solid var(--frame-gold-hi); outline-offset: 2px; }
+  button.ui-lineup__slot[data-state="empty"]:hover { border-color: var(--frame-gold); color: var(--on-wood); }
+  .ui-lineup__badge { position: absolute; top: 0.25rem; right: 0.25rem; z-index: 1; display: grid; place-items: center; width: 1.5rem; height: 1.5rem;
+    border-radius: 9999px; background: color-mix(in srgb, var(--black) 70%, transparent); }
+  .ui-lineup__badge:empty { display: none; }
+  /* Đội ba người trong cột hẹp: thủ lĩnh một hàng riêng, hai tướng kèm hàng dưới, để ô đứng đủ rộng thấy mặt. */
+  .ui-lineup--trio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; max-height: 34rem; }
+  .ui-lineup--trio > li:first-child { grid-column: 1 / -1; }
   .ui-lineup__slot[data-state="filled"] { cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
   .ui-lineup__slot[data-state="filled"]:hover { border-color: var(--frame-gold); background: var(--wood-hi); }
   .ui-lineup__slot[data-state="empty"] { border-style: dashed; color: var(--on-wood-soft); }

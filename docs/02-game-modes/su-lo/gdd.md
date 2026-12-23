@@ -445,7 +445,8 @@ Kho câu mê cung III (29 câu, 968–980) và IV (27 câu, 980–1009) nằm tr
 - Ô giao tranh mở bàn cờ match-3 cỡ nhỏ (8×8 nếu lõi bàn cờ hỗ trợ kích thước khác, không thì 12×8), boss là chân dung lớn bên trên với thanh Thành lực ba pha.
 - Điện thoại: sa bàn kéo và phóng to được, tự cuộn theo tướng.
 - **Màn chọn mê cung riêng** (Shan 20/11/2026): trước khi vào ván là màn chọn mê cung (thẻ tranh bản đồ, tên quân giặc trấn cổng, kỷ lục ở bậc đang chọn), độ khó (cỡ sa bàn, sương, giờ mỗi câu, mốc ★★) và hai tướng đi cùng, rồi bấm Lên đường. Đã vào ván thì không đổi mê cung được nữa: chỉ có nút **Đầu hàng** (bấm hai lần) xóa ván dở và về màn chọn. Thoát mê cung xong cũng về màn chọn.
-- **Phóng to màn chơi** (Shan 20/11/2026): sa bàn chiếm cả cột trái, lớn tới mức vừa chiều cao màn; câu hỏi lên đầu cột phải, trên lượt đi và trợ giúp; ô giao tranh cũng giãn theo chiều cao màn (lớp `.sl-*` trong `globals.css`).
+- **Phóng to màn chơi** (Shan 20/11/2026): sa bàn chiếm cả cột trái, lớn tới mức vừa chiều cao màn; ô giao tranh cũng giãn theo chiều cao màn (lớp `.sl-*` trong `globals.css`).
+- **Cột phải một khung thay phiên** (Shan chọn 24/12/2026): đang có câu hỏi thì khung là câu hỏi, không thì là lượt đi và xúc xắc, vào ô giao tranh thì là thông tin trùm; trợ giúp là một hàng ô biểu tượng dưới khung. Không khối nào phải cuộn ở cỡ máy tính bảng.
 
 ### 12.2 Kỹ thuật
 
