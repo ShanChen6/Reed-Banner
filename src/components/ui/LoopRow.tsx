@@ -39,25 +39,26 @@ export function LoopRow({ render, selected, className, ...props }: LoopRowProps)
   }, [marks, loop]);
 
   // Bật vòng khi hàng tràn, tắt khi đủ chỗ (xoay màn, đổi cỡ chữ).
+  // Đo bề rộng đoạn thật (mục đầu tới hết mục cuối) theo cùng một cách khi bật và tắt, có khoảng đệm, để không bật
+  // tắt qua lại mãi (bản chép làm hàng tràn, tắt bản chép lại vừa).
+  const measure = useCallback(() => {
+    const row = ref.current;
+    const items = row?.querySelectorAll<HTMLElement>(":scope > [data-loop-real] > *");
+    const first = items?.[0];
+    const last = items?.[items.length - 1];
+    if (!row || !first || !last) return;
+    const width = last.offsetLeft + last.offsetWidth - first.offsetLeft;
+    setLoop((on) => (on ? width >= row.clientWidth - 8 : width > row.clientWidth + 1));
+  }, []);
   useLayoutEffect(() => {
     const row = ref.current;
     if (!row) return;
-    // Đo bề rộng đoạn thật (mục đầu tới hết mục cuối) theo cùng một cách khi bật và tắt, có khoảng đệm, để không bật
-    // tắt qua lại mãi (bản chép làm hàng tràn, tắt bản chép lại vừa).
-    const measure = () => {
-      const items = row.querySelectorAll<HTMLElement>(":scope > [data-loop-real] > *");
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) return;
-      const width = last.offsetLeft + last.offsetWidth - first.offsetLeft;
-      if (!loop && width > row.clientWidth + 1) setLoop(true);
-      else if (loop && width < row.clientWidth - 24) setLoop(false);
-    };
-    measure();
     const seen = new ResizeObserver(measure);
     seen.observe(row);
     return () => seen.disconnect();
-  }, [loop, marks]);
+  }, [measure]);
+  // Đổi thẻ hay bớt mục (điện thoại bỏ thẻ Hướng dẫn sau lần vẽ đầu) thì bề rộng các mục đổi mà hàng không đổi: đo lại sau mỗi lần vẽ.
+  useLayoutEffect(measure);
 
   // Vừa bật vòng hay mục đang chọn đổi: đưa mục đang chọn vào giữa (lần đầu không hoạt ảnh).
   const placed = useRef(false);

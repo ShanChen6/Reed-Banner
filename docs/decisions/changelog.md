@@ -2,6 +2,21 @@
 
 > Trạng thái: **REFERENCE** — nhật ký quyết định theo ngày.
 
+## 23/12/2026
+
+**Máy tính bảng: vừa một màn khi xoay ngang, vào ván thì chỉ còn bàn cờ (Shan chọn "Sửa 9 lỗi, làm 3 đề xuất")**
+- Xoay ngang từ 1024px dùng bố cục vừa một màn như máy tính. Trận đấu có hàng kỹ năng to luôn trong màn. Đang trong ván cờ thì ẩn ảnh bìa và hàng thẻ, xong ván mới hiện lại ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
+- Bỏ ô vàng ở header dưới 1280px vì bảng tên màn đè lên; số vàng nằm ở đầu menu ảnh đại diện.
+
+**Điện thoại: bày riêng, không bê nguyên giao diện máy tính (Shan "đồng ý và triển khai")**
+- Thẻ chế độ đang mở có thêm tên cạnh icon, thay quy tắc 12/12 "chỉ icon". Bàn Điền Trang Ký bỏ chữ trong ô, chạm ô mới hiện tên và giá. Đoạt bảo của Vây Thành Kỳ, Tam Quân Kỳ hiện luôn danh sách sứ quân. Bộ lọc quầy Trang bị một hàng vuốt ngang. Xoay ngang thì Hướng dẫn là bảng cuộn mở từ nút "?" ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
+
+**Tầm Tướng Ký: công thức vai trò dùng vật mang hệ (Shan chọn "Thay nguyên tố bằng vật mang hệ")**
+- Vai trò ghép từ Tri thức nghề với một vật mang hệ (sắt rèn, tre, sương, than…) thay cho nguyên tố gốc. Mỗi tướng thêm một lần ghép: thường 8, đặc biệt 10, lịch sử 13. Vật phẩm đã tìm được giữ nguyên ([Design Freeze](../02-game-modes/tam-tuong-ky/design-freeze.md)).
+
+**Hộp Đổi phó tướng thu gọn (Shan chọn "Thu gọn vừa phải")**
+- Rộng 60rem, cao tối đa 47,5rem, 24 tướng mỗi trang.
+
 ## 07/12/2026
 
 **Tam Quân Kỳ: Cờ Lau thành nơi duy nhất giữ luật cờ tư lệnh (Shan: "cờ giờ chỉ còn trong dự án cờ lau")**

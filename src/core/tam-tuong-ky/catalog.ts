@@ -116,7 +116,7 @@ const PACK_1_NODES: readonly CatalogNode[] = [
   { ...know("medicine", "Y thuật", "tri-thuc"), professionHint: "ySu" },
   { ...know("warManual", "Binh thư", "tri-thuc"), professionHint: "quanSu" },
   { ...know("magic", "Pháp thuật", "tri-thuc"), professionHint: "phapSu" },
-  // Vai trò: tri thức nghề nhuộm hệ. Đổi nghề/hệ trong roster thì validator báo `roleMismatch`.
+  // Vai trò: tri thức nghề gặp vật mang hệ (ELEMENT_CARRIER). Đổi nghề/hệ trong roster thì validator báo `roleMismatch`.
   role("tuongSiHoa", "Võ nghệ hệ Hỏa", { profession: "tuongSi", element: "hoa" }),
   role("tuongSiTho", "Võ nghệ hệ Thổ", { profession: "tuongSi", element: "tho" }),
   role("binhLinhTho", "Đội ngũ hệ Thổ", { profession: "binhLinh", element: "tho" }),
@@ -176,6 +176,20 @@ const r = (id: string, first: string, second: string, result: string, reason: st
   reason,
 });
 
+/**
+ * Vật mang hệ (Shan chốt 23/12/2026): vai trò = tri thức nghề + vật bậc 1 của hệ, không phải nguyên tố thô. Trước đó biết một
+ * cặp "nghề + nguyên tố" là suy ra ngay sáu hệ còn lại; giờ phải tìm ra vật của hệ trước.
+ */
+export const ELEMENT_CARRIER: Readonly<Record<Element, string>> = {
+  kim: "mat.forgedIron",
+  moc: "mat.bamboo",
+  thuy: "mat.dew",
+  hoa: "mat.charcoal",
+  tho: "mat.rampart",
+  loi: "mat.storm",
+  phong: "mat.cloud",
+};
+
 const PACK_1_RECIPES: readonly Recipe[] = [
   // Bậc 1.
   r("reed", "elt.moc", "elt.thuy", "mat.reed", "Cây mọc bên nước thành lau sậy"),
@@ -228,16 +242,16 @@ const PACK_1_RECIPES: readonly Recipe[] = [
   r("warManual", "mat.bambooSlips", "mat.ink", "know.warManual", "Mực viết lên thẻ tre thành binh thư"),
   r("magic", "mat.waterOrb", "mat.cloud", "know.magic", "Ngọc tụ khí gọi mây thành pháp thuật"),
   // Vai trò.
-  r("tuongSiHoa", "know.martial", "elt.hoa", "role.tuongSiHoa", "Võ nghệ rèn trong lửa"),
-  r("tuongSiTho", "know.martial", "elt.tho", "role.tuongSiTho", "Võ nghệ vững như đất"),
-  r("binhLinhTho", "know.troops", "elt.tho", "role.binhLinhTho", "Đội ngũ đứng như đất"),
-  r("muuSiKim", "know.stratagem", "elt.kim", "role.muuSiKim", "Mưu kế sắc như kim"),
-  r("ySuMoc", "know.medicine", "elt.moc", "role.ySuMoc", "Y thuật theo cỏ cây"),
-  r("quanSuLoi", "know.warManual", "elt.loi", "role.quanSuLoi", "Binh thư nhanh như sấm"),
-  r("quanSuThuy", "know.warManual", "elt.thuy", "role.quanSuThuy", "Binh thư mềm như nước"),
-  r("quanSuPhong", "know.warManual", "elt.phong", "role.quanSuPhong", "Binh thư theo chiều gió"),
-  r("phapSuThuy", "know.magic", "elt.thuy", "role.phapSuThuy", "Pháp thuật gọi nước"),
-  r("hybrid", "mat.cloud", "mat.mountain", "role.hybrid", "Mây núi muôn hình thành vạn tượng"),
+  r("tuongSiHoa", "know.martial", ELEMENT_CARRIER.hoa, "role.tuongSiHoa", "Võ nghệ rèn bên lò than hồng"),
+  r("tuongSiTho", "know.martial", ELEMENT_CARRIER.tho, "role.tuongSiTho", "Đứng tấn trên lũy đất, võ nghệ vững như thành"),
+  r("binhLinhTho", "know.troops", ELEMENT_CARRIER.tho, "role.binhLinhTho", "Đội ngũ bám lũy đất mà đứng"),
+  r("muuSiKim", "know.stratagem", ELEMENT_CARRIER.kim, "role.muuSiKim", "Mưu kế mài sắc như sắt rèn"),
+  r("ySuMoc", "know.medicine", ELEMENT_CARRIER.moc, "role.ySuMoc", "Y thuật lấy tre làm thuốc"),
+  r("quanSuLoi", "know.warManual", ELEMENT_CARRIER.loi, "role.quanSuLoi", "Binh thư nhanh như giông tố"),
+  r("quanSuThuy", "know.warManual", ELEMENT_CARRIER.thuy, "role.quanSuThuy", "Binh thư mềm như giọt sương"),
+  r("quanSuPhong", "know.warManual", ELEMENT_CARRIER.phong, "role.quanSuPhong", "Binh thư theo mây đổi chiều gió"),
+  r("phapSuThuy", "know.magic", ELEMENT_CARRIER.thuy, "role.phapSuThuy", "Pháp thuật tụ sương gọi nước"),
+  r("hybrid", "mat.cloud", "mat.road", "role.hybrid", "Mây trôi theo đường xa, gặp đủ muôn hình vạn tượng"),
   // Dấu danh tính.
   r("reedBanner", "mat.reed", "mat.commandFlag", "know.reedBanner", "Lau sậy làm cờ lệnh: cờ lau tập trận"),
   r("outerArmor", "mat.armor", "mat.rampart", "know.outerArmor", "Giáp dựng thành lũy chắn ngoài"),
@@ -272,7 +286,7 @@ const set = (id: string, title: string, gold: number, heroIds: readonly string[]
 export const PACK_1: Pack = {
   id: "pack-1",
   nameVi: "Gói 1: Dẹp loạn",
-  contentVersion: 3,
+  contentVersion: 4,
   // Shan duyệt công thức và lời dẫn (L5-6, 04/11/2026). Phát hành tới người chơi do cờ TAM_TUONG_KY_ENABLED quyết định.
   status: "published",
   nodes: PACK_1_NODES,
@@ -341,10 +355,10 @@ const PACK_2_RECIPES: readonly Recipe[] = [
   r("lake", "mat.estuary", "mat.dew", "mat.lake", "Nước sông đọng sương thành hồ"),
   r("granary", "mat.grain", "mat.rampart", "mat.granary", "Lúa cất sau lũy thành kho lương"),
   // Vai trò.
-  r("tuongSiKim", "know.martial", "elt.kim", "role.tuongSiKim", "Võ nghệ sắc như kim"),
-  r("muuSiThuy", "know.stratagem", "elt.thuy", "role.muuSiThuy", "Mưu kế mềm như nước"),
-  r("phapSuLoi", "know.magic", "elt.loi", "role.phapSuLoi", "Pháp thuật gọi sấm"),
-  r("binhLinhHoa", "know.troops", "elt.hoa", "role.binhLinhHoa", "Đội ngũ nóng như lửa"),
+  r("tuongSiKim", "know.martial", ELEMENT_CARRIER.kim, "role.tuongSiKim", "Võ nghệ sắc như sắt rèn"),
+  r("muuSiThuy", "know.stratagem", ELEMENT_CARRIER.thuy, "role.muuSiThuy", "Mưu kế lặng như giọt sương"),
+  r("phapSuLoi", "know.magic", ELEMENT_CARRIER.loi, "role.phapSuLoi", "Pháp thuật gọi giông tố"),
+  r("binhLinhHoa", "know.troops", ELEMENT_CARRIER.hoa, "role.binhLinhHoa", "Đội ngũ nóng như than hồng"),
   // Dấu danh tính.
   r("ngoGia", "mat.bambooSlips", "mat.bridge", "know.ngoGia", "Mưu nhà Ngô ghi trên thẻ tre, giữ ở bến cầu Bình Kiều"),
   r("tamDai", "mat.village", "mat.rampart", "know.tamDai", "Lũy đắp quanh làng, thành vững"),
@@ -370,7 +384,7 @@ const PACK_2_RECIPES: readonly Recipe[] = [
 export const PACK_2: Pack = {
   id: "pack-2",
   nameVi: "Gói 2: Thập nhị sứ quân",
-  contentVersion: 1,
+  contentVersion: 2,
   // Shan duyệt công thức, lời dẫn và vàng thành tựu ngày 04/11/2026. Người chơi thấy Gói 2 khi cờ TAM_TUONG_KY_ENABLED bật.
   status: "published",
   nodes: PACK_2_NODES,
@@ -390,7 +404,7 @@ export const PACK_2: Pack = {
 };
 
 // ——— Gói 3 (Shan, 04/11/2026: “đưa mọi tướng vào Tầm Tướng Ký”): 56 tướng thường, 8 nghề × 7 hệ, mỗi tổ hợp một người. ———
-// Bậc thường, đúng 7 lần ghép: công thức cuối = vai trò sơ học (nghề × hệ, 3 lần ghép) + tuyệt chiêu riêng (3 lần ghép).
+// Bậc thường, đúng 8 lần ghép: công thức cuối = vai trò sơ học (nghề + vật mang hệ, 4 lần ghép) + tuyệt chiêu riêng (3 lần ghép).
 // Không dựa vào art. Cần Gói 2 (dùng Lúa). Ra mắt khi Shan duyệt và đổi `status` sang `published` (cùng cờ TAM_TUONG_KY_ENABLED).
 // Báo cáo: docs/02-game-modes/tam-tuong-ky/goi-3.md.
 
@@ -500,7 +514,7 @@ function buildPack3(): { nodes: CatalogNode[]; recipes: Recipe[] } {
     const roleId = `role.basic.${profession}.${element}`;
     if (!nodes.some((n) => n.id === roleId)) {
       nodes.push(role(`basic.${profession}.${element}`, `${PROFESSION_VI[profession]} hệ ${ELEMENT_NAMES[element]}`, { profession, element }));
-      recipes.push(r(`basic.${profession}.${element}`, `know.basic.${profession}`, `elt.${element}`, roleId, `${PROFESSION_VI[profession]} theo hệ ${ELEMENT_NAMES[element]}`));
+      recipes.push(r(`basic.${profession}.${element}`, `know.basic.${profession}`, ELEMENT_CARRIER[element], roleId, `${PROFESSION_VI[profession]} theo hệ ${ELEMENT_NAMES[element]}`));
     }
     nodes.push(know(`skill.${c.id}`, c.skill, "tuyet-chieu", `Tuyệt chiêu riêng của tướng thường ${c.id}`));
     recipes.push(r(`skill.${c.id}`, `mat.${c.first}`, `mat.${c.second}`, `know.skill.${c.id}`, `Hai thứ gợi tới tuyệt chiêu “${c.skill}”`));
@@ -521,7 +535,7 @@ const commonersOf = (profession: Profession) =>
 export const PACK_3: Pack = {
   id: "pack-3",
   nameVi: "Gói 3: Tướng thường",
-  contentVersion: 1,
+  contentVersion: 2,
   // Chờ Shan duyệt công thức, lời dẫn và vàng thành tựu.
   // Shan duyệt công thức, lời dẫn và vàng thành tựu ngày 04/11/2026; mở cùng cờ TAM_TUONG_KY_ENABLED.
   status: "published",

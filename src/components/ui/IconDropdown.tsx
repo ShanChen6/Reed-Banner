@@ -4,7 +4,7 @@
 // mũi tên; bấm mở bảng hai cột icon kèm tên ngay dưới nút. Thẻ <select> gốc không vẽ được ảnh nên tự dựng: listbox,
 // phím mũi tên đi qua các mục, Enter chọn, Esc hoặc chạm ngoài thì đóng.
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ChevronDownIcon } from "./icons";
 
@@ -29,9 +29,14 @@ export interface IconDropdownProps<T extends string> {
   readonly disabled?: boolean;
   /** "sm": cao bằng ô chọn nhỏ (hàng lọc dày), vẫn 44px khi chạm bằng ngón tay. */
   readonly uiSize?: "sm" | "md";
+  /** Nút nằm trong hàng cuộn ngang: bảng mở ở lớp trên cùng của trang (popover) để khỏi bị hàng cắt; cuộn thì đóng. */
+  readonly floating?: boolean;
 }
 
-export function IconDropdown<T extends string>({ label, value, options, onChange, alignEnd, showLabel, className, disabled, uiSize = "md" }: IconDropdownProps<T>) {
+/** Lề giữa bảng nổi và mép màn. */
+const EDGE = 8;
+
+export function IconDropdown<T extends string>({ label, value, options, onChange, alignEnd, showLabel, className, disabled, uiSize = "md", floating }: IconDropdownProps<T>) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -45,9 +50,25 @@ export function IconDropdown<T extends string>({ label, value, options, onChange
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("pointerdown", close);
-    list.current?.focus();
+    list.current?.focus({ preventScroll: true });
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
+
+  // Bảng nổi: đặt ngay dưới nút, kẹp trong bề ngang màn; hàng lọc hay trang cuộn thì đóng.
+  const [place, setPlace] = useState<CSSProperties>();
+  useLayoutEffect(() => {
+    const panel = list.current;
+    const button = root.current?.getBoundingClientRect();
+    if (!open || !floating || !panel || !button) return;
+    panel.showPopover?.();
+    const left = Math.min(alignEnd ? button.right - panel.offsetWidth : button.left, window.innerWidth - panel.offsetWidth - EDGE);
+    setPlace({ top: button.bottom + 4, left: Math.max(EDGE, left) });
+    const onScroll = (e: Event) => {
+      if (!panel.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", onScroll, { capture: true });
+  }, [open, floating, alignEnd]);
 
   const show = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
@@ -107,9 +128,11 @@ export function IconDropdown<T extends string>({ label, value, options, onChange
           aria-label={label}
           aria-activedescendant={`${id}-${active}`}
           onKeyDown={onListKey}
+          popover={floating ? "manual" : undefined}
+          style={floating ? place : undefined}
           className={cn(
-            "ui-frame absolute top-full z-40 mt-1 grid w-max min-w-full max-w-[calc(100vw-2rem)] grid-cols-2 gap-1 p-1.5 shadow-lg outline-none",
-            alignEnd ? "right-0" : "left-0",
+            "ui-frame grid w-max max-w-[calc(100vw-2rem)] grid-cols-2 gap-1 p-1.5 shadow-lg outline-none",
+            floating ? "fixed inset-auto m-0" : cn("absolute top-full z-40 mt-1 min-w-full", alignEnd ? "right-0" : "left-0"),
           )}
         >
           {options.map((o, i) => (

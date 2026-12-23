@@ -7,21 +7,7 @@
 import { useEffect, type ReactNode } from "react";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-
-/** Ảnh đã nạp sẵn trong phiên: giữ tham chiếu để trình duyệt không bỏ ảnh đã giải mã. */
-const warmed = new Map<string, HTMLImageElement>();
-
-/** Nạp và giải mã trước ảnh, để lật trang ô hiện tranh ngay chứ không chớp trống rồi mới hiện (Shan 15/12/2026). */
-function warmImages(urls: Iterable<string>): void {
-  for (const url of urls) {
-    if (warmed.has(url)) continue;
-    const img = new Image();
-    img.decoding = "async";
-    img.src = url;
-    warmed.set(url, img);
-    img.decode().catch(() => undefined);
-  }
-}
+import { warmImages } from "@/lib/warmImages";
 
 /** Điện thoại và máy tính bảng: 8 cột × 6 hàng mỗi trang. */
 const PAGE_DEFAULT = 48;

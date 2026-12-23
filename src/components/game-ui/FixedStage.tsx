@@ -15,6 +15,12 @@ export const STAGE_MIN_SCALE = 0.7;
 /** Cửa sổ chắc chắn nhỏ hơn ngưỡng (1600×832 nhân 0,7, chưa kể header). */
 const TOO_SMALL = `(max-width: ${STAGE_WIDTH * STAGE_MIN_SCALE - 1}px), (max-height: ${Math.floor(STAGE_HEIGHT * STAGE_MIN_SCALE)}px)`;
 
+/**
+ * Máy tính bảng (chạm tay, hẹp hơn khung thiết kế): thu cả khung thì nút kỹ năng chỉ còn 25–35px, khó bấm trúng, nên dùng bố
+ * cục riêng có hàng kỹ năng to dưới bàn cờ (biến thể `touch-battle` trong globals.css, Shan chọn 23/12/2026).
+ */
+const TOUCH_TABLET = `(pointer: coarse) and (max-width: ${STAGE_WIDTH - 1}px)`;
+
 export interface StageFit {
   /** Hệ số co giãn của khung thiết kế. */
   readonly scale: number;
@@ -25,7 +31,7 @@ export interface StageFit {
 /** Đo cửa sổ thành chuỗi "hệ số|chiều cao" (giá trị nguyên thủy để useSyncExternalStore so được), "" khi không dùng sân khấu. */
 function stageKey(): string {
   // Điện thoại: trình duyệt nới innerWidth khi nội dung tràn ngang, làm hệ số nhảy qua lại quanh ngưỡng và màn vẽ lại mãi.
-  if (window.matchMedia(TOO_SMALL).matches) return "";
+  if (window.matchMedia(TOO_SMALL).matches || window.matchMedia(TOUCH_TABLET).matches) return "";
   const header = document.querySelector("header.game-header")?.getBoundingClientRect().height ?? 0;
   const width = window.innerWidth;
   const height = Math.max(0, window.innerHeight - header);

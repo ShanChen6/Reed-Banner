@@ -2,7 +2,9 @@
 
 import { useCallback, useState, type CSSProperties, type ReactNode, type RefCallback } from "react";
 import { Button } from "./button";
+import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { cn } from "@/lib/cn";
+import { useWarmPages } from "@/lib/warmImages";
 
 /** Supports cursor APIs without assuming the total number of pages. */
 export function Pagination({ hasPrevious, hasNext, onPrevious, onNext, busy = false, label = "Phân trang", previousLabel = "Trang trước", nextLabel = "Trang sau", className, children }: {
@@ -19,9 +21,16 @@ export function Pagination({ hasPrevious, hasNext, onPrevious, onNext, busy = fa
 }) {
   return <nav data-slot="pagination" aria-label={label} aria-busy={busy || undefined}
     className={cn("flex flex-wrap items-center justify-end gap-2", className)}>
-    <Button variant="secondary" size="sm" disabled={busy || !hasPrevious} onClick={onPrevious}>{previousLabel}</Button>
+    <Button variant="secondary" size="sm" disabled={busy || !hasPrevious} onClick={onPrevious}>
+      {/* Máy tính bảng xoay ngang: ba cột hẹp, hai nút chữ làm rớt hàng nên chỉ còn mũi tên. */}
+      <ChevronLeftIcon aria-hidden className="hidden size-4 tab-land:block" />
+      <span className="tab-land:sr-only">{previousLabel}</span>
+    </Button>
     {children && <span aria-live="polite" aria-atomic="true">{children}</span>}
-    <Button variant="secondary" size="sm" disabled={busy || !hasNext} onClick={onNext}>{nextLabel}</Button>
+    <Button variant="secondary" size="sm" disabled={busy || !hasNext} onClick={onNext}>
+      <ChevronRightIcon aria-hidden className="hidden size-4 tab-land:block" />
+      <span className="tab-land:sr-only">{nextLabel}</span>
+    </Button>
   </nav>;
 }
 
@@ -65,14 +74,16 @@ export function pagedListStyle(lock: HeightLock | null, pages: number, full: boo
  * Cắt `items` thành trang `pageSize` phần tử. Khi danh sách ngắn lại (mua xong, đổi bộ lọc) trang tự lùi về
  * trang cuối còn hợp lệ; muốn về trang đầu khi đổi bộ lọc thì đặt `key` theo bộ lọc cho component chứa hook.
  * `initialPage` chỉ dùng lúc component dựng (ví dụ mở thẳng trang có mục vừa tìm thấy, kèm `key` mới).
+ * `imagesOf`: ảnh mỗi mục dùng, nạp trước cho trang kế bên để lật trang không chớp thẻ trống.
  */
-export function usePagedItems<T>(items: readonly T[], pageSize: number, initialPage = 0): PagedItems<T> {
+export function usePagedItems<T>(items: readonly T[], pageSize: number, initialPage = 0, imagesOf?: (item: T) => readonly string[]): PagedItems<T> {
   const [page, setPage] = useState(initialPage);
   const [lock, setLock] = useState<HeightLock | null>(null);
   const pages = Math.max(1, Math.ceil(items.length / pageSize));
   const current = Math.min(page, pages - 1);
   const pageItems = items.slice(current * pageSize, (current + 1) * pageSize);
   const full = pageItems.length >= pageSize;
+  useWarmPages(items, current, pageSize, imagesOf);
   // ResizeObserver đọc trang đầy hay thiếu qua data-page-full, khỏi gắn lại observer mỗi lần đổi trang.
   const observe = useCallback<RefCallback<HTMLElement>>((el) => {
     if (!el || typeof ResizeObserver === "undefined") return;

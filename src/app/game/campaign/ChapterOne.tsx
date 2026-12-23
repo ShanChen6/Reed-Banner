@@ -7,7 +7,7 @@ import { Alert, Button, buttonVariants, choiceVariants } from "@/components/ui";
 // thưởng đã xem để tải lại trang không phải xem lại từ đầu.
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { ANY_PHONE_QUERY, DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ResultModal } from "@/components/game-ui";
 import BattlePrep, { type BattleChoice } from "./BattlePrep";
 import { nextMissionAfter } from "./startMission";
@@ -68,7 +68,8 @@ import {
   TONE_TEXT,
 } from "./StoryBeats";
 import { useScene } from "../SceneContext";
-import { guideFirst, markGuideSeen, ModeGuidePanel } from "../ModeGuide";
+import { guideFirst, markGuideSeen } from "../guideSeen";
+import { ModeGuidePanel } from "../ModeGuide";
 
 /** Bước đang xem của nhiệm vụ: chỉ là tiện ích hiển thị, không phải tiến độ. */
 const STEP_KEY = "coLau.campaign.v2.step";
@@ -267,7 +268,7 @@ export default function ChapterOne({
     writeJson(ATLAS_KEY, next);
   };
   // Điện thoại: Hướng dẫn là bảng trượt mở từ nút "?" trên thanh Sử ký (Shan chọn 5B, 21/11/2026), không còn là một màn.
-  const phone = useMediaQuery(PHONE_QUERY);
+  const phone = useMediaQuery(ANY_PHONE_QUERY);
   // Máy tính rộng: card Sử ký cao đúng một màn hình, năm thẻ chung chiều cao, nội dung dài chia trang (Shan 28/11/2026).
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   /**

@@ -71,3 +71,131 @@ test("844×390: Nhiệm vụ, Tam Quân Kỳ, Viễn Chinh dùng được khi xo
   await expectInWindow(page, start, "nút Xuất quân");
   await expectApart(start, page.getByRole("list", { name: "Biệt Đạo" }), "nút Xuất quân đè ô tướng");
 });
+
+test("844×390: sảnh cờ cuộn được, nút Vào trận luôn trong màn; Hướng dẫn mở từ nút ?", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/game/go");
+  const tabs = page.getByRole("tablist", { name: "Màn chế độ" });
+  await expect(tabs.getByRole("tab", { name: "Hướng dẫn" })).toHaveCount(0);
+  await tabs.getByRole("tab", { name: "Luyện kỳ" }).click();
+  const start = page.getByRole("button", { name: "Vào trận" });
+  await expectInWindow(page, start, "nút Vào trận");
+  const level = page.getByRole("group", { name: "Độ khó" });
+  await level.scrollIntoViewIfNeeded();
+  await expectApart(level, start, "nút Vào trận đè ô chọn độ khó");
+  await page.getByRole("button", { name: "Hướng dẫn", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Hướng dẫn" })).toBeVisible();
+});
+
+test("360×740: Đoạt bảo hiện sẵn sứ quân, bốn thẻ vừa một hàng", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const slug of ["go", "three-armies"]) {
+    await page.goto(`/game/${slug}`);
+    const tabs = page.getByRole("tablist", { name: "Màn chế độ" });
+    await tabs.getByRole("tab", { name: "Đoạt bảo" }).click();
+    await expect(page.getByRole("group", { name: "Chọn sứ quân" }).filter({ visible: true }).getByRole("button")).toHaveCount(12);
+    await expectInWindow(page, page.getByRole("button", { name: "Chuẩn bị", exact: true }), `${slug}: nút Chuẩn bị`);
+    expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth), `${slug}: hàng thẻ tràn`).toBeLessThanOrEqual(1);
+  }
+});
+
+/** Máy tính bảng có cảm ứng (Shan 23/12/2026): xoay ngang dùng bố cục vừa một màn, vào ván thì ẩn ảnh bìa và hàng thẻ. */
+test.describe("máy tính bảng", () => {
+  test.use({ hasTouch: true });
+
+  for (const { width, height } of [
+    { width: 1024, height: 698 },
+    { width: 1180, height: 746 },
+    { width: 1024, height: 1366 },
+  ]) {
+    test(`${width}×${height}: hàng kỹ năng đủ lớn để chạm, nằm trọn trong màn`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/game/practice");
+      await expect(page.getByRole("grid", { name: "Bàn cờ" })).toBeVisible();
+      const skills = page.getByLabel("Kỹ năng", { exact: true }).filter({ visible: true }).getByRole("button");
+      await expect(skills).toHaveCount(6);
+      for (let i = 0; i < 6; i++) {
+        await expectInWindow(page, skills.nth(i), `kỹ năng ${i + 1}`);
+        const box = (await skills.nth(i).boundingBox())!;
+        expect(Math.min(box.width, box.height), `cỡ nút kỹ năng ${i + 1}`).toBeGreaterThanOrEqual(44);
+      }
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+  for (const { width, height } of [
+    { width: 768, height: 1024 },
+    { width: 1024, height: 698 },
+  ]) {
+    test(`${width}×${height}: vào ván cờ thì hàng thẻ ẩn, bàn cờ nằm trọn trong màn`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/game/go");
+      const tabs = page.getByRole("tablist", { name: "Màn chế độ" });
+      await tabs.getByRole("tab", { name: "Luyện kỳ" }).click();
+      await page.getByRole("button", { name: "Vào trận" }).filter({ visible: true }).first().click();
+      await expect(tabs).toBeHidden();
+      await expectInWindow(page, page.getByTestId("vtk-board"), "bàn cờ");
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+  test("1024×698: Tầm Tướng Ký không trượt ngang, Cửa Hàng hiện đủ tên tướng", async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width: 1024, height: 698 });
+    await page.goto("/game/tam-tuong-ky");
+    await expect(page.getByRole("tablist", { name: "Màn chế độ" })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.goto("/game/shop");
+    const name = page.getByText("Trần Cương", { exact: true }).filter({ visible: true }).first();
+    await expect(name).toBeVisible();
+    expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), "tên tướng bị cắt").toBeLessThanOrEqual(1);
+  });
+
+  test("1024×698: vàng nằm trong menu tài khoản, header không đè chữ", async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width: 1024, height: 698 });
+    await page.goto("/game/destiny");
+    const header = page.locator("header.game-header");
+    await expect(header.locator(".game-header-gold")).toBeHidden();
+    await expectApart(header.locator(".game-header-title"), header.locator(".game-header-account"), "bảng tên màn đè nút tài khoản");
+    await header.locator(".game-header-account").click();
+    await expect(header.getByText(/^[\d.]+ vàng$/)).toBeVisible();
+  });
+});
+
+/** Khung chờ khớp màn thật ở từng cỡ (Shan 23/12/2026): giữ API lại để chụp lúc chờ, rồi so vị trí với lúc đã tải. */
+for (const { width, height, slug } of [
+  { width: 390, height: 844, slug: "arena" },
+  { width: 844, height: 390, slug: "arena" },
+  { width: 768, height: 1024, slug: "arena" },
+  { width: 1024, height: 698, slug: "arena" },
+  { width: 390, height: 844, slug: "shop" },
+  { width: 844, height: 390, slug: "shop" },
+  { width: 768, height: 1024, slug: "shop" },
+  { width: 1024, height: 698, slug: "shop" },
+]) {
+  test(`${width}×${height}: khung chờ ${slug} khớp màn thật`, async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width, height });
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/api/**", async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(`/game/${slug}`);
+    /** Mép trái và mép trên của khung chơi đầu tiên (bỏ banner). */
+    const firstPanel = () => page.evaluate(() => {
+      const frames = [...document.querySelectorAll('[data-slot="mode-card"] :is(.ui-frame, .ui-frame-inset):not(.ui-frame--hero, .ui-frame--hero *, dl *, [data-slot="mode-banner-phone"] *)')];
+      const box = frames.map((el) => el.getBoundingClientRect()).find((b) => b.width > 60 && b.height > 40);
+      return box ? { x: box.x, y: box.y } : null;
+    });
+    await expect(page.locator(".ui-skeleton").filter({ visible: true }).first()).toBeVisible();
+    const waiting = (await firstPanel())!;
+    release();
+    await expect(page.locator(".ui-skeleton").filter({ visible: true })).toHaveCount(0);
+    const ready = (await firstPanel())!;
+    expect(Math.abs(ready.x - waiting.x), "mép trái khung chơi").toBeLessThanOrEqual(12);
+    expect(Math.abs(ready.y - waiting.y), "mép trên khung chơi").toBeLessThanOrEqual(24);
+  });
+}

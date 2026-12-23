@@ -1,6 +1,6 @@
 "use client";
 
-import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
 import { Alert, Button, Tabs, XIcon, choiceVariants } from "@/components/ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
@@ -26,7 +26,8 @@ import {
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import { useScene } from "../SceneContext";
-import { GuideSheetButton, ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import PvpBattle from "./PvpBattle";
 import PvpPanel, { probePvp } from "./PvpPanel";
@@ -170,7 +171,7 @@ export default function ArenaScreen() {
         {data && data.rating === undefined ? (
           <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được Quần Hùng. Xin tải lại trang.</p>
         ) : (
-          <ModeSkeleton guide={guideFirst("ARENA")} label="Đang tải Quần Hùng…" tabs={4} layout="wide" />
+          <SceneSkeleton scene="ARENA" label="Đang tải Quần Hùng…" />
         )}
       </ModeScreen>
     );
@@ -358,16 +359,17 @@ export default function ArenaScreen() {
 
       {/* Phá Doanh vừa một màn (Shan 13/12/2026): trái đội ta (thẻ tranh, đổi tướng mở hộp) và đội phòng thủ, phải ba đối thủ. */}
       <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
+        {/* Cửa sổ thấp: thẻ tướng giữ đủ cao để thấy mặt, cột trái tự cuộn. */}
+        <div className="ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto">
           {profile && (
-            <OrnateFrame className="flex flex-col gap-3 max-sm:hidden xl:min-h-0 xl:flex-1">
+            <OrnateFrame className="flex flex-col gap-3 max-sm:hidden xl:min-h-[19rem] xl:flex-1 landscape-short:flex-none! tab-land:flex-none!">
               <SectionTitle
                 description="Bấm ô trống để chọn tướng, bấm tướng để bỏ."
                 action={<span className="text-sm text-on-wood-soft">Lực chiến <strong className="text-title-on-wood tabular-nums">{attackPower || "–"}</strong></span>}
               >
                 Đội ra trận
               </SectionTitle>
-              <ul aria-label="Đội ra trận" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1">
+              <ul aria-label="Đội ra trận" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1 landscape-short:flex-none! tab-land:flex-none!">
                 <li>
                   <div className="ui-lineup__slot" data-state="leader" data-art="">
                     <span className="ui-lineup__art"><HeroArt id={MAIN_ID} element={profile.element} profession={profile.profession} /></span>

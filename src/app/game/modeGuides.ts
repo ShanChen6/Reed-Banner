@@ -753,7 +753,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     ],
     rules: [
       "Thứ tự có nghĩa: Lôi rồi Mộc khác Mộc rồi Lôi, hai công thức cho hai kết quả.",
-      "Mỗi tướng cần một chuỗi nhiều lần ghép: tướng thường 7 lần, tướng đặc biệt 9 lần, tướng lịch sử 12 lần. Tướng không làm nguyên liệu ghép tiếp.",
+      "Mỗi tướng cần một chuỗi nhiều lần ghép: tướng thường 8 lần, tướng đặc biệt 10 lần, tướng lịch sử 13 lần. Tướng không làm nguyên liệu ghép tiếp.",
       "Hợp nguyên: mỗi lượt chơi tốn một phiếu, được 15 lần ghép trong 24 giờ, nguyên liệu không mất. Mỗi ngày có 2 gợi ý, không lộ đủ công thức.",
       "Gợi ý: bấm Nhóm hoặc Nguyên liệu rồi chọn một yếu tố đang có. Nhóm cho biết yếu tố đó còn ghép ra thứ thuộc nhóm nào; Nguyên liệu cho biết nó ghép với yếu tố nào và đặt sẵn cả hai vào ô. Gợi ý chỉ bốc trong công thức chưa ghép ra, ưu tiên công thức ra thứ mới; chỉ khi hết mới tới cách ghép khác ra thứ đã có. Hộp chọn chỉ hiện yếu tố còn ghép được, nên không mất lượt vô ích.",
       "Đoạt tướng: mỗi lần ghép tiêu nguyên liệu, ghép sai cũng mất, không hoàn lại. Mỗi tuần có 7 tướng đề cử, mỗi ô chỉ hiện lời dẫn và số điểm, tên và chân dung chỉ hiện khi ghép ra.",
@@ -770,6 +770,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     tips: [
       "Phiếu phát ít, nên hãy đọc gợi ý trước khi ghép và tận dụng đủ 15 lần ghép của một lượt.",
       "Nghĩ theo nghĩa: hai hệ gặp nhau sinh ra gì (Hỏa gặp Thổ, Thủy gặp Mộc), rồi từ đó dẫn tới nghề và danh hiệu của tướng.",
+      "Muốn tri thức nghề mang một hệ, hãy ghép nó với vật mang hệ ấy, không phải nguyên tố thô. Ví dụ Giọt sương mang hệ Thủy.",
       "Dò công thức ở Hợp nguyên trước, rồi mới vào Đoạt tướng để khỏi phí nguyên liệu vì ghép sai.",
     ],
   },

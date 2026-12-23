@@ -12,8 +12,9 @@ import { useFullscreen } from "../FullscreenToggle";
 import AudioSettings from "./AudioSettings";
 import { MailIcon } from "@/components/ui";
 import { useMailBox } from "../mail/MailBox";
+import { CoinGlyph } from "./HeaderGold";
 
-export default function HeaderAccountMenu({ scene, account }: { scene: Scene; account: ShellAccount | null }) {
+export default function HeaderAccountMenu({ scene, account, gold }: { scene: Scene; account: ShellAccount | null; gold: string | null }) {
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
   const [openedAt, setOpenedAt] = useState(scene);
@@ -96,6 +97,13 @@ export default function HeaderAccountMenu({ scene, account }: { scene: Scene; ac
           <p className="text-caption text-[var(--on-wood-soft)]">
             {account ? "Đã trình danh" : "Tiến độ đang lưu trên trình duyệt này. Trình danh để giữ trên tài khoản."}
           </p>
+          {/* Dưới 1280px header không còn chỗ cho ô vàng (Shan 23/12/2026). */}
+          {gold !== null && (
+            <p className="mt-1.5 flex items-center gap-1.5 font-serif font-semibold text-[var(--title-on-wood)] tabular-nums min-[80rem]:hidden">
+              <CoinGlyph className="size-5 shrink-0" />
+              {gold} vàng
+            </p>
+          )}
         </div>
         <ul className="mt-1 flex flex-col">
           <li>
@@ -138,9 +146,9 @@ export default function HeaderAccountMenu({ scene, account }: { scene: Scene; ac
             </button>
             {settings && <AudioSettings />}
           </li>
-          {/* Điện thoại không có nút nổi toàn màn hình (quy tắc 21/11/2026), bật/tắt ở đây. */}
+          {/* Điện thoại, và máy tính bảng cầm dọc lúc đánh trận, không có nút nổi toàn màn hình: bật/tắt ở đây. */}
           {fullscreen.supported && (
-            <li className="sm:hidden">
+            <li className="lg:hidden">
               <button type="button" aria-pressed={fullscreen.active} onClick={() => { fullscreen.toggle(); setOpen(false); }} className={item}>
                 <svg aria-hidden viewBox="0 0 24 24" className="size-[18px] shrink-0 text-[var(--frame-bronze-hi)]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
                   <path d={fullscreen.active ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />

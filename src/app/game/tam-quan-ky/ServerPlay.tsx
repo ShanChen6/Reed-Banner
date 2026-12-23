@@ -17,7 +17,7 @@ import { PlayCard } from "../PlayCard";
 import { ReplayBar, useReplay } from "../Replay";
 import { lineAfterMove, type LineKind } from "./lines";
 import { KIND_NAME } from "./pieces";
-import { BOARD_ASPECT, BO_LINH, Board, captureOf, LEVEL_NAME, LEVELS, MapThumbs, MoveList, Options, RivalPicker, RivalPortraits, TqkLobby, SelectedPanel, SIDE_ART, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
+import { BOARD_ASPECT, BO_LINH, Board, captureOf, LEVEL_NAME, LEVELS, MapThumbs, MoveList, Options, PhoneRivalPrep, RivalPicker, RivalPortraits, TqkLobby, SelectedPanel, SIDE_ART, Speech, TqkSide, formatClock, pieceLabel, positionsFor, rivalById, type BoardMap } from "./parts";
 import { SERVER_ERROR, TQK_API, useServerMatch, type ServerKind } from "./useServerMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { RESULT_DELAY_MS, clockTickDue, moveSounds, playInTurn, resultCue } from "./sounds";
@@ -207,18 +207,23 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
     <RoomActions busy={s.busy} kind={roomKind} onFind={() => void s.find(clock, rivalId)} onHost={() => void s.host(clock, rivalId, roomKind)} onJoin={(code) => void s.join(code)} />
   );
 
+  const rewardOptions = (
+    <>
+      <Options label="Bạn cầm quân" value={human} onChange={setHuman}
+        options={[{ value: RED, label: `Đỏ, quân ${BO_LINH} (đi trước)` }, { value: BLUE, label: `Xanh, quân ${rivalById(rivalId).name}` }]} />
+      <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
+      {mapPicker}
+      <p className="text-caption text-on-wood-soft">
+        Ván chạy trên máy chủ, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
+      </p>
+    </>
+  );
   const setup = (
     <div className="flex flex-col gap-4">
       {kind === "reward" ? (
         <>
           <RivalPicker value={rivalId} onChange={onRival} />
-          <Options label="Bạn cầm quân" value={human} onChange={setHuman}
-            options={[{ value: RED, label: `Đỏ, quân ${BO_LINH} (đi trước)` }, { value: BLUE, label: `Xanh, quân ${rivalById(rivalId).name}` }]} />
-          <Options label="Độ khó" value={level} onChange={setLevel} options={LEVELS.map((v) => ({ value: v, label: `${LEVEL_NAME[v]}, ${GOLD[v]} vàng` }))} />
-          {mapPicker}
-          <p className="text-caption text-on-wood-soft">
-            Ván chạy trên máy chủ, không giới hạn giờ. Thắng được vàng theo độ khó, tối đa {REWARDS_PER_DAY} ván có vàng mỗi ngày.
-          </p>
+          {rewardOptions}
           <Button disabled={s.busy} onClick={() => void s.startAi(level, rivalId, human)}>Vào trận đấu {rivalById(rivalId).name}</Button>
         </>
       ) : (
@@ -290,13 +295,19 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
     return (
       <>
         <section className="ui-frame p-4 max-sm:hidden" aria-label="Chuẩn bị ván">{setup}</section>
-        {phone && (
+        {phone && kind === "reward" && (
+          <PhoneRivalPrep rivalId={rivalId} onRival={onRival} summary={`${LEVEL_NAME[level]}, ${GOLD[level]} vàng`} busy={s.busy} error={errorLine}
+            onStart={() => void s.startAi(level, rivalId, human)}>
+            {rewardOptions}
+          </PhoneRivalPrep>
+        )}
+        {phone && kind === "online" && (
           <>
             {/* Điện thoại (Shan 17/12/2026: nút đứng trơ sát hàng thẻ như bị đè): bọc khung như các thẻ khác. */}
             <section className="phone-grow ui-frame flex flex-col items-center justify-center gap-3 p-4 text-center sm:hidden" aria-label="Chuẩn bị ván">
-              <p className="font-serif text-lg font-bold text-title-on-wood">{kind === "reward" ? `Đấu ${rivalById(rivalId).name}, ${LEVEL_NAME[level]}` : "Đấu người"}</p>
+              <p className="font-serif text-lg font-bold text-title-on-wood">Đấu người</p>
               <Button aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="w-full">Chuẩn bị ván</Button>
-              {kind === "online" && <div className="mt-2 flex min-h-0 w-full flex-1 flex-col text-left">{rooms}{errorLine}</div>}
+              <div className="mt-2 flex min-h-0 w-full flex-1 flex-col text-left">{rooms}{errorLine}</div>
             </section>
             <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">{setup}</BottomSheet>
           </>
@@ -346,7 +357,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
   );
 
   return (
-    <PlayCard className="sm:mt-5">
+    <PlayCard live={!result} className="sm:mt-5">
       <DuelLayout
         aspect={BOARD_ASPECT}
         leftCard={side(bottom)}
@@ -371,7 +382,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
         rightExtra={
           <>
             {top === RED && <Speech speech={speech} />}
-            <p className="text-caption text-on-wood-soft">
+            <p className="text-caption text-on-wood-soft max-sm:px-2 max-sm:pb-1.5">
               {stoodIn ? `Chưa có ai vào nên ${rival.name} vào đấu thay. ` : ""}{prize ? `Thắng được ${prize} vàng.` : "Phòng tự mở, đấu giao hữu, không có vàng."}
             </p>
           </>

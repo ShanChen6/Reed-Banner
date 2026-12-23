@@ -34,7 +34,7 @@ import { Button } from "@/components/ui";
 import { FrameDialog, TurnRing, TurnRun } from "@/components/game-ui";
 import { LockIcon, ScrollTextIcon } from "@/components/ui/icons";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
-import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { ELEMENT_NAME } from "../battle/labels";
 import { Board, REGION_COLOR, regionName } from "./Board";
@@ -105,28 +105,40 @@ function LogList({ lines }: { lines: readonly { readonly n: number; readonly tex
   );
 }
 
-/** Nút chọn bậc nhà bằng tranh kèm giá. Thiếu tiền hay chưa hùng cứ thì vẫn hiện nhưng khóa (Shan 23/12/2026). */
-function LevelButton({ level, label, cost, lock, element, color, disabled, onClick }: {
+/** Đủ sáu bậc trên một hàng, ô co theo bề rộng hộp hỏi; điện thoại lòng bàn hẹp nên xếp ba cột hai hàng cho đủ chỗ. */
+const LEVEL_ROW = "flex w-full justify-center gap-1 max-sm:grid max-sm:grid-cols-3 max-sm:justify-items-stretch";
+
+/**
+ * Nút chọn bậc nhà bằng tranh kèm giá. Ô nào cũng hiện đủ mọi bậc (Shan 23/12/2026): bậc đã có, thiếu tiền hay chưa giữ đủ dãy
+ * đất thì khóa kèm lý do; bậc đang có viền vàng và ghi "Đang có".
+ */
+function LevelButton({ level, label, cost, lock, owned, element, color, disabled, onClick }: {
   level: number;
   label: string;
   cost: number;
   /** Vì sao chưa chọn được. */
   lock: string | null;
+  /** Bậc nhà đang có (`now`) hay đã qua (`past`): không bấm được, không ghi giá. */
+  owned?: "now" | "past";
   element: DtkState["players"][number]["element"];
   color: string;
   disabled: boolean;
   onClick: () => void;
 }) {
+  const text = owned ? `${label}: ${owned === "now" ? "đang có" : "đã xây qua"}` : lock ? `${label}: ${lock}` : label;
   return (
     <button
       type="button"
-      disabled={disabled || lock !== null}
+      disabled={disabled || lock !== null || owned !== undefined}
       onClick={onClick}
-      aria-label={`${label} ${money(cost)}${lock ? `, ${lock}` : ""}`}
-      title={lock ? `${label}: ${lock}` : label}
-      className="ui-frame-inset relative flex w-[3.5rem] flex-col items-center gap-0.5 rounded-lg border border-frame-line p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed"
+      aria-label={owned ? text : `${label} ${money(cost)}${lock ? `, ${lock}` : ""}`}
+      title={text}
+      className={cn(
+        "ui-frame-inset relative flex w-full max-w-[3.75rem] max-sm:max-w-none min-w-0 flex-col items-center gap-0.5 rounded-lg border p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed",
+        owned === "now" ? "border-frame-gold-hi" : "border-frame-line",
+      )}
     >
-      <span className={cn("flex flex-col items-center gap-0.5", lock && "opacity-45 grayscale")}>
+      <span className={cn("flex flex-col items-center gap-0.5", (lock || owned === "past") && "opacity-45 grayscale")}>
         {level === 0 ? (
           <span aria-hidden className="grid size-8 place-items-center">
             <span className="size-6 rounded-sm border-2 border-black/30" style={{ background: color }} />
@@ -134,7 +146,7 @@ function LevelButton({ level, label, cost, lock, element, color, disabled, onCli
         ) : (
           <House level={level} element={element} color={color} className="size-8" />
         )}
-        <span aria-hidden className="text-caption tabular-nums text-frame-gold">{cost.toLocaleString("vi-VN")}</span>
+        <span aria-hidden className="text-caption whitespace-nowrap tabular-nums text-frame-gold">{owned === "now" ? "Đang có" : owned ? "Đã qua" : cost.toLocaleString("vi-VN")}</span>
       </span>
       {lock && <LockIcon className="absolute right-0.5 top-0.5 size-4 text-on-wood" />}
     </button>
@@ -147,6 +159,8 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
   const [logOpen, setLogOpen] = useState(false);
   // Từ 1280px (Shan 13/12/2026): bàn giữa cao bằng khung, các nhà hai bên, lệnh của lượt nằm trong lòng bàn.
   const wide = useMediaQuery(DESKTOP_FIT_QUERY);
+  // Điện thoại: ô không ghi tên và giá, nên khi phải chọn ô thì chạm lần đầu mở thẻ thông tin, nút trong thẻ (hay chạm lần nữa) mới chọn.
+  const phone = useMediaQuery(PHONE_QUERY);
   const pb = usePlayback(state, me === undefined ? controls : (seat) => seat === me);
   useEffect(() => onPlaying?.(pb.playing), [pb.playing, onPlaying]);
   const ph = state.phase;
@@ -195,9 +209,15 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
 
   const tap = (i: number) => {
     if (can && pickable?.has(i)) {
-      if (ph.k === "raise") mark(selling.includes(i) ? selling.filter((x) => x !== i) : [...selling, i]);
-      else onAction({ t: "pick", tile: i });
-      setSelected(null);
+      if (ph.k === "raise") {
+        const off = selling.includes(i);
+        mark(off ? selling.filter((x) => x !== i) : [...selling, i]);
+        setSelected(phone && !off ? i : null);
+      } else if (phone && selected !== i) setSelected(i);
+      else {
+        onAction({ t: "pick", tile: i });
+        setSelected(null);
+      }
       return;
     }
     setSelected((cur) => (cur === i ? null : i));
@@ -213,7 +233,8 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
   const dismiss = (e: MouseEvent) => {
     if (selected !== null && !(e.target as Element).closest("button, [data-tile-card]")) setSelected(null);
   };
-  const tileCard = (className?: string) => selected !== null && <TileCard state={pb.view} tile={selected} onClose={() => setSelected(null)} className={className} />;
+  const tileCard = (className?: string) => selected !== null && <TileCard state={pb.view} tile={selected} onClose={() => setSelected(null)} className={className}
+    action={phone && can && ph.k === "pick" && pickable?.has(selected) && <Button className="self-end" onClick={() => tap(selected)}>Chọn ô này</Button>} />;
 
   const lines = useMemo(
     () => log.flatMap((e) => { const text = e.n > pb.shownN || (e.k === "move" && !e.back) ? null : eventText(e, state); return text ? [{ n: e.n, text }] : []; }).reverse(),
@@ -260,16 +281,16 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         );
       case "buy": {
         const price = priceOf(ph.tile);
-        const top = isScenic(ph.tile) ? 0 : MAX_LEVEL_ON_BUY;
+        const top = isScenic(ph.tile) ? 0 : MAX_LEVEL;
         return (
           <>
             {/* Shan 13/12/2026: chọn bậc bằng tranh nhà kèm giá, bấm là mua luôn bậc đó. Shan 19/12/2026: bỏ tên bậc cho gọn,
                 chỉ còn tranh và giá; tên ở nhãn đọc màn hình và chú thích, bậc nhà giải thích trong Hướng dẫn. */}
-            <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Mua đất">
+            <div className={LEVEL_ROW} role="group" aria-label="Mua đất">
               {Array.from({ length: top + 1 }, (_, l) => {
                 const cost = price + buildCostBetween(ph.tile, 0, l);
                 return (
-                  <LevelButton key={l} level={l} label={l === 0 ? "Mua đất" : `Mua và dựng ${LEVEL_NAME[l]}`} cost={cost} lock={short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "buy", level: l })} />
+                  <LevelButton key={l} level={l} label={l === 0 ? "Mua đất" : `Mua và dựng ${LEVEL_NAME[l]}`} cost={cost} lock={l > MAX_LEVEL_ON_BUY ? "phải mua đất rồi xây dần, lên Trang ấp cần giữ đủ cả dãy đất" : short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "buy", level: l })} />
                 );
               })}
             </div>
@@ -282,12 +303,11 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         const cap = levelCap(state, ph.tile, seat);
         return (
           <>
-            <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Xây thêm">
-              {Array.from({ length: MAX_LEVEL - plot.level }, (_, k) => {
-                const l = plot.level + 1 + k;
-                const cost = buildCostBetween(ph.tile, plot.level, l);
+            <div className={LEVEL_ROW} role="group" aria-label="Xây thêm">
+              {LEVEL_NAME.map((name, l) => {
+                const cost = l > plot.level ? buildCostBetween(ph.tile, plot.level, l) : 0;
                 return (
-                  <LevelButton key={l} level={l} label={`Xây lên ${LEVEL_NAME[l]}`} cost={cost} lock={l > cap ? "cần giữ đủ cả dãy đất" : short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "build", level: l })} />
+                  <LevelButton key={l} level={l} label={l > plot.level ? `Xây lên ${name}` : name} owned={l === plot.level ? "now" : l < plot.level ? "past" : undefined} cost={cost} lock={l > cap ? "cần giữ đủ cả dãy đất" : short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "build", level: l })} />
                 );
               })}
             </div>
@@ -379,8 +399,9 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         {tileCard("absolute right-0 top-1/2 z-30 w-[min(17rem,24cqw)] min-w-52 -translate-y-1/2 shadow-lg")}
         {opening}
         {/* Thao tác phụ ra khỏi bảng lệnh, nằm ở khoảng trống bên trái giữa hai thẻ nhà (Shan 14/12/2026: bảng giữa chỉ còn xúc xắc
-            và lệnh lượt). Một hàng nút icon, để thẻ nhà nhiều dãy đất cao lên cũng không bị che (23/12/2026). */}
-        <div className="absolute left-0 top-1/2 z-20 flex -translate-y-1/2 gap-2" role="toolbar" aria-label="Thao tác">
+            và lệnh lượt). Một hàng nút icon, để thẻ nhà nhiều dãy đất cao lên cũng không bị che (23/12/2026).
+            Cửa sổ thấp thì hai thẻ nhà gần chạm nhau, hàng nút dời sang góc trống cạnh thẻ trên. */}
+        <div className="absolute top-1/2 left-0 z-20 flex -translate-y-1/2 gap-2 [@media(max-height:760px)]:top-0 [@media(max-height:760px)]:left-[18rem] [@media(max-height:760px)]:translate-y-0" role="toolbar" aria-label="Thao tác">
           <Button variant="secondary" size="icon" title="Nhật ký" aria-label="Nhật ký" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
             <ScrollTextIcon className="size-5" aria-hidden />
           </Button>
@@ -400,12 +421,12 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
       {dice()}
       <p aria-hidden className="text-sm font-semibold leading-snug">{pb.playing && lines[0] ? lines[0].text : prompt}</p>
       {status && <div className="text-caption text-on-wood-soft">{status}</div>}
-      {buttons && <div className="flex flex-wrap items-center justify-center gap-1.5">{buttons}</div>}
+      {buttons && <div className="flex w-full flex-wrap items-center justify-center gap-1.5">{buttons}</div>}
     </div>
   );
   return (
     <div className="relative flex flex-col gap-3 lg:flex-row lg:items-start" onClick={dismiss}>
-      <div className="relative mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
+      <div className="relative mx-auto w-full max-w-[min(var(--dtk-narrow-board,100%),46rem)] lg:flex-1">
         <Board state={pb.view} pickable={pickable} selected={selected} marked={new Set(selling)} onTile={tap}
           center={<>{phoneCenter}<div className="contents max-sm:hidden">{center}</div></>} />
         {omenCard}
@@ -414,13 +435,17 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
       <div className="flex w-full flex-col gap-3 lg:w-80 lg:shrink-0">
         <p role="status" aria-live="polite" className="sr-only">{prompt}</p>
         <section className="ui-frame-inset flex flex-col gap-2 p-3 max-sm:hidden" aria-label="Lượt hiện tại">
-          <p aria-hidden className="font-semibold text-on-wood">{prompt}</p>
+          <div className="flex items-start justify-between gap-2">
+            <p aria-hidden className="min-w-0 font-semibold text-on-wood">{prompt}</p>
+            {/* Máy tính bảng: nút đầu hàng đứng cạnh lời hỏi để không phải cuộn xuống dưới danh sách nhà (Shan 23/12/2026). */}
+            {toolbar && <div className="flex shrink-0 gap-2" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
+          </div>
           {status && <div className="text-caption text-on-wood-soft">{status}</div>}
           {buttons && <div className="flex flex-wrap gap-2">{buttons}</div>}
         </section>
         {tileCard()}
         <PlayersPanel state={pb.view} me={me} timer={pb.playing ? undefined : timer} run={pb.run ?? undefined} />
-        {toolbar && <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
+        {toolbar && <div className="flex flex-wrap gap-2 sm:hidden" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
         <section className="ui-frame-inset p-3" aria-label="Nhật ký ván">
           <h2 className="mb-1 text-caption font-semibold text-frame-gold">Nhật ký</h2>
           <LogList lines={lines} />
@@ -508,7 +533,7 @@ function SeatCard({ state, seat, me, timer, run, className }: { state: DtkState;
 
 function PlayersPanel({ state, me, timer, run }: { state: DtkState; me?: number; timer?: SeatTimer; run?: PlayRun }) {
   return (
-    <ul className="flex flex-col gap-1.5" aria-label="Các nhà">
+    <ul className="flex flex-col gap-1.5 sm:max-lg:grid sm:max-lg:grid-cols-2" aria-label="Các nhà">
       {state.players.map((pl, i) => {
         const active = state.turn === i && state.phase.k !== "ended";
         const lands = ownedTiles(state, i).length;
@@ -529,7 +554,7 @@ function PlayersPanel({ state, me, timer, run }: { state: DtkState; me?: number;
               </p>
               {!pl.out && <WinThreats state={state} seat={i} />}
             </div>
-            <span className="text-caption text-on-wood-soft">{ELEMENT_NAME[pl.element]}, {DTK_COLORS.find((c) => c.id === colorOf(state, i))!.name.toLowerCase()}</span>
+            <span className="text-caption text-on-wood-soft sm:max-lg:hidden">{ELEMENT_NAME[pl.element]}, {DTK_COLORS.find((c) => c.id === colorOf(state, i))!.name.toLowerCase()}</span>
           </li>
         );
       })}

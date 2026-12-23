@@ -7,7 +7,7 @@
 import { BookOpenIcon, buttonVariants, CircleHelpIcon, MapIcon, ScrollTextIcon, SwordsIcon, XIcon } from "@/components/ui";
 import type { ComponentType, ReactNode } from "react";
 import { FitPages, StickyTabBar, type FitUnit } from "@/components/game-ui";
-import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { ANY_PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { GuideSheetButton } from "../ModeGuide";
 import Image from "next/image";
 import {
@@ -745,17 +745,17 @@ export function AtlasHeader({
   supply: number;
   onView: (v: AtlasView) => void;
 }) {
-  const phone = useMediaQuery(PHONE_QUERY);
+  const phone = useMediaQuery(ANY_PHONE_QUERY);
   const tabs: readonly { v: AtlasView; label: string }[] = [
     { v: "atlas", label: "Bản đồ" },
     { v: "mission", label: "Nhiệm vụ" },
     { v: "codex", label: "Sử ký" },
     { v: "raid", label: "Tái đấu" },
-    // Điện thoại: thẻ Hướng dẫn thành nút "?" mở bảng trượt (Shan chọn 5B, 21/11/2026).
+    // Điện thoại (cả khi xoay ngang): thẻ Hướng dẫn thành nút "?" mở bảng trượt (Shan chọn 5B, 21/11/2026).
     ...(phone ? [] : [{ v: "guide" as const, label: "Hướng dẫn" }]),
   ];
   const tabClass = (active: boolean) =>
-    `atlas-tab flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-caption leading-none font-bold tracking-wide whitespace-nowrap uppercase max-sm:tracking-normal max-sm:normal-case sm:h-12 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm ${
+    `atlas-tab flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-caption leading-none font-bold tracking-wide whitespace-nowrap uppercase max-sm:tracking-normal max-sm:normal-case sm:h-12 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm sm:max-lg:gap-1 sm:max-lg:px-1 sm:max-lg:text-caption sm:max-lg:tracking-normal ${
       active ? "atlas-tab-active" : ""
     }`;
   return (
@@ -804,7 +804,7 @@ export function AtlasHeader({
               className={tabClass(view === t.v)}
             >
               <TabIcon kind={t.v} />
-              <span className="ui-icon-label">{t.label}</span>
+              <span className="ui-icon-label max-w-full truncate">{t.label}</span>
             </button>
           ))}
           {phone && <GuideSheetButton scene="CAMPAIGN" className={`${tabClass(false)} h-auto! w-11`} />}

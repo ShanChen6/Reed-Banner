@@ -8,8 +8,9 @@ import { ELEMENTS, PROFESSIONS, type Element, type Profession } from "@/core";
 import { Select, XIcon } from "@/components/ui";
 import { Pagination, useFitPageSize } from "@/components/ui/Pagination";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useWarmPages } from "@/lib/warmImages";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
-import { HeroPickCard } from "../art/HeroPickCard";
+import { heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import {
   isFiltered,
@@ -31,6 +32,8 @@ const TEAM_FILTER_NAME: Readonly<Record<Exclude<TeamFilter, "all">, string>> = {
 const HERO_PAGE = 15;
 /** Danh sách đứng cạnh phần chi tiết trong khung cao cố định: số tướng mỗi trang tính theo chỗ trống, không cuộn. */
 const SIDE_BY_SIDE = "(min-width: 1024px)";
+
+const entryImages = (e: RosterEntry) => heroArtUrls(e.id);
 
 const toggle = <T,>(list: readonly T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -100,6 +103,7 @@ export default function HeroList({
     setPage(pageOfSelected);
   }
   const current = Math.min(page, pages - 1);
+  useWarmPages(shown, current, pageSize, entryImages);
   const visible = shown.slice(current * pageSize, (current + 1) * pageSize);
 
   // Lưới dùng roving tabindex: Tab vào một thẻ, mũi tên đi trong lưới, Home/End về đầu/cuối.

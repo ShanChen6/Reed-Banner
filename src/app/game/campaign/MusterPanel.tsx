@@ -19,6 +19,7 @@ import {
 } from "@/core";
 import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui";
+import { AtlasCorners } from "./AtlasFrame";
 import { BasisBadge, FACTION_STATUS_TEXT } from "./StoryBeats";
 
 const FOCUS =
@@ -51,10 +52,11 @@ export default function MusterPanel({
   return (
     <section
       aria-labelledby="muster-title"
-      className="flex flex-col gap-3 rounded-xl border-2 border-frame-gold ui-surface-wood p-4"
+      className="flex flex-col gap-3 atlas-frame atlas-frame-paper ui-on-paper p-4"
     >
+      <AtlasCorners />
       <header>
-        <p className="text-kicker text-frame-gold">
+        <p className="text-kicker text-lacquer">
           Tổng kết Chương III – Hội quân Hoa Lư
         </p>
         <h2 id="muster-title"
@@ -70,7 +72,7 @@ export default function MusterPanel({
       </header>
 
       <div>
-        <h3 className="text-sm font-semibold text-frame-gold">
+        <h3 className="text-sm font-semibold text-lacquer">
           Thế cục sứ quân
         </h3>
         <ul className="mt-1 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-5">
@@ -85,7 +87,7 @@ export default function MusterPanel({
           ).map(([label, n]) => (
             <li
               key={label}
-              className="rounded-lg border border-frame-line-soft bg-wood-inset p-2"
+              className="rounded-lg atlas-route border p-2"
             >
               <span className="block text-lg font-black text-on-wood">
                 {n}
@@ -106,8 +108,8 @@ export default function MusterPanel({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm">
-          <h3 className="font-semibold text-frame-gold">Đội hình</h3>
+        <div className="rounded-lg atlas-route border p-2 text-sm">
+          <h3 className="font-semibold text-lacquer">Đội hình</h3>
           <p className="text-on-wood">
             Đinh Bộ Lĩnh cấp {profile.main.level}
           </p>
@@ -131,10 +133,10 @@ export default function MusterPanel({
             Đổi đội ở Doanh Trại, thẻ Đội hình.
           </p>
         </div>
-        <div className="rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm">
-          <h3 className="font-semibold text-frame-gold">Tài nguyên</h3>
+        <div className="rounded-lg atlas-route border p-2 text-sm">
+          <h3 className="font-semibold text-lacquer">Tài nguyên</h3>
           <p className="text-on-wood">
-            {profile.gold} vàng, {campaign.supply}/{CAMPAIGN_FOOD_MAX} lương
+            {profile.gold.toLocaleString("vi-VN")} vàng, {campaign.supply}/{CAMPAIGN_FOOD_MAX} lương
           </p>
           {missingFood > 0 && (
             <button
@@ -150,7 +152,7 @@ export default function MusterPanel({
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-frame-gold">
+        <h3 className="text-sm font-semibold text-lacquer">
           Hai tuyến đã mở
         </h3>
         <p className="text-caption text-on-wood-soft">
@@ -164,7 +166,7 @@ export default function MusterPanel({
             return (
               <li
                 key={route.id}
-                className="flex flex-col gap-1 rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm"
+                className="flex flex-col gap-1 rounded-lg atlas-route border p-2 text-sm"
               >
                 <p className="font-bold text-on-wood">
                   {route.name}, Chương {route.chapter === 4 ? "IV" : "V"}
@@ -190,18 +192,20 @@ export default function MusterPanel({
         </ul>
       </div>
 
-      <details className="text-sm">
-        <summary
-          className={`flex min-h-11 cursor-pointer items-center font-semibold text-frame-gold ${FOCUS}`}
-        >
-          Còn {remaining.length}/24 nhiệm vụ cho cuộc bình loạn toàn quốc
-        </summary>
-        <ul className="mt-1 grid gap-0.5 text-caption text-on-wood-soft sm:grid-cols-2">
-          {remaining.map((id) => (
-            <li key={id}>{missionLabel(id)}</li>
-          ))}
-        </ul>
-      </details>
+      {remaining.length > 0 && (
+        <details className="text-sm">
+          <summary
+            className={`flex min-h-11 cursor-pointer items-center font-semibold text-lacquer ${FOCUS}`}
+          >
+            Còn {remaining.length}/24 nhiệm vụ cho cuộc bình loạn toàn quốc
+          </summary>
+          <ul className="mt-1 grid gap-0.5 text-caption text-on-wood-soft sm:grid-cols-2">
+            {remaining.map((id) => (
+              <li key={id}>{missionLabel(id)}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       {footer && <div className="flex justify-end">{footer}</div>}
     </section>
   );

@@ -17,7 +17,7 @@ import {
   type Profession,
   type SkillDef,
 } from "@/core";
-import { BottomSheet, ModeBanner, ModeLoading, ModeScreen, OrnateFrame, SectionTitle } from "@/components/game-ui";
+import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, SectionTitle } from "@/components/game-ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { buttonVariants } from "@/components/ui";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
@@ -34,6 +34,7 @@ import { fighterOf } from "../profile/HeroDetail";
 import { ownedIds } from "../profile/roster";
 import { useProfile } from "../profile/useProfile";
 import { SceneLink } from "../SceneContext";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { bestChains, comboLinks, groupChains, comboMember, crossLinksWith, type ComboChain, type ComboLink, type ComboMember } from "./links";
 
 const passiveName = (p: PassiveRef) => (p.kind === "combo" ? COMBO_PASSIVES[p.id].name : CHASE_PASSIVES[p.id].name);
@@ -84,8 +85,8 @@ export default function CombosScreen() {
 
   if (!profile)
     return (
-      <ModeScreen label="Hợp Kích">
-        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang tải Hợp Kích…" />
+      <ModeScreen label="Hợp Kích" card fit="scroll">
+        {loadError ? <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được hồ sơ. Xin tải lại trang.</p> : <SceneSkeleton scene="COMBOS" label="Đang tải Hợp Kích…" />}
       </ModeScreen>
     );
 

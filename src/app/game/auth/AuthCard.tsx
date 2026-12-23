@@ -7,24 +7,23 @@ import { ParchmentScroll, ScrollSeal } from "../scroll/ParchmentScroll";
 import { OnArrival } from "./AuthLinks";
 import styles from "./AuthCard.module.css";
 
+/** Mọi thư (Trình danh, Ghi danh, Đổi, Quên, Đặt lại mật lệnh) cùng một khổ rộng, cao gần bằng cửa sổ, không phải cuộn trên máy tính
+ *  (Shan 23/12/2026). */
 export function AuthCard({
   title,
   subtitle,
   oauthError,
-  tall = false,
   children,
 }: {
   title: string;
   /** Một câu nghiêng dưới tiêu đề, như lời đề thư. */
   subtitle?: string;
   oauthError?: boolean;
-  /** Thư rộng, cao gần bằng cửa sổ và không phải cuộn trên máy tính (Shan 23/12/2026: Trình danh, Ghi danh, Đổi mật lệnh). */
-  tall?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <main className={`ui-mode-screen ${styles.screen}`}>
-      <ParchmentScroll fill={tall} className={tall ? `${styles.scroll} ${styles.tall}` : styles.scroll} bodyClassName={`ui-on-paper ${styles.body} ${tall ? styles.bodyTall : ""}`}>
+      <ParchmentScroll fill className={`${styles.scroll} ${styles.tall}`} bodyClassName={`ui-on-paper ${styles.body} ${styles.bodyTall}`}>
         <header className={styles.head}>
           <h1 className={styles.title}>{title}</h1>
           {subtitle && <p className={styles.sub}>{subtitle}</p>}

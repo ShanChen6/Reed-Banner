@@ -9,7 +9,6 @@ import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import StatRadar from "./StatRadar";
 import { useState } from "react";
 import {
-  activeBonuses,
   characterSkills,
   dinhBoLinhUltimate,
   equippedItems,
@@ -38,7 +37,6 @@ import {
   itemStat,
   mainCharacter,
   SLOT_STAT,
-  type ActiveBonus,
   type FighterConfig,
   type GearItem,
   type GearSlot,
@@ -84,12 +82,6 @@ export function slotItem(profile: Profile, id: string, slot: GearSlot, professio
 }
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-
-function bonusText(b: ActiveBonus): string {
-  const what = b.kind === "set" ? `Bộ ${getGearSet(b.id)?.name ?? b.id}` : `Cộng hưởng ${ELEMENT_NAME[b.id as keyof typeof ELEMENT_NAME]}`;
-  const parts = (Object.entries(b.bonus) as [GearStat, number][]).map(([s, v]) => `${STAT_NAME[s]} +${pct(v)}`);
-  return `${what} (${b.level} món): ${parts.join(", ")}`;
-}
 
 type Sub = "overview" | "skills" | "details";
 const SUBS: readonly { id: Sub; name: string }[] = [
@@ -246,7 +238,7 @@ export default function HeroDetail({
           <Overview profile={profile} id={id} fighter={fighter} bare={bare} busy={busy} onAction={onAction} />
         )}
         {sub === "skills" && <Skills profile={profile} id={id} fighter={fighter} busy={busy} onAction={onAction} />}
-        {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} worn={worn} heroOpener={heroOpener} />}
+        {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} heroOpener={heroOpener} />}
       </div>
       </div>
       </div>
@@ -268,7 +260,7 @@ function TeamControl({
   const [open, setOpen] = useState<string | null>(null);
   if (id === MAIN_ID)
     return (
-      <span className="barracks-pill is-gold">
+      <span className="barracks-pill is-gold tab-land:hidden!">
         <TeamGlyph className="size-4" /> Chủ tướng, luôn ra trận
       </span>
     );
@@ -616,9 +608,8 @@ function SkillUpgrade({
   );
 }
 
-function Details({ profile, id, fighter, bare, worn, heroOpener }: { profile: Profile; id: string; fighter: FighterConfig; bare: FighterConfig; worn: readonly GearItem[]; heroOpener?: (id: string) => (() => void) | null }) {
+function Details({ profile, id, fighter, bare, heroOpener }: { profile: Profile; id: string; fighter: FighterConfig; bare: FighterConfig; heroOpener?: (id: string) => (() => void) | null }) {
   const p = progressOf(profile, id);
-  const bonuses = activeBonuses(worn);
   const ultimate = id === MAIN_ID ? dinhBoLinhUltimate(profile.profession, profile.element) : personalSkillOf(id);
   const rows: readonly [string, number, number][] = [
     ["Máu", bare.maxHp, fighter.maxHp],
@@ -649,15 +640,6 @@ function Details({ profile, id, fighter, bare, worn, heroOpener }: { profile: Pr
           ))}
         </tbody>
       </table>
-      {bonuses.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-success" aria-label="Thưởng bộ và cộng hưởng đang kích hoạt">
-          {bonuses.map((b) => (
-            <li key={`${b.kind}-${b.id}-${b.level}`} className="flex items-center gap-1.5">
-              {b.kind === "set" ? <SetEmblem set={b.id} className="size-5 shrink-0" /> : "✦"} {bonusText(b)}
-            </li>
-          ))}
-        </ul>
-      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         <dt className="text-[var(--on-wood-soft)]">Nguyên tố</dt>
         <dd>{ELEMENT_NAME[fighter.element]}</dd>

@@ -8,7 +8,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { BAG_LIMIT, CAMPAIGN_FOOD_MAX, GEAR_SETS } from "@/core";
-import { ModeBanner, ModeLoading, ModeScreen, OrnateFrame, StickyTabBar } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, OrnateFrame, StickyTabBar } from "@/components/game-ui";
 import { Alert } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import ShopPanel from "../battle/ShopPanel";
@@ -16,6 +16,7 @@ import GearStore from "./GearStore";
 import ItemsStore from "./ItemsStore";
 import { useProfile } from "../profile/useProfile";
 import { useScene } from "../SceneContext";
+import { SceneSkeleton } from "../SceneSkeleton";
 
 type Tab = "heroes" | "gear" | "items";
 
@@ -27,9 +28,9 @@ export default function ShopScreen() {
 
   if (!profile)
     return (
-      <ModeScreen label="Cửa Hàng">
+      <ModeScreen label="Cửa Hàng" card fit="scroll">
         <h1 className="sr-only">Cửa Hàng</h1>
-        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang mở Cửa Hàng…" sections={2} tabs={3} />
+        {loadError ? <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được hồ sơ. Xin tải lại trang.</p> : <SceneSkeleton scene="SHOP" label="Đang mở Cửa Hàng…" />}
       </ModeScreen>
     );
 

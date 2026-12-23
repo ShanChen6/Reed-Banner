@@ -36,11 +36,12 @@ import type { OtherCaravan, TradeView } from "@/server/trade";
 import { Alert, Button, ChoiceChip, ClockIcon, Input, MapIcon, Select, ShipIcon, Tabs, TrophyIcon, XIcon } from "@/components/ui";
 import { QuantityField } from "@/components/ui/QuantityField";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { FrameDialog, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, usePhoneFill } from "@/components/game-ui";
+import { FrameDialog, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen, usePhoneFill } from "@/components/game-ui";
 import { RANK_REWARD_GOLD, RANK_REWARD_STONES, REWARD_TIERS } from "@/core";
 import { ItemIcon } from "../art/items";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { ModeGuideTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { MODE_TEXT } from "../modeInfo";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
@@ -151,7 +152,7 @@ export default function TradeScreen() {
             <Alert>{error}</Alert>
           </>
         ) : (
-          <ModeSkeleton guide={guideFirst("TRADE")} label="Đang mở sổ buôn…" layout="map" />
+          <SceneSkeleton scene="TRADE" label="Đang mở sổ buôn…" />
         )}
       </ModeScreen>
     );
@@ -463,7 +464,7 @@ function TravelPanel({ view, serverNow, fit }: { view: TradeView; serverNow: num
     .sort((a, b) => b.buy - a.buy)
     .map((q) => ({ id: q.item, price: q.buy, change: q.change, note: `kho ${q.stock}` }));
   const { areaRef, pageSize } = useFitPageSize(fit, 999);
-  const paged = usePagedItems(others, pageSize);
+  const paged = usePagedItems(others, pageSize, 0, (o) => goodsImages(o.id));
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-col gap-1.5">
@@ -669,7 +670,7 @@ function Market(props: {
   });
   // Từ 1280px lưới hai cột chia trang theo chiều cao cột (Shan chọn 14/12/2026); màn hẹp hiện hết.
   const { areaRef, pageSize } = useFitPageSize(props.fit, 999);
-  const paged = usePagedItems(sorted, pageSize);
+  const paged = usePagedItems(sorted, pageSize, 0, goodsImages);
   const maxOf = (id: TradeItemId) => {
     const q = byItem.get(id);
     if (!q) return 0;
@@ -704,7 +705,7 @@ function Market(props: {
         <>
           {/* Điện thoại xoay ngang: Mua/Bán và cách xếp chung một hàng (cuộn ngang nếu chật) để còn chỗ cho thẻ hàng. */}
           <div className="flex flex-wrap items-center justify-between gap-2 landscape-short:flex-nowrap landscape-short:overflow-x-auto">
-            <div className="min-w-0 max-sm:flex-1">
+            <div className="min-w-0 max-sm:flex-1 landscape-short:shrink-0">
             <Tabs<"buy" | "sell">
               label="Mua hay bán"
               size="sm"
@@ -786,13 +787,15 @@ const TIER_ORDER = { treasure: 0, fine: 1, common: 2 } as const;
 /** Viền ô hình theo phẩm cấp. */
 const TIER_FRAME = { common: "border-frame-line", fine: "border-jade", treasure: "border-frame-gold-hi" } as const;
 
+const goodsImages = (id: TradeItemId) => [`/art/trade/goods/${id}.webp`];
+
 /** Ô hình món hàng: tranh Shan vẽ ở public/art/trade/goods/<id>.webp (160 px nền trong), viền theo phẩm cấp. */
 function GoodsIcon({ id, count, small = false }: { id: TradeItemId; count: number | null; small?: boolean }) {
   const it = tradeItem(id);
   return (
     <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-wood-lo ${small ? "size-7 border" : "size-11 border-2 sm:size-14"} ${TIER_FRAME[it.tier]}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng tĩnh 160px, dùng lại ở mọi thẻ */}
-      <img src={`/art/trade/goods/${id}.webp`} alt="" className="size-full object-contain p-0.5" draggable={false} loading="lazy" />
+      <img src={`/art/trade/goods/${id}.webp`} alt="" className="size-full object-contain p-0.5" draggable={false} decoding="sync" />
       {count !== null && <span className="absolute bottom-0 left-0 rounded-tr-control bg-wood/90 px-1 text-[11px] leading-tight text-on-wood tabular-nums">{count}</span>}
     </span>
   );
@@ -824,9 +827,10 @@ function GoodsCard({ id, q, tab, have, open, onClick }: { id: TradeItemId; q: Ma
     >
       <GoodsIcon id={id} count={count} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {/* Tên một dòng, dài thì cắt "…" (Shan 17/12/2026); hàng bày theo phiên chỉ còn icon đồng hồ nhỏ thay dòng chữ. */}
-        <b className="flex min-w-0 items-center gap-1 pr-5 leading-tight" title={q?.rotating ? `${it.name}, bày theo phiên` : it.name}>
-          <span className="truncate">{it.name}</span>
+        {/* Tên một dòng, dài thì cắt "…" (Shan 17/12/2026); điện thoại ô hẹp nên cho xuống hai dòng, đọc đủ tên (23/12/2026).
+            Hàng bày theo phiên chỉ còn icon đồng hồ nhỏ thay dòng chữ. */}
+        <b className="flex min-w-0 items-center gap-1 leading-tight sm:pr-5" title={q?.rotating ? `${it.name}, bày theo phiên` : it.name}>
+          <span className="line-clamp-2 sm:line-clamp-1 sm:break-all">{it.name}</span>
           {q?.rotating && <ClockIcon aria-hidden className="size-3.5 shrink-0 text-on-wood-soft" />}
         </b>
         {price !== null ? (
@@ -838,10 +842,11 @@ function GoodsCard({ id, q, tab, have, open, onClick }: { id: TradeItemId; q: Ma
           <span className="text-caption text-on-wood-soft">Không thu</span>
         )}
       </span>
+      {/* Điện thoại: dải chéo đè lên tên và % giá trong ô hẹp, nên thành nhãn nằm trên đầu ô hình. */}
       {ribbon && (
         <span
           aria-hidden
-          className={`absolute -right-6 top-2 w-24 rotate-45 py-px text-center text-[11px] font-semibold leading-tight ${ribbon === "Hiếm" ? "bg-lacquer text-on-wood" : "bg-jade text-wood"}`}
+          className={`absolute py-px text-center text-[11px] font-semibold leading-tight whitespace-nowrap max-sm:left-1 max-sm:top-1 max-sm:w-[3.25rem] max-sm:rounded-control sm:-right-6 sm:top-2 sm:w-24 sm:rotate-45 ${ribbon === "Hiếm" ? "bg-lacquer text-on-wood" : "bg-jade text-wood"}`}
         >
           {ribbon}
         </span>

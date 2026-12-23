@@ -1,7 +1,7 @@
 "use client";
-import { guideFirst } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { requestJson } from "../api";
-import { ModeScreen, ModeSkeleton } from "@/components/game-ui";
+import { ModeScreen, } from "@/components/game-ui";
 import { Button } from "@/components/ui";
 
 
@@ -112,7 +112,7 @@ export default function TrialScreen() {
             </Button>
           </div>
         ) : (
-          <ModeSkeleton guide={guideFirst("TRIAL")} label="Đang tải Tháp Thí Luyện…" tabs={2} />
+          <SceneSkeleton scene="TRIAL" label="Đang tải Tháp Thí Luyện…" />
         )}
       </Shell>
     );
@@ -168,7 +168,7 @@ export default function TrialScreen() {
     await load();
     setSweepBusy(false);
     setMessage(result.granted
-      ? `Đã nhận ${result.granted} Đá Cường Hóa. Số dư: ${result.stones}.`
+      ? `Đã nhận ${result.granted} Đá Cường Hóa.`
       : "Lượt quét hôm nay đã được nhận trước đó; không cộng thêm đá.");
   };
 

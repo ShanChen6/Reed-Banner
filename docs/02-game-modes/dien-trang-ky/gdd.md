@@ -37,6 +37,7 @@ Thứ tự ô và tên ở `TILES` trong `board.ts`.
 2. Xử ô dừng:
    - Đất trống: được mua, lúc mua được dựng luôn tới bậc 3.
    - Đất của mình: được xây thêm bậc.
+   - Hộp mua đất và xây nhà luôn bày đủ sáu bậc (đất trống tới bậc cao nhất). Bậc đã qua ghi "Đã qua", bậc đang có ghi "Đang có", bậc chưa đủ tiền hoặc chưa được dựng thì khóa kèm lý do; chỉ bấm được bậc làm được (Shan 23/12/2026).
    - Đất người khác: **nộp tô hoặc mua lại** (mục 4). Mua lại tốn gấp đôi giá trị ô (đất và nhà), trả cho chủ đất, nhà giữ nguyên; mua xong còn tiền thì được xây thêm. Trang ấp và danh thắng không mua lại được. Đủ hay thiếu tiền mua lại đều dừng ở cùng một hộp hỏi, bấm Nộp tô mới trừ tiền (Shan 23/12/2026).
    - Ô riêng và góc như mục 3.
 3. Hết lượt.

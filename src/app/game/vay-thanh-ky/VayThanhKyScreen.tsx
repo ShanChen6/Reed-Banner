@@ -528,7 +528,7 @@ export default function VayThanhKyScreen() {
             )}
           </>
         ) : (
-          <PlayCard className="sm:mt-5 landscape-short:mt-0!">
+          <PlayCard live={phase !== "over"} className="sm:mt-5 landscape-short:mt-0!">
             <OrnateFrame aria-label="Vùng chơi" flush className="p-2 sm:p-4 landscape-short:p-2!">
               <Arena
                 left={(tall) => side(BLACK, tall)}

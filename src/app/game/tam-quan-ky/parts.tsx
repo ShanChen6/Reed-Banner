@@ -27,7 +27,8 @@ import {
   type Position,
   type Stack,
 } from "@/core/tam-quan-ky";
-import { ChoiceChip } from "@/components/ui";
+import { Button, ChoiceChip } from "@/components/ui";
+import { BottomSheet, usePhoneFill } from "@/components/game-ui";
 import type { Replay } from "../Replay";
 import { Portrait } from "../art/portraits";
 import { DuelSideCard } from "../DuelLayout";
@@ -114,6 +115,46 @@ export function RivalPicker({ value, onChange, listRef }: {
 }
 
 /**
+ * Điện thoại, thẻ Đoạt bảo của Tam Quân Kỳ và Vây Thành Kỳ (Shan đồng ý 23/12/2026, thay khung trống chỉ có một nút): hiện luôn
+ * danh sách sứ quân; chạm một sứ quân hay nút Chuẩn bị thì mở bảng trượt gồm các lựa chọn còn lại và nút Vào trận.
+ */
+export function PhoneRivalPrep({ rivalId, onRival, summary, busy, onStart, error, children }: {
+  rivalId: string;
+  onRival: (id: string) => void;
+  /** Dòng tóm tắt sau tên sứ quân ("vừa, 40 vàng"). */
+  summary: string;
+  busy: boolean;
+  onStart: () => void;
+  error: ReactNode;
+  /** Các lựa chọn của ván trong bảng trượt. */
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const listRef = usePhoneFill<HTMLDivElement>(true);
+  const rival = rivalById(rivalId);
+  return (
+    <div className="flex flex-col gap-4 sm:hidden">
+      <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Đối thủ">
+        <RivalPicker value={rivalId} listRef={listRef} onChange={(id) => { onRival(id); setOpen(true); }} />
+      </section>
+      <div className="ui-action-bar flex items-center gap-3">
+        <p className="min-w-0 flex-1 text-sm"><span className="font-bold text-title-on-wood">Đấu {rival.name}</span>, {summary}</p>
+        <Button className="min-h-11 shrink-0" aria-haspopup="dialog" onClick={() => setOpen(true)}>Chuẩn bị</Button>
+      </div>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title={`Đấu ${rival.name}`}
+        footer={
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1 text-sm text-on-wood-soft">{error || summary}</div>
+            <Button className="min-h-11 shrink-0" disabled={busy} onClick={onStart}>Vào trận</Button>
+          </div>
+        }>
+        <div className="flex flex-col gap-4">{children}</div>
+      </BottomSheet>
+    </div>
+  );
+}
+
+/**
  * Sảnh chờ vừa khung từ 1280px (Shan 13/12/2026): sứ quân bằng chân dung (tên dưới, tước hiệu khi rê chuột).
  */
 export function RivalPortraits({ value, onChange }: { value: string; onChange: (id: string) => void }) {
@@ -169,13 +210,16 @@ export function MapThumbs({ value, onChange }: { value: string; onChange: (id: s
   );
 }
 
-/** Khung sảnh chờ: trái sứ quân và bản đồ, phải các lựa chọn của thẻ, đáy dòng tóm tắt và nút vào trận. */
+/**
+ * Khung sảnh chờ: trái sứ quân và bản đồ, phải các lựa chọn của thẻ, đáy dòng tóm tắt và nút vào trận. Điện thoại xoay ngang
+ * khung quá thấp nên hai khung cao theo nội dung, thân thẻ cuộn, dòng đáy dính sát mép dưới.
+ */
 export function TqkLobby({ left, right, action, leftLabel = "Sứ quân và bản đồ" }: { left: ReactNode; right: ReactNode; action: ReactNode; leftLabel?: string }) {
   return (
-    <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto]">
-      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:p-3" aria-label={leftLabel}>{left}</section>
-      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:p-3" aria-label="Chuẩn bị ván">{right}</section>
-      <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16">{action}</div>
+    <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-rows-[minmax(0,1fr)_auto] landscape-short:flex-none! landscape-short:grid-rows-[auto_auto]!">
+      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:overflow-y-auto fit-short:p-3" aria-label={leftLabel}>{left}</section>
+      <section className="ui-frame flex flex-col gap-4 p-4 xl:min-h-0 fit-short:gap-3 fit-short:overflow-y-auto fit-short:p-3" aria-label="Chuẩn bị ván">{right}</section>
+      <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3 xl:pr-16 landscape-short:sticky landscape-short:bottom-0 landscape-short:z-10 landscape-short:py-2! landscape-short:pr-14! landscape-short:[&:has(>p)]:flex-nowrap landscape-short:[&>p]:min-w-0 landscape-short:[&>button]:shrink-0">{action}</div>
     </div>
   );
 }

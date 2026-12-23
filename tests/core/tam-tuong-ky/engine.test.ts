@@ -197,7 +197,7 @@ describe("chế độ Hạng", () => {
   });
 
   it("thiếu node trung gian trong kho: invalid/lockedInput", () => {
-    const out = combineRanked(catalog, start(5, { "mat.cloud": 1 }), fresh(), "mat.cloud", "mat.mountain");
+    const out = combineRanked(catalog, start(5, { "mat.cloud": 1 }), fresh(), "mat.cloud", "mat.road");
     assert.deepEqual([out.status, out.status === "invalid" && out.reason], ["invalid", "lockedInput"]);
   });
 
@@ -254,14 +254,14 @@ describe("chế độ Hạng", () => {
     assert.deepEqual([out.status, out.status === "invalid" && out.reason], ["invalid", "lockedInput"]);
   });
 
-  it("ghép đủ Minh Nguyệt tiêu đúng 10 đơn vị và 9 lần ghép", () => {
+  it("ghép đủ Minh Nguyệt tiêu đúng 11 đơn vị và 10 lần ghép", () => {
     const plan: readonly (readonly [string, string])[] = [
-      ["elt.thuy", "elt.phong"], ["elt.tho", "elt.phong"], ["mat.cloud", "mat.mountain"],
+      ["elt.thuy", "elt.phong"], ["elt.tho", "elt.tho"], ["mat.rampart", "elt.phong"], ["mat.cloud", "mat.road"],
       ["elt.tho", "elt.tho"], ["mat.rampart", "elt.phong"],
       ["elt.thuy", "elt.thuy"], ["elt.moc", "mat.dew"], ["mat.road", "mat.gourd"],
       ["role.hybrid", "know.guardRoad"],
     ];
-    let s = start(10);
+    let s = start(11);
     let d = fresh();
     for (const [a, b] of plan) {
       const out = combineRanked(catalog, s, d, a, b);
@@ -269,9 +269,9 @@ describe("chế độ Hạng", () => {
       s = out.next;
       d = out.nextDiscovery;
     }
-    assert.equal(plan.length, 9);
+    assert.equal(plan.length, 10);
     assert.equal(s.units, 0);
-    assert.equal(s.unitsSpent, 10);
+    assert.equal(s.unitsSpent, 11);
     assert.deepEqual(s.stock, {});
     assert.deepEqual(s.heroesCreated, ["hero.minhNguyet"]);
   });

@@ -1,7 +1,7 @@
 "use client";
 
 import { Alert, buttonVariants, MapIcon, ScrollTextIcon, TrophyIcon, UsersIcon } from "@/components/ui";
-import { FrameInset, ModeBanner, ModeLoading, ModeScreen, OrnateFrame, SectionTitle, StickyTabBar } from "@/components/game-ui";
+import { FrameInset, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StickyTabBar } from "@/components/game-ui";
 import { cn } from "@/lib/cn";
 
 // Nhiệm vụ: nhiệm vụ tuần, thành tựu; điểm danh và nhiệm vụ ngày nằm ở Nhật Lệnh (ở đây chỉ còn thẻ dẫn sang). Tiến độ do server cộng khi trận kết thúc; bấm
@@ -21,6 +21,7 @@ import { QuestItem, claimable, questRow, type Row } from "./QuestItem";
 import SpecialQuestsPanel from "./SpecialQuestsPanel";
 import { useProfile } from "../profile/useProfile";
 import { SceneLink } from "../SceneContext";
+import { SceneSkeleton } from "../SceneSkeleton";
 
 /** Thành tựu Tầm Tướng Ký (`ttk.*`) chỉ hiện khi chế độ đã bật, để không lộ chế độ chưa phát hành. */
 export const isTamTuongKyAchievement = (id: string) => id.startsWith("ttk.");
@@ -46,7 +47,7 @@ export default function QuestsScreen({
   if (!profile) {
     return (
       <Shell>
-        <ModeLoading error={loadError ? "Chưa mở được hồ sơ. Xin tải lại trang." : null} label="Đang tải Nhiệm vụ…" tabs={4} />
+        {loadError ? <p role="alert" className="py-24 text-center text-on-wood-soft">Chưa mở được hồ sơ. Xin tải lại trang.</p> : <SceneSkeleton scene="QUESTS" label="Đang tải Nhiệm vụ…" />}
       </Shell>
     );
   }
@@ -139,17 +140,17 @@ export default function QuestsScreen({
                     title={t.label}
                     onClick={() => setTab(t.value)}
                     className={cn(
-                      "relative flex min-h-14 min-w-0 flex-1 items-center lg:flex-none gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-md:flex-col max-md:justify-center max-md:text-center sm:gap-3 sm:px-3",
+                      "relative flex min-h-14 min-w-0 flex-1 items-center lg:flex-none gap-2 rounded-lg border px-2 py-2 text-left transition-colors max-md:flex-col max-md:justify-center max-md:gap-1 max-md:text-center max-md:aria-selected:flex-[2.3] sm:gap-3 sm:px-3 md:max-lg:flex-col md:max-lg:justify-center md:max-lg:gap-1 md:max-lg:px-1 md:max-lg:text-center",
                       on ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset hover:border-frame-gold/60",
                     )}
                   >
                     <t.icon className={cn("size-6 shrink-0", on ? "text-title-on-wood" : "text-frame-gold")} />
                     <span className="ui-icon-label min-w-0 flex-1">
-                      <span className={cn("block font-serif font-bold whitespace-nowrap", on ? "text-title-on-wood" : "text-on-wood")}>{t.label}</span>
+                      <span className={cn("block font-serif font-bold whitespace-nowrap max-sm:text-sm", on ? "text-title-on-wood" : "text-on-wood")}>{t.label}</span>
                       <span className="block truncate text-caption text-on-wood-soft max-lg:hidden">{t.note}</span>
                     </span>
                     {t.ready > 0 && (
-                      <span aria-label={`${t.ready} chờ nhận`} className="rounded-full bg-jade/15 px-2 text-caption font-bold text-jade max-md:absolute max-md:top-1 max-md:right-1">
+                      <span aria-label={`${t.ready} chờ nhận`} className="rounded-full bg-jade/15 px-2 text-caption font-bold text-jade max-lg:absolute max-lg:top-1 max-lg:right-1">
                         {t.ready}
                       </span>
                     )}
