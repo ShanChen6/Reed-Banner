@@ -6,7 +6,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { ARENA_MODE_NAME, ARENA_TIERS, MAIN_ID, PVP_BOT_AFTER_MS, PVP_TEAM_SOLO_MS, type Element, type GearItem, type Profession } from "@/core";
 import type { PvpOverview } from "@/server/pvp";
-import type { PvpRoomView } from "@/server/pvpRooms";
+import type { PvpOpenRoom, PvpRoomView } from "@/server/pvpRooms";
 import { Alert, Button, Select } from "@/components/ui";
 import { FrameInset, OptionRow, OrnateFrame, RoomCode, SectionTitle, Skeleton } from "@/components/game-ui";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
@@ -17,6 +17,7 @@ import { TIERS, tierClaimNote, tierErrorNote, tierRewards } from "./tiers";
 import { fetchProfile } from "../battle/online";
 import { AccountContext, PlayerAvatar } from "../AccountContext";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
+import { RoomActions, RoomKindPicker, RoomList, type RoomKind } from "../rooms/RoomLobby";
 import { WaitingHall } from "../WaitingHall";
 import { call, clockTime, ERROR_NAME, errorText, type Json } from "./pvpApi";
 import { useAudio } from "../audio/AudioProvider";
@@ -345,10 +346,10 @@ const ROOM_ERROR: Record<string, string> = {
 
 const roomError = (data: Json): string => ROOM_ERROR[String(data.error)] ?? ERROR_NAME[String(data.error)] ?? "Có trục trặc chưa rõ. Xin thử lại.";
 
-/** Phòng giao hữu 3vs3: lập phòng hoặc vào bằng mã, chọn tướng, chủ phòng bắt đầu. */
+/** Phòng giao hữu 3vs3: mở phòng công khai hoặc khóa, vào từ danh sách hoặc bằng mã, chọn tướng, chủ phòng bắt đầu. */
 function PvpRoom({ onMatch, onExit }: { onMatch: (matchId: string) => void; onExit: () => void }) {
   const [room, setRoom] = useState<PvpRoomView | null>(null);
-  const [code, setCode] = useState("");
+  const [roomKind, setRoomKind] = useState<RoomKind>("public");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [looked, setLooked] = useState(false);
@@ -409,31 +410,21 @@ function PvpRoom({ onMatch, onExit }: { onMatch: (matchId: string) => void; onEx
 
   if (!room || room.status === "closed") {
     return (
-      <OrnateFrame className="flex flex-col gap-4">
-        <SectionTitle description="Lập phòng rồi đưa mã cho bạn bè, hoặc gõ mã bạn bè đưa để vào. Mỗi phe ba chỗ.">Phòng 3vs3</SectionTitle>
-        {message && <Alert role="alert">{message}</Alert>}
-        <div className="flex flex-wrap items-end gap-3">
-          <Button size="lg" disabled={busy} onClick={() => void act({ action: "create" })}>
-            Lập phòng mới
-          </Button>
-          <label className="flex flex-col gap-1 text-sm text-on-wood-soft">
-            Mã phòng
-            <input
-              className="min-h-11 w-40 rounded-control border border-frame-line bg-wood-inset px-3 uppercase tracking-widest text-on-wood"
-              value={code}
-              maxLength={6}
-              autoComplete="off"
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-            />
-          </label>
-          <Button variant="secondary" disabled={busy || code.length < 6} onClick={() => void act({ action: "join", code })}>
-            Vào phòng
-          </Button>
-          <Button variant="secondary" disabled={busy} onClick={onExit}>
-            Quay lại
-          </Button>
+      <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)_auto]">
+        <OrnateFrame className="flex flex-col gap-4">
+          <SectionTitle description="Giao hữu 3vs3, mỗi người một tướng, mỗi phe ba chỗ. Không tính điểm, không có vàng.">Phòng 3vs3</SectionTitle>
+          <RoomKindPicker value={roomKind} onChange={setRoomKind} />
+          <p className="text-sm text-on-wood-soft">Phòng công khai hiện trong danh sách cho ai cũng vào được. Phòng khóa chỉ người có mã mới vào.</p>
+          {message && <Alert role="alert">{message}</Alert>}
+        </OrnateFrame>
+        <OrnateFrame className="flex min-h-0 flex-col gap-4">
+          <RoomList<PvpOpenRoom> url="/api/pvp/rooms" busy={busy} onEnter={(r) => void act({ action: "join", code: r.code })} />
+        </OrnateFrame>
+        <div className="ui-frame ui-frame--plain flex flex-wrap items-center justify-between gap-3 p-4 xl:col-span-2 xl:py-3">
+          <RoomActions busy={busy} kind={roomKind} onHost={() => void act({ action: "create", access: roomKind })} onJoin={(code) => void act({ action: "join", code })} />
+          <Button variant="secondary" disabled={busy} onClick={onExit}>Quay lại</Button>
         </div>
-      </OrnateFrame>
+      </div>
     );
   }
 
@@ -522,6 +513,10 @@ function PvpRoom({ onMatch, onExit }: { onMatch: (matchId: string) => void; onEx
           <label className="flex min-h-11 items-center gap-2 text-on-wood">
             <input type="checkbox" checked={room.fillAi} disabled={busy} onChange={(e) => void act({ action: "fill", fillAi: e.target.checked })} />
             Chỗ trống do máy điều khiển
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-on-wood">
+            <input type="checkbox" checked={room.access === "public"} disabled={busy} onChange={(e) => void act({ action: "access", access: e.target.checked ? "public" : "locked" })} />
+            Phòng công khai
           </label>
           <Button size="lg" disabled={busy || room.startBlock !== null} onClick={() => void act({ action: "start" })}>
             Bắt đầu trận

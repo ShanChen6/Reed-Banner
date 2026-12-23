@@ -266,8 +266,13 @@ export async function pvpRoomGet(owner: string, code: string | null, deps: PvpRo
   return { ok: true, room: await viewOf(room, owner, deps) };
 }
 
+/** Phòng đang chờ trong danh sách; vào bằng mã như phòng khóa. */
+export interface PvpOpenRoom extends OpenRoom {
+  readonly code: string;
+}
+
 /** Danh sách phòng công khai còn chỗ (trừ phòng mình đang ở), phòng mở trước đứng trước. */
-export async function pvpOpenRooms(owner: string, deps: PvpRoomDeps): Promise<(OpenRoom & { readonly code: string })[]> {
+export async function pvpOpenRooms(owner: string, deps: PvpRoomDeps): Promise<PvpOpenRoom[]> {
   const rooms = await deps.pvp.listOpenRooms(deps.now - ROOM_LIVE_MS);
   return rooms.flatMap((r) => {
     const { room } = expireSeats(r, deps.now);

@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
       return move ? reply(await tqkMove(who, body.id, move, d)) : reply({ ok: false, error: "badRequest" });
     }
     case "resign":
-      return reply(await tqkResignMatch(who, body.id, d));
+      return reply(await tqkResignMatch(who, body.id, d, body.waiting === true));
     default:
       return NextResponse.json({ error: "badRequest" }, { status: 400, headers: noStore });
   }

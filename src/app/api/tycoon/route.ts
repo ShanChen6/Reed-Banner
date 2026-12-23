@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       return action ? reply(await dtkAct(who, body.id, action, d)) : reply({ ok: false, error: "badRequest" });
     }
     case "resign":
-      return reply(await dtkResign(who, body.id, d));
+      return reply(await dtkResign(who, body.id, d, body.waiting === true));
     default:
       return NextResponse.json({ error: "badRequest" }, { status: 400, headers: noStore });
   }

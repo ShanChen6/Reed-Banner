@@ -596,10 +596,11 @@ export async function dtkAct(owner: string, id: unknown, action: DtkAction, deps
  * Rời ván. Phòng chờ: chủ phòng rời là đóng phòng, người khác rời là trả ghế. Đang chơi: như phá sản, đất về trống,
  * hạng theo lúc rời.
  */
-export async function dtkResign(owner: string, id: unknown, deps: DtkDeps): Promise<DtkApiResult> {
+export async function dtkResign(owner: string, id: unknown, deps: DtkDeps, onlyWaiting = false): Promise<DtkApiResult> {
   const got = await load(owner, id, deps);
   if (typeof got === "string") return { ok: false, error: got };
   const { record, seat } = got;
+  if (onlyWaiting && record.status === "playing") return { ok: false, error: "started" };
   if (record.status === "ended") return { ok: false, error: "ended" };
   if (record.status === "waiting" || !record.state) {
     // Phòng Tìm trận không có chủ thật: người mở rời thì người kế tiếp giữ phòng.

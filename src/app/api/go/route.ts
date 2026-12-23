@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       return point === null ? reply({ ok: false, error: "badRequest" }) : reply(await goMove(who, body.id, point, d));
     }
     case "resign":
-      return reply(await goResignMatch(who, body.id, d));
+      return reply(await goResignMatch(who, body.id, d, body.waiting === true));
     default:
       return NextResponse.json({ error: "badRequest" }, { status: 400, headers: noStore });
   }

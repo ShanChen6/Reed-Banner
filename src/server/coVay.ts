@@ -539,11 +539,12 @@ export async function goStartAi(
   return { ok: true, view: view(record, human, deps.now) };
 }
 
-/** Đầu hàng. Chủ phòng đầu hàng khi chưa ai vào thì là hủy phòng. */
-export async function goResignMatch(owner: string, id: unknown, deps: GoDeps): Promise<GoApiResult> {
+/** Đầu hàng. Chủ phòng đầu hàng khi chưa ai vào thì là hủy phòng; `onlyWaiting` là lệnh hủy phòng, vừa có người vào thì không tính thua. */
+export async function goResignMatch(owner: string, id: unknown, deps: GoDeps, onlyWaiting = false): Promise<GoApiResult> {
   const got = await load(owner, id, deps);
   if (typeof got === "string") return { ok: false, error: got };
   const { record, side } = got;
+  if (onlyWaiting && record.status === "playing") return { ok: false, error: "started" };
   if (record.status === "ended") return { ok: false, error: "ended" };
   if (record.status === "waiting") {
     const closed: GoRecord = { ...record, status: "ended", seq: record.seq + 1, updatedAt: deps.now };

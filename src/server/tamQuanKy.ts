@@ -478,11 +478,12 @@ export async function tqkMove(owner: string, id: unknown, move: Move, deps: TqkD
   return { ok: true, view: view(saved.record, side, deps.now, saved.gold) };
 }
 
-/** Đầu hàng. Chủ phòng đầu hàng khi chưa ai vào thì là hủy phòng. */
-export async function tqkResignMatch(owner: string, id: unknown, deps: TqkDeps): Promise<TqkResult> {
+/** Đầu hàng. Chủ phòng đầu hàng khi chưa ai vào thì là hủy phòng; `onlyWaiting` là lệnh hủy phòng, vừa có người vào thì không tính thua. */
+export async function tqkResignMatch(owner: string, id: unknown, deps: TqkDeps, onlyWaiting = false): Promise<TqkResult> {
   const got = await load(owner, id, deps);
   if (typeof got === "string") return { ok: false, error: got };
   const { record, side } = got;
+  if (onlyWaiting && record.status === "playing") return { ok: false, error: "started" };
   if (record.status === "ended") return { ok: false, error: "ended" };
   if (record.status === "waiting") {
     const closed: TqkRecord = { ...record, status: "ended", seq: record.seq + 1, updatedAt: deps.now };

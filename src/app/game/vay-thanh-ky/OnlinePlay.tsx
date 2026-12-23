@@ -3,23 +3,25 @@
 // Vây Thành Kỳ do server làm trọng tài (kiểm luật, đồng hồ, tự đếm điểm khi hai bên cùng bỏ lượt), hai cách chơi:
 // - "reward": đấu sứ quân có thưởng (Shan chọn 23/11/2026). Máy đáp ngay trong request, không đồng hồ, không đi lại; thắng được
 //   vàng theo độ khó, tối đa REWARDS_PER_DAY ván có vàng mỗi ngày.
-// - "online": đấu người bằng mã phòng: người mở phòng đi trước, người vào bằng mã đi sau, mỗi người tự chọn nguyên tố. Giao hữu.
+// - "online": đấu người qua Tìm trận, phòng công khai hoặc phòng khóa; bên đi trước bốc ngẫu nhiên, mỗi người tự chọn nguyên tố.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Element } from "@/core";
 import { BLACK, GO_ONLINE_CLOCKS, PASS, WHITE, isLegal, newGame, play, playInPlace, type BoardSize, type Color, type Level, type Mode, type Position } from "@/core/co-vay";
-import { Button, RefreshIcon, SkipIcon } from "@/components/ui";
+import { Button, PassIcon, RefreshIcon } from "@/components/ui";
 import { BottomSheet, OrnateFrame, ResultModal, RoomCode, SurrenderButton } from "@/components/game-ui";
-import { PlayerAvatar } from "../AccountContext";
+import { NameAvatar, PlayerAvatar } from "../AccountContext";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
 import { PlayCard } from "../PlayCard";
 import { ReplayBar, useReplay } from "../Replay";
+import { RoomActions, RoomKindPicker, RoomList, quickWait, waitingNote, type RoomKind } from "../rooms/RoomLobby";
 import { WaitingHall } from "../WaitingHall";
+import type { GoOpenRoom } from "@/server/coVay";
 import { LEVEL_NAME, LEVELS, Options, RivalPicker, RivalPortraits, TqkLobby, rivalById } from "../tam-quan-ky/parts";
 import { Board } from "./Board";
 import { Arena, ElementPicker, PlayerCard, RULE_HINT, RULE_NAME, SIZES, ScoreLines, sideOrder } from "./parts";
-import { SERVER_ERROR, useOnlineMatch, type ServerKind } from "./useOnlineMatch";
+import { GO_API, SERVER_ERROR, useOnlineMatch, type ServerKind } from "./useOnlineMatch";
 import { useAudio, useMatchMusic } from "../audio/AudioProvider";
 import { clockTickDue } from "../tam-quan-ky/sounds";
 import { RESULT_AFTER_SCORE_MS, goMoveSounds, goResultCue, playInTurn } from "./sounds";
@@ -27,6 +29,8 @@ import { RESULT_AFTER_SCORE_MS, goMoveSounds, goResultCue, playInTurn } from "./
 /** Vàng thắng sứ quân theo độ khó và số ván có vàng mỗi ngày; khớp GO_GOLD, GO_REWARDS_PER_DAY ở src/server/coVay.ts. */
 const GOLD: Record<Level, number> = { easy: 20, medium: 40, hard: 80 };
 const REWARDS_PER_DAY = 3;
+/** Vàng thắng một ván Tìm trận; khớp GO_FIND_GOLD. */
+const FIND_GOLD = 40;
 
 interface Props {
   readonly kind: ServerKind;
@@ -43,7 +47,7 @@ function positionOf(size: BoardSize, mode: Mode, moves: readonly number[]): Posi
 }
 
 export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
-  const s = useOnlineMatch();
+  const s = useOnlineMatch(kind);
   const { play: playSound } = useAudio();
   const view = s.view;
   const [rule, setRule] = useState<Mode>("full");
@@ -54,7 +58,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
   const [rivalElement, setRivalElement] = useState<Element>(rivalById(undefined).element);
   const [human, setHuman] = useState<Color>(BLACK);
   const [level, setLevel] = useState<Level>("medium");
-  const [code, setCode] = useState("");
+  const [roomKind, setRoomKind] = useState<RoomKind>("public");
   const [pending, setPending] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -145,23 +149,25 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
   const rival = rivalById(rivalId);
 
   const startAi = () => void s.startAi({ level, rival: rivalId, human, size, mode: rule, element, rivalElement }).then((ok) => ok && setSetupOpen(false));
-  const codeInput = (
-    // Nhãn cùng hàng với ô nhập (như Tam Quân Kỳ) để thanh đáy Luận kỳ cao bằng các thẻ khác, đổi thẻ không nhảy (Shan 14/12/2026).
-    <label className="flex items-center gap-2 text-caption text-on-wood-soft">
-      Mã phòng
-      <input
-        aria-label="Mã phòng của bạn bè"
-        className="min-h-11 w-32 rounded-control border border-frame-line bg-wood-inset px-3 uppercase tracking-widest text-on-wood"
-        value={code}
-        maxLength={6}
-        autoComplete="off"
-        onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-      />
-    </label>
+  const online = kind === "online";
+  const onlineNote = (
+    <p className="text-caption text-on-wood-soft">
+      Đủ hai người thì bốc ngẫu nhiên bên đi trước, bên đi sau được cộng điểm bù. Hai người chọn trùng hệ thì người vào sau đổi sang hệ khác. Tìm trận chỉ ghép người chọn cùng luật và cùng cỡ bàn,
+      thắng được {FIND_GOLD} vàng, tính chung {REWARDS_PER_DAY} ván có vàng mỗi ngày với Đoạt bảo. Phòng tự mở là giao hữu.
+    </p>
+  );
+  const clockPicker = <Options label="Đồng hồ mỗi bên" value={clock} onChange={setClock} options={GO_ONLINE_CLOCKS.map((m) => ({ value: m, label: `${m} phút` }))} />;
+  const roomSetup = { size, mode: rule, clock, element };
+  const rooms = (
+    <RoomList<GoOpenRoom> url={GO_API} busy={s.busy} onEnter={(r) => void s.enter(r.id, element)}
+      detail={(r) => `${RULE_NAME[r.mode]}, ${r.size}×${r.size}, hệ ${ELEMENT_NAME[r.element]}, ${r.clockMs / 60_000} phút`} />
+  );
+  const roomActions = (
+    <RoomActions busy={s.busy} kind={roomKind} onFind={() => void s.find(roomSetup)} onHost={() => void s.host({ ...roomSetup, access: roomKind })} onJoin={(code) => void s.join(code, element)} />
   );
 
   const setup =
-    kind === "reward" ? (
+    !online ? (
       <div className="flex flex-col gap-4">
         {ruleAndSize}
         <RivalPicker value={rivalId} onChange={(id) => { setRivalId(id); setRivalElement(rivalById(id).element); }} />
@@ -180,17 +186,12 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
     ) : (
       <div className="flex flex-col gap-4">
         <ElementPicker label="Nguyên tố của bạn" value={element} onChange={setElement} />
-        <h2 className="ui-title-on-wood font-bold">Mở phòng mới</h2>
         {ruleAndSize}
-        <Options label="Đồng hồ mỗi bên" value={clock} onChange={setClock} options={GO_ONLINE_CLOCKS.map((m) => ({ value: m, label: `${m} phút` }))} />
-        <p className="text-caption text-on-wood-soft">
-          Người mở phòng đi trước, người vào bằng mã đi sau và được cộng điểm bù. Hai người chọn trùng hệ thì người vào sau được đổi sang hệ khác. Đấu giao hữu, không có vàng.
-        </p>
-        <div className="flex flex-wrap items-end gap-3">
-          <Button disabled={s.busy} onClick={() => void s.host({ size, mode: rule, clock, element })}>Mở phòng</Button>
-          {codeInput}
-          <Button variant="secondary" disabled={s.busy || code.length < 6} onClick={() => void s.join(code, element)}>Vào phòng</Button>
-        </div>
+        {clockPicker}
+        <RoomKindPicker value={roomKind} onChange={setRoomKind} />
+        {onlineNote}
+        <div className="flex flex-wrap items-center gap-3">{roomActions}</div>
+        {rooms}
         {errorLine}
       </div>
     );
@@ -226,31 +227,25 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
         }
       />
     ) : (
-      <TqkLobby leftLabel="Đối thủ và nguyên tố"
+      <TqkLobby leftLabel="Nguyên tố, luật và phòng"
         left={
           <>
             <ElementPicker row label="Nguyên tố của bạn" value={element} onChange={setElement} />
-            <p className="text-caption text-on-wood-soft">
-              Người mở phòng đi trước, người vào bằng mã đi sau và được cộng điểm bù. Hai người chọn trùng hệ thì người vào sau được đổi sang hệ khác. Đấu giao hữu, không có vàng.
-            </p>
+            {ruleAndSize}
+            <div className="flex flex-wrap gap-x-10 gap-y-4">
+              {clockPicker}
+              <RoomKindPicker value={roomKind} onChange={setRoomKind} />
+            </div>
+            {onlineNote}
           </>
         }
         right={
           <>
-            {ruleAndSize}
-            <Options label="Đồng hồ mỗi bên" value={clock} onChange={setClock} options={GO_ONLINE_CLOCKS.map((m) => ({ value: m, label: `${m} phút` }))} />
+            {rooms}
             {errorLine}
           </>
         }
-        action={
-          <>
-            <Button size="lg" disabled={s.busy} onClick={() => void s.host({ size, mode: rule, clock, element })}>Mở phòng</Button>
-            <div className="flex flex-wrap items-end gap-3">
-              {codeInput}
-              <Button variant="secondary" disabled={s.busy || code.length < 6} onClick={() => void s.join(code, element)}>Vào phòng</Button>
-            </div>
-          </>
-        }
+        action={roomActions}
       />
     );
   }
@@ -276,14 +271,15 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
   if (waiting) {
     return (
       <WaitingHall
-        title="Chờ đối thủ vào phòng"
-        note="Gửi mã này cho bạn bè. Khi họ vào phòng, đồng hồ của bạn bắt đầu chạy. Mã hết hạn sau 30 phút."
-        mine={[{ key: "me", art: <PlayerAvatar className="size-full" />, name: "Bạn", note: `Hệ ${ELEMENT_NAME[view.elements[view.you]]}, ${sideOrder(view.you)}` }]}
-        foes={[{ key: "foe" }]}
+        title={view.access === "quick" ? "Đang tìm đối thủ" : "Chờ đối thủ vào phòng"}
+        note={waitingNote(view.access)}
+        wait={view.access === "quick" ? quickWait(view.waitedMs) : undefined}
+        mine={[{ key: "me", art: <PlayerAvatar className="size-full" />, name: "Bạn", note: `Hệ ${ELEMENT_NAME[view.elements[view.you]]}` }]}
+        foes={[{ key: "foe", note: `${RULE_NAME[view.mode]}, ${view.size}×${view.size}` }]}
       >
-        <RoomCode code={view.code ?? ""} testId="vtk-room-code" />
-        <Button variant="secondary" disabled={s.busy} onClick={() => void s.resign().then((ok) => ok && s.leave())}>Hủy phòng</Button>
-        {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
+        {view.code && <RoomCode code={view.code} testId="vtk-room-code" />}
+        <Button variant="secondary" disabled={s.busy} onClick={() => void s.cancel()}>{view.access === "quick" ? "Thôi tìm" : "Hủy phòng"}</Button>
+        {errorLine}
       </WaitingHall>
     );
   }
@@ -298,10 +294,14 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
       captures={shown.captures[c]}
       active={!result && shown.toPlay === c}
       status={!result && shown.toPlay === c ? (aiRival && c !== view.you && s.busy ? "đang nghĩ" : "tới lượt") : undefined}
-      portrait={c === view.you ? <PlayerAvatar className="size-7 shrink-0" /> : aiRival ? <Portrait id={aiRival.id} element={aiRival.element} profession={aiRival.profession} className="size-7 shrink-0" /> : undefined}
+      portrait={c === view.you ? <PlayerAvatar className="size-7 shrink-0" /> : aiRival ? <Portrait id={aiRival.id} element={aiRival.element} profession={aiRival.profession} className="size-7 shrink-0" /> : <NameAvatar name={names(c)} className="size-7 shrink-0 text-sm" />}
       clock={view.clockMs > 0 ? s.timeLeft(c) : undefined}
     />
   );
+
+  const prize = view.ai ? GOLD[view.ai.level] : view.access === "quick" ? FIND_GOLD : 0;
+  /** Ván Tìm trận mà hết giờ chờ vẫn vắng người: sứ quân vào thay. */
+  const stoodIn = aiRival && view.access === "quick" ? `Chưa có ai vào nên ${aiRival.name} vào đấu thay.` : "";
 
   const nameMap = { [BLACK]: names(BLACK), [WHITE]: names(WHITE) } as Record<Color, string>;
 
@@ -327,18 +327,18 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
           }
           controls={
             <>
-              <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? ""}</p>
+              <p role="status" aria-live="polite" className="min-h-5 text-center text-caption text-on-wood-soft">{notice ?? (moves.length < 4 ? stoodIn : "")}</p>
               {result && moves.length > 0 && <ReplayBar replay={replayed} />}
               {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
               <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                 {!result && view.mode === "full" && (
-                  <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!canMove} onClick={() => void send(PASS)}><SkipIcon className="size-5" /></Button>
+                  <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!canMove} onClick={() => void send(PASS)}><PassIcon className="size-5" /></Button>
                 )}
-                {!result && <SurrenderButton iconOnly size="icon" consequence="Ván này tính là thua, người kia thắng." onConfirm={() => void s.resign()} />}
+                {!result && <SurrenderButton iconOnly size="icon" consequence={`Ván này tính là thua, ${aiRival ? aiRival.name : "người kia"} thắng.`} onConfirm={() => void s.resign()} />}
                 {result && <Button variant="secondary" size="icon" title="Ván mới" aria-label="Ván mới" onClick={s.leave}><RefreshIcon className="size-5" /></Button>}
               </div>
               <p className="sr-only">
-                {view.ai ? `Có thưởng, độ khó ${LEVEL_NAME[view.ai.level]}: thắng được ${GOLD[view.ai.level]} vàng.` : "Đấu người, giao hữu."} {RULE_NAME[view.mode]}, bàn {view.size}×{view.size}.
+                {prize ? `Thắng được ${prize} vàng.` : "Đấu người, giao hữu."} {RULE_NAME[view.mode]}, bàn {view.size}×{view.size}.
               </p>
             </>
           }
