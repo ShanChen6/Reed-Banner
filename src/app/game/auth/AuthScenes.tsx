@@ -42,7 +42,7 @@ export function LoginScene({
   mail: boolean;
 }) {
   return (
-    <AuthCard tall title="Trình danh" subtitle="Trình danh hiệu để vào trại. Chiến công theo bạn tới mọi nơi đặt chân." oauthError={q.oauthError}>
+    <AuthCard title="Trình danh" subtitle="Trình danh hiệu để vào trại. Chiến công theo bạn tới mọi nơi đặt chân." oauthError={q.oauthError}>
       <div className="mt-5 flex flex-col gap-3">
         <Notice show={q.emailVerified}>Thư tín đã xác nhận. Xin trình danh hiệu để vào trại.</Notice>
         <Notice show={q.passwordChanged}>Đã đổi mật lệnh và đăng xuất mọi máy. Xin trình danh lại bằng mật lệnh mới.</Notice>
@@ -76,7 +76,7 @@ export function LoginScene({
 
 export function RegisterScene({ q, providers, mail }: { q: AuthParams; providers: readonly ProviderId[]; mail: boolean }) {
   return (
-    <AuthCard tall title="Ghi danh" subtitle="Ghi tên vào sổ quân để giữ chiến công lâu dài. Trận đang đánh và tiến độ đã có được giữ nguyên." oauthError={q.oauthError}>
+    <AuthCard title="Ghi danh" subtitle="Ghi tên vào sổ quân để giữ chiến công lâu dài. Trận đang đánh và tiến độ đã có được giữ nguyên." oauthError={q.oauthError}>
       <div className="mt-5 flex flex-col gap-3">
         <ProviderButtons providers={providers} />
         <Divider>{providers.length > 0 ? "hoặc tự đặt danh hiệu" : "Tự đặt danh hiệu"}</Divider>
@@ -298,7 +298,7 @@ export function AccountScene({
 export function ChangePasswordScene({ q, account }: { q: AuthParams; account: Pick<Account, "name" | "username" | "avatarUrl"> }) {
   const { username } = account;
   return (
-    <AuthCard tall title="Đổi mật lệnh" subtitle={username ? "Đổi xong, mọi máy phải trình danh lại bằng mật lệnh mới." : undefined}>
+    <AuthCard title="Đổi mật lệnh" subtitle={username ? "Đổi xong, mọi máy phải trình danh lại bằng mật lệnh mới." : undefined}>
       <div className="mx-auto mt-4 flex w-full max-w-md flex-col gap-4">
         {/* Tên đứng nổi giữa thư để biết chắc đang đổi mật lệnh của ai (Shan 23/12/2026). */}
         <div className="flex items-center justify-center gap-3 border-y-2 border-current/25 py-2 sm:flex-col sm:gap-1.5 sm:text-center [@media(max-height:880px)]:flex-row [@media(max-height:880px)]:text-left">
@@ -323,10 +323,17 @@ export function ChangePasswordScene({ q, account }: { q: AuthParams; account: Pi
   );
 }
 
+/** Ba bước lấy lại mật lệnh, đứng trước ô nhập. */
+const FORGOT_STEPS = [
+  "Xưng danh hiệu hoặc địa chỉ thư của tài khoản.",
+  "Mở thư gửi tới địa chỉ đã xác nhận, bấm đường dẫn trong thư.",
+  `Đặt mật lệnh mới. Đường dẫn dùng một lần, trong ${RESET_TTL_MS / 60_000} phút.`,
+];
+
 export function ForgotPasswordScene({ q, mail }: { q: AuthParams; mail: boolean }) {
   return (
-    <AuthCard title="Quên mật lệnh">
-      <div className="mt-5 flex flex-col gap-3">
+    <AuthCard title="Quên mật lệnh" subtitle={mail ? "Xưng danh với trạm thư, thư đặt lại mật lệnh sẽ tới tận tay." : undefined}>
+      <div className="mx-auto mt-5 flex w-full max-w-md flex-col gap-4">
         {!mail ? (
           <p className="text-center text-sm text-on-wood-soft">Trạm thư chưa mở nên chưa lấy lại được mật lệnh.</p>
         ) : q.sent ? (
@@ -336,9 +343,14 @@ export function ForgotPasswordScene({ q, mail }: { q: AuthParams; mail: boolean 
           </Alert>
         ) : (
           <>
-            <p className="text-center text-sm text-on-wood-soft">
-              Xưng danh hiệu hoặc địa chỉ thư, trạm thư sẽ gửi đường dẫn đặt mật lệnh mới tới địa chỉ thư đã xác nhận của tài khoản.
-            </p>
+            <ol className="flex flex-col gap-3 border-y-2 border-current/25 py-4">
+              {FORGOT_STEPS.map((step, i) => (
+                <li key={step} className="flex items-center gap-3 text-sm">
+                  <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-primary font-serif font-bold text-primary">{i + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
             <ForgotPasswordForm />
           </>
         )}
@@ -354,8 +366,8 @@ export function ForgotPasswordScene({ q, mail }: { q: AuthParams; mail: boolean 
 
 export function ResetPasswordScene({ q }: { q: AuthParams }) {
   return (
-    <AuthCard title="Đặt lại mật lệnh">
-      <div className="mt-5 flex flex-col gap-3">
+    <AuthCard title="Đặt lại mật lệnh" subtitle="Đặt xong, mọi máy phải trình danh lại bằng mật lệnh mới.">
+      <div className="mx-auto mt-5 flex w-full max-w-md flex-col gap-4">
         {q.token ? (
           <ResetPasswordForm token={q.token} error={q.error} />
         ) : (
