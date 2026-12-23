@@ -4,7 +4,7 @@
 // giữa, cao nhất), từ hạng 4 là các dòng có huy hiệu số và ảnh đại diện, thanh "hạng của bạn" dính đáy khung khi cuộn.
 // Dải bậc hạng (Đồng → Huyền Thoại) dùng cho chế độ có điểm hạng lâu dài như Quần Hùng.
 
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useId, useState, type ReactNode } from "react";
 import { buttonVariants } from "@/components/ui";
 import { BottomSheet } from "@/components/game-ui";
 import { cn } from "@/lib/cn";
@@ -236,16 +236,18 @@ export interface Tier {
 /** Khiên bậc hạng: màu theo bậc, số sao theo thứ bậc. */
 export function TierBadge({ tier, index, size = "md", dim = false }: { tier: Tier; index: number; size?: "sm" | "md"; dim?: boolean }) {
   const box = size === "md" ? "h-12 w-11" : "h-8 w-7";
+  // Id riêng từng khiên: trùng id với khiên trong khối đang ẩn (display: none) thì trình duyệt không tô được màu.
+  const fill = useId();
   return (
     <svg viewBox="0 0 44 50" className={cn(box, "shrink-0", dim && "opacity-45 grayscale")} role="img" aria-label={`Bậc ${tier.name}`}>
       <defs>
-        <linearGradient id={`tier-${index}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
           <stop offset="0.45" stopColor={tier.color} />
           <stop offset="1" stopColor={tier.color} stopOpacity="0.75" />
         </linearGradient>
       </defs>
-      <path d="M22 2 40 9v15c0 12-8 20-18 24C12 44 4 36 4 24V9z" fill={`url(#tier-${index})`} stroke="#2b1d14" strokeWidth="2.5" />
+      <path d="M22 2 40 9v15c0 12-8 20-18 24C12 44 4 36 4 24V9z" fill={`url(#${fill})`} stroke="#2b1d14" strokeWidth="2.5" />
       <path d="M22 8 34 13v11c0 8-5 14-12 17-7-3-12-9-12-17V13z" fill="none" stroke="#2b1d14" strokeWidth="1" opacity="0.5" />
       {Array.from({ length: Math.min(index + 1, 5) }, (_, i) => {
         const n = Math.min(index + 1, 5);

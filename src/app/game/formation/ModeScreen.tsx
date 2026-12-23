@@ -185,7 +185,7 @@ function PracticeCard({ rules, best, onStart }: { rules: Ruleset; best: number; 
 function Collection({ collected }: { collected: readonly string[] }) {
   // Một hàng gọn (Shan 14/12/2026: cột trái Chiến tích còn cuộn); cách thêm địa danh để ở title và Hướng dẫn.
   return (
-    <p className="ui-frame ui-frame--plain flex items-center justify-between gap-3 px-4 py-2.5 text-[15px]" title="Khai thông trọn một sa bàn để thêm địa danh (Bày trận hay Tranh kỳ đều tính).">
+    <p className="ui-frame ui-frame--plain flex items-center justify-between gap-3 px-4 py-2.5 text-[15px] xl:min-h-fit!" title="Khai thông trọn một sa bàn để thêm địa danh (Bày trận hay Tranh kỳ đều tính).">
       <span>
         Bộ sưu tập địa danh: <b className="text-title-on-wood">{collected.length}/{MAP_POOL.length}</b>
       </span>

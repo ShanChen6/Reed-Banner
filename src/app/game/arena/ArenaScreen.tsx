@@ -309,7 +309,7 @@ export default function ArenaScreen() {
                     {boardPair(
                       boardMode === "pvp" && pvpOpen,
                       <OrnateFrame className="flex flex-col gap-2">
-                        <h2 className="font-bold text-frame-gold">Bậc {ARENA_MODE_NAME.ghost}</h2>
+                        <h2 className={cn("font-bold text-frame-gold", pvpOpen && "tab-land:sr-only")}>Bậc {ARENA_MODE_NAME.ghost}</h2>
                         {/* Kết quả đánh và phòng thủ, chuyển từ thẻ Phá Doanh sang (Shan chọn 24/12/2026). */}
                         <dl aria-label="Kết quả Phá Doanh" className="grid grid-cols-3 gap-2 text-center">
                           <Stat label="Đánh" value={`${data.wins ?? 0} thắng, ${data.losses ?? 0} thua`} />
