@@ -135,7 +135,7 @@ export default function RouteSummary({
   return (
     <section
       aria-labelledby="route-board-title"
-      className="atlas-frame atlas-frame-paper flex flex-col gap-2 p-3"
+      className="atlas-frame atlas-frame-paper ui-on-paper flex flex-col gap-2 p-4"
     >
       <AtlasCorners />
       <h2 id="route-board-title" className="px-1 font-bold">

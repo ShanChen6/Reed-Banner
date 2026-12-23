@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { useAudio } from "../audio/AudioProvider";
+import { AtlasCorners } from "./AtlasFrame";
 
 
 // Kết chiến dịch (M24 "Đại Lễ Đăng Quang năm 968"): biên niên, sổ thế cục, người đồng hành, mốc không thuộc lễ 968
@@ -44,10 +45,11 @@ export default function CampaignEnding({
   return (
     <section
       aria-labelledby="campaign-ending-title"
-      className="flex flex-col gap-3 rounded-xl border-2 border-frame-gold ui-surface-wood p-4 text-sm"
+      className="flex flex-col gap-3 atlas-frame atlas-frame-paper ui-on-paper p-4 text-sm"
     >
+      <AtlasCorners />
       <header>
-        <p className="text-kicker text-frame-gold">
+        <p className="text-kicker text-lacquer">
           Bình Loạn hoàn thành – {campaign.completed.length}/{total} nhiệm vụ
         </p>
         <h2
@@ -65,7 +67,7 @@ export default function CampaignEnding({
 
       <div className="grid gap-3 md:grid-cols-2">
         <div>
-          <h3 className="font-semibold text-frame-gold">Biên niên Bình Loạn</h3>
+          <h3 className="font-semibold text-lacquer">Biên niên Bình Loạn</h3>
           <ol className="mt-1 flex flex-col gap-1">
             {CAMPAIGN_CHAPTERS.map((c) => {
               const done = chapterStatus(campaign, c).filter(
@@ -85,13 +87,13 @@ export default function CampaignEnding({
           </ol>
         </div>
         <div>
-          <h3 className="font-semibold text-frame-gold">Sổ thế cục 12 vùng</h3>
+          <h3 className="font-semibold text-lacquer">Sổ thế cục 12 vùng</h3>
           <p className="mt-1 text-on-wood">
             {ledger.resolved.alliance} liên minh, {ledger.resolved.submission}{" "}
             theo về, {ledger.resolved.military} đánh dẹp,{" "}
             {ledger.resolved.uncertain} tan rã hoặc còn tranh luận
           </p>
-          <h3 className="mt-2 font-semibold text-frame-gold">Tướng quân theo về</h3>
+          <h3 className="mt-2 font-semibold text-lacquer">Tướng quân theo về</h3>
           <p className="mt-1 text-on-wood">
             {campaign.unlockedHeroes
               .map((id) => companionById(id)?.name ?? id)
@@ -101,7 +103,7 @@ export default function CampaignEnding({
       </div>
 
       <div>
-        <h3 className="font-semibold text-frame-gold">Mốc không thuộc lễ 968</h3>
+        <h3 className="font-semibold text-lacquer">Mốc không thuộc lễ 968</h3>
         <ul className="mt-1 list-disc pl-5 text-on-wood-soft">
           <li>
             970: niên hiệu Thái Bình bắt đầu (sử chép, E11). Không dùng trong
