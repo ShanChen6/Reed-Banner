@@ -105,6 +105,15 @@ test("360×740: Đoạt bảo hiện sẵn sứ quân, hàng thẻ đủ tên v�
   }
 });
 
+/** Không khung nào trong màn phải cuộn, trừ danh sách dài có chủ ý: thang tầng hai Tháp (100 và 20 tầng) và danh sách hạng. */
+async function expectNothingScrolls(page: Page, name: string) {
+  const scrollers = () => page.evaluate(() => [...document.querySelectorAll("main, main *")]
+    .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 2 && !el.matches(".ui-tower__list, ol"))
+    .map((el) => `${el.tagName}.${String(el.className).slice(0, 80)} +${el.scrollHeight - el.clientHeight}`));
+  await expect.poll(scrollers, { message: `${name}: khung phải cuộn`, timeout: 5_000 }).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `${name}: trang phải cuộn`).toBeLessThanOrEqual(1);
+}
+
 /**
  * Máy tính bảng có cảm ứng, chỉ màn ngang (Shan chốt 24/12/2026): bố cục vừa một màn, vào ván thì ẩn ảnh bìa và hàng thẻ; cầm dọc
  * thì hiện lời mời xoay máy.
@@ -135,16 +144,22 @@ test.describe("máy tính bảng", () => {
         await page.waitForLoadState("networkidle");
         const first = page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab").first();
         if (await first.isVisible()) await first.click();
-        // Thang tầng của hai Tháp là danh sách dài có chủ ý (100 và 20 tầng), tự cuộn tới tầng đang ở.
-        const scrollers = () => page.evaluate(() => [...document.querySelectorAll("main, main *")]
-          .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 2 && !el.matches(".ui-tower__list"))
-          .map((el) => `${el.tagName}.${String(el.className).slice(0, 80)} +${el.scrollHeight - el.clientHeight}`));
-        await expect.poll(scrollers, { message: `${slug}: khung phải cuộn`, timeout: 5_000 }).toEqual([]);
-        expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `${slug}: trang phải cuộn`).toBeLessThanOrEqual(1);
+        await expectNothingScrolls(page, slug);
         await expectNoHorizontalOverflow(page);
       }
     });
   }
+
+  test("1024×768: thẻ Công trạng của các chế độ vừa một màn", async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    for (const [slug, tab] of [["arena", "Công trạng"], ["destiny", /^Công trạng/], ["survival", "Công trạng"], ["daily", "Công trạng"], ["trade", "Công trạng"], ["tam-tuong-ky", "Công trạng"], ["formation", "Chiến tích"]] as const) {
+      await page.goto(`/game/${slug}`);
+      await page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab", { name: tab }).click();
+      await page.waitForLoadState("networkidle");
+      await expectNothingScrolls(page, `${slug}, thẻ ${tab}`);
+    }
+  });
 
   test("1024×768: bảng chọn tướng của Tháp Thí Luyện rộng gần kín màn", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
