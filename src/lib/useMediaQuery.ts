@@ -30,6 +30,11 @@ export const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 499px)
 /** Điện thoại, cầm dọc hay xoay ngang: Hướng dẫn mở thành bảng cuộn từ nút "?" (Shan đồng ý cho màn ngang 23/12/2026). */
 export const ANY_PHONE_QUERY = `${PHONE_QUERY}, ${LANDSCAPE_PHONE}`;
 
+/** Máy tính bảng: chạm là chính, không phải điện thoại. Chuột (cửa sổ hẹp trên máy tính) không khớp. */
+export const TABLET_QUERY = "(pointer: coarse) and (hover: none) and (min-width: 640px) and (min-height: 500px)";
+/** Máy tính bảng đang cầm dọc: game chỉ chơi màn ngang nên hiện lời mời xoay máy (Shan chốt 24/12/2026). */
+export const UPRIGHT_TABLET = `${TABLET_QUERY} and (orientation: portrait)`;
+
 /**
  * Bề rộng dùng bố cục vừa khung: từ 1280px, hoặc máy tính bảng xoay ngang từ 1024px (Shan chọn 23/12/2026: ảnh bìa thấp lại,
  * bàn cờ và nút vừa một màn). Khớp biến thể `xl` và các `@media` vừa khung trong globals.css, components.css.

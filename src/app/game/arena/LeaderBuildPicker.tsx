@@ -1,25 +1,13 @@
 "use client";
 
-// Chọn nghề và hệ cho Đinh Bộ Lĩnh ở Đấu người (1vs1 và lượt chọn 3vs3): chip có biểu tượng thay cho hai ô thả xuống,
-// kèm chân dung xem trước. Mục bị cấm (3vs3) hiện mờ, không bấm được.
+// Chọn nghề và hệ cho Đinh Bộ Lĩnh ở Đấu người (1vs1 và lượt chọn 3vs3): chân dung xem trước và hai ô thả xuống (Shan
+// 24/12/2026: hiện hết chip làm thẻ dài, phải cuộn). Mục bị cấm (3vs3) hiện mờ, không bấm được.
 
-import { ELEMENTS, MAIN_ID, PROFESSIONS, type Element, type Profession } from "@/core";
-import { ChoiceChip } from "@/components/ui";
+import { MAIN_ID, type Element, type Profession } from "@/core";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
-import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { Portrait } from "../art/portraits";
-import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 
-export default function LeaderBuildPicker({
-  element,
-  profession,
-  onChange,
-  bannedElements = [],
-  bannedProfessions = [],
-  disabled = false,
-  note,
-  compact = false,
-}: {
+export default function LeaderBuildPicker({ element, profession, onChange, bannedElements = [], bannedProfessions = [], disabled = false, note }: {
   element: Element;
   profession: Profession;
   onChange: (next: { element: Element; profession: Profession }) => void;
@@ -27,61 +15,21 @@ export default function LeaderBuildPicker({
   bannedProfessions?: readonly Profession[];
   disabled?: boolean;
   note?: string;
-  /** Cột hẹp (Thư Hùng ba cột, Shan 13/12/2026): chân dung trên, chip chỉ icon, tên đọc ở title và trình đọc màn hình. */
-  compact?: boolean;
 }) {
   return (
-    <div className={compact ? "flex flex-col gap-3" : "flex flex-col gap-3 sm:flex-row sm:items-start"}>
-      <div className={compact ? "flex shrink-0 items-center gap-3" : "flex shrink-0 items-center gap-3 sm:w-40 sm:flex-col sm:text-center"}>
-        <Portrait id={MAIN_ID} element={element} profession={profession} className={compact ? "size-14 shrink-0" : "size-16 shrink-0 sm:size-20"} />
-        <div className="min-w-0 text-sm">
-          <p className="font-bold text-title-on-wood">Đinh Bộ Lĩnh</p>
-          <p className="text-on-wood-soft">
-            {PROFESSION_NAME[profession]}, {ELEMENT_NAME[element]}
-          </p>
-        </div>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <Portrait id={MAIN_ID} element={element} profession={profession} className="size-14 shrink-0 tab-land:size-11" />
+        <p className="min-w-0 truncate text-sm font-bold text-title-on-wood">Đinh Bộ Lĩnh</p>
       </div>
-      {/* Điện thoại (Shan 16/12/2026): hai dropdown icon thay hai hàng chip cho gọn chỗ. */}
-      <div className="grid grid-cols-2 gap-2 sm:hidden">
+      {/* Hai ô nằm hàng riêng để cột hẹp vẫn đọc đủ tên nghề, tên hệ. */}
+      <div className="grid grid-cols-2 gap-2">
         <ProfessionDropdown label="Nghề của Đinh Bộ Lĩnh" allLabel={null} showLabel value={profession} banned={bannedProfessions} disabled={disabled}
           onChange={(p) => p && onChange({ element, profession: p })} />
         <ElementDropdown label="Hệ của Đinh Bộ Lĩnh" allLabel={null} showLabel alignEnd value={element} banned={bannedElements} disabled={disabled}
           onChange={(e) => e && onChange({ element: e, profession })} />
-        {note && <p className="col-span-2 text-caption text-on-wood-soft">{note}</p>}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 max-sm:hidden">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Nghề của Đinh Bộ Lĩnh">
-          {!compact && <span className="w-10 shrink-0 text-caption text-on-wood-soft">Nghề</span>}
-          {PROFESSIONS.map((p) => {
-            const banned = bannedProfessions.includes(p);
-            return (
-              <ChoiceChip key={p} selected={profession === p} disabled={disabled || banned} className={compact ? "min-w-10 px-2" : "gap-1"}
-                aria-label={compact ? PROFESSION_NAME[p] : undefined}
-                title={banned ? "Nghề này đã bị cấm" : compact ? PROFESSION_NAME[p] : undefined}
-                onClick={() => onChange({ element, profession: p })}>
-                <ProfessionIcon profession={p} className="size-4" />
-                {!compact && <span className={banned ? "line-through" : undefined}>{PROFESSION_NAME[p]}</span>}
-              </ChoiceChip>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Hệ của Đinh Bộ Lĩnh">
-          {!compact && <span className="w-10 shrink-0 text-caption text-on-wood-soft">Hệ</span>}
-          {ELEMENTS.map((e) => {
-            const banned = bannedElements.includes(e);
-            return (
-              <ChoiceChip key={e} selected={element === e} disabled={disabled || banned} className={compact ? "min-w-10 px-2" : "gap-1"}
-                aria-label={compact ? ELEMENT_NAME[e] : undefined}
-                title={banned ? "Hệ này đã bị cấm" : compact ? ELEMENT_NAME[e] : undefined}
-                onClick={() => onChange({ element: e, profession })}>
-                <ElementIcon element={e} className="size-4" />
-                {!compact && <span className={banned ? "line-through" : undefined}>{ELEMENT_NAME[e]}</span>}
-              </ChoiceChip>
-            );
-          })}
-        </div>
-        {note && <p className="text-caption text-on-wood-soft">{note}</p>}
-      </div>
+      {note && <p className="text-caption text-on-wood-soft">{note}</p>}
     </div>
   );
 }

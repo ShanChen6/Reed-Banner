@@ -31,6 +31,7 @@ import { BoardCells } from "../battle/BoardCells";
 import { TurnClock, useStageVisible, whirlHint, type Aim, type WhirlAim } from "../battle/BattleHud";
 import { ERROR_TEXT } from "../battle/labels";
 import { COMBAT_PACING } from "../battle/pacing";
+import { SpinButtons } from "../battle/SpinButtons";
 import { SkillBar } from "../battle/SkillBar";
 import { BATTLE_PRELOAD } from "../battle/sounds";
 import { TeamColumn } from "../battle/TeamColumn";
@@ -377,6 +378,7 @@ export default function PvpBattle({ id, onExit }: { id: string; onExit: () => vo
                           {banner === 1 ? "Lượt đối thủ" : view.format === "team" ? "Lượt phe bạn" : "Đến lượt bạn"}
                         </div>
                       )}
+                      {whirlAim?.center && <SpinButtons center={whirlAim.center} rows={board.rows} cols={board.cols} options={spins} onSpin={spinWhirl} />}
                       {toast && (
                         <div role="status" className="pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit max-w-[90%] -translate-y-1/2 rounded-lg bg-black/70 px-3 py-1.5 text-center text-sm text-white">
                           {toast}
@@ -387,16 +389,6 @@ export default function PvpBattle({ id, onExit }: { id: string; onExit: () => vo
                 </div>
                 {column(0, true)}
                 {skillBar(false)}
-                <div className="battle-aim-slot flex flex-wrap items-center gap-1.5 text-caption empty:hidden">
-                  {whirlAim?.center &&
-                    spins.map(({ turns, matched }) => (
-                      <button key={turns} type="button" onClick={() => spinWhirl(turns)} className="rounded-lg bg-info px-2 py-1 font-bold text-white"
-                        aria-label={`Xoay ${turns} nấc theo chiều kim đồng hồ, ${matched.size > 0 ? `ghép được ${matched.size} ô` : "không ghép được ô nào"}`}>
-                        ↻{turns > 1 ? ` ×${turns}` : ""}
-                        <span className="ml-1 font-normal opacity-90">{matched.size > 0 ? `ghép ${matched.size}` : "không ghép"}</span>
-                      </button>
-                    ))}
-                </div>
                 {over && reviewing && (
                   <Button className="self-center" onClick={onExit}>
                     Về sảnh

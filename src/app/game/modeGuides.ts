@@ -561,7 +561,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     items: BATTLE_ITEMS,
     rewards: [
       `Thắng Phá Doanh nhận thưởng trận thường và thêm ${ARENA_WIN_GOLD} vàng. Từ trận thứ ${ARENA_GOLD_FIGHTS_PER_DAY + 1} trong ngày còn kinh nghiệm và món rơi, không có vàng.`,
-      "Bậc hạng theo điểm hạng: Đồng, Bạc, Vàng, Bạch Kim, Kim Cương, Huyền Thoại. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị (từ Lục tới Cam) ở thẻ Công trạng, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận.",
+      "Bậc hạng theo điểm hạng: Đồng, Bạc, Vàng, Bạch Kim, Kim Cương, Huyền Thoại. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị (từ Lục tới Cam) ở thẻ Công trạng, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận. Thư Hùng có dải bậc riêng, tính theo điểm cao hơn trong hai thể thức 1vs1 và 3vs3.",
       `Thư Hùng: thắng ${PVP_GOLD_WIN} vàng, thua ${PVP_GOLD_LOSS} vàng, mỗi ngày tối đa ${PVP_GOLD_DAILY_CAP} vàng. Trận có tướng máy thì ít vàng hơn.`,
       "Thư Hùng có một dải bậc hạng chung cho 1vs1 và 3vs3, tính theo điểm hạng cao hơn của hai thể thức, cùng mốc và thưởng với Phá Doanh.",
       "Bảng mùa theo tuần chỉ tính các trận bạn đi đánh, không tính phòng thủ. Hạng cuối mùa có thưởng vàng.",

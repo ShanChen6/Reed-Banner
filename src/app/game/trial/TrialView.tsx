@@ -34,10 +34,7 @@ import {
   SHORT_FIT_QUERY,
   useMediaQuery,
 } from "@/lib/useMediaQuery";
-import { useListMemory } from "@/lib/listMemory";
 import { cn } from "@/lib/cn";
-import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { HERO_PICK_GRID, heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
 
 // Giao diện thuần của Tháp Thí Luyện: nhận dữ liệu và callback qua props (không tự gọi mạng, không dùng context
 // phân cảnh) nên dựng được ở mọi nơi. Server là nguồn sự thật: số đá, "đã nhận" và kỷ lục chỉ hiện đúng như
@@ -78,6 +75,7 @@ import {
   type TrialOverview,
 } from "./trial-ui";
 import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
+import { HeroPickDialog, HeroSlot, useTeamPicker } from "../arena/TeamSlots";
 import {
   HeroFilterRow,
   filterHeroes,
@@ -96,6 +94,8 @@ export interface TrialViewProps {
   readonly message: string | null;
   readonly onSelectFloor: (floor: number) => void;
   readonly onToggleCompanion: (id: string) => void;
+  /** Đặt lại cả đội tướng kèm (bảng chọn lớn thay người ở một ô). */
+  readonly onCompanions: (ids: readonly string[]) => void;
   readonly onBuild: (build: LeaderBuild) => void;
   readonly onStart: () => void;
   readonly onAbandon: () => void;
@@ -272,10 +272,10 @@ function FloorPlate({
     <span className="ui-tower__plate flex flex-col gap-2 px-3.5 py-3 fit-short:gap-1.5 fit-short:py-2">
       <span className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate">
-          <span className="text-xl font-bold text-title-on-wood">
+          <span className="text-xl font-bold text-title-on-wood tab-land:text-base">
             Tầng {f.floor}
           </span>{" "}
-          <span className="text-sm text-on-wood-soft">{f.narrative.title}</span>
+          <span className="text-sm text-on-wood-soft tab-land:hidden">{f.narrative.title}</span>
         </span>
         <span className="ui-tower__tag shrink-0">
           {plateTag(entry, active)}
@@ -423,33 +423,6 @@ function BuildIcons({
   );
 }
 
-/** Chân dung, tên, hệ/nghề của một tướng kèm. Lý do bị cấm không ghi dưới tên (luật tầng đã ghi), chỉ ở tooltip. */
-function CompanionCardBody({
-  option: o,
-  foes,
-}: {
-  option: CompanionOption;
-  foes: readonly CounterFoe[];
-}) {
-  return (
-    <>
-      <Portrait
-        id={o.id}
-        element={o.element}
-        profession={o.profession}
-        className="size-9 shrink-0 sm:size-10"
-      />
-      <span className="min-w-0 text-caption">
-        <span className="flex items-center gap-1 text-sm font-semibold">
-          <span className="truncate">{o.name}</span>
-          <CounterStar element={o.element} foes={foes} />
-        </span>
-        <BuildIcons element={o.element} profession={o.profession} />
-      </span>
-    </>
-  );
-}
-
 /**
  * Ô quà của tầng (Shan 28/11/2026, kiểu bảng thưởng leo tháp): icon vật phẩm và số lượng. Chưa qua tầng thì mờ,
  * qua rồi thì sáng; đã nhận thì đóng dấu, không nhận lại (đá lần đầu do máy chủ cộng một lần khi thắng).
@@ -523,8 +496,6 @@ function FloorSection({
   );
 }
 
-const heroImages = (o: { readonly id: string }) => heroArtUrls(o.id);
-
 /**
  * Chi tiết tầng thành hai khung: "Tầng" (luật, đối thủ) và "Đội hình" (tướng kèm, thủ lĩnh). Màn vừa một màn hình
  * (Shan chốt 28/11/2026): hai khung là cột giữa và cột phải, nút Vào tầng ở đáy cột giữa, chọn hệ nghề thủ lĩnh và lọc
@@ -543,33 +514,36 @@ function FloorDetail(
 ) {
   const { entry, profile, companions, busy, message, fit, prep } = props;
   // Điện thoại chia bước (Shan 12/12/2026): bước 1 chọn tầng và xem tầng, bước 2 chọn đội rồi Khiêu chiến.
-  const compact = fit || prep.on;
   const f = entry.floor;
   const rules = describeRules(f.rules);
   const win = describeWin(f.win);
   const options = companionOptions(profile, f.rules, companions);
   const foes = f.foeIds.map(foeInfo);
-  // Tướng đã chọn nằm ở hai ô riêng phía trên; danh sách dưới chỉ còn tướng chưa chọn, tướng bị luật cấm xếp cuối.
-  // Màn hẹp cắt trang 12; màn vừa một màn hình cắt theo chỗ trong cột (6 thẻ, máy tính thấp 2 thẻ).
+  // Điện thoại: tướng đã chọn nằm ở hai ô riêng phía trên, lưới dưới còn tướng chưa chọn, tướng bị luật cấm xếp cuối.
   const picked = companions.flatMap((id) => options.filter((o) => o.id === id));
   const candidates = options
     .filter((o) => !o.selected)
     .sort((a, b) => Number(a.reason !== null) - Number(b.reason !== null));
-  // Lọc tên, hệ, nghề như Viễn Chinh; đổi bộ lọc thì về trang đầu.
-  const [filter, updateFilter] = useHeroFilter();
+  // Lọc tên, hệ, nghề ở bước chọn đội trên điện thoại; máy lớn lọc trong bảng chọn.
+  const [filter, setFilter] = useHeroFilter();
   const shown = filterHeroes(
     candidates,
     filter.query,
     filter.element,
     filter.profession,
   );
-  const { areaRef: optionsArea, pageSize: optionsPageSize } = useFitPageSize(fit, 12);
-  const pagedOptions = usePagedItems(shown, optionsPageSize, 0, heroImages);
-  useListMemory("trial", shown.length, optionsPageSize);
-  const setFilter = (patch: Parameters<typeof updateFilter>[0]) => {
-    updateFilter(patch);
-    pagedOptions.setPage(0);
-  };
+  const team = useTeamPicker(companions, 2, props.onCompanions);
+  // Bảng chọn: tướng bị luật tầng cấm xếp cuối, mờ và ghi lý do.
+  const pickItems = [...options]
+    .sort((a, b) => Number(a.reason !== null) - Number(b.reason !== null))
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      element: o.element,
+      profession: o.profession,
+      level: progressOf(profile, o.id).level,
+      blocked: o.selected ? null : o.reason,
+    }));
   const [dialog, setDialog] = useState<"leader" | "sweep" | null>(
     null,
   );
@@ -755,7 +729,7 @@ function FloorDetail(
           </ul>
         </FloorSection>
 
-        <div className="grid gap-3 sm:grid-cols-2 fit-short:gap-2 tab-land:grid-cols-1 landscape-short:grid-cols-1">
+        <div className="grid gap-3 sm:grid-cols-2 fit-short:gap-2 landscape-short:grid-cols-1">
           <FloorSection
             icon={<ScrollTextIcon className="size-5" />}
             title="Luật tầng"
@@ -941,159 +915,54 @@ function FloorDetail(
           </Alert>
         ) : (
           <>
-            {/* Từ 1280px khối chọn tướng chiếm phần còn lại của cột để lưới tự chia trang vừa khung, cột không cuộn
-                (Shan 14/12/2026: cột phải vỡ, còn cuộn). */}
-            <div className={cn(fit && "flex min-h-0 flex-1 flex-col landscape-short:flex-none")}>
-              <h3 className="ui-title-on-wood mb-1.5 text-base">
-                Chọn 2 tướng kèm{" "}
-                <span className="text-sm font-normal text-on-wood-soft">
-                  (đã chọn {companions.length}/2)
-                </span>
-              </h3>
-              <p className="mb-2 text-caption text-on-wood-soft fit-short:hidden">
-                <span className="font-bold text-jade">★</span> tướng có hệ khắc
-                ít nhất một đối thủ tầng này.
-              </p>
-              <ul
-                aria-label="Tướng kèm đã chọn"
-                className="mb-3 grid grid-cols-2 gap-2"
-              >
-                {[0, 1].map((slot) => {
-                  const o = picked[slot];
-                  return (
-                    <li key={o?.id ?? `empty-${slot}`}>
-                      {o ? (
-                        <button
-                          type="button"
-                          aria-pressed
-                          aria-label={`Bỏ chọn ${o.name}`}
-                          disabled={busy}
-                          onClick={() => props.onToggleCompanion(o.id)}
-                          className={choiceVariants({
-                            className:
-                              "min-h-14 w-full justify-start p-2 text-left font-normal",
-                          })}
-                        >
-                          <CompanionCardBody option={o} foes={foes} />
-                          <span
-                            aria-hidden
-                            className="ml-auto shrink-0 self-start text-caption opacity-70"
-                          >
-                            Bỏ
-                          </span>
-                        </button>
-                      ) : (
-                        <div className="ui-frame-inset flex min-h-14 items-center justify-center p-2 text-caption text-on-wood-soft">
-                          Chưa chọn tướng kèm {slot + 1}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <HeroFilterRow filter={filter} onChange={setFilter} />
-              <p
-                className="mb-2 mt-2 text-caption text-on-wood-soft"
-                role="status"
-              >
-                {shown.length === candidates.length
-                  ? `${candidates.length} tướng`
-                  : `${shown.length}/${candidates.length} tướng khớp bộ lọc`}
-              </p>
-              {shown.length === 0 && (
-                <p className="py-4 text-center text-sm text-on-wood-soft">
-                  Không có tướng khớp bộ lọc.
-                </p>
-              )}
-              {/* Thẻ chọn tướng chữ nhật dùng chung (Shan 13/12/2026); ★ khắc địch ở góc phải, lý do khóa dưới tên. */}
-              <div ref={optionsArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden landscape-short:min-h-44">
-              <ul
-                aria-label="Tướng kèm có thể chọn"
-                data-list="trial"
-                {...pagedOptions.listProps}
-                style={fit ? undefined : pagedOptions.listProps.style}
-                className={HERO_PICK_GRID}
-              >
-                {pagedOptions.pageItems.map((o) => (
-                  <li key={o.id} className="flex">
-                    <HeroPickCard
-                      id={o.id}
-                      name={o.name}
-                      element={o.element}
-                      profession={o.profession}
-                      level={progressOf(profile, o.id).level}
-                      selected={false}
-                      disabled={o.disabled || busy}
-                      status={o.reason?.toLowerCase()}
-                      title={o.reason ?? undefined}
-                      note={o.reason}
-                      badge={counteredFoes(o.element, foes).length > 0 ? <CounterStar element={o.element} foes={foes} /> : undefined}
-                      onClick={() => props.onToggleCompanion(o.id)}
+            {/* Ba ô tranh: thủ lĩnh mở hộp đổi hệ, nghề; hai tướng kèm mở bảng chọn lớn (Shan chọn 24/12/2026). */}
+            <ul
+              aria-label="Đội ra trận"
+              className="ui-lineup ui-lineup--trio xl:min-h-0 xl:flex-1"
+            >
+              <li>
+                <HeroSlot
+                  leader
+                  hero={{ id: MAIN_ID, name: "Đinh Bộ Lĩnh", element: build.element, profession: build.profession }}
+                  meta="Đổi hệ, nghề"
+                  badge={<CounterStar element={build.element} foes={foes} />}
+                  label={`Đinh Bộ Lĩnh, ${ELEMENT_NAME[build.element]}, ${PROFESSION_NAME[build.profession]}. Đổi hệ, nghề`}
+                  disabled={busy}
+                  onClick={() => setDialog("leader")}
+                />
+              </li>
+              {[0, 1].map((slot) => {
+                const o = picked[slot];
+                return (
+                  <li key={o?.id ?? `empty-${slot}`}>
+                    <HeroSlot
+                      hero={o ?? null}
+                      meta={o && `Cấp ${progressOf(profile, o.id).level}`}
+                      badge={o && <CounterStar element={o.element} foes={foes} />}
+                      empty={`Tướng kèm ${slot + 1}`}
+                      label={o ? `Đổi ${o.name}` : `Chọn tướng kèm ${slot + 1}`}
+                      disabled={busy}
+                      onClick={() => team.openSlot(slot)}
                     />
                   </li>
-                ))}
-              </ul>
-              </div>
-              <PageControls
-                paged={pagedOptions}
-                label="Phân trang tướng kèm"
-                className="mt-2"
-              />
-            </div>
-
-            <FrameInset className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <Portrait
-                  id={MAIN_ID}
-                  element={build.element}
-                  profession={build.profession}
-                  className="size-12 shrink-0"
-                />
-                <div className="min-w-0 flex-1 text-sm">
-                  <p className="flex flex-wrap items-center gap-x-1 font-semibold">
-                    Đinh Bộ Lĩnh{" "}
-                    <CounterStar element={build.element} foes={foes} />
-                    <span className="font-normal text-on-wood-soft tab-land:hidden landscape-short:hidden">
-                      (thủ lĩnh, luôn ra trận)
-                    </span>
-                  </p>
-                  <span
-                    data-testid="leader-preview"
-                    className="text-on-wood-soft"
-                  >
-                    <BuildIcons
-                      element={build.element}
-                      profession={build.profession}
-                    />
-                  </span>
-                </div>
-                {picker.suggestion && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => props.onBuild(picker.suggestion!)}
-                  >
-                    Đổi sang {ELEMENT_NAME[picker.suggestion.element]},{" "}
-                    {PROFESSION_NAME[picker.suggestion.profession]}
-                  </Button>
-                )}
-                {fit && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    type="button"
-                    disabled={busy}
-                    aria-haspopup="dialog"
-                    onClick={() => setDialog("leader")}
-                  >
-                    Đổi hệ, nghề
-                  </Button>
-                )}
-              </div>
-              {!fit && leaderRows}
-            </FrameInset>
+                );
+              })}
+            </ul>
+            <p className="text-caption text-on-wood-soft">
+              <span className="font-bold text-jade">★</span> khắc hệ ít nhất một đối thủ tầng này.
+            </p>
+            {picker.suggestion && (
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={busy}
+                onClick={() => props.onBuild(picker.suggestion!)}
+              >
+                Đổi thủ lĩnh sang {ELEMENT_NAME[picker.suggestion.element]},{" "}
+                {PROFESSION_NAME[picker.suggestion.profession]}
+              </Button>
+            )}
 
             <div
               aria-live="polite"
@@ -1153,16 +1022,30 @@ function FloorDetail(
           onSweep={props.onSweep}
         />
       </FrameDialog>
-      {compact && (
-        <>
-          <FrameDialog
-            open={dialog === "leader"}
-            title="Hệ, nghề của Đinh Bộ Lĩnh"
-            onClose={() => setDialog(null)}
-          >
-            {leaderRows}
-          </FrameDialog>
-        </>
+      <FrameDialog
+        open={dialog === "leader"}
+        title="Hệ, nghề của Đinh Bộ Lĩnh"
+        onClose={() => setDialog(null)}
+      >
+        {leaderRows}
+      </FrameDialog>
+      {!prep.on && (
+        <HeroPickDialog
+          open={team.open}
+          title={`Chọn tướng kèm (${companions.length}/2)`}
+          onClose={team.close}
+          label="Tướng kèm"
+          items={pickItems}
+          isSelected={(id) => companions.includes(id)}
+          badge={(id) => {
+            const o = options.find((x) => x.id === id);
+            if (companions.includes(id) || !o || counteredFoes(o.element, foes).length === 0) return undefined;
+            return <CounterStar element={o.element} foes={foes} />;
+          }}
+          disabled={busy}
+          onSelect={team.pick}
+          note={<span> <span className="font-bold text-jade">★</span> khắc đối thủ tầng này</span>}
+        />
       )}
     </>
   );
@@ -1494,7 +1377,7 @@ export default function TrialView(props: TrialViewProps) {
             />
           </>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(340px,0.32fr)_minmax(0,1fr)_minmax(0,1.1fr)] tab-land:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] landscape-short:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.05fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(340px,0.32fr)_minmax(0,1fr)_minmax(0,1.1fr)] tab-land:grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)_minmax(0,0.95fr)] landscape-short:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.05fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
             <div className={cn("flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3", !prep.at(0) && "hidden")}>
               <OrnateFrame
                 aria-labelledby="trial-floors-title"

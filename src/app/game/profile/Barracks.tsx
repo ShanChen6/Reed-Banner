@@ -5,9 +5,10 @@
 // `onAction`; luật nằm ở @/core, server kiểm tra lại. Trạng thái tìm/lọc/sắp xếp/cuộn sống ở đây nên đổi tab
 // hay mở chi tiết trên điện thoại rồi quay lại vẫn giữ nguyên.
 
-import { MODE_CONTENT_WIDTH, OrnateFrame, StickyTabBar } from "@/components/game-ui";
+import { FrameDialog, MODE_CONTENT_WIDTH, OrnateFrame, StickyTabBar } from "@/components/game-ui";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { BackpackIcon, FlagIcon, UsersIcon } from "@/components/ui";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import {
   MAIN_ID,
   type GearSlot,
@@ -38,6 +39,11 @@ const TABS: readonly { id: Tab; name: string; icon: ComponentType<{ className?: 
 ];
 
 const MOBILE = "(max-width: 1023.98px)";
+/**
+ * Máy tính bảng nằm ngang (Shan 24/12/2026: cột danh sách ít tướng nhiều trang, tranh nhỏ, tab Kỹ năng chật): bỏ cột danh
+ * sách, chi tiết chiếm cả bề ngang; đổi tướng bằng mũi tên hoặc bảng chọn lớn.
+ */
+const PICK_IN_DIALOG = "(min-width: 1024px) and (max-width: 1279.98px), (min-width: 1024px) and (pointer: coarse)";
 
 export default function Barracks({
   profile,
@@ -65,6 +71,8 @@ export default function Barracks({
   );
   const [mobileDetail, setMobileDetail] = useState(false);
   const [openSlot, setOpenSlot] = useState<GearSlot | null>(null);
+  const pickInDialog = useMediaQuery(PICK_IN_DIALOG);
+  const [picking, setPicking] = useState(false);
   const listScroll = useRef<HTMLDivElement>(null);
   const savedY = useRef(0);
   const detailTop = useRef<HTMLDivElement>(null);
@@ -102,6 +110,13 @@ export default function Barracks({
       setMobileDetail(true);
     }
   };
+  // Mũi tên cạnh tên tướng đi theo đúng thứ tự đang lọc và sắp xếp, hết danh sách thì vòng lại.
+  const step = (by: 1 | -1) => {
+    const list = shown.length > 0 ? shown : roster;
+    const at = list.findIndex((e) => e.key === selected?.key);
+    const next = list[(at + by + list.length) % list.length];
+    if (next) select(next);
+  };
   const back = () => {
     restore.current = true;
     setMobileDetail(false);
@@ -112,6 +127,23 @@ export default function Barracks({
     setTab("heroes");
     setMobileDetail(window.matchMedia(MOBILE).matches);
   };
+
+  const list = (
+    <HeroList
+      entries={roster}
+      shown={shown}
+      filter={filter}
+      onFilter={setFilter}
+      sort={sort}
+      onSort={setSort}
+      selectedKey={selected?.key ?? null}
+      onSelect={(e) => {
+        select(e);
+        setPicking(false);
+      }}
+      scrollRef={listScroll}
+    />
+  );
 
   return (
     <main className="barracks ui-mode-screen ui-mode-fit ui-mode-fit-scroll">
@@ -191,23 +223,19 @@ export default function Barracks({
             aria-labelledby={`barracks-tab-${tab}`}
           >
             {tab === "heroes" && (
-              <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] xl:h-auto xl:min-h-[24rem] xl:flex-1 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:grid-cols-[minmax(0,30fr)_minmax(0,70fr)]">
+              <div className={`grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] xl:h-auto xl:min-h-[24rem] xl:flex-1 ${pickInDialog ? "" : "lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:grid-cols-[minmax(0,30fr)_minmax(0,70fr)]"}`}>
+                {pickInDialog ? (
+                  <FrameDialog open={picking} tall title="Chọn tướng quân" onClose={() => setPicking(false)}>
+                    {list}
+                  </FrameDialog>
+                ) : (
                 <section
                   aria-label="Danh sách tướng quân"
                   className={`barracks-panel min-h-0 flex-col rounded-lg p-3 lg:flex ${mobileDetail ? "hidden" : "flex"}`}
                 >
-                  <HeroList
-                    entries={roster}
-                    shown={shown}
-                    filter={filter}
-                    onFilter={setFilter}
-                    sort={sort}
-                    onSort={setSort}
-                    selectedKey={selected?.key ?? null}
-                    onSelect={select}
-                    scrollRef={listScroll}
-                  />
+                  {list}
                 </section>
+                )}
                 <section
                   ref={detailTop}
                   aria-label="Chi tiết tướng quân"
@@ -222,6 +250,8 @@ export default function Barracks({
                       openSlot={openSlot}
                       onOpenSlot={setOpenSlot}
                       onBack={back}
+                      onPick={pickInDialog ? () => setPicking(true) : undefined}
+                      onStep={pickInDialog ? step : undefined}
                       heroOpener={(hid) => {
                         const e = roster.find((x) => x.id === hid);
                         return e ? () => { setSelectedKey(e.key); setOpenSlot(null); } : null;

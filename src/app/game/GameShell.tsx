@@ -39,6 +39,7 @@ import {
 import { resolveScene, sceneOfPath, scenePath, SCENE_TITLE, type AuthScene, type Scene } from "./scene";
 import { isScenePath, pushScenePath, SceneContext, SceneLink, type SceneApi } from "./SceneContext";
 import FullscreenToggle from "./FullscreenToggle";
+import { RotateInvite } from "./RotateInvite";
 import ConnectionGuard from "./ConnectionGuard";
 import MobileTabBar from "./MobileTabBar";
 import GameHeader from "./header/GameHeader";
@@ -126,6 +127,7 @@ export default function GameShell({
         </div>
         {FOOTER_SCENES.has(currentScene) && <GameFooter compact={currentScene !== "MENU"} />}
         <FullscreenToggle scene={currentScene} />
+        <RotateInvite />
         <MobileTabBar scene={currentScene} />
       </div>
       </AudioProvider>

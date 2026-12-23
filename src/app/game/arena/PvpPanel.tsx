@@ -147,7 +147,7 @@ export default function PvpPanel({ onBusyChange, onMatch }: { onBusyChange?: (bu
                 <PvpStat label="Vàng còn" value={o?.goldLeft ?? "–"} />
               </dl>
               {o && (
-                <LeaderBuildPicker compact element={pick.element ?? o.build.element} profession={pick.profession ?? o.build.profession}
+                <LeaderBuildPicker element={pick.element ?? o.build.element} profession={pick.profession ?? o.build.profession}
                   onChange={(next) => setPick(next)} disabled={busy} note="Cấp và trang bị theo Doanh Trại. Nghề và hệ khóa khi vào trận." />
               )}
             </div>
@@ -186,7 +186,6 @@ export default function PvpPanel({ onBusyChange, onMatch }: { onBusyChange?: (bu
           </dl>
           {o && (
             <LeaderBuildPicker
-              compact
               element={pick.element ?? o.build.element}
               profession={pick.profession ?? o.build.profession}
               onChange={(next) => setPick(next)}
@@ -313,10 +312,6 @@ export function PvpTierPanel() {
         busy={busy}
       />
       {note && <p role="status" className="text-sm text-jade">{note}</p>}
-      <p className="text-caption text-on-wood-soft">
-        Một dải chung cho 1vs1 và 3vs3 xếp hạng, tính theo điểm hạng cao hơn của hai thể thức. Lần đầu đạt mỗi bậc nhận vàng và
-        một món trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận.
-      </p>
     </OrnateFrame>
   );
 }

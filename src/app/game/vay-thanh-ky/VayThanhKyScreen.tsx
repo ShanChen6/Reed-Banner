@@ -108,7 +108,6 @@ export default function VayThanhKyScreen() {
   const [announce, setAnnounce] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
-  const [onlineMoves, setOnlineMoves] = useState(0);
   const phone = useMediaQuery(PHONE_QUERY);
   // Điện thoại (Shan 16/12/2026, "bảng trượt gộp một lần"): màn đầu là danh sách đối thủ (hai người: nguyên tố hai bên);
   // nút Chuẩn bị mở một bảng trượt gộp nguyên tố, luật, cỡ bàn, lượt đi, độ khó và nút Vào trận.
@@ -415,15 +414,10 @@ export default function VayThanhKyScreen() {
         artPosition="center 40%"
         kicker="Binh pháp, bản thử"
         description={MODE_TEXT.VAY_THANH_KY}
-        phoneStats={false}
-        stats={[
-          { label: "Đối thủ", value: mode === "online" ? "Người khác" : mode === "two" ? "Hai người" : mode === "reward" ? "Sứ quân" : rival.name },
-          { label: "Nước", value: (mode === "online" || mode === "reward" ? onlineMoves : moves.length) || "–" },
-        ]}
       />
       <ModeGuideTabs fit scene="VAY_THANH_KY" playTabs={playTabs}>
         {mode === "online" || mode === "reward" ? (
-          <OnlinePlay key={mode} kind={mode} fit={fit} phone={phone} onMoves={setOnlineMoves} />
+          <OnlinePlay key={mode} kind={mode} fit={fit} phone={phone} />
         ) : phase === "setup" && fit ? (
           <TqkLobby leftLabel="Đối thủ và nguyên tố"
             left={

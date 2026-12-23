@@ -72,10 +72,6 @@ export default function ModeTierPanel({ mode, full = false }: { mode: ModeTierId
         phoneSheet={!full}
       />
       {note && <p role="status" className="text-sm text-jade">{note}</p>}
-      {/* Điện thoại ẩn chú thích (đã có ở Hướng dẫn), dải bậc chỉ là một nút mở bảng trượt. */}
-      <p className="text-caption text-on-wood-soft max-sm:hidden">
-        {ladder.measure} Lần đầu đạt mỗi bậc nhận vàng và một món trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần.
-      </p>
     </OrnateFrame>
   );
 }

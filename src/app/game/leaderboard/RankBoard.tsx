@@ -334,7 +334,7 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
           return (
             <li key={t.name} aria-current={current ? "step" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg border px-3 py-2 fit-short:py-1",
+                "flex items-center gap-3 rounded-lg border px-3 py-2 fit-short:py-1 tab-land:py-1",
                 !inSheet && folded && !keep(i) && "max-sm:hidden",
                 current ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset",
               )}>

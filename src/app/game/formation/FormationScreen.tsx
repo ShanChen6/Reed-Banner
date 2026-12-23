@@ -477,7 +477,7 @@ function PlayView({
           </div>
         </OrnateFrame>
 
-        <aside className="flex min-w-0 flex-col gap-4 lg:self-stretch" aria-label="Hỗ trợ">
+        <aside className="flex min-w-0 flex-col gap-4 lg:self-stretch tab-land:gap-3 fit-short:gap-2.5" aria-label="Hỗ trợ">
           {finished ? (
             <div className="ui-frame flex flex-col gap-3 p-4">
               <p className="font-serif text-lg font-bold text-title-on-wood">{won ? "Khai thông sa bàn!" : gaveUp ? "Đã đầu hàng" : "Trận đồ vỡ"}</p>
@@ -485,9 +485,9 @@ function PlayView({
               <button type="button" onClick={() => setResultOpen(true)} className={buttonVariants({ className: "min-h-12 px-6" })}>Xem kết quả</button>
             </div>
           ) : (
-            <div className="hidden flex-col gap-4 lg:flex">
+            <div className="hidden flex-col gap-4 lg:flex tab-land:gap-3 fit-short:gap-2.5">
               <CommandCard state={state} />
-              <div className="ui-frame flex flex-col gap-3 p-4">
+              <div className="ui-frame flex flex-col gap-3 p-4 fit-short:gap-2 fit-short:py-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm text-on-wood-soft">Bỏ Lệnh {state.discardHeat}/{rules.maxHeat}{state.discardHeat >= rules.maxHeat ? ", bỏ nữa là thua" : ""}</p>
@@ -499,7 +499,7 @@ function PlayView({
                 </div>
                 <ProgressMeter covered={state.coveredCount} total={total} />
                 {/* Gợi ý ô đặt được: trước nằm trong cột riêng bên trái bàn, nay gộp vào cột hỗ trợ (Shan 21/11/2026). */}
-                <div className="flex items-center gap-3 border-t border-frame-line-soft pt-3">
+                <div className="flex items-center gap-3 border-t border-frame-line-soft pt-3 fit-short:pt-2">
                   <HintToggle on={hintsOn} onToggle={onToggleHints} />
                   <p className="text-sm leading-snug">
                     <span className="block font-semibold text-title-on-wood">Gợi ý ô đặt được</span>
@@ -509,18 +509,15 @@ function PlayView({
               </div>
             </div>
           )}
-          <details className="ui-frame p-4">
-            <summary className="cursor-pointer font-serif font-bold text-title-on-wood">Thống kê ván</summary>
-            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[15px]">
-              <dt className="text-on-wood-soft">Điểm</dt>
-              <dd className="text-right font-semibold">{state.score}</dd>
-              <dt className="text-on-wood-soft">Quân đã đặt</dt>
-              <dd className="text-right font-semibold">{state.placed}</dd>
-              <dt className="text-on-wood-soft">Hàng/cột đã dọn</dt>
-              <dd className="text-right font-semibold">{state.linesCleared}</dd>
-              {best > 0 && !ranked && (<><dt className="text-on-wood-soft">Điểm cao nhất</dt><dd className="text-right font-semibold">{best}</dd></>)}
-            </dl>
-          </details>
+          {/* Thống kê luôn hiện thành một hàng số, không phải mở ra hay cuộn (Shan 24/12/2026: khung khóa nên mở ra bị cắt). */}
+          <dl aria-label="Thống kê ván" className="ui-frame grid shrink-0 grow-0 auto-cols-fr grid-flow-col items-center divide-x divide-frame-line-soft px-1 py-2.5 text-center">
+            {([["Điểm", state.score], ["Đã đặt", state.placed], ["Đã dọn", state.linesCleared], ...(best > 0 && !ranked ? [["Cao nhất", best]] : [])] as [string, number][]).map(([k, v]) => (
+              <div key={k} className="flex flex-col-reverse px-1">
+                <dt className="text-caption text-on-wood-soft">{k}</dt>
+                <dd className="font-serif text-lg leading-tight font-bold tabular-nums text-title-on-wood">{v}</dd>
+              </div>
+            ))}
+          </dl>
           <ColumnFill mode="formation" />
         </aside>
       </div>

@@ -287,39 +287,12 @@ export function ledgerGroups(entries: readonly LedgerEntry[]): readonly LedgerGr
   }).filter((g) => g.entries.length > 0);
 }
 
-/** Tầng trên của bộ lọc Tướng Lục: ba nhóm danh tướng và một mục gộp "Tướng thường" (tầng dưới là 8 nghề). */
-export type LedgerSectionId = "hoaLu" | "suQuan" | "kyNhan" | "thuong";
+/** Mục đang chọn ở bộ lọc Tướng Lục. */
+export type LedgerFilter = LedgerGroupId | "all";
 
-export interface LedgerSection {
-  readonly id: LedgerSectionId;
-  readonly name: string;
-  readonly found: number;
-  readonly total: number;
-  /** Chỉ "Tướng thường": các nhóm nghề có trong sổ. */
-  readonly groups: readonly LedgerGroupView[];
-}
-
-/** Nhãn ngắn cho hàng chip tầng trên (tên đầy đủ của nhóm hiện ở dòng giới thiệu). */
-const SECTION_NAME: Readonly<Record<LedgerSectionId, string>> = { hoaLu: "Hoa Lư", suQuan: "Sứ quân", kyNhan: "Kỳ nhân", thuong: "Tướng thường" };
-
-export const sectionOf = (group: LedgerGroupId): LedgerSectionId => (group.startsWith("nghe.") ? "thuong" : (group as LedgerSectionId));
-
-/** Gom nhóm thành tầng trên, giữ thứ tự; bỏ mục không có tướng. Thêm nghề hay nhóm mới không thêm hàng chip. */
-export function ledgerSections(groups: readonly LedgerGroupView[]): readonly LedgerSection[] {
-  const out: LedgerSection[] = [];
-  for (const g of groups) {
-    const id = sectionOf(g.id);
-    const prev = out.find((x) => x.id === id);
-    if (prev) out[out.indexOf(prev)] = { ...prev, found: prev.found + g.found, total: prev.total + g.entries.length, groups: [...prev.groups, g] };
-    else out.push({ id, name: SECTION_NAME[id], found: g.found, total: g.entries.length, groups: [g] });
-  }
-  return out;
-}
-
-/** Nhóm mở mặc định: nhóm đầu tiên chưa tìm đủ (đủ cả thì nhóm đầu). */
-export function defaultLedgerGroup(groups: readonly LedgerGroupView[]): LedgerGroupId | null {
-  return (groups.find((g) => g.found < g.entries.length) ?? groups[0])?.id ?? null;
-}
+/** Tướng theo mục lọc. "Tất cả": tướng đã tìm thấy đứng trước để thấy ngay những người đang có. */
+export const ledgerShown = (entries: readonly LedgerEntry[], filter: LedgerFilter): readonly LedgerEntry[] =>
+  filter === "all" ? [...entries].sort((a, b) => Number(b.found) - Number(a.found)) : entries.filter((e) => e.group === filter);
 
 export type LedgerEntry =
   | { readonly found: true; readonly nodeId: NodeId; readonly pack: string; readonly group: LedgerGroupId; readonly characterId: string; readonly name: string; readonly tier: HeroTier; readonly info: CharacterInfo; readonly symbols: readonly string[] }

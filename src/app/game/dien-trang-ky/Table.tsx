@@ -33,7 +33,7 @@ import {
 import { Button } from "@/components/ui";
 import { FrameDialog, TurnRing, TurnRun } from "@/components/game-ui";
 import { HomeIcon, LockIcon, ScrollTextIcon } from "@/components/ui/icons";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { ELEMENT_NAME } from "../battle/labels";
@@ -88,22 +88,29 @@ const Dice = ({ n, tilt = 0 }: { n: number; tilt?: number }) => {
   );
 };
 
-/** Số dòng nhật ký mỗi trang. */
-const LOG_PAGE = 12;
+/** Số dòng nhật ký mỗi trang khi chưa đo được khung. */
+const LOG_PAGE = 10;
 
-/** Nhật ký từ đầu ván, việc mới nhất ở trang đầu (Shan 23/12/2026: trước đây chỉ có tám dòng cuối). */
+/**
+ * Nhật ký từ đầu ván, việc mới nhất ở trang đầu (Shan 23/12/2026: trước đây chỉ có tám dòng cuối). Khung cao cố định và mỗi việc
+ * đúng một dòng, dài thì "…", nên lật trang hay thêm việc mới không làm khung nhảy (Shan 24/12/2026).
+ */
 function LogList({ lines }: { lines: readonly { readonly n: number; readonly text: string }[] }) {
-  const paged = usePagedItems(lines, LOG_PAGE);
-  if (lines.length === 0) return <p className="text-on-wood-soft">Chưa có gì xảy ra.</p>;
+  const { areaRef, pageSize } = useFitPageSize(true, LOG_PAGE);
+  const paged = usePagedItems(lines, pageSize);
   return (
-    <>
-      <ol className="flex flex-col gap-1.5 text-sm text-on-wood" {...paged.listProps}>
-        {paged.pageItems.map((e) => (
-          <li key={e.n}>{e.text}</li>
-        ))}
-      </ol>
-      <PageControls paged={paged} label="Trang nhật ký" className="self-center" />
-    </>
+    <div className="flex h-[min(26rem,calc(100dvh-13.5rem))] min-h-40 flex-col gap-2">
+      <div ref={areaRef} className="min-h-0 flex-1 overflow-hidden">
+        {lines.length === 0 ? <p className="text-on-wood-soft">Chưa có gì xảy ra.</p> : (
+          <ol className="grid gap-1 text-sm text-on-wood">
+            {paged.pageItems.map((e) => (
+              <li key={e.n} title={e.text} className="h-6 truncate leading-6">{e.text}</li>
+            ))}
+          </ol>
+        )}
+      </div>
+      <PageControls paged={paged} label="Trang nhật ký" always className="self-center" />
+    </div>
   );
 }
 
@@ -418,7 +425,7 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
           </Button>
           {toolbar}
         </div>
-        <FrameDialog open={logOpen} title="Nhật ký ván" onClose={() => setLogOpen(false)} narrow>
+        <FrameDialog open={logOpen} title="Nhật ký ván" onClose={() => setLogOpen(false)}>
           <LogList lines={lines} />
         </FrameDialog>
       </div>
