@@ -23,6 +23,7 @@ import { DEFEAT_RATIO, ENCOUNTERS_PER_DAY, TOLL_RATIO, TRADE_CAPACITY_LEVELS, TR
 import type { PieceType } from "@/core/tam-quan-ky";
 import { TTK_BUNDLE_UNITS, TTK_SHOP_PRICE, TTK_SHOP_PRICE_MAX, TTK_SHOP_STEP } from "@/core/tam-tuong-ky";
 import { BOAT_FARE, BUILD_RATE, BUYOUT_RATE, DTK_GOLD, DTK_TURN_MS, DTK_REWARDS_PER_DAY, FAIR_RATE, FESTIVAL_RATE, HOLD3_RATE, HOLD_RATE, JAIL_BAIL, JAIL_TRIES, LEVEL_NAME, MAX_LEVEL_ON_BUY, RENT_RATE, RUIN_MAX, RUIN_MIN, SALARY, SCENIC_PRICE, SCENIC_RENT, SELL_RATE, START_CASH, TRIBUTE_BASE, TRIBUTE_PER_LEVEL } from "@/core/dien-trang-ky";
+import { QUICK_BOT_AFTER_MS } from "@/core/rooms";
 import type { Scene } from "./scene";
 import { strongholdLeader, WORLD_STRONGHOLDS, type StrongholdId } from "./campaign/worldAtlas";
 
@@ -180,7 +181,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   DIEN_TRANG_KY: {
     goal: `Làm phú hộ thời mười hai sứ quân: đổ xúc xắc đi vòng bàn 40 ô, tậu đất, dựng nhà, thu tô người khác. Ai cũng khởi đầu ${START_CASH.toLocaleString("vi-VN")} quan; chơi tới khi chỉ còn một người chưa phá sản, hoặc có người thắng ngay.`,
     steps: [
-      "Chọn thẻ: Đoạt bảo đấu 1–3 sứ quân máy có thưởng, Thư hùng chơi cùng máy (2–4 ghế, người hoặc máy), Thương hội mời bạn bè bằng mã phòng 6 ký tự (bấm Mở phòng, gửi mã, người kia nhập mã và bấm Vào phòng).",
+      "Chọn thẻ: Đoạt bảo đấu 1–3 sứ quân máy có thưởng, Thư hùng chơi cùng máy (2–4 ghế, người hoặc máy), Thương hội đấu người trên máy khác nhau (Tìm trận, mở phòng công khai hoặc phòng khóa, hay vào một phòng đang chờ).",
       "Chọn hệ (kiểu nhà) và màu nhà của bạn. Mỗi nhà một màu, màu đã có người chọn thì bị khóa; hệ và màu không đổi tô hay luật.",
       "Tới lượt thì bấm Đổ xúc xắc. Quân đi ngược chiều kim đồng hồ, bắt đầu từ Kinh thành Hoa Lư ở góc dưới phải.",
       `Dừng ở đất trống thì được mua, có thể dựng luôn tới ${LEVEL_NAME[MAX_LEVEL_ON_BUY]}. Dừng lại ở đất của mình thì xây thêm bậc.`,
@@ -191,7 +192,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     modes: [
       `Đoạt bảo: đấu 1 đến 3 sứ quân do máy cầm, có vàng theo hạng, tối đa ${DTK_REWARDS_PER_DAY} ván có vàng mỗi ngày. Cần trình danh.`,
       "Thư hùng: 2 đến 4 ghế trên cùng một máy, mỗi ghế là người hoặc máy, chuyền tay nhau đổ xúc xắc. Giao hữu, không có vàng, không cần trình danh.",
-      `Thương hội: đấu bạn bè trên máy khác nhau. Một người bấm Mở phòng rồi gửi mã, người kia nhập mã; ghế trống thì chủ phòng cho máy ngồi vào. Mỗi quyết định có ${DTK_TURN_MS / 1000} giây, có vàng như Đoạt bảo. Cần trình danh.`,
+      `Thương hội: đấu người trên máy khác nhau. Tìm trận ghép tới bốn người, quá ${QUICK_BOT_AFTER_MS / 1000} giây thì sứ quân ngồi vào ghế trống. Phòng công khai ai cũng thấy và vào được, phòng khóa phải có mã 6 ký tự; ghế trống thì chủ phòng cho máy ngồi vào. Có vàng như Đoạt bảo. Cần trình danh.`,
     ],
     rules: [
       `Mỗi lần đi qua Hoa Lư lĩnh ${SALARY} quan lương vòng. Đổ ra đôi được đổ thêm một lần, tối đa một lần mỗi lượt.`,
@@ -206,7 +207,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       `Góc bàn: Bến Sông Đáy trả ${BOAT_FARE} quan để tới ô bất kỳ; Hội Cờ Lau mở hội trên đất mình; Lao Ngục chỉ là ô ghé qua nếu không bị giam.`,
       `Bị giam khi rút quẻ Bị quan bắt giam. Trong ngục, mỗi lượt đổ thử một lần: ra đôi thì ra và đi luôn; hỏng ${JAIL_TRIES} lần thì mãn hạn, ra và đi theo lần đổ cuối. Nộp ${JAIL_BAIL} quan chuộc thì ra ngay đầu lượt. Bị giam vẫn thu tô bình thường.`,
       `Thiếu tiền thì bán đất lại cho triều đình được ${Math.round(SELL_RATE * 100)}% giá trị. Chọn nhiều ô rồi bán một lần, bán dư cũng được để còn tiền cho lượt sau; nút Chọn giúp tìm các ô vừa đủ. Bán hết vẫn thiếu là phá sản: tiền còn lại về chủ nợ, đất về trống. Không đổi hay bán đất cho nhau.`,
-      `Thương hội và Thư hùng có từ hai người thật: mỗi quyết định có ${DTK_TURN_MS / 1000} giây, quá giờ máy đi thay một bước; quá giờ hai lần liền thì máy đi thay luôn tới khi bạn bấm lại. Rời ván tính như phá sản.`,
+      `Mỗi quyết định có ${DTK_TURN_MS / 1000} giây, vòng giờ chạy quanh thẻ người tới lượt. Quá giờ thì máy đi thay một bước; ở Thương hội, quá giờ hai lần liền thì máy đi thay luôn tới khi bạn bấm lại. Đấu máy mà rời trang thì đồng hồ dừng. Thứ tự đi bốc ngẫu nhiên đầu ván. Rời ván tính như phá sản.`,
     ],
     rewards: [
       `Đoạt bảo và Thương hội: vàng theo thứ hạng trong ván. Ván 2 người: hạng nhất ${DTK_GOLD[2]![0]} vàng. Ván 3 người: ${DTK_GOLD[3]![0]} và ${DTK_GOLD[3]![1]} vàng cho hai hạng đầu. Ván 4 người: ${DTK_GOLD[4]![0]}, ${DTK_GOLD[4]![1]} và ${DTK_GOLD[4]![2]} vàng cho ba hạng đầu.`,
@@ -271,9 +272,9 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
   VAY_THANH_KY: {
     goal: "Cờ vây trên bàn đất của bảy hệ: mỗi bên chọn một nguyên tố, quân thành quả cầu của hệ ấy, đất quanh quân đổi sắc theo hệ. Vây được nhiều đất hơn, hoặc bắt quân trước ở ván nhập môn, là thắng.",
     steps: [
-      "Chọn thẻ: Luyện kỳ luyện với sứ quân, Đoạt bảo đấu sứ quân có thưởng, Thư hùng hai người cùng máy, Luận kỳ đấu người bằng mã phòng.",
+      "Chọn thẻ: Luyện kỳ luyện với sứ quân, Đoạt bảo đấu sứ quân có thưởng, Thư hùng hai người cùng máy, Luận kỳ đấu người trên hai máy.",
       "Chọn luật (Vây đất hoặc Bắt quân trước), cỡ bàn 9, 13 hoặc 19 và nguyên tố mỗi bên. Luyện kỳ và Đoạt bảo thì chọn thêm sứ quân, độ khó và bạn đi trước hay đi sau.",
-      "Luận kỳ: một người bấm Mở phòng rồi gửi mã 6 ký tự, người kia nhập mã và bấm Vào phòng. Người mở phòng đi trước.",
+      "Luận kỳ: bấm Tìm trận, mở phòng, bấm Vào ở một phòng đang chờ, hoặc nhập mã 6 ký tự của bạn bè. Bên đi trước bốc ngẫu nhiên.",
       "Hai bên lần lượt đặt một quân lên một giao điểm trống (chỗ hai đường kẻ cắt nhau). Quân đã đặt không di chuyển nữa.",
       "Bấm một giao điểm trống để đặt quân. Trên điện thoại chạm một lần để xem trước, chạm lần nữa để đặt.",
       "Không còn chỗ đáng đi thì bấm Bỏ lượt. Hai bên cùng bỏ lượt thì ván dừng để đếm điểm.",
@@ -283,7 +284,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Luyện kỳ: đấu sứ quân do máy cầm, chọn được luật, cỡ bàn, độ khó, ai đi trước. Mỗi sứ quân một lối đánh và nhịp nghĩ riêng, nước dễ đáp nhanh, thế khó nghĩ lâu hơn. Được đi lại, không có vàng.",
       "Đoạt bảo: đấu sứ quân có thưởng vàng theo độ khó, tối đa 3 ván mỗi ngày. Không đi lại, cần trình danh.",
       "Thư hùng: hai người thay phiên trên cùng một máy, được đi lại, không có vàng.",
-      "Luận kỳ: hai người trên hai máy, vào chung bằng mã phòng. Người mở phòng chọn luật, cỡ bàn, đồng hồ 10, 20 hoặc 30 phút mỗi bên và đi trước. Hết giờ là thua. Cần trình danh, không có vàng.",
+      `Luận kỳ: hai người trên hai máy, đồng hồ 10, 20 hoặc 30 phút mỗi bên, hết giờ là thua. Tìm trận chỉ ghép người chọn cùng luật và cỡ bàn, quá ${QUICK_BOT_AFTER_MS / 1000} giây chưa có ai thì một sứ quân vào thay. Phòng công khai ai cũng thấy và vào được, phòng khóa phải có mã. Cần trình danh.`,
     ],
     rules: [
       "Mỗi nhóm quân liền nhau (nối theo đường kẻ, không tính chéo) cần ít nhất một khí, tức giao điểm trống kề bên. Hết khí thì cả nhóm bị bắt khỏi bàn.",
@@ -297,7 +298,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     ],
     rewards: [
       "Đoạt bảo: thắng được 20, 40 hoặc 80 vàng theo độ khó Dễ, Thường, Khó, tối đa 3 ván có vàng mỗi ngày. Ván chạy trên máy chủ, cần trình danh.",
-      "Luyện kỳ, Thư hùng và Luận kỳ là giao hữu, không có vàng.",
+      "Luận kỳ: thắng ván Tìm trận được 40 vàng, chung hạn 3 ván mỗi ngày với Đoạt bảo. Luyện kỳ, Thư hùng và phòng tự mở là giao hữu, không có vàng.",
       "Luận kỳ cần trình danh; máy chủ làm trọng tài, có đồng hồ, hai bên cùng bỏ lượt thì máy chủ tự đếm điểm.",
     ],
     tips: [
@@ -312,7 +313,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     goal: "Cờ tư lệnh trên sa bàn tập trận của Đinh Bộ Lĩnh: ba quân bộ, thủy và thiên mã cùng ra trận. Vây Chủ tướng bên kia đến hết đường thoát, hoặc chiếm giữ Soái trướng của họ, là thắng.",
     steps: [
       "Chọn thẻ: Luyện kỳ luyện với sứ quân, Đoạt bảo đấu sứ quân có thưởng, Thư hùng hai người cùng máy, Luận kỳ đấu người 1vs1. Chọn sứ quân, độ khó, bản đồ và đồng hồ rồi bấm Vào trận.",
-      "Luận kỳ: một người bấm Mở phòng rồi gửi mã 6 ký tự, người kia nhập mã và bấm Vào phòng.",
+      "Luận kỳ: bấm Tìm trận, mở phòng, bấm Vào ở một phòng đang chờ, hoặc nhập mã 6 ký tự của bạn bè. Ai cầm Đỏ, ai cầm Xanh là bốc ngẫu nhiên.",
       "Quân của bạn ở mép dưới sa bàn, thẻ của bạn bên trái, thẻ đối thủ bên phải (điện thoại: đối thủ trên sa bàn, bạn dưới sa bàn). Thẻ có viền vàng là bên đang tới lượt.",
       "Bấm một quân của mình. Sa bàn hiện chỗ đi được: chấm xanh là ô trống đi tới, vòng xanh là lên chung với quân mình, vòng đỏ là quân địch ăn hoặc bắn được, vòng vàng đứt nét là Thiên mã lao vào vùng cấm bay (mất cả hai quân).",
       "Bấm ô đích để đi. Ô nào có hai cách đánh (tiến vào ăn hoặc bắn tại chỗ) thì hàng nút dưới sa bàn hỏi bạn chọn.",
@@ -324,7 +325,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Luyện kỳ: đấu sứ quân do máy cầm, chọn được bên Đỏ hoặc Xanh, độ khó, bản đồ và đồng hồ (có thể không giới hạn). Không có vàng.",
       "Đoạt bảo: đấu sứ quân có thưởng vàng theo độ khó, tối đa 3 ván mỗi ngày. Cần trình danh.",
       "Thư hùng: hai người thay phiên trên cùng một máy, Đỏ đi trước. Không có vàng.",
-      "Luận kỳ: hai người trên hai máy, vào chung bằng mã phòng. Người mở phòng cầm Đỏ, chọn bản đồ và đồng hồ 10, 15 hoặc 30 phút mỗi bên. Hết giờ là thua. Cần trình danh, không có vàng.",
+      `Luận kỳ: hai người trên hai máy, đồng hồ 10, 15 hoặc 30 phút mỗi bên, hết giờ là thua. Tìm trận quá ${QUICK_BOT_AFTER_MS / 1000} giây chưa có ai thì một sứ quân vào thay. Phòng công khai ai cũng thấy và vào được, phòng khóa phải có mã. Bản đồ là cảnh riêng của mỗi người. Cần trình danh.`,
     ],
     rules: [
       "Bàn có 11 cột (a đến k) và 12 hàng, quân đứng trên giao điểm. Mỗi bên 19 quân. Quân Đỏ của Bộ Lĩnh đi trước. Bản đồ chỉ đổi cảnh, đầm, sông và cầu luôn ở cùng chỗ.",
@@ -361,7 +362,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     },
     rewards: [
       `Đấu sứ quân có thưởng: thắng được 20, 40 hoặc 80 vàng theo độ khó, tối đa 3 ván có vàng mỗi ngày. Ván chạy trên máy chủ, cần trình danh.`,
-      "Luyện kỳ, Thư hùng và Luận kỳ là giao hữu, không có vàng.",
+      "Luận kỳ: thắng ván Tìm trận được 40 vàng, chung hạn 3 ván mỗi ngày với Đoạt bảo. Luyện kỳ, Thư hùng và phòng tự mở là giao hữu, không có vàng.",
       "Viền đỏ là quân Bộ Lĩnh, viền xanh là quân sứ quân. Chấm vàng ở góc quân là dấu anh hùng.",
     ],
     tips: [
@@ -543,7 +544,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       `Phá Doanh: đánh 3 đấu 3 với đội phòng thủ của người khác do máy điều khiển, ${ARENA_ATTACKS_PER_DAY} lượt mỗi ngày. Không cần đối phương đang có mặt.`,
       `Thư Hùng 1vs1: hai người đấu trực tiếp, mỗi bên chỉ có Đinh Bộ Lĩnh, chọn hệ và nghề trước trận. Hệ thống ghép người có điểm gần bạn; chờ quá ${PVP_BOT_AFTER_MS / 1000} giây mà không có ai thì gặp một tướng do máy điều khiển, trận đó không đổi điểm hạng.`,
       `Thư Hùng 3vs3 xếp hạng: sáu người, mỗi người điều khiển một tướng. Cần có từ ${PVP_TEAM_MIN_HEROES} tướng. Hai phe lần lượt cấm, mỗi phe ${PVP_DRAFT_BANS_PER_SIDE} tướng, rồi lần lượt chọn; cả trận chỉ có một Đinh Bộ Lĩnh. Thiếu người thì máy điền chỗ; chỉ có một mình bạn chờ quá ${PVP_TEAM_SOLO_MS / 1000} giây thì đánh cùng và đánh với tướng máy.`,
-      "Phòng 3vs3: giao hữu với bạn bè. Một người lập phòng rồi gửi mã, mỗi người chọn một tướng, chỗ trống để máy. Không tính điểm hạng, không có vàng.",
+      "Phòng 3vs3: giao hữu. Lập phòng công khai cho ai cũng vào được, hoặc phòng khóa phải có mã; mỗi người chọn một tướng, chỗ trống để máy. Không tính điểm hạng, không có vàng.",
     ],
     rules: [
       `Phá Doanh có ${ARENA_ATTACKS_PER_DAY} lượt đánh mỗi ngày, đổi lúc 0 giờ (giờ Việt Nam).`,

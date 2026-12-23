@@ -233,11 +233,8 @@ export function pvpLogAppend(state: PvpState, events: readonly BattleEvent[]): P
   return { ...state, log: [...state.log, ...added].slice(-PVP_LOG_SIZE), logNext: id };
 }
 
-/** Phe đi trước: phe điểm trung bình thấp hơn; hòa điểm thì bốc theo `rng`. */
-export function pvpFirstSide(avg: readonly [number, number], rng: Rng): SideIndex {
-  if (avg[0] === avg[1]) return rng.int(0, 1) as SideIndex;
-  return avg[0] < avg[1] ? 0 : 1;
-}
+/** Phe đi trước bốc ngẫu nhiên, không xét điểm hạng (Shan 23/12/2026). */
+export const pvpFirstSide = (rng: Rng): SideIndex => rng.int(0, 1) as SideIndex;
 
 /** Chủ của tướng đang hành động; null là AI hoặc trận đã xong. */
 export function pvpActorOwner(state: PvpState): PvpPlayerId {

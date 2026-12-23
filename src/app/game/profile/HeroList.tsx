@@ -301,7 +301,7 @@ export default function HeroList({
           </ul>
           </div>
         )}
-        {pages > 1 && (
+        {(pages > 1 || fit) && (
           <Pagination
             label="Trang tướng quân"
             className="shrink-0 pt-3"

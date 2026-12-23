@@ -1,13 +1,14 @@
 // Phòng mời bằng mã của Đấu người 3vs3 (giao hữu, không tính điểm).
 // GET /api/pvp/rooms[?code=ABC234]: phòng đang ở (hoặc phòng theo mã), kèm tướng bạn chọn được.
-// POST /api/pvp/rooms `{ action: "create" | "join" | "leave" | "hero" | "move" | "fill" | "start", ... }`.
+// GET /api/pvp/rooms?rooms=1: danh sách phòng công khai còn chỗ.
+// POST /api/pvp/rooms `{ action: "create" | "access" | "join" | "leave" | "hero" | "move" | "fill" | "start", ... }`.
 // Chỉ tài khoản đăng nhập và chỉ khi bật cờ PVP_ENABLED.
 
 import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { pvpEnabled } from "@/server/featureFlags";
 import { guestOf, isSignedInAccount, loginRequiredResponse, readJson, sameOrigin } from "@/server/http";
-import { makeRoomCode, normalizeRoomCode, pvpRoomCreate, pvpRoomFillAi, pvpRoomGet, pvpRoomHero, pvpRoomJoin, pvpRoomLeave, pvpRoomMove, pvpRoomStart, type PvpRoomDeps, type PvpRoomResult } from "@/server/pvpRooms";
+import { makeRoomCode, normalizeRoomCode, pvpOpenRooms, pvpRoomAccess, pvpRoomCreate, pvpRoomFillAi, pvpRoomGet, pvpRoomHero, pvpRoomJoin, pvpRoomLeave, pvpRoomMove, pvpRoomStart, type PvpRoomDeps, type PvpRoomResult } from "@/server/pvpRooms";
 import { accountStore, profileStore, pvpStore, seasonStore } from "@/server/store";
 
 const noStore = { "cache-control": "no-store" };
@@ -41,6 +42,7 @@ function reply(r: PvpRoomResult) {
 export async function GET(request: NextRequest) {
   const who = await owner(request);
   if (typeof who !== "string") return who;
+  if (request.nextUrl.searchParams.has("rooms")) return NextResponse.json({ rooms: await pvpOpenRooms(who, deps()) }, { headers: noStore });
   const raw = request.nextUrl.searchParams.get("code");
   const code = raw === null ? null : normalizeRoomCode(raw);
   if (raw !== null && code === null) return NextResponse.json({ error: "notFound" }, { status: 404, headers: noStore });
@@ -51,11 +53,13 @@ export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "badRequest" }, { status: 403, headers: noStore });
   const who = await owner(request);
   if (typeof who !== "string") return who;
-  const body = (await readJson(request)) as { action?: unknown; code?: unknown; hero?: unknown; element?: unknown; profession?: unknown; slot?: unknown; fillAi?: unknown } | null;
+  const body = (await readJson(request)) as { action?: unknown; access?: unknown; code?: unknown; hero?: unknown; element?: unknown; profession?: unknown; slot?: unknown; fillAi?: unknown } | null;
   const d = deps();
   switch (body?.action) {
     case "create":
-      return reply(await pvpRoomCreate(who, d));
+      return reply(await pvpRoomCreate(who, d, body.access));
+    case "access":
+      return reply(await pvpRoomAccess(who, body.access, d));
     case "join":
       return reply(await pvpRoomJoin(who, body.code, d));
     case "leave": {

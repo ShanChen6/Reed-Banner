@@ -453,20 +453,19 @@ test.describe("tài khoản đã đăng nhập", () => {
       await grid.getByRole("searchbox").fill(name);
       await grid.getByRole("button").filter({ hasText: name }).first().click();
     };
-    // Máy tính (từ 1280px) hàng chip lọc nằm trong hộp Lọc tướng (13/12/2026).
-    const filterBy = async (chip: string) => {
-      if (!isPhone()) await grid.getByRole("button", { name: "Lọc tướng" }).click();
-      await grid.getByRole("button", { name: chip }).click();
-      if (!isPhone()) await page.keyboard.press("Escape");
+    // Hệ và nghề là hai ô thả ngay cạnh ô tìm, mọi cỡ màn (23/12/2026).
+    const filterBy = async (element: string) => {
+      await grid.getByRole("button", { name: /^Lọc theo hệ/ }).click();
+      await page.getByRole("option", { name: element }).click();
     };
     await openSlot(1);
     await choose("Hà Vân");
     await expect(page.getByRole("button", { name: "Ô tướng 1: Hà Vân" })).toBeVisible();
     // Đinh Bộ Lĩnh khớp mọi bộ lọc; bấm ông khi đang lọc hệ Hỏa thì ông mang hệ Hỏa.
     await openSlot(2);
-    await filterBy("Hệ Hỏa");
+    await filterBy("Hỏa");
     await choose("Đinh Bộ Lĩnh");
-    await expect(page.getByRole("button", { name: "Ô tướng 2: Đinh Bộ Lĩnh" })).toContainText("Hỏa");
+    await expect(page.getByRole("button", { name: /^Hệ của Đinh Bộ Lĩnh/ })).toContainText("Hỏa");
     await openSlot(3);
     await filterBy("Mọi hệ");
     await choose("Mai Thanh");

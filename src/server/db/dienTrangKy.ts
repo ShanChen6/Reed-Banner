@@ -1,6 +1,7 @@
 // Ván Điền Trang Ký trên Postgres (Neon trên Vercel, PGlite trong test). Ghi kèm điều kiện seq.
 
-import { and, count, eq, gt } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, ne } from "drizzle-orm";
+import { ROOM_LIST_MAX, type RoomAccess } from "@/core/rooms";
 import type { DtkState } from "@/core/dien-trang-ky";
 import type { DtkKind, DtkRecord, DtkSeatInfo, DtkStatus, DtkStore } from "../dienTrangKy";
 import { dtkMatches, dtkRewards } from "./schema";
@@ -10,6 +11,7 @@ type Row = typeof dtkMatches.$inferSelect;
 
 const toRecord = (r: Row): DtkRecord => ({
   ...r,
+  access: r.access as RoomAccess,
   kind: r.kind as DtkKind,
   status: r.status as DtkStatus,
   seats: r.seats as DtkSeatInfo[],
@@ -38,6 +40,16 @@ export class DrizzleDtkStore implements DtkStore {
       .where(and(eq(dtkMatches.code, code), eq(dtkMatches.status, "waiting")))
       .limit(1);
     return row ? toRecord(row) : null;
+  }
+
+  async listOpen(since: number): Promise<DtkRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(dtkMatches)
+      .where(and(eq(dtkMatches.status, "waiting"), ne(dtkMatches.access, "locked"), gte(dtkMatches.updatedAt, since)))
+      .orderBy(asc(dtkMatches.createdAt), asc(dtkMatches.id))
+      .limit(ROOM_LIST_MAX);
+    return rows.map(toRecord);
   }
 
   async save(r: DtkRecord, expectedSeq: number): Promise<boolean> {

@@ -43,12 +43,6 @@ export const PlusGlyph = (p: P) => (
     <path d="M12 5v14M5 12h14" />
   </Svg>
 );
-export const InfoGlyph = (p: P) => (
-  <Svg {...p}>
-    <circle cx={12} cy={12} r={8.5} />
-    <path d="M12 11v5M12 8v.01" />
-  </Svg>
-);
 export const CoinGlyph = (p: P) => (
   <Svg {...p}>
     <circle cx={12} cy={12} r={8.5} />

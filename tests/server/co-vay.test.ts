@@ -4,10 +4,11 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { BLACK, PASS, WHITE, isLegal } from "../../src/core/co-vay";
+import { QUICK_BOT_AFTER_MS } from "../../src/core/rooms";
 import { MemoryProfileStore, loadProfile } from "../../src/server/profiles";
 import { DrizzleGoStore } from "../../src/server/db/coVay";
 import type { Db } from "../../src/server/db/store";
-import { GO_GOLD, GO_REWARDS_PER_DAY, GO_ROOM_TTL_MS, MemoryGoStore, goGet, goStartAi, goHost, goJoin, goMove, goResignMatch, type GoApiResult, type GoDeps, type GoStore, type GoView } from "../../src/server/coVay";
+import { GO_FIND_GOLD, GO_GOLD, GO_REWARDS_PER_DAY, GO_ROOM_TTL_MS, MemoryGoStore, goEnter, goFind, goGet, goStartAi, goHost, goJoin, goMove, goResignMatch, goRooms, type GoApiResult, type GoDeps, type GoStore, type GoView } from "../../src/server/coVay";
 
 const T0 = 1_700_000_000_000;
 
@@ -40,6 +41,7 @@ function harness(store: GoStore, resignAt = Infinity) {
     now,
     newId: () => `go-${++n}`,
     newCode: () => `CODE${n}A`.slice(0, 6),
+    rand: () => 0,
     nameOf: async (id) => `Tên ${id}`,
   });
   return { deps, profiles, tick: (ms: number) => (now += ms) };
@@ -117,6 +119,42 @@ for (const [label, make] of stores) {
       assert.deepEqual(await goHost("an", { size: 10, mode: "full", clock: 10, element: "hoa" }, h.deps()), { ok: false, error: "badRequest" });
       assert.deepEqual(await goHost("an", { size: 9, mode: "full", clock: 5, element: "hoa" }, h.deps()), { ok: false, error: "badRequest" });
       assert.deepEqual(await goHost("an", { size: 9, mode: "full", clock: 10, element: "lua" }, h.deps()), { ok: false, error: "badRequest" });
+    });
+
+    it("bốc bên đi trước, hệ theo đúng người chọn; danh sách phòng công khai", async () => {
+      const h = harness(await make());
+      const room = ok(await goHost("an", { size: 9, mode: "full", clock: 10, element: "hoa", access: "public" }, h.deps()));
+      assert.deepEqual((await goRooms("binh", h.deps())).map((r) => [r.id, r.size, r.mode, r.element]), [[room.id, 9, "full", "hoa"]]);
+      const joined = ok(await goEnter("binh", room.id, { element: "thuy" }, { ...h.deps(), rand: () => 0.9 }));
+      assert.equal(joined.you, BLACK);
+      assert.equal(joined.elements[BLACK], "thuy");
+      assert.equal(joined.elements[WHITE], "hoa");
+      assert.equal(ok(await goGet("an", room.id, h.deps())).you, WHITE);
+    });
+
+    it("Tìm trận chỉ ghép cùng luật, cùng cỡ bàn; quá giờ thì sứ quân máy vào thay", async () => {
+      const h = harness(await make());
+      const a = ok(await goFind("an", { size: 9, mode: "full", clock: 10, element: "hoa" }, h.deps()));
+      const other = ok(await goFind("binh", { size: 13, mode: "full", clock: 10, element: "hoa" }, h.deps()));
+      assert.notEqual(other.id, a.id);
+      const met = ok(await goFind("chi", { size: 9, mode: "full", clock: 20, element: "hoa" }, h.deps()));
+      assert.equal(met.id, a.id);
+      assert.equal(met.status, "playing");
+      h.tick(QUICK_BOT_AFTER_MS);
+      const bot = ok(await goGet("binh", other.id, h.deps()));
+      assert.equal(bot.status, "playing");
+      assert.equal(bot.ai?.level, "medium");
+      assert.equal(bot.size, 13);
+    });
+
+    it("Tìm trận: người thắng nhận vàng dù không phải người mở phòng", async () => {
+      const h = harness(await make());
+      const a = ok(await goFind("an", { size: 9, mode: "full", clock: 10, element: "hoa" }, h.deps()));
+      ok(await goFind("binh", { size: 9, mode: "full", clock: 10, element: "kim" }, h.deps()));
+      for (let i = 0; i < 10; i++) ok(await goMove(i % 2 ? "binh" : "an", a.id, i, h.deps()));
+      const lost = ok(await goResignMatch("an", a.id, h.deps()));
+      assert.equal(lost.reward, null);
+      assert.equal(ok(await goGet("binh", a.id, h.deps())).reward, GO_FIND_GOLD);
     });
   });
 }

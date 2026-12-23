@@ -89,6 +89,8 @@ export type Phase =
   | { readonly k: "build"; readonly tile: number }
   /** Dừng ở đất người khác: luôn hỏi trước khi trừ tiền (Shan 23/12/2026). `buyout` null là ô không mua lại được. */
   | { readonly k: "rent"; readonly tile: number; readonly owner: number; readonly amount: number; readonly buyout: number | null }
+  /** Dừng ở ô thuế đinh hay cống nạp: báo số tiền rồi mới trừ khi bấm Nộp (Shan 23/12/2026). */
+  | { readonly k: "fee"; readonly tile: number; readonly amount: number; readonly reason: "poll" | "tribute" }
   | { readonly k: "pick"; readonly what: "market" | "boat" | "festival" | "quake" | "storm" }
   | { readonly k: "raise"; readonly amount: number; readonly payees: readonly Payee[] }
   | { readonly k: "ended" };
@@ -254,6 +256,26 @@ export function newDtk(opts: { seats: readonly Seat[]; seed: number }): DtkState
     evSeq: 0,
   };
 }
+
+/**
+ * Ván vừa khai cuộc: còn đủ nhật ký từ đầu và chưa người thật nào đổ xúc xắc. Máy đi trước thì trạng thái này đã có nước của máy;
+ * `dtkOpening` dựng lại bàn lúc chưa ai đi để màn chơi diễn từ đầu (Shan 23/12/2026).
+ */
+export const isDtkOpening = (s: DtkState): boolean =>
+  s.phase.k !== "ended" && s.log.length === s.evSeq && !s.log.some((e) => e.k === "roll" && s.players[e.seat]!.bot === null);
+
+export const dtkOpening = (s: DtkState): DtkState => ({
+  ...s,
+  players: s.players.map((p) => ({ ...p, cash: START_CASH, pos: 0, out: false, jail: 0, blessing: false })),
+  plots: s.plots.map((p) => (p ? { owner: null, level: 0 } : null)),
+  turn: 0,
+  phase: { k: "roll" },
+  festival: null,
+  dice: null,
+  turns: 0,
+  log: [],
+  evSeq: 0,
+});
 
 // ---------- tra cứu ----------
 
@@ -452,13 +474,12 @@ function land(d: DtkState, seat: number): void {
     case "land": {
       const plot = d.plots[p.pos]!;
       if (plot.owner === null) {
-        if (p.cash >= tile.price) d.phase = { k: "buy", tile: p.pos };
-        else endTurn(d);
+        // Không đủ tiền vẫn hỏi, các bậc chưa mua nổi thì khóa (Shan 23/12/2026).
+        d.phase = { k: "buy", tile: p.pos };
         return;
       }
       if (plot.owner === seat) {
-        const cap = levelCap(d, p.pos, seat);
-        if (plot.level < cap && p.cash >= buildCostBetween(p.pos, plot.level, plot.level + 1)) d.phase = { k: "build", tile: p.pos };
+        if (plot.level < levelCap(d, p.pos, seat)) d.phase = { k: "build", tile: p.pos };
         else endTurn(d);
         return;
       }
@@ -489,16 +510,12 @@ function land(d: DtkState, seat: number): void {
       return jail(d, seat);
     case "omen":
       return drawOmen(d, seat);
-    case "poll": {
-      const amount = Math.max(POLL_MIN, Math.round(p.cash * POLL_RATE));
-      emit(d, seat, { k: "pay", amount, reason: "poll" });
-      return charge(d, seat, amount, []);
-    }
-    case "tribute": {
-      const amount = TRIBUTE_BASE + TRIBUTE_PER_LEVEL * totalLevels(d, seat);
-      emit(d, seat, { k: "pay", amount, reason: "tribute" });
-      return charge(d, seat, amount, []);
-    }
+    case "poll":
+      d.phase = { k: "fee", tile: p.pos, amount: Math.max(POLL_MIN, Math.round(p.cash * POLL_RATE)), reason: "poll" };
+      return;
+    case "tribute":
+      d.phase = { k: "fee", tile: p.pos, amount: TRIBUTE_BASE + TRIBUTE_PER_LEVEL * totalLevels(d, seat), reason: "tribute" };
+      return;
     case "market": {
       const free = freeLands(d);
       if (free.some((i) => priceOf(i) <= p.cash)) d.phase = { k: "pick", what: "market" };
@@ -701,10 +718,15 @@ export function act(s: DtkState, seat: number, a: DtkAction): DtkResult {
       emit(d, seat, { k: "buyout", tile: ph.tile, from: ph.owner, cost: ph.buyout });
       if (checkMonopoly(d, seat)) break;
       const plot = d.plots[ph.tile]!;
-      if (plot.level < levelCap(d, ph.tile, seat) && p.cash >= buildCostBetween(ph.tile, plot.level, plot.level + 1)) d.phase = { k: "build", tile: ph.tile };
+      if (plot.level < levelCap(d, ph.tile, seat)) d.phase = { k: "build", tile: ph.tile };
       else endTurn(d);
       break;
     }
+    case "fee":
+      if (a.t !== "pay") return bad;
+      emit(d, seat, { k: "pay", amount: ph.amount, reason: ph.reason });
+      charge(d, seat, ph.amount, []);
+      break;
     case "pick": {
       if (a.t === "skip") {
         endTurn(d);

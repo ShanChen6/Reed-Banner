@@ -407,6 +407,7 @@ export default function TamQuanKyScreen() {
         {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (như Do Thám). */}
         {server ? (
           <ServerPlay
+            key={mode}
             kind={mode}
             mapPicker={mapPicker}
             onMap={chooseMap}

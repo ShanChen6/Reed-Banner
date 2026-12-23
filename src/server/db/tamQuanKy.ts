@@ -1,6 +1,7 @@
 // Ván Tam Quân Kỳ trên Postgres (Neon trên Vercel, PGlite trong test). Ghi kèm điều kiện seq.
 
-import { and, count, eq, gt } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, ne } from "drizzle-orm";
+import { ROOM_LIST_MAX, type RoomAccess } from "@/core/rooms";
 import type { TqkMatch } from "@/core/tam-quan-ky";
 import type { TqkRecord, TqkStatus, TqkStore } from "../tamQuanKy";
 import { tqkMatches } from "./schema";
@@ -8,7 +9,7 @@ import type { Db } from "./store";
 
 type Row = typeof tqkMatches.$inferSelect;
 
-const toRecord = (r: Row): TqkRecord => ({ ...r, status: r.status as TqkStatus, match: r.state as TqkMatch });
+const toRecord = (r: Row): TqkRecord => ({ ...r, status: r.status as TqkStatus, access: r.access as RoomAccess, match: r.state as TqkMatch });
 
 const toRow = (r: TqkRecord): Row => {
   const { match, ...rest } = r;
@@ -35,6 +36,16 @@ export class DrizzleTqkStore implements TqkStore {
       .where(and(eq(tqkMatches.code, code), eq(tqkMatches.status, "waiting")))
       .limit(1);
     return row ? toRecord(row) : null;
+  }
+
+  async listOpen(since: number): Promise<TqkRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(tqkMatches)
+      .where(and(eq(tqkMatches.status, "waiting"), ne(tqkMatches.access, "locked"), gte(tqkMatches.updatedAt, since)))
+      .orderBy(asc(tqkMatches.createdAt), asc(tqkMatches.id))
+      .limit(ROOM_LIST_MAX);
+    return rows.map(toRecord);
   }
 
   async save(r: TqkRecord, expectedSeq: number): Promise<boolean> {

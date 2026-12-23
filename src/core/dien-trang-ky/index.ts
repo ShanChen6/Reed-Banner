@@ -3,3 +3,4 @@ export * from "./board";
 export * from "./game";
 export * from "./bot";
 export * from "./omens";
+export * from "./pace";

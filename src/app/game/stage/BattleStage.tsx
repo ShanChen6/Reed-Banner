@@ -5,7 +5,7 @@ import { isAlive, type Fighter } from "@/core";
 import { ELEMENT_COLOR } from "../art/icons";
 import { Portrait } from "../art/portraits";
 import type { Cue, CueBus, CueKind } from "./director";
-import type { Puppet } from "./kit";
+import type { Puppet, StrikeListener } from "./kit";
 import { rigFor, standingUrl, type Rig } from "./rigs";
 import type { Element, Profession } from "@/core";
 
@@ -24,9 +24,11 @@ const GROUND = 0.94;
 const FIGURE = 0.9;
 /** Đến lượt: chờ chừng này (ms) sau khi đổi người hành động rồi mới vào thế. */
 const READY_DELAY_MS = 450;
-/** Cận cảnh tuyệt chiêu: độ phóng và thời lượng, khớp quãng 1,2–1,8 s của động tác. */
-const CLOSE_UP = 1.3;
+/** Cận cảnh tuyệt chiêu: độ phóng (tính từ chân, nên đầu và vũ khí vươn lên khỏi mép trên sân) và thời lượng, khớp quãng 1,2–1,8 s của động tác. */
+const CLOSE_UP = 1.2;
 const CLOSE_UP_MS = 1500;
+/** Khoảng vẽ thêm phía trên sân, theo chiều cao sân: vũ khí giơ cao và cận cảnh tuyệt chiêu không bị mép sân cắt (Shan 23/12/2026). */
+const HEADROOM = 0.4;
 
 const keyOf = (side: number, index: number) => `${side}:${index}`;
 
@@ -175,6 +177,8 @@ export default function BattleStage({
   const host = useRef<HTMLDivElement>(null);
   /** Lớp chứa cả sân PixiJS lẫn chân dung, phóng to khi tuyệt chiêu để cận cảnh. */
   const camera = useRef<HTMLDivElement>(null);
+  /** Hộp chứa canvas, cao hơn sân một khoảng HEADROOM ở phía trên. */
+  const canvasBox = useRef<HTMLDivElement>(null);
   const vignette = useRef<HTMLDivElement>(null);
   const runCue = useRef<((c: Cue) => void) | null>(null);
   const puppets = useRef(new Map<string, Puppet>());
@@ -213,7 +217,7 @@ export default function BattleStage({
 
   // Dựng sân PixiJS khi trận có nhân vật có hình động.
   useEffect(() => {
-    const el = host.current;
+    const el = canvasBox.current;
     if (!el || rigged === "") return;
     const still = reducedMotion();
     const map = puppets.current;
@@ -259,7 +263,9 @@ export default function BattleStage({
       await app.init({
         backgroundAlpha: 0,
         antialias: true,
-        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        // Sân nằm trong khung co giãn (FixedStage) và còn phóng to khi cận cảnh: vẽ đủ điểm ảnh cho cỡ lớn nhất, vẽ theo
+        // cỡ gốc thì hình bị kéo giãn nên mờ (Shan 23/12/2026).
+        resolution: Math.min((window.devicePixelRatio || 1) * CLOSE_UP * Math.max(1, el.getBoundingClientRect().width / (el.offsetWidth || 1)), 2),
         autoDensity: true,
         resizeTo: el,
         preference: "webgl",
@@ -268,7 +274,7 @@ export default function BattleStage({
       app.canvas.style.position = "absolute";
       app.canvas.style.inset = "0";
       app.canvas.setAttribute("aria-hidden", "true");
-      (camera.current ?? el).prepend(app.canvas);
+      el.prepend(app.canvas);
       app.stage.sortableChildren = true;
 
       const entries = rigged.split(",").map((s) => {
@@ -284,8 +290,11 @@ export default function BattleStage({
         return app.destroy(true, { children: true });
       }
 
+      /** Cỡ sân tính từ mép trên của khung sân, không kể phần vẽ thêm phía trên. */
+      const field = () => ({ width: app.screen.width, height: app.screen.height / (1 + HEADROOM) });
       const layout = () => {
-        const { width, height } = app.screen;
+        const { width, height } = field();
+        app.stage.y = app.screen.height - height;
         entries.forEach((e, i) => {
           const p = loaded[i]!;
           const s = (height * FIGURE) / p.height;
@@ -313,11 +322,14 @@ export default function BattleStage({
       const halo = new Container();
       halo.zIndex = 0;
       app.stage.addChild(halo);
+      /** Nghe cú ra đòn của nhân vật `i`, tọa độ đổi về hệ của sân. */
+      const onStrike = (i: number, listener: StrikeListener) =>
+        loaded[i]!.onStrike?.((kind, at) => listener(kind, app.stage.toLocal(at)));
       const fieldFx = entries.flatMap((e, i): { update(dt: number): void }[] => {
         const rig = e.rig;
         if (rig.skeleton !== "warrior" || !rig.strikeFx) return [];
         const spot = (s: Slot, k: number) => {
-          const { width, height } = app.screen;
+          const { width, height } = field();
           return { x: slotX(s.side, s.index) * width, y: height * (GROUND - FIGURE * k) };
         };
         const alive = (mine: boolean) => latest.current.filter((s) => (s.side === e.side) === mine && isAlive(s.fighter));
@@ -326,9 +338,9 @@ export default function BattleStage({
           const fx = rig.strikeFx === "earthWard" ? drumShield(sky, rig.fxColor, facing)
             : rig.strikeFx === "leafBloom" ? leafBloom(sky, rig.fxColor, SPRING, halo) : silverGrace(sky, rig.fxColor);
           // Tuyệt chiêu cho cả đội: hiệu ứng nở quanh từng đồng đội còn đứng.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            alive(true).forEach((s, n) => fx.cover(spot(s, 0), app.screen.height * FIGURE, n * 0.08));
+            alive(true).forEach((s, n) => fx.cover(spot(s, 0), field().height * FIGURE, n * 0.08));
           });
           return [fx];
         }
@@ -336,9 +348,9 @@ export default function BattleStage({
           const mist = poisonMist(sky, rig.fxColor);
           const bloom = leafBloom(sky, rig.fxColor, SPRING, halo);
           // Tuyệt chiêu trúc độc: sương độc quanh từng đối thủ (rút năng lượng, câm lặng), vòng lá hồi phục cho đội mình.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => mist.cover(spot(s, 0), size, n * 0.08));
             alive(true).forEach((s, n) => bloom.cover(spot(s, 0), size, 0.3 + n * 0.08));
           });
@@ -349,9 +361,9 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu bày trận cả đội: vòng lá hồi phục rồi khiên mặt trống (Thủ tăng) quanh từng đồng đội. Hậu thổ dưỡng
           // nguyên hệ Thổ cũng vậy, lá thuốc màu đất (Hồi máu) rồi khiên mặt trống (Khiên 10% máu).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => {
               bloom.cover(spot(s, 0), size, n * 0.08);
               ward.cover(spot(s, 0), size, 0.3 + n * 0.08);
@@ -363,10 +375,10 @@ export default function BattleStage({
           const bloom = leafBloom(sky, rig.fxColor, SPRING, halo);
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu giữ thành: vòng lá hồi phục quanh cả đội, khiên mặt trống trước chính mình (Khiên, Khiêu khích).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => bloom.cover(spot(s, 0), size, n * 0.08));
             ward.cover(spot(me, 0), size, 0.25);
           });
@@ -375,10 +387,10 @@ export default function BattleStage({
         if (rig.strikeFx === "thornBind") {
           const fx = thornBind(sky, rig.fxColor);
           // Tuyệt chiêu cả đội đối thủ hút máu: dây gai quấn từng người, sinh khí bay về chính mình.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => fx.bind(spot(s, 0), spot(me, 0.55), size, n * 0.08));
           });
           return [fx];
@@ -386,10 +398,10 @@ export default function BattleStage({
         if (rig.strikeFx === "bambooSap") {
           const fx = bambooSap(sky, rig.fxColor);
           // Tuyệt chiêu một người hút máu: chém lá trúc lên đối thủ đứng đầu, sinh khí bay về chính mình.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const foe = alive(false)[0];
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
-            if (kind === "ultimate" && foe && me) fx.drain(spot(foe, 0.5), spot(me, 0.55), app.screen.height * FIGURE);
+            if (kind === "ultimate" && foe && me) fx.drain(spot(foe, 0.5), spot(me, 0.55), field().height * FIGURE);
           });
           return [fx];
         }
@@ -397,9 +409,9 @@ export default function BattleStage({
           const tide = waterPillar(sky, rig.fxColor);
           const crack = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu triều dâng: cột nước dâng rồi đông băng dưới chân từng đối thủ (Đóng băng), vết nứt trên người họ (Công giảm).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => {
               tide.cover(spot(s, 0), size, n * 0.08);
               crack.shatter(spot(s, 0.5), size, 0.3 + n * 0.08);
@@ -410,9 +422,9 @@ export default function BattleStage({
         if (rig.strikeFx === "ironFormation") {
           const fx = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu thiết trận: khiên nứt trên từng đối thủ (Thủ giảm), mũi tên vàng ở từng đồng đội (Công tăng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => fx.shatter(spot(s, 0.5), size, n * 0.08));
             alive(true).forEach((s, n) => fx.rally(spot(s, 0), size, 0.2 + n * 0.08));
           });
@@ -421,28 +433,28 @@ export default function BattleStage({
         if (rig.strikeFx === "coinScatter") {
           const fx = coinScatter(sky, rig.fxColor);
           // Tuyệt chiêu một người: tiền vàng bật khỏi đối thủ đứng đầu, ấn câm lặng trên đầu họ.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const foe = alive(false)[0];
-            if (kind === "ultimate" && foe) fx.scatter(spot(foe, 0.5), app.screen.height * FIGURE);
+            if (kind === "ultimate" && foe) fx.scatter(spot(foe, 0.5), field().height * FIGURE);
           });
           return [fx];
         }
         if (rig.strikeFx === "steelBulwark") {
           const fx = steelBulwark(sky, rig.fxColor);
           // Tuyệt chiêu tự thủ: tường thép dựng trước mặt chính mình, quay về phía đối thủ.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
-            if (me) fx.raise(spot(me, 0), app.screen.height * FIGURE, e.side === 0 ? 1 : -1);
+            if (me) fx.raise(spot(me, 0), field().height * FIGURE, e.side === 0 ? 1 : -1);
           });
           return [fx];
         }
         if (rig.strikeFx === "needleVolley") {
           const fx = needleVolley(sky, rig.fxColor);
           // Tuyệt chiêu ngân châm: chùm kim bạc từ đầu trượng tới từng đối thủ còn đứng.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             if (kind !== "ultimate") return;
-            const w = Math.max(2, app.screen.height * 0.012);
+            const w = Math.max(2, field().height * 0.012);
             alive(false).forEach((s, n) => fx.volley(at, spot(s, 0.5), w, n * 0.06));
           });
           return [fx];
@@ -451,9 +463,9 @@ export default function BattleStage({
           const slam = groundSlam(sky, rig.fxColor);
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu bổ chùy: nứt đất dưới chân đối thủ đứng đầu, khiên mặt trống trước cả đội mình (Thủ +30%).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             const foe = alive(false)[0];
             if (foe) slam.slam(spot(foe, 0), size);
             alive(true).forEach((s, n) => ward.cover(spot(s, 0), size, 0.2 + n * 0.08));
@@ -464,9 +476,9 @@ export default function BattleStage({
           const slam = groundSlam(sky, rig.fxColor);
           const drum = drumShield(sky, rig.fxColor);
           // Tuyệt chiêu sơn hà trấn kích: nứt đất dưới chân đối thủ đứng đầu (phá ô hình chữ thập), khiên mặt trống đồng trước chính mình.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             const foe = alive(false)[0];
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (foe) slam.slam(spot(foe, 0), size);
@@ -478,9 +490,9 @@ export default function BattleStage({
           const rain = fireRain(sky, rig.fxColor);
           const fire = flameWall(sky, rig.fxColor);
           // Tuyệt chiêu mưa lửa: cầu lửa rơi chéo xuống từng đối thủ từ phía người tung chiêu, chạm đất thì lửa bén (Thiêu đốt).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             const dir = e.side === 0 ? 1 : -1;
             alive(false).forEach((s, n) => {
               rain.fall(spot(s, 0), size, dir, n * 0.12);
@@ -493,9 +505,9 @@ export default function BattleStage({
           const chain = fireChain(sky, rig.fxColor);
           const fire = flameWall(sky, rig.fxColor);
           // Tuyệt chiêu hỏa công liên kế: tên lửa từ cờ lệnh trúng đối thủ đầu rồi nảy sang từng người kế (Công giảm), lửa bén lên họ (Thiêu đốt).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             let from = at;
             alive(false).forEach((s, n) => {
               const to = spot(s, 0.5);
@@ -511,10 +523,10 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu địa mạch bùng phát: trượng nện đất, địa mạch chạy tới chân từng đối thủ rồi trồi đá nhọn (phá ô 3×3),
           // khiên mặt trống trước từng đồng đội (Thủ tăng).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             const from = { x: at.x, y: spot(me, 0).y };
             alive(false).forEach((s, n) => surge.surge(from, spot(s, 0), size, n * 0.08));
             alive(true).forEach((s, n) => ward.cover(spot(s, 0), size, 0.35 + n * 0.08));
@@ -526,10 +538,10 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu trấn sơn hộ quân: dộng khiên xuống đất, vòng gai đá quanh chính mình (phản đòn), ấn khiêu khích trên
           // đầu từng đối thủ, khiên mặt trống trước từng đồng đội (Khiên 25% máu).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             roar.roar(spot(me, 0), alive(false).map((s) => spot(s, 0)), size);
             alive(true).forEach((s, n) => ward.cover(spot(s, 0), size, 0.3 + n * 0.08));
           });
@@ -543,10 +555,10 @@ export default function BattleStage({
           // Định Quốc Hỏa Kỳ (Nguyễn Bặc): cầu lửa giáng xuống đối thủ đứng đầu, lửa bén lên họ (Thiêu đốt), mũi tên vàng dâng
           // quanh cả đội (Công tăng). Bạch Hổ Xuất Sơn (Phạm Bạch Hổ): hai nhát chém lửa bắt chéo như vuốt hổ, lửa bén lên
           // đối thủ, mũi tên vàng quanh chính mình (Công tăng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             if (rig.strikeFx === "fireBanner") {
               rain.fall(spot(foe, 0), size, facing);
               fire.burn(spot(foe, 0), size, 0.35);
@@ -566,10 +578,10 @@ export default function BattleStage({
           const roar = tauntRoar(sky, rig.fxColor);
           // Ngoại Giáp Hộ Quân: khiên mặt trống trước từng đồng đội (Khiên), sóng đất và vòng gai đá quanh chính mình
           // (Khiêu khích, Phản đòn).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             roar.roar(spot(me, 0), alive(false).map((s) => spot(s, 0)), size);
             alive(true).forEach((s, n) => ward.cover(spot(s, 0), size, 0.25 + n * 0.08));
           });
@@ -581,9 +593,9 @@ export default function BattleStage({
           const ray = armorPierce(sky, rig.fxColor);
           // Đô Hộ Phủ Lệnh (Lưu Cơ): tiền vàng bật khỏi từng đối thủ (rút năng lượng, câm lặng), khiên giáp họ nứt (Thủ
           // giảm). Ngô Gia Di Mưu (Ngô Xương Xí): mũi sáng xuyên giáp tới đối thủ đứng đầu rồi tiền vàng bật khỏi họ.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             if (rig.strikeFx === "goldEdict") {
               alive(false).forEach((s, n) => {
                 coins.scatter(spot(s, 0.5), size);
@@ -592,7 +604,7 @@ export default function BattleStage({
             } else {
               const foe = alive(false)[0];
               if (!foe) return;
-              ray.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
+              ray.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
               coins.scatter(spot(foe, 0.5), size);
             }
           });
@@ -603,9 +615,9 @@ export default function BattleStage({
           const regrow = leafBloom(sky, rig.fxColor, BREEZE, halo);
           // Hoa Lư Thảo Dược: vòng lá nở dưới chân từng đồng đội (Hồi máu, giải trừ), rồi đợt lá thứ hai nhạt hơn (hồi
           // máu mỗi lượt).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => {
               bloom.cover(spot(s, 0), size, n * 0.08);
               regrow.cover(spot(s, 0), size, 0.45 + n * 0.08);
@@ -619,9 +631,9 @@ export default function BattleStage({
           const mist = poisonMist(sky, rig.fxColor, TIDE);
           // Nam Việt Vương Ấn (Đinh Liễn): cột nước đông băng dưới từng đối thủ (Đóng băng), ấn nứt trên ngực họ. Bố Hải
           // Trấn Giang (Trần Lãm): sương nước phủ từng đối thủ (Công giảm), cột nước đông băng trên đối thủ đứng đầu.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             const foes = alive(false);
             if (rig.strikeFx === "royalSeal") {
               foes.forEach((s, n) => {
@@ -639,11 +651,11 @@ export default function BattleStage({
           const ray = armorPierce(sky, rig.fxColor);
           const crack = ironFormation(sky, rig.fxColor);
           // Kim Qua Thiết Mã: mũi sáng phá giáp từ mũi đao tới đối thủ đứng đầu (xuyên giáp), giáp họ vỡ (Thủ giảm).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            ray.pierce(at, spot(foe, 0.5), Math.max(4, app.screen.height * 0.028));
-            crack.shatter(spot(foe, 0.5), app.screen.height * FIGURE, 0.15);
+            ray.pierce(at, spot(foe, 0.5), Math.max(4, field().height * 0.028));
+            crack.shatter(spot(foe, 0.5), field().height * FIGURE, 0.15);
           });
           return [ray, crack];
         }
@@ -651,9 +663,9 @@ export default function BattleStage({
           const gale = galeSlash(sky, rig.fxColor);
           const crack = ironFormation(sky, rig.fxColor);
           // Đường Lâm Phong Khởi: lốc cuốn quanh chân từng đối thủ, khiên giáp họ nứt (giải trừ, Công giảm).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => {
               gale.whirl(spot(s, 0), size, n * 0.1);
               crack.shatter(spot(s, 0.5), size, 0.3 + n * 0.08);
@@ -665,10 +677,10 @@ export default function BattleStage({
           const cut = flameCleave(sky, rig.fxColor);
           const fire = flameWall(sky, rig.fxColor);
           // Tuyệt chiêu một người: nhát chém lửa trăng khuyết bổ qua đối thủ đứng đầu, rồi lửa bén lên họ (Thiêu đốt).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             cut.slash(spot(foe, 0), size, e.side === 0 ? 1 : -1);
             fire.burn(spot(foe, 0), size, 0.2);
           });
@@ -679,11 +691,11 @@ export default function BattleStage({
           const smite = heavenStrike(sky, rig.fxColor);
           // Đánh thường và ra chiêu phóng sét từ quả cầu tới đối thủ đứng đầu; tuyệt chiêu thiên lôi giáng thế: mây giông
           // tụ trên đầu họ, cột sét lớn giáng xuống (phá một cột ô), đốm năng lượng bật khỏi thân (mất năng lượng).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (!foe) return;
-            const w = Math.max(3, app.screen.height * 0.022);
-            if (kind === "ultimate") smite.smite(spot(foe, 0), app.screen.height * FIGURE);
+            const w = Math.max(3, field().height * 0.022);
+            if (kind === "ultimate") smite.smite(spot(foe, 0), field().height * FIGURE);
             else bolts.bolt(at, spot(foe, 0.5), kind === "cast" ? w * 1.4 : w);
           });
           return [bolts, smite];
@@ -694,12 +706,12 @@ export default function BattleStage({
           // Đánh thường và ra chiêu phóng sét từ mũi kiếm, bàn tay tới đối thủ đứng đầu; tuyệt chiêu thập đạo lôi binh: mười
           // đạo sét chạy sát đất tới chân từng đối thủ (sát thương), ấn mũi tên chỉ xuống trên đầu họ (giảm công), đốm năng
           // lượng bay lên quanh từng đồng đội.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (!foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             if (kind !== "ultimate") {
-              const w = Math.max(3, app.screen.height * 0.02);
+              const w = Math.max(3, field().height * 0.02);
               bolts.bolt(at, spot(foe, 0.5), kind === "cast" ? w * 1.4 : w);
               return;
             }
@@ -714,10 +726,10 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu chấn lôi thiết vệ: dộng khiên, vòng sấm quanh chân và khiên mặt trống trước chính mình (tăng thủ),
           // sét chạy tới từng đối thủ kèm ấn khiêu khích trên đầu và đốm năng lượng bật khỏi thân (mất năng lượng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             shock.guard(spot(me, 0), alive(false).map((s) => spot(s, 0)), size);
             ward.cover(spot(me, 0), size, 0.25);
           });
@@ -728,10 +740,10 @@ export default function BattleStage({
           const crack = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu lôi đao liên trảm: ba nhát chém sét liền vào đối thủ đứng đầu, khiên nứt (xuyên khiên), đốm năng
           // lượng bật khỏi người họ (mất năng lượng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             cut.slash(spot(foe, 0), size, e.side === 0 ? 1 : -1);
             crack.shatter(spot(foe, 0.5), size, 0.3);
           });
@@ -741,9 +753,9 @@ export default function BattleStage({
           const bloom = leafBloom(sky, rig.fxColor, EMBER, halo);
           const rally = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu đan hỏa: vòng than hồng hồi phục quanh từng đồng đội (Hồi máu), mũi tên vàng dâng lên (Công tăng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => {
               bloom.cover(spot(s, 0), size, n * 0.08);
               rally.rally(spot(s, 0), size, 0.35 + n * 0.08);
@@ -756,10 +768,10 @@ export default function BattleStage({
           const bloom = leafBloom(sky, rig.fxColor, VOLT, halo);
           // Tuyệt chiêu lôi châm khởi tử: chùm kim tím từ tay tới ngực từng đồng đội, rồi vòng sáng tím hồi phục quanh họ
           // (Hồi máu, cộng năng lượng).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
-            const w = Math.max(2, app.screen.height * 0.012);
+            const size = field().height * FIGURE;
+            const w = Math.max(2, field().height * 0.012);
             alive(true).forEach((s, n) => {
               needles.volley(at, spot(s, 0.5), w, n * 0.06);
               bloom.cover(spot(s, 0), size, 0.25 + n * 0.08);
@@ -770,10 +782,10 @@ export default function BattleStage({
         if (rig.strikeFx === "flameWall") {
           const fx = flameWall(sky, rig.fxColor);
           // Tuyệt chiêu hỏa lũy: tường lửa quanh chính mình, lửa bén lên từng đối thủ còn đứng.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             if (me) fx.wall(spot(me, 0), size);
             alive(false).forEach((s, n) => fx.burn(spot(s, 0), size, 0.15 + n * 0.08));
           });
@@ -783,9 +795,9 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           const ice = waterPillar(sky, rig.fxColor);
           // Tuyệt chiêu thủy trại: khiên mặt trống trước từng đồng đội (Khiên), cột băng dưới chân từng đối thủ (Đóng băng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => ward.cover(spot(s, 0), size, n * 0.08));
             alive(false).forEach((s, n) => ice.cover(spot(s, 0), size, 0.25 + n * 0.08));
           });
@@ -797,10 +809,10 @@ export default function BattleStage({
           const gust = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu phong vân biến trận: lốc cuốn quanh từng đối thủ (xoáy bàn cờ, xóa hiệu ứng tốt), khiên giáp họ nứt vỡ
           // (Công giảm), luồng gió đưa năng lượng tới từng đồng đội.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => {
               gale.whirl(spot(s, 0), size, n * 0.1);
               crack.shatter(spot(s, 0.5), size, 0.35 + n * 0.1);
@@ -814,10 +826,10 @@ export default function BattleStage({
           const drain = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu phiêu phong: lốc cuốn quanh từng đối thủ (xoáy bàn cờ, xóa hiệu ứng tốt), năng lượng bị gió cuốn
           // khỏi họ bay về chính mình.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => {
               gale.whirl(spot(s, 0), size, n * 0.1);
               drain.drain(spot(s, 0.5), spot(me, 0.55), size, 0.45 + n * 0.1);
@@ -830,10 +842,10 @@ export default function BattleStage({
           const gust = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu gió lành: vòng gió trắng xanh hồi phục quanh từng đồng đội (Hồi máu, giải trừ), luồng gió đưa năng
           // lượng tới từng đồng đội.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => bloom.cover(spot(s, 0), size, n * 0.08));
             alive(true).filter((s) => s !== me).forEach((s, n) => gust.drain(spot(me, 0.55), spot(s, 0.55), size, 0.4 + n * 0.1));
           });
@@ -843,9 +855,9 @@ export default function BattleStage({
           const bloom = leafBloom(sky, rig.fxColor, SPRING, halo);
           const ice = waterPillar(sky, rig.fxColor);
           // Tuyệt chiêu cam lộ: vòng cam lộ hồi phục quanh từng đồng đội (Hồi máu, giải trừ), cột băng dưới chân từng đối thủ (Đóng băng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => bloom.cover(spot(s, 0), size, n * 0.08));
             alive(false).forEach((s, n) => ice.cover(spot(s, 0), size, 0.3 + n * 0.08));
           });
@@ -854,18 +866,18 @@ export default function BattleStage({
         if (rig.strikeFx === "frostSpear") {
           const fx = waterPillar(sky, rig.fxColor);
           // Tuyệt chiêu một người: cột nước đóng băng dưới chân đối thủ đứng đầu (Đóng băng, rút năng lượng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const foe = alive(false)[0];
-            if (kind === "ultimate" && foe) fx.cover(spot(foe, 0), app.screen.height * FIGURE);
+            if (kind === "ultimate" && foe) fx.cover(spot(foe, 0), field().height * FIGURE);
           });
           return [fx];
         }
         if (rig.strikeFx === "waterPillar") {
           const fx = waterPillar(sky, rig.fxColor);
           // Tuyệt chiêu trận nước: cột nước phun lên rồi đóng băng dưới chân từng đối thủ còn đứng.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            alive(false).forEach((s, n) => fx.cover(spot(s, 0), app.screen.height * FIGURE, n * 0.1));
+            alive(false).forEach((s, n) => fx.cover(spot(s, 0), field().height * FIGURE, n * 0.1));
           });
           return [fx];
         }
@@ -873,11 +885,11 @@ export default function BattleStage({
           const fx = armorPierce(sky, rig.fxColor);
           const mist = poisonMist(sky, rig.fxColor);
           // Tuyệt chiêu một người: kim châm độc lao tới đối thủ đứng đầu, sương độc cuộn quanh họ (Trúng độc).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
-            mist.cover(spot(foe, 0), app.screen.height * FIGURE, 0.15);
+            fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
+            mist.cover(spot(foe, 0), field().height * FIGURE, 0.15);
           });
           return [fx, mist];
         }
@@ -886,10 +898,10 @@ export default function BattleStage({
           const gale = galeSlash(sky, rig.fxColor);
           // Tuyệt chiêu vô thanh đoạt phách: sóng âm từ ống sáo tới đầu đối thủ đứng đầu (mất năng lượng, có thể câm lặng),
           // cơn lốc cuốn quanh họ.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             sound.pulse(at, spot(foe, 0.85), size);
             gale.whirl(spot(foe, 0), size, 0.35);
           });
@@ -901,13 +913,13 @@ export default function BattleStage({
           const cloud = poisonMist(sky, rig.fxColor, STORM);
           // Tuyệt chiêu bạo vũ lê hoa: ba loạt kim tím liên tiếp tới đối thủ đứng đầu, sét giáng xuống họ, mây giông cuộn
           // quanh (mất năng lượng).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const w = Math.max(2, app.screen.height * 0.012);
+            const w = Math.max(2, field().height * 0.012);
             for (let n = 0; n < 3; n++) needles.volley(at, spot(foe, 0.45 + n * 0.05), w, n * 0.12);
             bolt.strike(spot(foe, 0.55), w * 2.6, 0.4);
-            cloud.cover(spot(foe, 0), app.screen.height * FIGURE, 0.45);
+            cloud.cover(spot(foe, 0), field().height * FIGURE, 0.45);
           });
           return [needles, bolt, cloud];
         }
@@ -917,11 +929,11 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu địa phục liệt trảo: vuốt cào đất, địa mạch chạy ngầm tới chân đối thủ đứng đầu rồi trồi đá nhọn,
           // khiên họ nứt (Thủ giảm), khiên mặt trống trước chính mình (Thủ tăng).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !me || !foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             surge.surge({ x: at.x, y: spot(me, 0).y }, spot(foe, 0), size);
             crack.shatter(spot(foe, 0.5), size, 0.4);
             ward.cover(spot(me, 0), size, 0.3);
@@ -932,10 +944,10 @@ export default function BattleStage({
           const cut = flameCleave(sky, rig.fxColor);
           const fire = flameWall(sky, rig.fxColor);
           // Tuyệt chiêu song sát: hai nhát chém lửa bắt chéo nhau qua đối thủ đứng đầu, rồi lửa bén lên họ.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             const dir = e.side === 0 ? 1 : -1;
             cut.slash(spot(foe, 0), size, dir);
             cut.slash(spot(foe, 0), size, -dir, 0.22);
@@ -949,12 +961,12 @@ export default function BattleStage({
           const pull = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu hàn giang tàng nhận: mũi dao nước lao tới đối thủ đứng đầu, khiên họ nứt (Công giảm), năng lượng
           // của họ bay về chính mình.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !me || !foe) return;
-            const size = app.screen.height * FIGURE;
-            fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
+            const size = field().height * FIGURE;
+            fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
             crack.shatter(spot(foe, 0.5), size, 0.2);
             pull.drain(spot(foe, 0.5), spot(me, 0.55), size, 0.35);
           });
@@ -966,14 +978,14 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu vạn tượng quy nhất: mũi kiếm phóng luồng sáng tới đối thủ đứng đầu, sét giáng đúng chỗ trúng; khiên
           // mặt trống trước chính mình (giải trừ, Khiên).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !me || !foe) return;
-            const w = Math.max(3, app.screen.height * 0.022);
+            const w = Math.max(3, field().height * 0.022);
             fx.pierce(at, spot(foe, 0.5), w);
             bolt.strike(spot(foe, 0.55), w * 1.6, 0.12);
-            ward.cover(spot(me, 0), app.screen.height * FIGURE, 0.3);
+            ward.cover(spot(me, 0), field().height * FIGURE, 0.3);
           });
           return [fx, bolt, ward];
         }
@@ -981,9 +993,9 @@ export default function BattleStage({
           const gale = galeSlash(sky, rig.fxColor);
           const crack = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu phong lăng nhiễu trận: lốc lụa cuốn quanh từng đối thủ (xoáy bàn cờ), khiên giáp họ nứt (Công giảm).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => {
               gale.whirl(spot(s, 0), size, n * 0.1);
               crack.shatter(spot(s, 0.5), size, 0.35 + n * 0.1);
@@ -997,12 +1009,12 @@ export default function BattleStage({
           const drain = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu một người: lôi châm lao thẳng tới đối thủ đứng đầu, mây giông câm lặng phủ quanh họ, năng lượng bị
           // tước bay về chính mình.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !me || !foe) return;
-            const size = app.screen.height * FIGURE;
-            fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
+            const size = field().height * FIGURE;
+            fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
             mist.cover(spot(foe, 0), size, 0.15);
             drain.drain(spot(foe, 0.5), spot(me, 0.55), size, 0.35);
           });
@@ -1014,11 +1026,11 @@ export default function BattleStage({
           const ward = drumShield(sky, rig.fxColor, facing);
           // Tuyệt chiêu trấn sơn hộ trận: phi hoàng thạch lao tới đối thủ đứng đầu, khiên giáp họ nứt (Công giảm), khiên mặt trống
           // trước từng đồng đội (Khiên).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const size = app.screen.height * FIGURE;
-            fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
+            const size = field().height * FIGURE;
+            fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
             crack.shatter(spot(foe, 0.5), size, 0.15);
             alive(true).forEach((s, n) => ward.cover(spot(s, 0), size, 0.3 + n * 0.08));
           });
@@ -1028,10 +1040,10 @@ export default function BattleStage({
           const disc = flameDisc(sky, rig.fxColor);
           const fire = flameWall(sky, rig.fxColor);
           // Tuyệt chiêu cả đội đối thủ: phi luân lửa nảy lần lượt qua từng người, lửa bén lên chỗ trúng (Thiêu đốt).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foes = alive(false);
             if (kind !== "ultimate" || foes.length === 0) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             disc.fling([at, ...foes.map((s) => spot(s, 0.5))], size);
             foes.forEach((s, n) => fire.burn(spot(s, 0), size, 0.22 * (n + 1)));
           });
@@ -1041,11 +1053,11 @@ export default function BattleStage({
           const fx = armorPierce(sky, rig.fxColor);
           const ice = waterPillar(sky, rig.fxColor);
           // Tuyệt chiêu một người: phi tiêu lá liễu lao thẳng tới đối thủ đứng đầu, cột nước đông băng dưới chân họ (Đóng băng).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
-            ice.cover(spot(foe, 0), app.screen.height * FIGURE, 0.15);
+            fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
+            ice.cover(spot(foe, 0), field().height * FIGURE, 0.15);
           });
           return [fx, ice];
         }
@@ -1055,11 +1067,11 @@ export default function BattleStage({
           const bloom = leafBloom(sky, rig.fxColor, SPRING, halo);
           // Tuyệt chiêu một người: mũi tên tre xuyên tới đối thủ đứng đầu, khiên giáp họ nứt (Thủ giảm), vòng lá hồi phục
           // quanh từng đồng đội.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            const size = app.screen.height * FIGURE;
-            fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
+            const size = field().height * FIGURE;
+            fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
             crack.shatter(spot(foe, 0.5), size, 0.15);
             alive(true).forEach((s, n) => bloom.cover(spot(s, 0), size, 0.35 + n * 0.08));
           });
@@ -1069,20 +1081,20 @@ export default function BattleStage({
           const fx = armorPierce(sky, rig.fxColor);
           const crack = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu một người: tên nỏ nặng xuyên tới đối thủ đứng đầu, khiên giáp họ nứt vỡ (xuyên giáp, Thủ giảm).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !foe) return;
-            fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
-            crack.shatter(spot(foe, 0.5), app.screen.height * FIGURE, 0.15);
+            fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
+            crack.shatter(spot(foe, 0.5), field().height * FIGURE, 0.15);
           });
           return [fx, crack];
         }
         if (rig.strikeFx === "armorPierce") {
           const fx = armorPierce(sky, rig.fxColor);
           // Tuyệt chiêu xuyên giáp một người: mũi sáng từ mũi kiếm tới đối thủ đứng đầu.
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foe = alive(false)[0];
-            if (kind === "ultimate" && foe) fx.pierce(at, spot(foe, 0.5), Math.max(3, app.screen.height * 0.022));
+            if (kind === "ultimate" && foe) fx.pierce(at, spot(foe, 0.5), Math.max(3, field().height * 0.022));
           });
           return [fx];
         }
@@ -1092,9 +1104,9 @@ export default function BattleStage({
           const rally = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu bát trận thạch lũy: tám cột đá mọc quanh chân từng đồng đội, khiên mặt trống đồng (Khiên 12% máu)
           // rồi mũi tên vàng dâng lên (Thủ tăng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(true).forEach((s, n) => {
               ring.ring(spot(s, 0), size, n * 0.08);
               ward.cover(spot(s, 0), size, 0.25 + n * 0.08);
@@ -1108,10 +1120,10 @@ export default function BattleStage({
           const dust = poisonMist(sky, rig.fxColor, DUST);
           // Tuyệt chiêu đoạn đạo tuyệt lương: địa mạch cắt đường chạy tới chân từng đối thủ rồi trồi đá chắn (phá ô ngẫu
           // nhiên), bụi đất cuộn quanh họ (mất lương, mất năng lượng).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             const from = { x: at.x, y: spot(me, 0).y };
             alive(false).forEach((s, n) => {
               surge.surge(from, spot(s, 0), size, n * 0.08);
@@ -1124,9 +1136,9 @@ export default function BattleStage({
           const smoke = poisonMist(sky, rig.fxColor, SMOKE);
           const fire = flameWall(sky, rig.fxColor);
           // Tuyệt chiêu hỏa thiêu kho lương: khói kho lương cuộn quanh từng đối thủ (mất lương, mất năng lượng), lửa bén lên họ (Thiêu đốt).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => {
               smoke.cover(spot(s, 0), size, n * 0.08);
               fire.burn(spot(s, 0), size, 0.3 + n * 0.1);
@@ -1138,10 +1150,10 @@ export default function BattleStage({
           const mist = poisonMist(sky, rig.fxColor, TIDE);
           const drain = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu thủy độn: sương nước cuộn quanh từng đối thủ (câm lặng), hạt sáng năng lượng bay về người tung chiêu.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => {
               mist.cover(spot(s, 0), size, n * 0.08);
               drain.drain(spot(s, 0.5), spot(me, 0.55), size, 0.35 + n * 0.1);
@@ -1153,10 +1165,10 @@ export default function BattleStage({
           const bolt = lightning(sky, rig.fxColor);
           const crack = ironFormation(sky, rig.fxColor);
           // Tuyệt chiêu lôi trận: sét giáng lần lượt xuống từng đối thủ, khiên giáp họ nứt vỡ (Công giảm, mất năng lượng).
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
-            const size = app.screen.height * FIGURE;
-            const w = Math.max(3, app.screen.height * 0.022) * 1.6;
+            const size = field().height * FIGURE;
+            const w = Math.max(3, field().height * 0.022) * 1.6;
             alive(false).forEach((s, n) => {
               bolt.strike(spot(s, 0.55), w, n * 0.1);
               crack.shatter(spot(s, 0.5), size, 0.2 + n * 0.1);
@@ -1170,10 +1182,10 @@ export default function BattleStage({
           const gust = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu phong lũy: lốc gió dựng quanh chính mình (khiêu khích), khiên mặt trống trước từng đồng đội (Khiên),
           // luồng gió đưa năng lượng tới từng đồng đội.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (kind !== "ultimate" || !me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             gale.whirl(spot(me, 0), size);
             alive(true).forEach((s, n) => ward.cover(spot(s, 0), size, 0.3 + n * 0.08));
             alive(true).filter((s) => s !== me).forEach((s, n) => gust.drain(spot(me, 0.55), spot(s, 0.55), size, 0.5 + n * 0.1));
@@ -1185,11 +1197,11 @@ export default function BattleStage({
           const bolts = lightning(sky, rig.fxColor);
           // Đánh thường và ra chiêu phóng tia gió từ quả cầu tới đối thủ đứng đầu; tuyệt chiêu gọi lốc cuốn quanh từng đối thủ
           // (xoáy bàn cờ, xóa hiệu ứng tốt).
-          loaded[i]!.onStrike?.((kind, at) => {
+          onStrike(i, (kind, at) => {
             const foes = alive(false);
             if (foes.length === 0) return;
-            const w = Math.max(3, app.screen.height * 0.022);
-            if (kind === "ultimate") foes.forEach((s, n) => gale.whirl(spot(s, 0), app.screen.height * FIGURE, n * 0.1));
+            const w = Math.max(3, field().height * 0.022);
+            if (kind === "ultimate") foes.forEach((s, n) => gale.whirl(spot(s, 0), field().height * FIGURE, n * 0.1));
             else bolts.bolt(at, spot(foes[0]!, 0.5), kind === "cast" ? w * 1.4 : w);
           });
           return [gale, bolts];
@@ -1199,11 +1211,11 @@ export default function BattleStage({
           const gust = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu một người: ba lưỡi gió chém qua đối thủ đứng đầu, lốc cuốn quanh chân họ (xoáy bàn cờ), luồng gió đưa
           // năng lượng tới từng đồng đội.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !me || !foe) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             gale.slash(spot(foe, 0), size, e.side === 0 ? 1 : -1);
             alive(true).filter((s) => s !== me).forEach((s, n) => gust.drain(spot(me, 0.55), spot(s, 0.55), size, 0.5 + n * 0.1));
           });
@@ -1214,12 +1226,12 @@ export default function BattleStage({
           const mist = poisonMist(sky, rig.fxColor, STORM);
           const drain = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu một người: sét giáng xuống đối thủ đứng đầu, mây giông câm lặng phủ quanh họ, năng lượng bay về chính mình.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             const foe = alive(false)[0];
             if (kind !== "ultimate" || !me || !foe) return;
-            const size = app.screen.height * FIGURE;
-            bolt.strike(spot(foe, 0.55), Math.max(3, app.screen.height * 0.022) * 1.6);
+            const size = field().height * FIGURE;
+            bolt.strike(spot(foe, 0.55), Math.max(3, field().height * 0.022) * 1.6);
             mist.cover(spot(foe, 0), size, 0.15);
             drain.drain(spot(foe, 0.5), spot(me, 0.55), size, 0.35);
           });
@@ -1228,20 +1240,20 @@ export default function BattleStage({
         if (rig.strikeFx === "supplyDrain") {
           const fx = supplyDrain(sky, rig.fxColor);
           // Tuyệt chiêu đoạt lương cả đội đối thủ: hút hạt sáng từ từng người về người tung chiêu.
-          loaded[i]!.onStrike?.((kind) => {
+          onStrike(i, (kind) => {
             if (kind !== "ultimate") return;
             const me = latest.current.find((s) => s.side === e.side && s.index === e.index);
             if (!me) return;
-            const size = app.screen.height * FIGURE;
+            const size = field().height * FIGURE;
             alive(false).forEach((s, n) => fx.drain(spot(s, 0.5), spot(me, 0.55), size, n * 0.1));
           });
           return [fx];
         }
         const fx = lightning(sky, rig.fxColor);
-        loaded[i]!.onStrike?.((kind, at) => {
+        onStrike(i, (kind, at) => {
           const foes = alive(false);
           if (foes.length === 0) return;
-          const w = Math.max(3, app.screen.height * 0.022);
+          const w = Math.max(3, field().height * 0.022);
           // Tuyệt chiêu giáng sét xuống cả đội đối thủ, còn lại phóng tới người đứng đầu.
           if (kind === "ultimate") foes.forEach((s, n) => fx.strike(spot(s, 0.55), w * 1.6, n * 0.08));
           else fx.bolt(at, spot(foes[0]!, 0.5), kind === "cast" ? w * 1.4 : w);
@@ -1256,7 +1268,7 @@ export default function BattleStage({
       app.stage.addChild(statusBack, statusFront);
       const status = statusLayer(statusBack, statusFront);
       const statusTargets = () => {
-        const { width, height } = app.screen;
+        const { width, height } = field();
         const spotOf = (s: Slot) => ({ x: slotX(s.side, s.index) * width, y: height * GROUND });
         return latest.current.filter((s) => isAlive(s.fighter)).map((s) => {
           const taunter = latest.current.find((o) => o.side !== s.side && isAlive(o.fighter) && o.fighter.effects.some((e) => e.kind === "taunt"));
@@ -1326,7 +1338,7 @@ export default function BattleStage({
       const cam = camera.current;
       if (!cam || reducedMotion()) return;
       const x = slotX(c.side, c.fighter) * 100;
-      const origin = `${x}% ${GROUND * 100 - 30}%`;
+      const origin = `${x}% ${GROUND * 100}%`;
       // Kéo người tung chiêu về phía giữa sân một chút.
       const pan = (50 - x) * 0.25;
       cam.animate(
@@ -1387,9 +1399,10 @@ export default function BattleStage({
     <div
       ref={host}
       aria-hidden
-      className="battle-stage-view relative h-32 w-full overflow-hidden rounded-lg border border-[var(--primary)]/40 bg-gradient-to-b from-transparent via-black/5 to-black/25 sm:h-40 md:h-44 [@media(max-height:720px)]:md:h-32 [@media(max-height:860px)]:xl:h-32"
+      className="battle-stage-view pointer-events-none relative h-32 w-full overflow-x-clip rounded-lg border border-[var(--primary)]/40 bg-gradient-to-b from-transparent via-black/5 to-black/25 sm:h-40 md:h-44 [@media(max-height:720px)]:md:h-32 [@media(max-height:860px)]:xl:h-32"
     >
       <div ref={camera} className="absolute inset-0">
+        <div ref={canvasBox} className="absolute inset-x-0 bottom-0" style={{ height: `${(1 + HEADROOM) * 100}%` }} />
         {/* Mặt đất: dải mờ dưới chân hai đội. */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[14%] bg-gradient-to-t from-black/40 to-transparent" />
         {slots.map((s) => {
@@ -1450,7 +1463,7 @@ export default function BattleStage({
       {/* Viền tối khi cận cảnh tuyệt chiêu, sáng quanh người tung chiêu. */}
       <div
         ref={vignette}
-        className="pointer-events-none absolute inset-0 z-30 opacity-0"
+        className="pointer-events-none absolute inset-0 z-30 rounded-lg opacity-0"
         style={{ background: "radial-gradient(ellipse 45% 90% at var(--x, 50%) 60%, transparent 40%, rgb(0 0 0 / 0.55))" }}
       />
     </div>

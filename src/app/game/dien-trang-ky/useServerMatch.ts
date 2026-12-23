@@ -1,24 +1,27 @@
 "use client";
 
-// Ván Điền Trang Ký trên máy chủ (src/server/dienTrangKy.ts): gọi /api/tycoon, nhớ ván đang chơi để tải lại trang vẫn về
-// đúng ván, phòng mã thì hỏi lại server mỗi POLL_MS và đếm lùi giờ quyết định giữa hai lần hỏi.
+// Ván Điền Trang Ký trên máy chủ (src/server/dienTrangKy.ts), phía trình duyệt: các lệnh của chế độ và giờ của quyết định đang chờ.
+// Lệnh trong ván được vẽ ngay bằng cùng bộ luật với máy chủ (Shan 23/12/2026: tiền và đất phải đổi tức thời), máy chủ trả về thì
+// diễn tiếp phần của các nhà sau. Phần gửi lệnh, nhớ ván dở và hỏi lại nằm ở rooms/useRemoteMatch.ts.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Element } from "@/core";
-import type { DtkAction, DtkColor } from "@/core/dien-trang-ky";
+import { act, type DtkAction, type DtkColor } from "@/core/dien-trang-ky";
 import type { DtkView } from "@/server/dienTrangKy";
-import { PROFILE_GOLD_EVENT } from "../battle/online";
-import { readStorage, writeStorage } from "../formation/storage";
+import { savedMatchKind } from "../rooms/savedMatch";
+import { useRemoteMatch } from "../rooms/useRemoteMatch";
 
 export type { DtkView };
+export type ServerKind = "ai" | "room";
 
+export const DTK_API = "/api/tycoon";
 const SAVE_KEY = "reed-banner:dien-trang-ky:server:v1";
-const POLL_MS = 1500;
 
 export const SERVER_ERROR: Readonly<Record<string, string>> = {
-  loginRequired: "Cần trình danh để đấu sứ quân có thưởng hoặc vào phòng mã.",
+  loginRequired: "Cần trình danh để đấu sứ quân có thưởng hoặc đấu người.",
   featureDisabled: "Ván trên máy chủ đang tạm đóng.",
-  notFound: "Không thấy phòng với mã này, hoặc mã đã hết hạn.",
+  closed: "Phòng đã đóng, hoặc bạn đã được mời ra.",
+  notFound: "Không thấy phòng này, hoặc phòng đã hết hạn.",
   notMember: "Bạn không ở trong ván này.",
   notHost: "Chỉ chủ phòng làm được việc này.",
   full: "Phòng đã đủ bốn ghế.",
@@ -33,75 +36,19 @@ export const SERVER_ERROR: Readonly<Record<string, string>> = {
   network: "Chưa liên lạc được máy chủ. Xin thử lại.",
 };
 
-type ApiResult = { readonly ok: true; readonly view: DtkView } | { readonly ok: false; readonly error: string };
-
-async function api(body?: Record<string, unknown>, id?: string): Promise<ApiResult> {
-  try {
-    const res = await fetch(body ? "/api/tycoon" : `/api/tycoon?id=${encodeURIComponent(id ?? "")}`, {
-      method: body ? "POST" : "GET",
-      headers: body ? { "content-type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      cache: "no-store",
-    });
-    const json = (await res.json()) as { view?: DtkView; error?: string };
-    return res.ok && json.view ? { ok: true, view: json.view } : { ok: false, error: json.error ?? "network" };
-  } catch {
-    return { ok: false, error: "network" };
-  }
-}
-
-function readSaved(): { id: string; kind: "ai" | "room" } | null {
-  try {
-    const v = JSON.parse(readStorage(SAVE_KEY) ?? "null") as { id?: unknown; kind?: unknown } | null;
-    return v && typeof v.id === "string" ? { id: v.id, kind: v.kind === "room" ? "room" : "ai" } : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Ván dở trên máy chủ (để màn mở đúng cách chơi khi tải lại trang). */
-export const savedServerKind = (): "ai" | "room" | null => readSaved()?.kind ?? null;
+export const savedServerKind = (): ServerKind | null => {
+  const kind = savedMatchKind(SAVE_KEY);
+  return kind === "ai" || kind === "room" ? kind : null;
+};
 
-export function useServerMatch() {
-  const [view, setView] = useState<DtkView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [receivedAt, setReceivedAt] = useState(0);
+const polled = (v: DtkView) => v.kind === "room";
+const gone = (v: DtkView) => v.you < 0 || (v.status === "ended" && !v.state);
+
+export function useServerMatch(kind: ServerKind) {
+  const m = useRemoteMatch<DtkView>({ url: DTK_API, storageKey: SAVE_KEY, kind, polled, gone });
+  const { view, receivedAt, run, send } = m;
   const [clockNow, setClockNow] = useState(0);
-  const latest = useRef<DtkView | null>(null);
-
-  const accept = useCallback((r: ApiResult) => {
-    if (!r.ok) {
-      setError(r.error);
-      return false;
-    }
-    const v = r.view;
-    if (latest.current && latest.current.id === v.id && v.seq < latest.current.seq) return true;
-    latest.current = v;
-    setView(v);
-    setReceivedAt(Date.now());
-    setError(null);
-    writeStorage(SAVE_KEY, v.you < 0 ? null : JSON.stringify({ id: v.id, kind: v.kind }));
-    if (v.gold !== undefined) window.dispatchEvent(new CustomEvent(PROFILE_GOLD_EVENT, { detail: v.gold }));
-    return true;
-  }, []);
-
-  useEffect(() => {
-    const saved = readSaved();
-    if (!saved) return;
-    void api(undefined, saved.id).then((r) => {
-      if (r.ok) accept(r);
-      else if (r.error === "notFound" || r.error === "notMember") writeStorage(SAVE_KEY, null);
-    });
-  }, [accept]);
-
-  const viewId = view?.id ?? null;
-  const polled = !!view && view.kind === "room" && view.status !== "ended" && view.you >= 0;
-  useEffect(() => {
-    if (!polled || !viewId) return;
-    const timer = window.setInterval(() => void api(undefined, viewId).then((r) => r.ok && accept(r)), POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [polled, viewId, accept]);
 
   const ticking = view?.turnLeftMs !== null && view?.turnLeftMs !== undefined;
   useEffect(() => {
@@ -111,40 +58,26 @@ export function useServerMatch() {
   }, [ticking]);
   const turnLeft = view?.turnLeftMs == null ? null : Math.max(0, view.turnLeftMs - Math.max(0, clockNow - receivedAt));
 
-  const run = useCallback(
-    async (body: Record<string, unknown>) => {
-      setBusy(true);
-      const r = await api(body);
-      setBusy(false);
-      return accept(r);
-    },
-    [accept],
-  );
-
   return {
     view,
-    error,
-    busy,
+    error: m.error,
+    busy: m.busy,
     turnLeft,
     startAi: (element: Element, color: DtkColor, rivals: readonly string[]) => run({ action: "ai", element, color, rivals }),
-    host: (element: Element) => run({ action: "host", element }),
+    host: (element: Element, access: "locked" | "public") => run({ action: "host", element, access }),
+    find: (element: Element) => run({ action: "find", element }),
+    enter: (id: string, element: Element) => run({ action: "enter", id, element }),
     join: (code: string, element: Element) => run({ action: "join", code, element }),
-    setColor: (color: DtkColor) => (view ? run({ action: "color", id: view.id, color }) : Promise.resolve(false)),
-    addBot: (rival: string) => (view ? run({ action: "addBot", id: view.id, rival }) : Promise.resolve(false)),
-    removeSeat: (index: number) => (view ? run({ action: "removeSeat", id: view.id, index }) : Promise.resolve(false)),
-    start: () => (view ? run({ action: "start", id: view.id }) : Promise.resolve(false)),
-    act: async (move: DtkAction) => {
-      if (!view) return false;
-      const ok = await run({ action: "act", id: view.id, move });
-      if (!ok) void api(undefined, view.id).then((r) => r.ok && accept(r));
-      return ok;
+    setColor: (color: DtkColor) => send({ action: "color", color }),
+    addBot: (rival: string) => send({ action: "addBot", rival }),
+    removeSeat: (index: number) => send({ action: "removeSeat", index }),
+    start: () => send({ action: "start" }),
+    act: (move: DtkAction) => {
+      const next = view?.state ? act(view.state, view.you, move) : null;
+      return send({ action: "act", move }, view && next?.ok ? { ...view, state: next.state } : undefined);
     },
-    resign: () => (view ? run({ action: "resign", id: view.id }) : Promise.resolve(false)),
-    leave: () => {
-      latest.current = null;
-      setView(null);
-      setError(null);
-      writeStorage(SAVE_KEY, null);
-    },
+    resign: () => send({ action: "resign" }),
+    cancel: m.cancel,
+    leave: m.leave,
   };
 }

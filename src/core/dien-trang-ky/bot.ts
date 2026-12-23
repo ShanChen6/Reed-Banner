@@ -145,6 +145,8 @@ export function chooseAction(s: DtkState, style: BotStyle = styleOf(s.players[s.
       const level = targetLevel(me.cash, reserve, ph.tile, plot.level, levelCap(s, ph.tile, seat), prm.build);
       return level > plot.level ? { t: "build", level } : { t: "skip" };
     }
+    case "fee":
+      return { t: "pay" };
     case "rent": {
       if (ph.buyout === null || me.cash < ph.buyout) return { t: "pay" };
       // Mua lại khi thắng ngay được, hoặc khi chủ ô đang giữ thế sắp thắng (cướp một ô của cạnh hay danh thắng của họ).
@@ -206,6 +208,7 @@ export function timeoutAction(s: DtkState): DtkAction {
     case "roll":
       return { t: "roll" };
     case "rent":
+    case "fee":
       return { t: "pay" };
     case "raise":
       return chooseAction(s);

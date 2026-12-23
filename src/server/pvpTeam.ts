@@ -16,7 +16,6 @@ import {
   MAIN_ID,
   profileTeam,
   pvpFirstSide,
-  pvpSideRating,
   type DraftHero,
   type PvpDraft,
   type FighterConfig,
@@ -121,11 +120,10 @@ export async function buildTeamMatch(draft: PvpDraftRecord, deps: PvpDeps, forgi
   const rng = createRng(d.seed + 31);
   const forgive: Record<string, number> = {};
   for (const o of draft.owners) forgive[o] = await forgiveLeft(o);
-  const avg = (side: number) => pvpSideRating(d.humans[side]!.map((p) => d.ratings[p] ?? 0));
   const { state } = createPvpMatch({
     sides: sideSpecs.map((s) => ({ fighters: s.fighters, players: s.players, captain: s.captain })) as never,
     seed: deps.seed,
-    firstSide: pvpFirstSide([avg(0), avg(1)], rng),
+    firstSide: pvpFirstSide(rng),
     now: deps.now,
     forgiveLeft: forgive,
     names: [sideSpecs[0]!.names, sideSpecs[1]!.names],

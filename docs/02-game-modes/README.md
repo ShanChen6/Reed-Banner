@@ -21,8 +21,8 @@
 | **Viễn Chinh** | Chia 6 tướng làm hai đạo, mỗi ngày một đạo tiến một ô trên sa bàn, đạo kia nghỉ hồi sức; giặc tăng viện theo ngày, hai đạo giáp công thành đích. Thưởng trận như trận thường, thưởng lớn lần đầu mỗi bậc; 3 lượt xuất quân mỗi ngày. Chơi offline, khách chơi được, không bảng xếp hạng; tắt mặc định (`EXPEDITION_ENABLED`). Luật ở [GDD Viễn Chinh](expedition/01-vien-chinh-gdd.md) | Hai đạo 3vs3, 6 sa bàn × 3 bậc | Sau Tầm Tướng Ký |
 | **Do Thám** | Giải đố dò bẫy trên sa bàn, cờ lau đánh dấu; 3 bậc (9×9, 16×16, 30×16), bàn suy luận được, đạo cụ nguyên tố. Bản chơi thử offline, khách chơi được, chưa thưởng và chưa xếp hạng. Luật ở [GDD](do-tham/gdd.md) | Một người, 3 bậc | Sau Khai Lộ |
 | **Sử Lộ** (Mê cung lịch sử) | Đổ xúc xắc dẫn tướng qua mê cung, mỗi ô dừng chân là một câu hỏi sử (Ngô Quyền, loạn sứ quân; nhà Đinh, Tiền Lê chờ nguồn), sai về ô bắt đầu lượt, không giới hạn lượt; boss trấn cổng đánh bằng match-3 một chiều, mọi người như nhau. Bản chơi thử offline, khách chơi được, chưa thưởng và chưa xếp hạng. Luật ở [GDD](su-lo/gdd.md) | Một người, 3 bậc | Sau Do Thám |
-| **Tam Quân Kỳ** | Cờ tư lệnh trên sa bàn tập trận: luật cờ tư lệnh (Cờ Lau là nơi duy nhất giữ luật này), quân mang tên cổ trang (Voi chiến, Thiên mã, Chiến thuyền...). Đấu một trong 12 sứ quân (máy, ba độ khó), hai người cùng máy hoặc đấu người bằng mã phòng; thắng sứ quân có vàng (server trọng tài). Thẻ ở mục Giải đố của Chiến trường (23/11/2026). Luật ở [GDD](tam-quan-ky/gdd.md) | Hai phe, 3 bậc | Sau Sử Lộ |
-| **Vây Thành Kỳ** | Cờ vây bảy nguyên tố: nguyên luật cờ vây của Shanverse, mỗi bên chọn một hệ, quân và nền đất đổi theo hệ. Đấu sứ quân (máy, ba độ khó), hai người cùng máy hoặc đấu người bằng mã phòng; đấu sứ quân có thưởng chạy trên server, cùng mức vàng Tam Quân Kỳ. Thẻ ở mục Giải đố của Chiến trường (23/11/2026). Luật ở [GDD](vay-thanh-ky/gdd.md) | Hai phe, 3 bậc | Sau Tam Quân Kỳ |
+| **Tam Quân Kỳ** | Cờ tư lệnh trên sa bàn tập trận: luật cờ tư lệnh (Cờ Lau là nơi duy nhất giữ luật này), quân mang tên cổ trang (Voi chiến, Thiên mã, Chiến thuyền...). Đấu một trong 12 sứ quân (máy, ba độ khó), hai người cùng máy hoặc đấu người online ([mục 5.10](#510-phòng-và-tìm-trận-shan-23122026)); thắng sứ quân có vàng (server trọng tài). Thẻ ở mục Giải đố của Chiến trường (23/11/2026). Luật ở [GDD](tam-quan-ky/gdd.md) | Hai phe, 3 bậc | Sau Sử Lộ |
+| **Vây Thành Kỳ** | Cờ vây bảy nguyên tố: nguyên luật cờ vây của Shanverse, mỗi bên chọn một hệ, quân và nền đất đổi theo hệ. Đấu sứ quân (máy, ba độ khó), hai người cùng máy hoặc đấu người online ([mục 5.10](#510-phòng-và-tìm-trận-shan-23122026)); đấu sứ quân có thưởng chạy trên server, cùng mức vàng Tam Quân Kỳ. Thẻ ở mục Giải đố của Chiến trường (23/11/2026). Luật ở [GDD](vay-thanh-ky/gdd.md) | Hai phe, 3 bậc | Sau Tam Quân Kỳ |
 | **Hành Thương Ký** | Buôn bán theo mùa tuần giữa 13 bến chợ trên bản đồ Bình Loạn (thêm Cửa Đại Ác): kho chung cho mọi người, giá đổi mỗi 2 giờ, 5 lộ phiếu mỗi ngày, gặp nạn đánh ghép ô rất dễ, giao thương giữa đường khi hai đoàn gặp nhau. Kim tiền riêng, hết mùa xếp hạng theo lãi, thưởng vàng và Đá Cường Hóa. Bắt buộc đăng nhập; tắt mặc định (`TRADE_ENABLED`). Thẻ ở mục Giải đố. Luật ở [GDD](hanh-thuong-ky/gdd.md) | Một người, mùa tuần | Sau Vây Thành Kỳ |
 | **Điền Trang Ký** | Kiểu cờ tỷ phú trên đất mười hai sứ quân: bàn 40 ô, mua đất, nhà năm bậc (hệ chỉ đổi kiểu nhà), nộp tô hoặc mua lại, bán đất nửa giá cho triều đình, chơi tới khi còn một người. Đấu sứ quân có thưởng theo hạng, cùng máy, phòng mã 2–4 người. Thẻ ở mục Giải đố (27/11/2026). Luật ở [GDD](dien-trang-ky/gdd.md) | 2–4 người | Sau Hành Thương Ký |
 
@@ -212,7 +212,7 @@ Trang `/quests`, code ở `src/core/progress/quests.ts` và `achievements.ts`, l
 | Nhận Nhật Lệnh | 1 | 50 |
 | Đánh xong một ván Tam Quân Kỳ hoặc Vây Thành Kỳ (23/11/2026) | 1 | 40 |
 
-- **Nhiệm vụ đánh cờ:** chỉ tính ván do server làm trọng tài (đấu sứ quân có thưởng, đấu người bằng mã phòng), mỗi bên đi ít nhất 5 nước (`BOARD_GAME_MIN_MOVES`, đầu hàng ngay không tính). Ván cờ không cộng vào "Đánh trận", "Thắng trận" hay thành tựu. Không nằm trong điều kiện "nhận đủ nhiệm vụ ngày" để được phiếu Tầm Tướng Ký. Code `src/server/boardQuests.ts`. Mức vàng do Claude đặt, chờ Shan duyệt.
+- **Nhiệm vụ đánh cờ:** chỉ tính ván do server làm trọng tài (đấu sứ quân có thưởng, đấu người online), mỗi bên đi ít nhất 5 nước (`BOARD_GAME_MIN_MOVES`, đầu hàng ngay không tính). Ván cờ không cộng vào "Đánh trận", "Thắng trận" hay thành tựu. Không nằm trong điều kiện "nhận đủ nhiệm vụ ngày" để được phiếu Tầm Tướng Ký. Code `src/server/boardQuests.ts`. Mức vàng do Claude đặt, chờ Shan duyệt.
 
 | Nhiệm vụ tuần | Mục tiêu | Vàng |
 |---|---|---|
@@ -288,6 +288,21 @@ Mỗi chế độ **có xếp hạng** có một dải sáu bậc Đồng, Bạc
 Ba chế độ cuối dùng khung chung: `MODE_TIERS`, `claimModeTier` (`src/core/arena/arena.ts`), lưu `profile.modeTiers[mode]`, API POST `/api/tiers` `{ mode, tier }` (chỉ tài khoản đăng nhập), giao diện `ModeTierPanel.tsx` ở thẻ Công trạng (Nhật Lệnh), Công trạng tuần (Thiên Mệnh), Ban thưởng (Tầm Tướng Ký). Mốc là đề xuất của Claude, chờ Shan duyệt. Một người đạt hết mọi dải nhận tối đa 7 × 3 000 vàng và 7 món Cam.
 
 **Trang Ban Thưởng** (`/game/tier-rewards`, phân cảnh `TIERS`, Shan 18/11/2026): gom cả bảy dải vào một trang, mở từ thẻ Quân vụ ở màn chính và nút ở màn Nhiệm vụ; chỉ tài khoản đăng nhập. Mỗi dải hiện thước đo hiện tại, số bậc chờ nhận và nút vào chế độ; dải của chế độ đang tắt theo cờ (Đấu người, Trận Đồ xếp hạng, Tháp Thiên Mệnh, Tầm Tướng Ký) không hiện. Quần Hùng: phải vào chế độ một lần trước (có bản ghi đấu trường) mới nhận được, kể cả bậc Đồng; trước đó dải hiện khóa (`locked`) với lời nhắc vào chế độ (Shan 18/11/2026). GET `/api/tiers` trả `{ ladders }`; POST `/api/tiers` `{ mode, tier }` nhận mọi dải (`arena`, `pvp`, `survival`, `formation`, `daily`, `destiny`, `tamTuongKy`) bằng đúng hàm nhận của chế độ đó, nên nhận ở trang này hay trong chế độ đều là một lần. Code: `src/server/tierHub.ts`, `src/app/game/tiers/TiersScreen.tsx`.
+
+## 5.10 Phòng và Tìm trận (Shan 23/12/2026)
+
+Luật chung cho Tam Quân Kỳ, Vây Thành Kỳ, Điền Trang Ký (Thương hội) và phòng 3vs3 của Quần Hùng. Mã: `src/core/rooms.ts`, giao diện `src/app/game/rooms/`, cột `access` (migration 0022).
+
+| Cách vào | Ai vào được | Không có ai thì |
+|---|---|---|
+| Phòng công khai | Ai cũng thấy trong danh sách phòng đang chờ; Tìm trận cũng ghép vào | Chờ tới khi hủy hoặc hết 30 phút, không tự thêm máy |
+| Phòng khóa | Chỉ người có mã 6 ký tự, không hiện trong danh sách | Như phòng công khai |
+| Tìm trận | Người cũng đang tìm, hoặc phòng công khai cùng luật | Quá 60 giây (`QUICK_BOT_AFTER_MS`) thì sứ quân máy vào đấu thay |
+
+- Phòng 3vs3 không có Tìm trận vì Quần Hùng đã có hàng chờ riêng (mục 5.3).
+- Người đi trước, quân và thứ tự ghế luôn bốc ngẫu nhiên khi đủ người, không ưu tiên người mở phòng.
+- Thắng người ở ván do Tìm trận mở (Tam Quân Kỳ, Vây Thành Kỳ): 40 vàng, chung hạn 3 ván mỗi ngày với Đoạt bảo, mỗi bên đi ít nhất 5 nước. Sứ quân vào thay thì tính như Đoạt bảo độ khó Thường. Phòng tự mở là giao hữu, để hai tài khoản không dàn xếp lấy vàng.
+- Chủ phòng vắng quá 90 giây (`ROOM_LIVE_MS`) thì phòng thôi hiện trong danh sách.
 
 ## 6. Thưởng vàng theo hạng cuối kỳ (Claude đặt 01/11/2026, chờ Shan duyệt)
 

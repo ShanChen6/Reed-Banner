@@ -24,6 +24,7 @@ import {
   type Profession,
   type SideIndex,
 } from "@/core";
+import { ROOM_LIVE_MS, parseRoomAccess, type OpenRoom } from "@/core/rooms";
 import { loadProfile } from "./profiles";
 import type { PvpDeps, PvpMatchRecord } from "./pvp";
 
@@ -45,6 +46,8 @@ export interface PvpRoomRecord {
   readonly code: string;
   readonly host: string;
   readonly status: PvpRoomStatus;
+  /** Phòng công khai hiện trong danh sách; phòng khóa phải có mã (Shan 23/12/2026). */
+  readonly access: "locked" | "public";
   /** Sáu chỗ: 0–2 phe thứ nhất, 3–5 phe thứ hai (theo vị trí 1, 2, 3). */
   readonly slots: readonly PvpRoomSlot[];
   /** Bắt đầu khi còn chỗ trống thì AI điền. */
@@ -85,6 +88,7 @@ export type PvpRoomError =
 export interface PvpRoomView {
   readonly code: string;
   readonly status: PvpRoomStatus;
+  readonly access: "locked" | "public";
   readonly seq: number;
   readonly fillAi: boolean;
   readonly matchId: string | null;
@@ -186,6 +190,7 @@ async function viewOf(r: PvpRoomRecord, owner: string, deps: PvpDeps): Promise<P
   return {
     code: r.code,
     status: r.status,
+    access: r.access,
     seq: r.seq,
     fillAi: r.fillAi,
     matchId: r.matchId,
@@ -261,7 +266,35 @@ export async function pvpRoomGet(owner: string, code: string | null, deps: PvpRo
   return { ok: true, room: await viewOf(room, owner, deps) };
 }
 
-export async function pvpRoomCreate(owner: string, deps: PvpRoomDeps): Promise<PvpRoomResult> {
+/** Phòng đang chờ trong danh sách; vào bằng mã như phòng khóa. */
+export interface PvpOpenRoom extends OpenRoom {
+  readonly code: string;
+}
+
+/** Danh sách phòng công khai còn chỗ (trừ phòng mình đang ở), phòng mở trước đứng trước. */
+export async function pvpOpenRooms(owner: string, deps: PvpRoomDeps): Promise<PvpOpenRoom[]> {
+  const rooms = await deps.pvp.listOpenRooms(deps.now - ROOM_LIVE_MS);
+  return rooms.flatMap((r) => {
+    const { room } = expireSeats(r, deps.now);
+    const used = room.slots.filter((s) => s.owner !== null).length;
+    if (room.status !== "open" || used === 0 || used >= PVP_ROOM_SIZE || slotOf(room, owner) >= 0) return [];
+    return [{ id: room.code, code: room.code, host: room.slots.find((s) => s.owner === room.host)?.name ?? "", waitedMs: deps.now - room.createdAt, seats: [used, PVP_ROOM_SIZE] as const }];
+  });
+}
+
+/** Chủ phòng đổi phòng công khai hay phòng khóa. */
+export async function pvpRoomAccess(owner: string, access: unknown, deps: PvpRoomDeps): Promise<PvpRoomResult> {
+  const code = await deps.pvp.roomCodeOf(owner);
+  if (!code) return { ok: false, error: "notMember" };
+  const res = await mutate(code, deps, owner, (r) => {
+    if (r.host !== owner) return "notHost";
+    if (r.status !== "open") return r.status === "closed" ? "closed" : "started";
+    return { ...r, access: parseRoomAccess(access) };
+  });
+  return finish(res, owner, deps);
+}
+
+export async function pvpRoomCreate(owner: string, deps: PvpRoomDeps, access?: unknown): Promise<PvpRoomResult> {
   if (await deps.pvp.roomCodeOf(owner)) return { ok: false, error: "inRoom" };
   const q = await deps.pvp.queueOf(owner);
   if (q?.matchId && (await deps.pvp.getMatch(q.matchId))?.status === "active") return { ok: false, error: "inMatch" };
@@ -272,6 +305,7 @@ export async function pvpRoomCreate(owner: string, deps: PvpRoomDeps): Promise<P
       code,
       host: owner,
       status: "open",
+      access: parseRoomAccess(access),
       slots: [{ ...EMPTY, owner, name, seenAt: deps.now }, ...Array.from({ length: PVP_ROOM_SIZE - 1 }, () => EMPTY)],
       fillAi: false,
       matchId: null,
@@ -458,7 +492,7 @@ export async function pvpRoomStart(owner: string, deps: PvpRoomDeps): Promise<Pv
       { fighters: b.fighters, players: b.players, captain: b.captain },
     ],
     seed: deps.seed,
-    firstSide: pvpFirstSide([0, 0], rng),
+    firstSide: pvpFirstSide(rng),
     now: deps.now,
     friendly: true,
     names: [a.names, b.names],

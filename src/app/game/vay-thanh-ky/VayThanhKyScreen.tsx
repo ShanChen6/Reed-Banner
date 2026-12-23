@@ -2,7 +2,7 @@
 
 // Vây Thành Kỳ: cờ vây nguyên tố. Luật chép nguyên từ cờ vây của Shanverse (src/core/co-vay), mỗi bên chọn một trong 7 hệ:
 // quân thành quả cầu nguyên tố, đất quanh quân đổi nền theo hệ (theme.tsx). Đấu máy (một trong 12 sứ quân) hoặc hai người cùng
-// máy; ván dở lưu ở trình duyệt. Đấu sứ quân có thưởng và đấu người bằng mã phòng do server làm trọng tài nằm ở OnlinePlay.tsx.
+// máy; ván dở lưu ở trình duyệt. Đấu sứ quân có thưởng và đấu người do server làm trọng tài nằm ở OnlinePlay.tsx.
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Element } from "@/core";
@@ -10,7 +10,7 @@ import { BLACK, KOMI, PASS, WHITE, groupAt, isLegal, opponent, play, replay, sco
 import { Button } from "@/components/ui";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, ResultModal, SurrenderButton, usePhoneFill } from "@/components/game-ui";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { GemIcon, RefreshIcon, SkipIcon, SwordsIcon, TargetIcon, UndoIcon, UsersIcon } from "@/components/ui/icons";
+import { GemIcon, PassIcon, RefreshIcon, SwordsIcon, TargetIcon, UndoIcon, UsersIcon } from "@/components/ui/icons";
 import { botCharacter } from "@/core/ai/personality";
 import { PlayerAvatar } from "../AccountContext";
 import { ReplayBar, useReplay } from "../Replay";
@@ -555,7 +555,7 @@ export default function VayThanhKyScreen() {
                     {phase === "over" && moves.length > 0 && <ReplayBar replay={replayed} />}
                     <div className="flex flex-wrap justify-center gap-2" role="toolbar" aria-label="Thao tác">
                       {phase === "playing" && rule === "full" && (
-                        <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!myTurn} onClick={() => playHere(PASS)} aria-keyshortcuts="P"><SkipIcon className="size-5" /></Button>
+                        <Button variant="secondary" size="icon" title="Bỏ lượt" aria-label="Bỏ lượt" disabled={!myTurn} onClick={() => playHere(PASS)} aria-keyshortcuts="P"><PassIcon className="size-5" /></Button>
                       )}
                       {phase === "scoring" && !scoreOpen && <Button size="sm" onClick={() => setScoreOpen(true)}>Xem điểm</Button>}
                       <Button variant="secondary" size="icon" title="Đi lại" aria-label="Đi lại" onClick={undo} disabled={!moves.length || phase === "scoring"}><UndoIcon className="size-5" /></Button>
