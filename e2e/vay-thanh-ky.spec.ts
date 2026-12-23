@@ -55,7 +55,7 @@ test("Vây Thành Kỳ: hai tài khoản đấu người bằng mã phòng", asy
 
   await openOnline(host);
   await host.getByRole("group", { name: "Nguyên tố của bạn" }).getByRole("button", { name: "Hỏa" }).click();
-  await host.getByRole("button", { name: "Mở phòng" }).click();
+  await host.getByRole("button", { name: "Mở phòng công khai" }).click();
   const codeText = host.getByTestId("vtk-room-code");
   await expect(codeText).toHaveText(/^[A-Z2-9]{6}$/);
   const code = (await codeText.textContent())!.trim();
@@ -63,14 +63,20 @@ test("Vây Thành Kỳ: hai tài khoản đấu người bằng mã phòng", asy
   await openOnline(guest);
   await guest.getByRole("group", { name: "Nguyên tố của bạn" }).getByRole("button", { name: "Thủy" }).click();
   await guest.getByLabel("Mã phòng của bạn bè").fill(code);
-  await guest.getByRole("button", { name: "Vào phòng" }).click();
-  await expect(host.getByText("tới lượt")).toBeVisible({ timeout: 10_000 });
+  await guest.getByRole("button", { name: "Vào phòng", exact: true }).click();
+  await expect(host.getByTestId("vtk-board")).toBeVisible({ timeout: 10_000 });
+  await expect(guest.getByTestId("vtk-board")).toBeVisible();
 
-  await clickPoint(host, 9, 2, 2);
-  await expect(stones(guest)).toHaveCount(1, { timeout: 10_000 });
-  await expect(guest.getByTestId("vtk-board").locator('[data-stone="hoa"]')).toHaveCount(1);
-  await clickPoint(guest, 9, 6, 6);
-  await expect(host.getByTestId("vtk-board").locator('[data-stone="thuy"]')).toHaveCount(1, { timeout: 10_000 });
+  // Quân Đen đi trước, ai cầm Đen là bốc ngẫu nhiên: chỉ người tới lượt mới bấm được bàn.
+  const canPlay = (page: Page) => page.getByTestId("vtk-board").evaluate((el) => el.classList.contains("cursor-pointer"));
+  await expect.poll(async () => Number(await canPlay(host)) + Number(await canPlay(guest))).toBe(1);
+  const hostFirst = await canPlay(host);
+  const [first, second] = hostFirst ? [host, guest] : [guest, host];
+  await clickPoint(first, 9, 2, 2);
+  await expect(stones(second)).toHaveCount(1, { timeout: 10_000 });
+  await expect(second.getByTestId("vtk-board").locator(`[data-stone="${hostFirst ? "hoa" : "thuy"}"]`)).toHaveCount(1);
+  await clickPoint(second, 9, 6, 6);
+  await expect(first.getByTestId("vtk-board").locator(`[data-stone="${hostFirst ? "thuy" : "hoa"}"]`)).toHaveCount(1, { timeout: 10_000 });
 
   await guest.getByRole("button", { name: "Đầu hàng" }).click();
   await guest.getByRole("dialog").getByRole("button", { name: /Đầu hàng/ }).click();
@@ -88,7 +94,7 @@ test("Vây Thành Kỳ: đấu sứ quân có thưởng, máy chủ đáp nướ
   await page.getByRole("tab", { name: "Đoạt bảo" }).click();
   await page.getByRole("group", { name: "Độ khó" }).getByRole("button", { name: /^Dễ/ }).click();
   await page.getByRole("button", { name: /^Vào trận đấu/ }).click();
-  await expect(page.getByText(/Có thưởng, độ khó Dễ/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/Thắng được 20 vàng/)).toBeVisible({ timeout: 10_000 });
   await clickPoint(page, 9, 4, 4);
   await expect(stones(page)).toHaveCount(2, { timeout: 15_000 });
   await page.getByRole("button", { name: "Đầu hàng" }).click();

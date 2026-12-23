@@ -174,6 +174,16 @@ for (const [label, make] of stores) {
       assert.deepEqual(await tqkHost("u1", { clock: 7, rival: "luDuong" }, h.deps()), { ok: false, error: "badRequest" });
     });
 
+    it("hủy phòng: đóng phòng đang chờ, nhưng vừa có người vào thì không tính là đầu hàng", async () => {
+      const h = harness(await make());
+      const empty = view(await tqkHost("u1", { clock: 10, rival: "luDuong" }, h.deps()));
+      assert.equal(view(await tqkResignMatch("u1", empty.id, h.deps(), true)).status, "ended");
+      const room = view(await tqkHost("u1", { clock: 10, rival: "luDuong" }, h.deps()));
+      view(await tqkJoin("u2", room.code!, h.deps()));
+      assert.deepEqual(await tqkResignMatch("u1", room.id, h.deps(), true), { ok: false, error: "started" });
+      assert.equal(view(await tqkGet("u1", room.id, h.deps())).status, "playing");
+    });
+
     it("đủ hai người mới bốc phe: chủ phòng có thể cầm Xanh đi sau", async () => {
       const h = harness(await make());
       h.roll(0.9);
