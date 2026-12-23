@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { FrameDialog } from "@/components/game-ui";
 import { Button, Input } from "@/components/ui";
 import { SlidersIcon } from "@/components/ui/icons";
-import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
+import { HERO_PICK_GRID, heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
 import { HeroFilterBar, HeroFilterRow, filterHeroes, useHeroFilter } from "./HeroFilterBar";
 
 export interface HeroGridItem {
@@ -26,6 +26,8 @@ export interface HeroGridItem {
   readonly anyBuild?: boolean;
 }
 
+const heroImages = (h: HeroGridItem) => heroArtUrls(h.id);
+
 export default function HeroGrid({
   items,
   selected,
@@ -39,6 +41,7 @@ export default function HeroGrid({
   extraFilter,
   gridClassName,
   fit = false,
+  note,
 }: {
   items: readonly HeroGridItem[];
   selected: string | null;
@@ -59,6 +62,8 @@ export default function HeroGrid({
   /** Từ 1280px ("always": mọi cỡ màn, như trong hộp thoại cao cố định) lưới lấp phần còn lại của khung cha và số tướng mỗi
    *  trang tính theo chỗ trống. Màn có bộ lọc riêng (`extraFilter`) thì cả bộ lọc vào hộp Lọc để lưới đủ chỗ. */
   fit?: boolean | "always";
+  /** Lời báo cuối hàng đếm tướng: hiện ra hay mất đi không đẩy lưới xê dịch. */
+  note?: ReactNode;
 }) {
   const matches = extraFilter?.matches;
   const [filter, updateFilter] = useHeroFilter();
@@ -71,7 +76,7 @@ export default function HeroGrid({
   const always = fit === "always";
   const fitting = always || (wide && !!fit);
   const { areaRef, pageSize: size } = useFitPageSize(fitting, pageSize);
-  const paged = usePagedItems(shown, size);
+  const paged = usePagedItems(shown, size, 0, heroImages);
   // Đổi bộ lọc thì về trang đầu.
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => { updateFilter(patch); paged.setPage(0); };
   const [filterOpen, setFilterOpen] = useState(false);
@@ -97,6 +102,7 @@ export default function HeroGrid({
       )}
       <p className="text-caption text-on-wood-soft" role="status">
         {shown.length === items.length ? `${items.length} tướng` : `${shown.length}/${items.length} tướng khớp bộ lọc`}
+        {note}
       </p>
       {shown.length === 0 ? (
         <p className="py-4 text-center text-sm text-on-wood-soft">Không có tướng khớp bộ lọc.</p>

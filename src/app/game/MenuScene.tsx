@@ -16,7 +16,7 @@ import { MODE_TEXT } from "./modeInfo";
 import type { Scene } from "./scene";
 import type { Profile } from "@/core";
 import { SceneLink } from "./SceneContext";
-import { resetModeGuides } from "./ModeGuide";
+import { resetModeGuides } from "./guideSeen";
 
 const HERO_ART = "/art/campaign/bg/hoalu.webp";
 

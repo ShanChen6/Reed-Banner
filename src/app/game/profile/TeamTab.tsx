@@ -61,7 +61,7 @@ export default function TeamTab({
             const on = pickable && slot === i - 1;
             return (
               <li key={m.id} className={`team-card relative flex flex-col overflow-hidden rounded-lg ${on ? "is-selected" : ""}`}>
-                <div className="relative flex h-28 items-end justify-center overflow-hidden sm:h-44" style={{ background: `radial-gradient(circle at 50% 70%, ${ELEMENT_COLOR[m.element]}88, var(--tone-1b110c) 72%)` }}>
+                <div className="relative flex h-28 items-end justify-center overflow-hidden sm:h-44 tab-land:h-28" style={{ background: `radial-gradient(circle at 50% 70%, ${ELEMENT_COLOR[m.element]}88, var(--tone-1b110c) 72%)` }}>
                   <ProfileArt id={m.id} element={m.element} profession={m.profession} className="h-full max-w-full object-contain object-bottom" fallbackClassName="mb-3 size-20 sm:size-32" />
                   <span className="absolute top-1 left-1 rounded-lg bg-black/70 px-1.5 py-0.5 text-caption font-semibold text-title-on-wood sm:top-2 sm:left-2 sm:px-2 sm:text-sm">{i === 0 ? "Chủ tướng" : `Phó ${i}`}</span>
                   {/* Điện thoại: chạm cả ô phó tướng để chọn vị trí đổi người, chạm chủ tướng để xem. */}
@@ -83,11 +83,11 @@ export default function TeamTab({
                   </p>
                   <div className="mt-auto flex flex-wrap gap-2 max-sm:hidden">
                     {pickable && (
-                      <button type="button" aria-pressed={on} onClick={() => setSlot((i - 1) as 0 | 1)} className={`barracks-btn min-h-10 pointer-coarse:min-h-11 flex-1 rounded-lg px-3 ${on ? "is-on" : ""}`}>
-                        {on ? "Đang chọn vị trí này" : "Đổi người"}
+                      <button type="button" aria-pressed={on} onClick={() => setSlot((i - 1) as 0 | 1)} className={`barracks-btn min-h-10 pointer-coarse:min-h-11 flex-1 rounded-lg px-1.5 whitespace-nowrap ${on ? "is-on" : ""}`}>
+                        {on ? "Đang chọn" : "Đổi người"}
                       </button>
                     )}
-                    <button type="button" onClick={() => onView(m.id)} className="barracks-btn min-h-10 pointer-coarse:min-h-11 flex-1 rounded-lg px-3">
+                    <button type="button" onClick={() => onView(m.id)} className="barracks-btn min-h-10 pointer-coarse:min-h-11 flex-1 rounded-lg px-1.5 whitespace-nowrap">
                       Xem tướng
                     </button>
                   </div>

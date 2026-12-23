@@ -106,9 +106,12 @@ export default function GearStore({
     profile.bag.filter((i) => i.slot === w.slot && i.element === w.element && i.tier === w.tier && i.set === w.set && (!w.profession || i.profession === w.profession))
       .length;
 
+  const countText = `${wares.length} món, kho đồ ${profile.bag.length}/${BAG_LIMIT}`;
   const filters = (
     <div className="ui-filter-sticky flex flex-wrap items-center gap-2" role="group" aria-label="Lọc hàng">
-      <span className="text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Lọc</span>
+      {/* Điện thoại (Shan đồng ý 23/12/2026): năm ô lọc nằm một hàng vuốt ngang thay vì xếp ba hàng. */}
+      <div className="contents max-sm:-m-0.5 max-sm:flex max-sm:w-full max-sm:gap-2 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-0.5 max-sm:fade-x max-sm:[scrollbar-width:none] max-sm:[&>*]:max-w-none max-sm:[&>*]:shrink-0">
+      <span className="text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase max-sm:hidden">Lọc</span>
       <Select uiSize="sm" aria-label="Bộ" active={set !== "all"} value={set} onChange={(e) => setSet(e.target.value)}>
         <option value="all">Mọi bộ</option>
         {GEAR_SETS.map((g) => (
@@ -121,7 +124,7 @@ export default function GearStore({
           <option key={t} value={t}>{TIER_COLOR_NAME[t]}, {SHOP_GEAR_PRICE[t]} vàng</option>
         ))}
       </Select>
-      <ElementDropdown uiSize="sm" label="Hệ" showLabel value={element === "all" ? null : element} onChange={(e) => setElement(e ?? "all")} />
+      <ElementDropdown uiSize="sm" floating label="Hệ" showLabel value={element === "all" ? null : element} onChange={(e) => setElement(e ?? "all")} />
       <Select uiSize="sm" aria-label="Ô trang bị" active={slot !== "all"} value={slot} onChange={(e) => setSlot(e.target.value as GearSlot | Any)}>
         <option value="all">Mọi ô</option>
         {GEAR_SLOTS.map((s) => (
@@ -129,17 +132,17 @@ export default function GearStore({
         ))}
       </Select>
       {(slot === "all" || slot === "vuKhi") && (
-        <ProfessionDropdown uiSize="sm" label="Nghề của vũ khí" showLabel alignEnd value={profession === "all" ? null : profession} onChange={(p) => setProfession(p ?? "all")} />
+        <ProfessionDropdown uiSize="sm" floating label="Nghề của vũ khí" showLabel alignEnd value={profession === "all" ? null : profession} onChange={(p) => setProfession(p ?? "all")} />
       )}
-      <span className="ml-auto text-caption text-on-wood-soft tabular-nums">
-        {wares.length} món, kho đồ {profile.bag.length}/{BAG_LIMIT}
-      </span>
+      </div>
+      <span className="ml-auto text-caption text-on-wood-soft tabular-nums max-sm:hidden">{countText}</span>
     </div>
   );
 
   return (
     <section aria-label="Cửa hàng trang bị" className="flex flex-col gap-3 text-sm xl:min-h-0 xl:flex-1">
       {filters}
+      <p className="text-caption text-on-wood-soft tabular-nums sm:hidden">{countText}</p>
       {wares.length === 0 ? (
         <p className="py-6 text-center text-on-wood-soft">Không có món nào theo bộ lọc này.</p>
       ) : (

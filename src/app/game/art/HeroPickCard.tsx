@@ -92,13 +92,19 @@ export function HeroPickCard({
   );
 }
 
+/** Ảnh thẻ chọn tướng dùng, để danh sách chia trang nạp trước trang kế bên. */
+export function heroArtUrls(id: string): string[] {
+  const photo = bustUrl(id) ?? portraitUrl(id);
+  return photo ? [photo] : [];
+}
+
 /** Tranh bán thân của tướng phủ kín khung cha; chưa có tranh thì ảnh chân dung, rồi tới chân dung vẽ. */
 export function HeroArt({ id, element, profession }: { id: string; element?: Element; profession?: Profession }) {
   const bust = bustUrl(id);
   const photo = bust ?? portraitUrl(id);
   return photo ? (
     // eslint-disable-next-line @next/next/no-img-element -- tranh bán thân 384px (hoặc chân dung 192px) tĩnh.
-    <img src={photo} alt="" loading="lazy" draggable={false} className={cn("size-full object-cover", !bust && "object-top")} />
+    <img src={photo} alt="" loading="eager" decoding="sync" draggable={false} className={cn("size-full object-cover", !bust && "object-top")} />
   ) : (
     <Portrait id={id} element={element ?? "moc"} profession={profession ?? "tuongSi"} className="size-full p-2" />
   );

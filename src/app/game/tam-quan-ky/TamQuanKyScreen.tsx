@@ -469,7 +469,7 @@ export default function TamQuanKyScreen() {
             {setup}
           </BottomSheet>
         )}
-        <PlayCard className="sm:mt-5 landscape-short:mt-0!">
+        <PlayCard live={started && !result} className="sm:mt-5 landscape-short:mt-0!">
           <DuelLayout
             aspect={BOARD_ASPECT}
             leftCard={side(bottom)}

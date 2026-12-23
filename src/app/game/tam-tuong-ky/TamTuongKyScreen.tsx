@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, ModeSkeleton } from "@/components/game-ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, SkeletonText } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { LoopRow } from "@/components/ui/LoopRow";
@@ -15,6 +15,7 @@ import { HINT_GROUP_NAMES, catalogForPack, heroStepsLeft, openIngredients, pickR
 import { AtlasCorners } from "../campaign/AtlasFrame";
 import { ELEMENT_COLOR, ElementIcon, HintIcon, ProfessionIcon } from "../art/icons";
 import { personalSkillArtFile } from "../art/skills";
+import { portraitUrl } from "../art/portrait-data";
 import { Portrait } from "../art/portraits";
 import { ProfileArt } from "../art/ProfileArt";
 import Biography from "../profile/Biography";
@@ -70,7 +71,8 @@ import {
   type TtkRankedView,
   type TtkView,
 } from "./client";
-import { ModeGuideTabs, type ModePlayTabs, guideFirst } from "../ModeGuide";
+import { ModeGuideTabs, type ModePlayTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { SceneLink } from "../SceneContext";
 import { BookOpenIcon, CrownIcon, GemIcon, TrophyIcon, UsersIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
@@ -260,12 +262,9 @@ const DEFAULT_BANNER = {
  * Khung chung của hai chế độ: banner, hàng thẻ (chế độ chơi, Ban thưởng, Hướng dẫn) và nội dung. Lúc chờ dữ liệu hay
  * lỗi vẫn giữ hàng thẻ để đổi chế độ được.
  */
-function TtkShell({ banner, playTabs, dock: wantDock = false, children }: { banner: Partial<React.ComponentProps<typeof ModeBanner>>; playTabs?: ModePlayTabs; dock?: boolean; children: React.ReactNode }) {
-  // Điện thoại không có thanh đáy (xem MobileBar).
-  const phone = useMediaQuery(PHONE_QUERY);
-  const dock = wantDock && !phone;
+function TtkShell({ banner, playTabs, children }: { banner: Partial<React.ComponentProps<typeof ModeBanner>>; playTabs?: ModePlayTabs; children: React.ReactNode }) {
   return (
-    <ModeScreen card fit="scroll" label="Tầm Tướng Ký" className={`campaign-atlas flex flex-col ${dock ? "has-mobile-dock max-lg:pb-28 lg:max-xl:pb-10" : ""}`}>
+    <ModeScreen card fit="scroll" label="Tầm Tướng Ký" className="campaign-atlas flex flex-col">
       <ModeBanner fit {...DEFAULT_BANNER} art="/art/home/tam-tuong-ky.webp" {...banner} />
       <ModeGuideTabs fit scene="TAM_TUONG_KY" extraTabs={TTK_TIER_TAB} playTabs={playTabs}>
         {children}
@@ -277,8 +276,8 @@ function TtkShell({ banner, playTabs, dock: wantDock = false, children }: { bann
 /** Chờ dữ liệu hoặc lỗi tải. */
 function TtkLoading({ error, label, playTabs }: { error: string | null; label: string; playTabs?: ModePlayTabs }) {
   return (
-    <TtkShell banner={{}} playTabs={playTabs}>
-      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <ModeSkeleton guide={guideFirst("TAM_TUONG_KY")} label={label} chrome={false} layout="split" />}
+    <TtkShell banner={error ? {} : { stats: [{ label: "Phiếu", value: <SkeletonText className="w-10" /> }] }} playTabs={playTabs}>
+      {error ? <p role="alert" className="py-24 text-center">{error}</p> : <SceneSkeleton scene="TAM_TUONG_KY" label={label} chrome={false} />}
     </TtkShell>
   );
 }
@@ -448,7 +447,7 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
   );
   return (
     <CatalogContext.Provider value={catalog}>
-    <TtkShell dock playTabs={playTabs} banner={{ stats: [{ label: "Phiếu", value: `${view.tickets}/${view.maxTickets}` }] }}>
+    <TtkShell playTabs={playTabs} banner={{ stats: [{ label: "Phiếu", value: `${view.tickets}/${view.maxTickets}` }] }}>
         {phone && book && (
           // Thẻ sổ trên điện thoại: khung sổ giãn kín thân thẻ, công thức của yếu tố đang xem dính đáy.
           <div className="phone-grow flex flex-col gap-2 [&>section]:flex-1">
@@ -531,7 +530,6 @@ function NormalMode({ initial, playTabs, book = null, onBook }: { initial: TtkVi
 
           {!phone && booksEl}
         </div>
-        <MobileBar slots={slots} ready={ready} tried={tried} onCombine={combine} />
         </PlayCard>
     </TtkShell>
     </CatalogContext.Provider>
@@ -639,7 +637,6 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
   return (
     <CatalogContext.Provider value={catalog}>
     <TtkShell
-      dock
       playTabs={playTabs}
       banner={{
         title: `Tầm Tướng Ký – Đoạt tướng ${view.week}`,
@@ -701,7 +698,6 @@ function RankedMode({ initial, playTabs }: { initial: TtkRankedView | null; play
             <span aria-hidden className="shrink-0 text-[var(--frame-gold)]">›</span>
           </button>
         </div>
-        <MobileBar slots={slots} ready={ready} tried={tried} onCombine={combine} />
         </PlayCard>
         <BottomSheet open={featuredOpen} onClose={() => setFeaturedOpen(false)} title={featuredTitle}>
           {featuredOpen && <FeaturedBody view={view} idPrefix="ttk-board-sheet" board={false} />}
@@ -733,26 +729,6 @@ function FeaturedBody({ view, idPrefix, board = true }: { view: TtkRankedView; i
         {view.board.mine && !view.board.top.some((e) => e.mine) && <p className="mt-1 text-sm">Bạn: hạng {view.board.mine.rank}, {view.board.mine.points} điểm</p>}
       </section>}
     </>
-  );
-}
-
-/** Điện thoại: thanh ghép cố định ở đáy để đặt đủ hai ô xong bấm ngay, không phải cuộn lên. */
-function MobileBar({ slots, ready, tried, onCombine }: { slots: Slots; ready: boolean; tried: PairMemory | null; onCombine: () => void }) {
-  const catalog = useCatalog();
-  const label = (id: NodeId | null) => (id ? nameOf(catalog, id) : "…");
-  return (
-    // Điện thoại (Shan 17/12/2026): thanh đáy trùng nút Hợp Nguyên trong Đài và chiếm chỗ, chỉ giữ từ 640px tới dưới 1024px.
-    <div className="mobile-dock fixed inset-x-0 bottom-0 z-20 max-sm:hidden border-t border-[var(--frame-line)] bg-wood-lo/95 px-4 py-2 backdrop-blur lg:hidden">
-      <div className="mx-auto flex max-w-xl items-center gap-3">
-        <p className="min-w-0 flex-1 truncate text-sm" aria-hidden>
-          {label(slots[0])} <span className="text-[var(--ash)]">+</span> {label(slots[1])}
-          {tried && <span className="block truncate text-caption text-[var(--ash)]">{tried.kind === "failed" ? "Đã ghép cặp này ở lần trước" : `Đã ghép ra ${tried.name}`}</span>}
-        </p>
-        <button type="button" disabled={!ready} onClick={onCombine} className={buttonVariants({ className: "min-h-11 shrink-0 px-5" })}>
-          Hợp Nguyên
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -1017,7 +993,7 @@ function LibraryBody({
       </label>
       {/* Mọi nhóm là một hàng tab, cuộn ngang khép vòng khi chật, nhóm đang chọn tự vào giữa (LoopRow; hộp thoại chọn
           nguyên liệu tính chiều cao theo một hàng). */}
-      <LoopRow className="fade-x flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Lọc theo nhóm" selected={group ?? "all"}
+      <LoopRow className="fade-x flex shrink-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Lọc theo nhóm" selected={group ?? "all"}
         render={() => [{ id: null, name: "Tất cả" }, ...groups].map((g) => (
           <button
             key={g.id ?? "all"}
@@ -1267,8 +1243,8 @@ function Altar(props: {
         : "border-[var(--frame-line-mid)] text-[var(--on-wood)]/90";
   return (
     <Panel id="ttk-altar" title="Đài Hợp Nguyên" aside={session && (
-      <p className="text-sm">
-        Lượt này còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
+      <p className="text-sm max-sm:whitespace-nowrap max-sm:first-letter:uppercase">
+        <span className="max-sm:hidden">Lượt này </span>còn <strong className="text-[var(--title-on-wood)]">{session.combinesLeft}</strong>/{session.combinesPerSession} lần ghép
       </p>
     )}>
       {aim && (
@@ -1642,7 +1618,7 @@ function History({ entries, onReplay }: { entries: readonly HistoryEntry[]; onRe
       <h3 className="text-caption text-[var(--ash)]">Lần ghép gần đây{entries.length > 0 && ", bấm để ghép lại"}</h3>
       {/* Xếp theo cột rồi mới sang cột kế: dòng không đủ chỗ bị đẩy ra ngoài bề ngang và ẩn cả dòng, không bao giờ cắt nửa dòng.
           Màn thấp giữ 3 dòng, điện thoại giữ 2 dòng gần nhất (Shan 13/12, 16/12/2026). */}
-      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden fit-short:max-xl:h-[calc(3*1.625rem+2*0.25rem)] max-sm:h-[calc(2*1.625rem+0.25rem)] xl:h-auto xl:min-h-0 xl:flex-1 xl:flex-wrap xl:content-start xl:gap-x-3 xl:[contain:size]">
+      <ol className="flex h-[calc(5*1.625rem+4*0.25rem)] flex-col gap-1 overflow-hidden fit-short:max-xl:h-[calc(3*1.625rem+2*0.25rem)] max-sm:h-[calc(2*1.625rem+0.25rem)] sm:max-xl:grid sm:max-xl:h-[calc(2*1.625rem+0.25rem)] sm:max-xl:grid-cols-2 sm:max-xl:auto-rows-[1.625rem] xl:h-auto xl:min-h-0 xl:flex-1 xl:flex-wrap xl:content-start xl:gap-x-3 xl:[contain:size]">
         {entries.slice(0, HISTORY_MAX).map((e, i) => (
           <li key={i} className={`xl:w-[calc(50%-0.375rem)] ${i >= 5 ? "max-xl:hidden" : i >= 3 ? "fit-short:max-xl:hidden max-sm:hidden" : i >= 2 ? "max-sm:hidden" : ""}`}>
             <button type="button" onClick={() => onReplay(e)} aria-label={`${e.text} Đặt lại cặp này`} title={e.text} className="flex h-[1.625rem] w-full items-center gap-1.5 rounded-lg border border-transparent px-1.5 text-left text-caption hover:border-[var(--frame-line-mid)]">
@@ -1760,9 +1736,10 @@ function Ledger({
   const professions = sections.find((x) => x.id === "thuong")?.groups ?? [];
   return (
     <Panel id="ttk-ledger" title={`Tướng Lục – ${found}/${entries.length}`} hidden={hidden}>
+      {/* Dưới 1280px cột hẹp hơn hàng nhóm nên vẫn cuộn, không thì các bản lặp tràn ra làm cả trang trượt ngang (23/12/2026). */}
       {/* Chữ nhóm dài thì cuộn ngang khép vòng thay vì đè lên nhau (Shan 16/12/2026, quy tắc cuộn chung LoopRow). */}
       <LoopRow role="group" aria-label="Nhóm tướng" selected={activeSection}
-        className="fade-x flex gap-1 overflow-x-auto rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] p-1 [scrollbar-width:none] lg:grid lg:auto-cols-[minmax(max-content,1fr)] lg:grid-flow-col lg:overflow-visible [&>*>*]:shrink-0"
+        className="fade-x flex gap-1 overflow-x-auto rounded-lg border border-[var(--frame-line-mid)] bg-[var(--wood-lo)] p-1 [scrollbar-width:none] lg:grid lg:auto-cols-[minmax(max-content,1fr)] lg:grid-flow-col lg:overflow-visible lg:max-[1279.98px]:flex lg:max-[1279.98px]:overflow-x-auto [&>*>*]:shrink-0"
         render={() => sections.map((sec) => {
           const selected = sec.id === activeSection;
           return (
@@ -1825,6 +1802,12 @@ function Ledger({
   );
 }
 
+/** Chân dung của thẻ Tướng Lục, để nạp sẵn trang kế. */
+function ledgerImages(e: LedgerEntry): readonly string[] {
+  const src = e.found ? portraitUrl(e.characterId) : null;
+  return src ? [src] : [];
+}
+
 function LedgerPage({
   entries,
   pageSize,
@@ -1844,7 +1827,7 @@ function LedgerPage({
   boxRef?: React.RefCallback<HTMLDivElement>;
   cols?: number;
 }) {
-  const paged = usePagedItems(entries, pageSize, initialPage);
+  const paged = usePagedItems(entries, pageSize, initialPage, ledgerImages);
   const list = (
       <ul {...paged.listProps} style={fitStyle(paged.listProps.style, cols)} className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
         {paged.pageItems.map((e) => (

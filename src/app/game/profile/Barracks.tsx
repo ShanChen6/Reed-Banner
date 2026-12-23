@@ -123,7 +123,7 @@ export default function Barracks({
         <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
           <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
             <div
-              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-0 sm:max-w-[34rem] md:grid md:grid-cols-3"
+              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-0 max-sm:gap-1 sm:max-w-[34rem] md:grid md:grid-cols-3"
               role="tablist"
               aria-label="Mục Doanh Trại"
             >
@@ -137,7 +137,7 @@ export default function Barracks({
                   aria-controls="barracks-panel"
                   onClick={() => setTab(t.id)}
                   title={t.name}
-                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 font-serif text-base font-bold sm:text-[17px] ${tab === t.id ? "is-on" : ""}`}
+                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1 max-sm:px-0 max-sm:aria-selected:flex-none max-sm:aria-selected:px-1.5 font-serif text-[15px] font-bold sm:text-[17px] md:max-lg:gap-1.5 md:max-lg:px-1 md:max-lg:text-[15px] ${tab === t.id ? "is-on" : ""}`}
                 >
                   <t.icon className="size-5" />
                   <span className="ui-icon-label">{t.name}</span>
@@ -146,7 +146,7 @@ export default function Barracks({
             </div>
             <div className="flex w-auto flex-wrap items-center justify-between gap-1.5 sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
               {/* Trình danh nằm trong menu avatar trên header (Shan 16/12/2026), không lặp ở đây. */}
-              {/* Số vàng ẩn ở màn nhỏ vì header chung đã hiện; từ sm trở lên Cửa hàng và số vàng đi liền nhau. */}
+              {/* Số vàng ẩn dưới 1024px vì header chung đã hiện, nhường chỗ cho tên ba thẻ; từ lg Cửa hàng và số vàng đi liền nhau. */}
               <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <SceneLink
                   scene="COMBOS"
@@ -162,7 +162,7 @@ export default function Barracks({
                   <ShopGlyph className="size-5" /> Cửa Hàng
                 </SceneLink>
                 <span
-                  className="barracks-pill is-gold max-sm:hidden! min-h-11 px-2! text-base sm:px-3!"
+                  className="barracks-pill is-gold max-lg:hidden! min-h-11 px-2! text-base sm:px-3!"
                   aria-label={`Vàng: ${profile.gold}`}
                 >
                   <CoinGlyph className="size-5" />
@@ -211,7 +211,7 @@ export default function Barracks({
                 <section
                   ref={detailTop}
                   aria-label="Chi tiết tướng quân"
-                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-20 rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto xl:flex xl:flex-col xl:overflow-hidden ${mobileDetail ? "block" : "hidden"}`}
+                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-[calc(var(--game-header-h)+var(--sticky-tabs-h,4rem)+0.5rem)] rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto xl:flex xl:flex-col xl:overflow-hidden ${mobileDetail ? "block" : "hidden"}`}
                 >
                   {selected ? (
                     <HeroDetail

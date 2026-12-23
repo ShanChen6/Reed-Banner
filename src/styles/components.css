@@ -251,13 +251,15 @@
   /* Vỏ trong suốt của một bộ nội dung Công trạng đổi bằng thẻ (Quần Hùng). */
   .ui-board-cols .ui-board-mode { display: contents; }
   /* Thẻ Công trạng hai cột (Shan chọn 12/12/2026): khung cuối mỗi cột giãn chạm đáy khung màn. */
-  @media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-board-cols > div > :last-child { flex: 1 0 auto; }
     /* Bộ nội dung đổi bằng thẻ (Quần Hùng): con cuối của bộ đang hiện giãn chạm đáy. */
     .ui-board-cols > div > .ui-board-mode:last-child > :last-child { flex: 1 0 auto; }
   }
   /* Lưới đội hình 9 ô (Tháp Thiên Mệnh, Shan chọn 12/12/2026): ô đầu thủ lĩnh, ô tướng bấm để bỏ, ô trống viền đứt. */
   .ui-lineup { grid-auto-rows: minmax(6.5rem, 1fr); }
+  /* Máy tính bảng: ô rộng nên phải cao hơn, không thì dải tên che mất mặt tướng (Shan 23/12/2026). */
+  @media (min-width: 640px) and (max-width: 1279.98px) and (min-height: 500px) { .ui-lineup { grid-auto-rows: minmax(11rem, 1fr); } }
   .ui-lineup > li { display: flex; min-height: 0; }
   .ui-lineup__slot { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center;
     justify-content: center; gap: 0.25rem; padding: 0.5rem 0.375rem; border-radius: 0.5rem; text-align: center;
@@ -267,7 +269,7 @@
   .ui-lineup__slot[data-state="filled"]:hover { border-color: var(--frame-gold); background: var(--wood-hi); }
   .ui-lineup__slot[data-state="empty"] { border-style: dashed; color: var(--on-wood-soft); }
   .ui-lineup__portrait { width: 3.5rem; height: 3.5rem; flex-shrink: 0; }
-  @media (min-width: 1280px) and (min-height: 900px) { .ui-lineup__portrait { width: 4.5rem; height: 4.5rem; } }
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (min-height: 900px) { .ui-lineup__portrait { width: 4.5rem; height: 4.5rem; } }
   .ui-lineup__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
   .ui-lineup__meta { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; opacity: 0.85; }
   .ui-lineup__plus { font-size: 1.75rem; line-height: 1; opacity: 0.6; }
@@ -276,17 +278,20 @@
   /* Ô có tướng là thẻ tranh (13/12/2026): tranh phủ kín ô, tên và cấp trên dải tối ở đáy. */
   .ui-lineup__slot[data-art] { justify-content: flex-end; padding: 0; overflow: hidden; }
   .ui-lineup__art { position: absolute; inset: 0; }
+  /* Ô thấp thì cắt phần áo, luôn giữ phần đầu (Shan 23/12/2026: tranh canh giữa bị mất tóc và trán). */
+  .ui-lineup__art > img { object-position: top; }
   .ui-lineup__slot[data-art] > .ui-pick-card__build { z-index: 1; }
   .ui-lineup__slot[data-art] .ui-lineup__remove { z-index: 1; width: 1.25rem; height: 1.25rem; padding: 0.1875rem; border-radius: 9999px;
     background: color-mix(in srgb, var(--black) 70%, transparent); opacity: 0.9; top: 0.25rem; right: 0.25rem; }
   .ui-lineup__caption { position: relative; display: flex; width: 100%; flex-direction: column; align-items: center; padding: 1.25rem 0.25rem 0.25rem;
     background: linear-gradient(to top, color-mix(in srgb, var(--black) 88%, transparent) 55%, transparent); }
   .ui-lineup__slot[data-art] .ui-lineup__name { color: var(--title-on-wood); }
-  @media (min-width: 1280px) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-lineup { grid-auto-rows: minmax(5.5rem, 1fr); }
     .ui-lineup__slot { gap: 0.125rem; padding: 0.25rem; }
     .ui-lineup__portrait { width: 2.5rem; height: 2.5rem; }
   }
+  @media (min-width: 1024px) and (max-width: 1279.98px) and (min-height: 500px) and (orientation: landscape) { .ui-lineup { grid-auto-rows: minmax(8.5rem, 1fr); } }
 
   /* Lịch điểm danh tháng: ô ngày đã điểm danh viền ngọc + dấu tích, hôm nay viền vàng, ngày đã qua mà bỏ thì mờ. */
   .ui-checkin__day { position: relative; display: flex; align-items: center; justify-content: center; height: 2.25rem;
@@ -300,10 +305,10 @@
   .ui-checkin__day[data-state="later"] { color: var(--on-wood-soft); }
   .ui-checkin__tick { position: absolute; top: 0.125rem; right: 0.125rem; width: 0.875rem; height: 0.875rem; stroke-width: 3; }
   /* Từ 1280px ô ngày cao hơn cho cân cột; màn thấp (700–899px) thu lại. */
-  @media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-checkin__day { height: 2.75rem; }
   }
-  @media (min-width: 1280px) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) { .ui-checkin__day { height: 2.25rem; } }
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) { .ui-checkin__day { height: 2.25rem; } }
 
   /* Ải trùm: dấu thoi sơn mài ở góc trên phải, không đổi màu trạng thái của ô. */
   .ui-floor[data-boss] { position: relative; }
@@ -357,7 +362,7 @@
     padding: 0.25rem; text-align: center; font-size: 0.875rem; line-height: 1.25; font-weight: 600; color: var(--on-wood); }
   .ui-pick-card__note { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; line-height: 1.1; font-weight: 400; color: var(--frame-gold); }
   /* Màn thấp (700–899px): tranh thấp lại (5:4, giữ phần đầu) để khung chọn tướng chứa đủ hai hàng thẻ. */
-  @media (min-width: 1280px) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-pick-card__art { aspect-ratio: 5 / 4; }
     .ui-pick-card__art > img { object-position: top; }
     .ui-pick-card__name { min-height: 2.5rem; }
@@ -561,29 +566,29 @@
   @media (min-width: 640px) { .ui-mode-screen { padding: 1.5rem 1.5rem 3rem; } }
   /* Màn chế độ vừa một màn hình (Shan chốt 28/11/2026, mẫu ở Bình Loạn): từ 1280px khung chế độ cao đúng phần cửa sổ
      dưới header (68px) trừ lề trên dưới; nội dung dài chia trang (FitPages). Màn đặt chiều cao bằng var(--mode-fit-h). */
-  @media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-mode-screen.ui-mode-fit { padding-bottom: 1.5rem; --mode-fit-h: calc(100dvh - 68px - 3rem); }
   }
   /* Màn thấp (laptop 768px): lề trên dưới gọn lại để khung còn chỗ. Cửa sổ thấp hơn nữa (trình duyệt có thanh dấu
      trang, taskbar): khung giữ tối thiểu 668px, đúng cỡ đã dựng cho cửa sổ 768px, để nội dung không bị cắt; phần
      thiếu thì trang cuộn như thường (Shan 29/11/2026). */
-  @media (min-width: 1280px) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-mode-screen.ui-mode-fit { padding-top: 1rem; padding-bottom: 1rem; --mode-fit-h: max(calc(100dvh - 68px - 2rem), 668px); }
   }
   /* Màn có đại card (ModeScreen card) cũng khóa cao: card cao đúng khung, phần chơi bên trong tự chia chỗ.
      Lề trong gọn hơn đặt bằng class FIT_CARD_CLASS (ModeScreen.tsx), vì lớp utilities đè lớp components. */
-  @media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-mode-fit [data-slot="mode-card"] { height: var(--mode-fit-h); min-height: 0; }
   }
   /* Màn nội dung tự cuộn trong khung (ModeScreen fit="scroll"): banner gọn và thẻ luôn hiện, phần dưới thẻ cuộn riêng,
      nên cửa sổ thấp (thanh dấu trang, taskbar) chỉ cần khung tối thiểu 480px thay 668px trước khi trang phải cuộn. */
-  @media (min-width: 1280px) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 899px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-mode-screen.ui-mode-fit.ui-mode-fit-scroll { --mode-fit-h: max(calc(100dvh - 68px - 2rem), 480px); }
   }
   /* Màn chuẩn bị xuất trận (SetupLobby) từ 1280px: khung cao đúng phần cửa sổ dưới header như các màn chế độ, phần dư chia
      cho dải thế trận và hai cột bên dưới (Shan 23/12/2026: thẻ co lại, hở một khoảng lớn dưới đáy). Nội dung dài hơn cửa sổ
      (Luyện tập có thêm trang bị mẫu) thì trang cuộn như thường. */
-  @media (min-width: 1280px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) {
     .battle-setup .battle-shell { min-height: calc(100dvh - 68px - 3rem); }
     .ui-mode-screen.battle-setup { padding-bottom: 1.5rem; }
     .battle-setup .battle-shell > .lobby-fit { flex: 1 1 auto; }
@@ -591,13 +596,13 @@
     .lobby-fit > .lobby-columns { flex: 2 1 auto; }
     .lobby-leader { justify-content: space-evenly; }
   }
-  @media (min-width: 1280px) and (max-height: 899px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))) and (max-height: 899px) {
     .ui-mode-screen.battle-setup { padding-block: 1rem; }
     .battle-setup .battle-shell { min-height: calc(100dvh - 68px - 2rem); }
   }
   /* Phần nội dung dưới thẻ của màn vừa khung (ModeGuideTabs fit): chiếm phần còn lại của khung, dài thì cuộn trong đó.
      Lề trong 2px để vòng focus của nút sát mép không bị cắt. */
-  @media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-mode-fit [data-slot="mode-fit-body"] {
       display: flex;
       flex: 1 1 0%;
@@ -618,7 +623,7 @@
   /* Cỡ đặt ở đây chứ không bằng lớp Tailwind, vì lớp utilities đè lớp components nên @container bên dưới không đổi được. */
   .ui-foes__portrait { width: 5rem; height: 5rem; }
   .ui-foes__meta { display: flex; }
-  @media (min-width: 1280px), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
     .ui-foes { container-type: size; min-height: 0; }
     .ui-foes .ui-foes__portrait { width: clamp(2.5rem, calc(100cqh - 3.75rem), 8.5rem); height: clamp(2.5rem, calc(100cqh - 3.75rem), 8.5rem); }
     .ui-foes__meta { white-space: nowrap; }
@@ -650,13 +655,16 @@
     outline: 2px solid var(--frame-gold-hi);
     outline-offset: 2px;
   }
+  /* Ô nhập: vòng focus ôm sát viền, cùng bo góc với ô chọn bên cạnh (vòng rời ra ngoài trông bo to hơn và bị mép khung
+     cuộn cắt, Shan 23/12/2026). */
+  .ui-mode-screen .ui-control:focus-visible { outline-width: 1px; outline-offset: 0; border-color: var(--frame-gold-hi); }
   /* Đổi thẻ không giật (Shan chốt 12/12/2026): dưới 1280px hàng thẻ của màn dính ngay dưới header khi cuộn, phần
      nội dung dưới thẻ cao tối thiểu bằng phần cửa sổ còn lại nên trang không co khi qua thẻ ngắn (StickyTabBar).
      Cao header theo GameHeader: 56px, 64px từ 768px; cửa sổ thấp ≤500px header không dính nên thanh dính sát đỉnh. */
   :root { --game-header-h: 56px; }
   @media (min-width: 768px) { :root { --game-header-h: 64px; } }
   @media (max-height: 500px) { :root { --game-header-h: 0px; } }
-  @media (max-width: 1279.98px) and (not ((orientation: landscape) and (max-height: 499px) and (min-width: 640px))) {
+  @media (not ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape)))) and (not ((orientation: landscape) and (max-height: 499px) and (min-width: 640px))) {
     .ui-tabbar-sticky {
       position: sticky;
       top: var(--game-header-h);
@@ -684,10 +692,12 @@
     /* Màn đã tự gói vừa một màn hình (điện thoại chia bước, ví dụ thân tháp) thì không giữ cao tối thiểu. */
     .ui-tab-body:has([data-phone-fit]) { min-height: 0; }
   }
-  /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, kể cả thẻ đang chọn (chỉ sáng lên, như app Facebook; Shan chốt 12/12/2026); thanh
-     điều hướng dưới không dùng lớp này nên giữ chữ. Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
+  /* Điện thoại và máy tính bảng dọc: thẻ trong màn chỉ còn icon, riêng thẻ đang mở có thêm tên cạnh icon (Shan đồng ý
+     23/12/2026, thay quy tắc 12/12 "chỉ icon kể cả thẻ đang chọn"); thanh điều hướng dưới không dùng lớp này nên giữ chữ.
+     Chữ ẩn vẫn đọc được bằng trình đọc màn hình. */
   @media (max-width: 767.98px) {
     .ui-icon-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :is([aria-selected="true"], [aria-current="page"]) .ui-icon-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
   }
   /* Điện thoại: thanh hành động chính dính đáy. */
   .ui-action-bar {
@@ -878,6 +888,11 @@
   @keyframes ui-sheet-up { from { transform: translateY(100%); } }
   @keyframes ui-sheet-fade { from { opacity: 0; transform: translateY(0.5rem); } }
   @media (prefers-reduced-motion: reduce) { .ui-sheet[open] { animation: none; } }
+  /* Thẻ có icon trên điện thoại (!important vì lớp đệm của nút nằm ở tầng utilities): đệm hẹp lại (thẻ chưa mở còn 44px) để bốn thẻ, một thẻ kèm tên, vừa một hàng cạnh nút "?". */
+  @media (max-width: 639.98px) {
+    .ui-tabs-row:has(.ui-icon-label) { gap: 0.3rem !important; }
+    .ui-tabs-row [role="tab"]:has(.ui-icon-label) { padding-inline: 0.8125rem !important; }
+  }
   /* Thanh tab một hàng trên điện thoại: thiếu chỗ thì cuộn ngang, ẩn thanh cuộn. */
   .ui-tabs-row::-webkit-scrollbar { display: none; }
   /* Khung xương khi tải (Skeleton.tsx): khối gỗ lõm, một vệt sáng đồng lướt qua. Giảm chuyển động thì đứng yên. */
@@ -889,6 +904,13 @@
       color-mix(in srgb, var(--wood-hi) 70%, var(--wood-inset));
     animation: ui-skeleton-sweep 1.6s ease-in-out infinite;
   }
+  .ui-skeleton--inset {
+    background:
+      linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--frame-bronze) 12%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
+      var(--wood-inset);
+  }
+  /* Xương trên giấy dó (hai cột bên của Bình Loạn): khối nâu nhạt, không phải khối gỗ. */
+  .atlas-frame-paper .ui-skeleton { background: color-mix(in srgb, var(--frame-bronze) 26%, transparent); animation: none; }
   @keyframes ui-skeleton-sweep {
     from { background-position: 100% 0, 0 0; }
     to { background-position: -50% 0, 0 0; }

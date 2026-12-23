@@ -10,6 +10,7 @@ import {
   PACK_1_2,
   PACK_1_2_3,
   PACK_3,
+  ELEMENT_CARRIER,
   TIER_COMBINES,
   activePack,
   catalogForPack,
@@ -57,11 +58,22 @@ describe("Gói 3", () => {
     assert.deepEqual(PACK_1_2_3.nodes.filter((n) => n.kind !== "character" && !used.has(n.id)).map((n) => n.id), []);
   });
 
-  it("tướng thường đúng 7 lần ghép; Gói 3 không đổi độ khó yếu tố nào của Gói 1, Gói 2", () => {
+  it("tướng thường đúng 8 lần ghép; Gói 3 không đổi độ khó yếu tố nào của Gói 1, Gói 2", () => {
     const m = computeMetrics(PACK_1_2_3);
     for (const h of heroes3) assert.equal(m.get(h.id)?.minCombines, TIER_COMBINES.thuong, h.id);
     const m12 = computeMetrics(PACK_1_2);
     for (const n of PACK_1_2.nodes) assert.deepEqual(m.get(n.id), m12.get(n.id), n.id);
+  });
+
+  it("vai trò của mọi gói = tri thức nghề + vật mang hệ, không dùng nguyên tố thô (Shan 23/12/2026)", () => {
+    const nodes = new Map(PACK_1_2_3.nodes.map((n) => [n.id, n]));
+    const roles = PACK_1_2_3.recipes.filter((r) => nodes.get(r.result)?.role?.element);
+    assert.equal(roles.length, 13 + 56);
+    for (const r of roles) {
+      const { profession, element } = nodes.get(r.result)!.role!;
+      assert.equal(nodes.get(r.first)?.professionHint, profession, r.id);
+      assert.equal(r.second, ELEMENT_CARRIER[element!], r.id);
+    }
   });
 
   it("lời dẫn và tên yếu tố Gói 3 không chứa tên tướng nào", () => {

@@ -1,6 +1,6 @@
 # 21 — Tầm Tướng Ký: Gói 2
 
-> Cập nhật: 04/11/2026
+> Cập nhật: 23/12/2026
 > Trạng thái: **IMPLEMENTED** — Shan duyệt công thức, lời dẫn và thành tựu ngày 04/11/2026; code trên `develop` (PR #258); Shan bật cờ `TAM_TUONG_KY_PACK2_ENABLED` cùng ngày.
 
 Shan chọn ngày 04/11/2026: Gói 2 gồm **8 sứ quân còn lại + Đinh Bộ Lĩnh**, **gộp vào cùng một sổ** với Gói 1. Luật theo [Design Freeze](design-freeze.md); cách dựng công thức như [Gói 1](goi-1.md#1-cách-dựng-công-thức-a-22): vai trò (nghề × hệ theo roster) + dấu danh tính, không dựa vào art.
@@ -33,12 +33,12 @@ Shan chọn ngày 04/11/2026: Gói 2 gồm **8 sứ quân còn lại + Đinh B�
 
 ## 3. Kết quả kiểm
 
-`validatePack(PACK_1_2)`: **0 lỗi, 0 cảnh báo**. 102 node, 95 công thức, 21 tướng; không ngõ cụt; công thức cuối 21 tướng khác nhau.
+`validatePack(PACK_1_2)`: **0 lỗi, 0 cảnh báo**. 102 node, 106 công thức, 21 tướng; không ngõ cụt; công thức cuối 21 tướng khác nhau.
 
 | Mục | Kết quả |
 |---|---|
-| Số lần ghép tối thiểu | 8 sứ quân đều 12, Đinh Bộ Lĩnh 9 |
-| Nguyên tố tiêu ở chế độ Hạng | Sứ quân 13 đơn vị, Đinh Bộ Lĩnh 10 |
+| Số lần ghép tối thiểu | 8 sứ quân đều 13, Đinh Bộ Lĩnh 10 |
+| Nguyên tố tiêu ở chế độ Hạng | Sứ quân 14 đơn vị, Đinh Bộ Lĩnh 11 |
 | Yếu tố mới | Lúa, Cầu tre, Hồ nước, Kho lương; 4 vai trò mới (Võ nghệ hệ Kim, Mưu kế hệ Thủy, Pháp thuật hệ Lôi, Đội ngũ hệ Hỏa); 9 dấu danh tính |
 | Cặp gương mới | Giông tố + Lũy tre làng (Phong Châu lôi kích) ≠ Lũy tre làng + Giông tố (Đường Lâm phong khởi) |
 
@@ -80,13 +80,14 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Mộc | Hỏa | Than củi (1) · |
 | Than củi | Thủy | Mực (2) · |
 | Mây trời | Mực | Mưu kế (4) · |
-| Mưu kế | Kim | Mưu kế hệ Kim (5) · |
+| Kim | Hỏa | Sắt rèn (1) · |
+| Mưu kế | Sắt rèn | Mưu kế hệ Kim (6) · |
 | Mộc | Mộc | Tre (1) · |
 | Tre | Kim | Thẻ tre (2) · |
 | Thủy | Thổ | Cửa sông (1) · |
 | Tre | Cửa sông | Cầu tre (3) |
 | Thẻ tre | Cầu tre | Ngô gia di mưu (6) |
-| Mưu kế hệ Kim | Ngô gia di mưu | **Ngô Xương Xí (12)** |
+| Mưu kế hệ Kim | Ngô gia di mưu | **Ngô Xương Xí (13)** |
 
 #### Nguyễn Khoan
 
@@ -97,10 +98,10 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Mộc | Phong | Vải gai (1) · |
 | Tre | Vải gai | Cờ lệnh (3) · |
 | Lũy đất | Cờ lệnh | Đội ngũ (5) · |
-| Đội ngũ | Thổ | Đội ngũ hệ Thổ (6) · |
+| Đội ngũ | Lũy đất | Đội ngũ hệ Thổ (7) · |
 | Tre | Lũy đất | Lũy tre làng (3) · |
 | Lũy tre làng | Lũy đất | Tam Đái kiên thành (5) |
-| Đội ngũ hệ Thổ | Tam Đái kiên thành | **Nguyễn Khoan (12)** |
+| Đội ngũ hệ Thổ | Tam Đái kiên thành | **Nguyễn Khoan (13)** |
 
 #### Kiều Công Hãn
 
@@ -111,13 +112,13 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Giọt sương | Đá ngọc thô | Ngọc tụ khí (3) · |
 | Thủy | Phong | Mây trời (1) · |
 | Ngọc tụ khí | Mây trời | Pháp thuật (5) · |
-| Pháp thuật | Lôi | Pháp thuật hệ Lôi (6) |
 | Lôi | Phong | Giông tố (1) · |
+| Pháp thuật | Giông tố | Pháp thuật hệ Lôi (7) |
 | Mộc | Mộc | Tre (1) · |
 | Thổ | Thổ | Lũy đất (1) · |
 | Tre | Lũy đất | Lũy tre làng (3) · |
 | Giông tố | Lũy tre làng | Phong Châu lôi kích (5) |
-| Pháp thuật hệ Lôi | Phong Châu lôi kích | **Kiều Công Hãn (12)** |
+| Pháp thuật hệ Lôi | Phong Châu lôi kích | **Kiều Công Hãn (13)** |
 
 #### Kiều Thuận
 
@@ -127,11 +128,12 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Thủy | Thủy | Giọt sương (1) · |
 | Mộc | Giọt sương | Quả bầu (2) · |
 | Dược thảo | Quả bầu | Y thuật (4) · |
-| Y thuật | Mộc | Y thuật hệ Mộc (5) · |
+| Mộc | Mộc | Tre (1) · |
+| Y thuật | Tre | Y thuật hệ Mộc (6) · |
 | Thủy | Thổ | Cửa sông (1) · |
 | Cửa sông | Giọt sương | Hồ nước (3) |
 | Hồ nước | Quả bầu | Hồi Hồ sinh khí (6) |
-| Y thuật hệ Mộc | Hồi Hồ sinh khí | **Kiều Thuận (12)** |
+| Y thuật hệ Mộc | Hồi Hồ sinh khí | **Kiều Thuận (13)** |
 
 #### Lý Khuê
 
@@ -142,11 +144,11 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Sắt rèn | Tre | Binh khí (3) · |
 | Thổ | Thổ | Lũy đất (1) · |
 | Binh khí | Lũy đất | Võ nghệ (5) · |
-| Võ nghệ | Kim | Võ nghệ hệ Kim (6) |
+| Võ nghệ | Sắt rèn | Võ nghệ hệ Kim (7) |
 | Mộc | Phong | Vải gai (1) · |
 | Sắt rèn | Vải gai | Giáp (3) · |
 | Giáp | Sắt rèn | Siêu Loại phá giáp (5) |
-| Võ nghệ hệ Kim | Siêu Loại phá giáp | **Lý Khuê (12)** |
+| Võ nghệ hệ Kim | Siêu Loại phá giáp | **Lý Khuê (13)** |
 
 #### Nguyễn Thủ Tiệp
 
@@ -156,14 +158,15 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Mộc | Hỏa | Than củi (1) · |
 | Than củi | Thủy | Mực (2) · |
 | Mây trời | Mực | Mưu kế (4) · |
-| Mưu kế | Thủy | Mưu kế hệ Thủy (5) |
+| Thủy | Thủy | Giọt sương (1) · |
+| Mưu kế | Giọt sương | Mưu kế hệ Thủy (6) |
 | Thổ | Mộc | Lúa (1) |
 | Thổ | Thổ | Lũy đất (1) · |
 | Lúa | Lũy đất | Kho lương (3) |
 | Mộc | Mộc | Tre (1) · |
 | Tre | Thủy | Thuyền (2) · |
 | Kho lương | Thuyền | Tiên Du đoạt lương (6) |
-| Mưu kế hệ Thủy | Tiên Du đoạt lương | **Nguyễn Thủ Tiệp (12)** |
+| Mưu kế hệ Thủy | Tiên Du đoạt lương | **Nguyễn Thủ Tiệp (13)** |
 
 #### Lữ Đường
 
@@ -174,10 +177,10 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Giọt sương | Đá ngọc thô | Ngọc tụ khí (3) · |
 | Thủy | Phong | Mây trời (1) · |
 | Ngọc tụ khí | Mây trời | Pháp thuật (5) · |
-| Pháp thuật | Thủy | Pháp thuật hệ Thủy (6) · |
+| Pháp thuật | Giọt sương | Pháp thuật hệ Thủy (7) · |
 | Thủy | Thổ | Cửa sông (1) · |
 | Cửa sông | Ngọc tụ khí | Tế Giang thủy trận (5) |
-| Pháp thuật hệ Thủy | Tế Giang thủy trận | **Lữ Đường (12)** |
+| Pháp thuật hệ Thủy | Tế Giang thủy trận | **Lữ Đường (13)** |
 
 #### Nguyễn Siêu
 
@@ -188,21 +191,23 @@ Mỗi bảng là cây rẻ nhất của một tướng; dấu `·` đánh dấu 
 | Mộc | Phong | Vải gai (1) · |
 | Tre | Vải gai | Cờ lệnh (3) · |
 | Lũy đất | Cờ lệnh | Đội ngũ (5) · |
-| Đội ngũ | Hỏa | Đội ngũ hệ Hỏa (6) |
-| Lũy đất | Lũy đất | Lũy kép (3) · |
 | Mộc | Hỏa | Than củi (1) · |
+| Đội ngũ | Than củi | Đội ngũ hệ Hỏa (7) |
+| Lũy đất | Lũy đất | Lũy kép (3) · |
 | Lũy kép | Than củi | Phù Liệt hỏa lũy (5) |
-| Đội ngũ hệ Hỏa | Phù Liệt hỏa lũy | **Nguyễn Siêu (12)** |
+| Đội ngũ hệ Hỏa | Phù Liệt hỏa lũy | **Nguyễn Siêu (13)** |
 
 #### Đinh Bộ Lĩnh
 
 | Ô trước | Ô sau | Kết quả |
 |---|---|---|
 | Thủy | Phong | Mây trời (1) · |
+| Thổ | Thổ | Lũy đất (1) · |
+| Lũy đất | Phong | Đường xa (2) · |
+| Mây trời | Đường xa | Vạn tượng (4) · |
 | Thổ | Phong | Núi (1) · |
-| Mây trời | Núi | Vạn tượng (3) · |
 | Mộc | Mộc | Tre (1) · |
 | Tre | Thủy | Thuyền (2) · |
 | Núi | Thuyền | Hoa Lư (4) · |
 | Hoa Lư | Thổ | Dựng nước Đại Cồ Việt (5) |
-| Vạn tượng | Dựng nước Đại Cồ Việt | **Đinh Bộ Lĩnh (9)** |
+| Vạn tượng | Dựng nước Đại Cồ Việt | **Đinh Bộ Lĩnh (10)** |

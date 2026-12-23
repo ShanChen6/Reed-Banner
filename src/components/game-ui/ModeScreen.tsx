@@ -143,7 +143,7 @@ export function ModeBanner(props: ModeBannerProps) {
     <>
     <h1 className="sr-only sm:hidden">{title}</h1>
     {stats?.length ? phoneStrip : null}
-    <OrnateFrame level="hero" flush className={cn(art && "min-h-36 sm:min-h-44", "max-sm:hidden", className)}>
+    <OrnateFrame level="hero" flush className={cn(art && "min-h-36 sm:min-h-44 max-xl:sm:min-h-28", "max-sm:hidden", className)}>
       {art && (
         <>
           <Image src={art} alt="" fill priority sizes="(min-width: 1280px) 1280px, 100vw" className="-z-10 object-cover"
@@ -151,15 +151,15 @@ export function ModeBanner(props: ModeBannerProps) {
           <div aria-hidden className="ui-mode-banner-shade absolute inset-0 -z-10" />
         </>
       )}
-      <div className={cn("relative flex h-full flex-col justify-end gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-7", art ? "min-h-36 p-5 sm:min-h-44" : "sm:min-h-28")}>
-        <div className="max-w-2xl">
+      <div className={cn("relative flex h-full flex-col justify-end gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-7 max-xl:sm:px-6 max-xl:sm:py-4", art ? "min-h-36 p-5 sm:min-h-44 max-xl:sm:min-h-28" : "sm:min-h-28")}>
+        <div className="min-w-0 max-w-2xl">
           {kicker && <p className="text-kicker text-frame-gold">{kicker}</p>}
           <h1 className={showTitle ? "ui-title-on-wood mt-1 text-2xl font-bold sm:text-3xl" : "sr-only"}>{title}</h1>
           {description && <p className="mt-1 text-[0.95rem] leading-relaxed text-on-wood sm:text-base">{description}</p>}
           {children}
         </div>
         {(stats?.length || actions) && (
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap sm:justify-end">
             {stats?.map((s) => (
               <div key={s.label} className="ui-frame-inset min-w-20 px-3 py-1.5 text-center backdrop-blur-sm">
                 <div className="flex justify-center text-caption text-on-wood-soft">{s.icon ? <><span aria-hidden>{s.icon}</span><span className="sr-only">{s.label}</span></> : s.label}</div>

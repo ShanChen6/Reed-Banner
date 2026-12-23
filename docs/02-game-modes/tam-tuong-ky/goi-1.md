@@ -1,6 +1,6 @@
 # 18 — Tầm Tướng Ký: Gói 1 và mô phỏng LT-05
 
-> Cập nhật: 04/11/2026
+> Cập nhật: 23/12/2026
 > Trạng thái: **APPROVED** — Shan duyệt cả 7 đề xuất ở [mục 6](#6-cần-shan-chọn) ngày 04/11/2026 (15 lần ghép, bó tự chọn, 7 tướng đề cử, dấu “còn công thức”, gợi ý nhắm tướng, 69 công thức và 12 lời dẫn, điểm ô đề cử). Gói 1 có code (`PACK_1`), pack vẫn `draft` tới khi phát hành.
 
 Luật theo [Design Freeze](design-freeze.md). File này ghi nội dung Gói 1, kết quả kiểm và mô phỏng; không đặt luật mới.
@@ -9,7 +9,7 @@ Luật theo [Design Freeze](design-freeze.md). File này ghi nội dung Gói 1, 
 
 Art nhân vật sẽ đổi nên công thức không dùng vũ khí, trang phục hay phụ kiện. **Công thức cuối của mỗi tướng = node vai trò + dấu danh tính:**
 
-- **Vai trò**: tri thức nghề nhuộm hệ của tướng, ví dụ “Võ nghệ hệ Hỏa” = Võ nghệ + Hỏa. Validator đối chiếu với nghề/hệ trong roster (`roleMismatch`), nên roster đổi thì test báo ngay. Hai tướng đặc biệt dung hợp tám nghề, bảy hệ dùng chung vai trò “Vạn tượng”.
+- **Vai trò**: tri thức nghề gặp vật mang hệ của tướng, ví dụ “Võ nghệ hệ Hỏa” = Võ nghệ + Than củi (Shan chốt 23/12/2026, trước đó là nguyên tố thô; bảng vật mang hệ ở [Design Freeze mục 1](design-freeze.md#1-tóm-tắt-luật-đã-chốt)). Validator đối chiếu với nghề/hệ trong roster (`roleMismatch`), nên roster đổi thì test báo ngay. Hai tướng đặc biệt dung hợp tám nghề, bảy hệ dùng chung vai trò “Vạn tượng” = Mây trời + Đường xa.
 - **Dấu danh tính**: lấy từ tước hiệu, địa danh, mốc chiến dịch, tên chiêu riêng hoặc lore đã duyệt; ghi trong `anchors` của tướng (`missingAnchor` nếu thiếu).
 - Vật dụng trung gian (Binh khí, Giáp, Cờ lệnh, Thẻ tre, Ấn đồng, Thuyền…) là đồ chung, không gắn với art của tướng nào.
 
@@ -42,19 +42,20 @@ Hai tướng cùng nghề, cùng hệ (Nguyễn Bặc và Phạm Bạch Hổ, T�
 
 | Mục | Kết quả |
 |---|---|
-| Quy mô | 76 node, 57 yếu tố trung gian, 69 công thức |
-| Số lần ghép tối thiểu | 10 tướng lịch sử đều 12, 2 tướng đặc biệt đều 9 |
-| Nguyên tố tiêu ở chế độ Hạng | Lịch sử 13 đơn vị mỗi tướng, đặc biệt 10 |
+| Quy mô | 76 node, 57 yếu tố trung gian, 80 công thức |
+| Số lần ghép tối thiểu | 10 tướng lịch sử đều 13, 2 tướng đặc biệt đều 10 |
+| Nguyên tố tiêu ở chế độ Hạng | Lịch sử 14 đơn vị mỗi tướng, đặc biệt 11 |
 | Ngõ cụt, công thức cuối trùng | Không |
 | Cặp starter có công thức | 15/49, trong đó 3 cặp `A+A` (Mộc, Thủy, Thổ) |
 | Cặp gương ra hai kết quả khác nhau | Mộc+Thủy / Thủy+Mộc; Kim+Thổ / Thổ+Kim |
-| Yếu tố dùng lại nhiều nhất | Lũy đất 8 công thức; Tre 5; Cờ lệnh, Mây trời 4 |
-| Nguyên tố dùng làm nguyên liệu | Thủy 11 công thức, Thổ 9, Mộc 8, Kim 6, Phong 6, Hỏa 4, **Lôi 2** |
-| Nhu cầu cả gói ở chế độ Hạng | Mộc 43, Thổ 35, Thủy 25, Phong 19, Hỏa 13, Kim 12, **Lôi 3** đơn vị |
+| Yếu tố dùng lại nhiều nhất | Lũy đất 10 công thức; Tre 6; Mây trời 5; Giọt sương, Cờ lệnh 4 |
+| Nguyên tố dùng làm nguyên liệu | Thủy 11 công thức, Kim 10, Mộc 8, Thổ 8, Phong 8, Hỏa 7, Lôi 7 |
 
 Thành tựu bộ theo P-21 giữ nguyên: 9 bộ, 3 200 vàng.
 
 ## 4. Mô phỏng chế độ Thường
+
+Số ở mục 4 và 5 đo ngày 04/11/2026 với luật 7 / 9 / 12, trước khi vai trò đổi sang vật mang hệ (23/12/2026).
 
 `scripts/tam-tuong-ky-sim.ts`, 200 lần chạy mỗi kiểu; số đầy đủ trong `docs/reports/2026-11-04-tam-tuong-ky-lt05/sim.json`. Phiếu mỗi tuần theo P-10: 10, tức khoảng 21 lần ghép mỗi ngày với 15 lần mỗi phiếu, 29 với 20 lần. Người biết hết công thức cần **69 lần ghép** cho cả gói (8–12 mỗi tướng).
 
@@ -117,12 +118,13 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Sắt rèn | Tre | Binh khí (3) |
 | Thổ | Thổ | Lũy đất (1) |
 | Binh khí | Lũy đất | Võ nghệ (5) |
-| Võ nghệ | Hỏa | Võ nghệ hệ Hỏa (6) |
+| Mộc | Hỏa | Than củi (1) |
+| Võ nghệ | Than củi | Võ nghệ hệ Hỏa (7) |
 | Mộc | Thủy | Lau sậy (1) |
 | Mộc | Phong | Vải gai (1) |
 | Tre | Vải gai | Cờ lệnh (3) |
 | Lau sậy | Cờ lệnh | Cờ lau (5) |
-| Võ nghệ hệ Hỏa | Cờ lau | **Nguyễn Bặc (12)** |
+| Võ nghệ hệ Hỏa | Cờ lau | **Nguyễn Bặc (13)** |
 
 #### Đinh Điền
 
@@ -133,11 +135,11 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Mộc | Phong | Vải gai (1) |
 | Tre | Vải gai | Cờ lệnh (3) |
 | Lũy đất | Cờ lệnh | Đội ngũ (5) |
-| Đội ngũ | Thổ | Đội ngũ hệ Thổ (6) |
+| Đội ngũ | Lũy đất | Đội ngũ hệ Thổ (7) |
 | Kim | Hỏa | Sắt rèn (1) |
 | Sắt rèn | Vải gai | Giáp (3) |
 | Giáp | Lũy đất | Ngoại giáp (5) |
-| Đội ngũ hệ Thổ | Ngoại giáp | **Đinh Điền (12)** |
+| Đội ngũ hệ Thổ | Ngoại giáp | **Đinh Điền (13)** |
 
 #### Lưu Cơ
 
@@ -147,12 +149,13 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Mộc | Hỏa | Than củi (1) |
 | Than củi | Thủy | Mực (2) |
 | Mây trời | Mực | Mưu kế (4) |
-| Mưu kế | Kim | Mưu kế hệ Kim (5) |
+| Kim | Hỏa | Sắt rèn (1) |
+| Mưu kế | Sắt rèn | Mưu kế hệ Kim (6) |
 | Kim | Thổ | Đồng đen (1) |
 | Đồng đen | Mực | Ấn đồng (4) |
 | Thổ | Thổ | Lũy đất (1) |
 | Ấn đồng | Lũy đất | Đô hộ phủ (6) |
-| Mưu kế hệ Kim | Đô hộ phủ | **Lưu Cơ (12)** |
+| Mưu kế hệ Kim | Đô hộ phủ | **Lưu Cơ (13)** |
 
 #### Trịnh Tú
 
@@ -162,13 +165,13 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Thủy | Thủy | Giọt sương (1) |
 | Mộc | Giọt sương | Quả bầu (2) |
 | Dược thảo | Quả bầu | Y thuật (4) |
-| Y thuật | Mộc | Y thuật hệ Mộc (5) |
-| Thổ | Phong | Núi (1) |
 | Mộc | Mộc | Tre (1) |
+| Y thuật | Tre | Y thuật hệ Mộc (6) |
+| Thổ | Phong | Núi (1) |
 | Tre | Thủy | Thuyền (2) |
 | Núi | Thuyền | Hoa Lư (4) |
 | Dược thảo | Hoa Lư | Thảo dược Hoa Lư (6) |
-| Y thuật hệ Mộc | Thảo dược Hoa Lư | **Trịnh Tú (12)** |
+| Y thuật hệ Mộc | Thảo dược Hoa Lư | **Trịnh Tú (13)** |
 
 #### Lê Hoàn
 
@@ -179,12 +182,12 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Mộc | Hỏa | Than củi (1) |
 | Than củi | Thủy | Mực (2) |
 | Thẻ tre | Mực | Binh thư (5) |
-| Binh thư | Lôi | Binh thư hệ Lôi (6) |
+| Lôi | Phong | Giông tố (1) |
+| Binh thư | Giông tố | Binh thư hệ Lôi (7) |
 | Mộc | Phong | Vải gai (1) |
 | Tre | Vải gai | Cờ lệnh (3) |
-| Lôi | Phong | Giông tố (1) |
 | Cờ lệnh | Giông tố | Thập đạo (5) |
-| Binh thư hệ Lôi | Thập đạo | **Lê Hoàn (12)** |
+| Binh thư hệ Lôi | Thập đạo | **Lê Hoàn (13)** |
 
 #### Đinh Liễn
 
@@ -195,13 +198,13 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Giọt sương | Đá ngọc thô | Ngọc tụ khí (3) |
 | Thủy | Phong | Mây trời (1) |
 | Ngọc tụ khí | Mây trời | Pháp thuật (5) |
-| Pháp thuật | Thủy | Pháp thuật hệ Thủy (6) |
+| Pháp thuật | Giọt sương | Pháp thuật hệ Thủy (7) |
 | Kim | Thổ | Đồng đen (1) |
 | Mộc | Hỏa | Than củi (1) |
 | Than củi | Thủy | Mực (2) |
 | Đồng đen | Mực | Ấn đồng (4) |
 | Ấn đồng | Thủy | Vương ấn Nam Việt (5) |
-| Pháp thuật hệ Thủy | Vương ấn Nam Việt | **Đinh Liễn (12)** |
+| Pháp thuật hệ Thủy | Vương ấn Nam Việt | **Đinh Liễn (13)** |
 
 #### Phạm Bạch Hổ
 
@@ -212,12 +215,13 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Sắt rèn | Tre | Binh khí (3) |
 | Thổ | Thổ | Lũy đất (1) |
 | Binh khí | Lũy đất | Võ nghệ (5) |
-| Võ nghệ | Hỏa | Võ nghệ hệ Hỏa (6) |
+| Mộc | Hỏa | Than củi (1) |
+| Võ nghệ | Than củi | Võ nghệ hệ Hỏa (7) |
 | Thổ | Phong | Núi (1) |
 | Núi | Kim | Mãnh thú trắng (2) |
 | Lũy đất | Phong | Đường xa (2) |
 | Mãnh thú trắng | Đường xa | Hổ xuất sơn (5) |
-| Võ nghệ hệ Hỏa | Hổ xuất sơn | **Phạm Bạch Hổ (12)** |
+| Võ nghệ hệ Hỏa | Hổ xuất sơn | **Phạm Bạch Hổ (13)** |
 
 #### Đỗ Cảnh Thạc
 
@@ -228,11 +232,11 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Sắt rèn | Tre | Binh khí (3) |
 | Thổ | Thổ | Lũy đất (1) |
 | Binh khí | Lũy đất | Võ nghệ (5) |
-| Võ nghệ | Thổ | Võ nghệ hệ Thổ (6) |
+| Võ nghệ | Lũy đất | Võ nghệ hệ Thổ (7) |
 | Lũy đất | Lũy đất | Lũy kép (3) |
 | Thổ | Hỏa | Đá tảng (1) |
 | Lũy kép | Đá tảng | Đỗ Động kiên tâm (5) |
-| Võ nghệ hệ Thổ | Đỗ Động kiên tâm | **Đỗ Cảnh Thạc (12)** |
+| Võ nghệ hệ Thổ | Đỗ Động kiên tâm | **Đỗ Cảnh Thạc (13)** |
 
 #### Trần Lãm
 
@@ -243,12 +247,13 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Mộc | Hỏa | Than củi (1) |
 | Than củi | Thủy | Mực (2) |
 | Thẻ tre | Mực | Binh thư (5) |
-| Binh thư | Thủy | Binh thư hệ Thủy (6) |
+| Thủy | Thủy | Giọt sương (1) |
+| Binh thư | Giọt sương | Binh thư hệ Thủy (7) |
 | Thủy | Thổ | Cửa sông (1) |
 | Mộc | Phong | Vải gai (1) |
 | Tre | Vải gai | Cờ lệnh (3) |
 | Cửa sông | Cờ lệnh | Bố Hải trấn giang (5) |
-| Binh thư hệ Thủy | Bố Hải trấn giang | **Trần Lãm (12)** |
+| Binh thư hệ Thủy | Bố Hải trấn giang | **Trần Lãm (13)** |
 
 #### Ngô Nhật Khánh
 
@@ -259,39 +264,39 @@ L5-2, L5-4, L5-5 đổi luật đã FROZEN nên cần quyết định mới trư
 | Mộc | Hỏa | Than củi (1) |
 | Than củi | Thủy | Mực (2) |
 | Thẻ tre | Mực | Binh thư (5) |
-| Binh thư | Phong | Binh thư hệ Phong (6) |
+| Thủy | Phong | Mây trời (1) |
+| Binh thư | Mây trời | Binh thư hệ Phong (7) |
 | Thổ | Thổ | Lũy đất (1) |
 | Tre | Lũy đất | Lũy tre làng (3) |
 | Lôi | Phong | Giông tố (1) |
 | Lũy tre làng | Giông tố | Đường Lâm phong khởi (5) |
-| Binh thư hệ Phong | Đường Lâm phong khởi | **Ngô Nhật Khánh (12)** |
+| Binh thư hệ Phong | Đường Lâm phong khởi | **Ngô Nhật Khánh (13)** |
 
 #### Minh Nguyệt
 
 | Ô trước | Ô sau | Kết quả |
 |---|---|---|
 | Thủy | Phong | Mây trời (1) |
-| Thổ | Phong | Núi (1) |
-| Mây trời | Núi | Vạn tượng (3) |
 | Thổ | Thổ | Lũy đất (1) |
 | Lũy đất | Phong | Đường xa (2) |
+| Mây trời | Đường xa | Vạn tượng (4) |
 | Thủy | Thủy | Giọt sương (1) |
 | Mộc | Giọt sương | Quả bầu (2) |
 | Đường xa | Quả bầu | Giữ đường cứu người (5) |
-| Vạn tượng | Giữ đường cứu người | **Minh Nguyệt (9)** |
+| Vạn tượng | Giữ đường cứu người | **Minh Nguyệt (10)** |
 
 #### Trần Vũ Phong
 
 | Ô trước | Ô sau | Kết quả |
 |---|---|---|
 | Thủy | Phong | Mây trời (1) |
-| Thổ | Phong | Núi (1) |
-| Mây trời | Núi | Vạn tượng (3) |
-| Mộc | Mộc | Tre (1) |
 | Thổ | Thổ | Lũy đất (1) |
+| Lũy đất | Phong | Đường xa (2) |
+| Mây trời | Đường xa | Vạn tượng (4) |
+| Mộc | Mộc | Tre (1) |
 | Tre | Lũy đất | Lũy tre làng (3) |
 | Mây trời | Lũy tre làng | Vân du (5) |
-| Vạn tượng | Vân du | **Trần Vũ Phong (9)** |
+| Vạn tượng | Vân du | **Trần Vũ Phong (10)** |
 
 ## 8. Nguồn vật biểu trưng và nguồn sử
 

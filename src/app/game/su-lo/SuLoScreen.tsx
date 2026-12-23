@@ -946,7 +946,7 @@ export default function SuLoScreen() {
         ]}
       />
       <ModeGuideTabs fit scene="SU_LO" playLabel="Xuất hành" playIcon={BookOpenIcon}>
-        <PlayCard className="sl-fit" active={!phone}>
+        <PlayCard className="sl-fit" active={!phone} live={!!playing}>
           {!game && <MazePicker setup={setup} best={best} onChange={changeSetup} onStart={start} />}
 
           {playing && phone && stepHidden && (
@@ -963,12 +963,12 @@ export default function SuLoScreen() {
 
               {questionSlot}
 
-              <aside className="sl-side flex flex-col gap-4 xl:gap-3 xl:overflow-y-auto" aria-label="Bảng điều khiển">
+              <aside className="sl-side flex flex-col gap-4 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-3 xl:gap-3 xl:overflow-y-auto" aria-label="Bảng điều khiển">
                 <section className="ui-frame flex flex-col gap-3 p-4" aria-label="Lượt đi">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="ui-title-on-wood font-bold">Lượt {game.turns + (game.phase === "roll" ? 1 : 0)}</h2>
-                    {/* Máy tính vừa khung: Đầu hàng lên cạnh tên lượt, bỏ một khung riêng. */}
-                    <SurrenderButton className="hidden xl:inline-flex" consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />
+                    {/* Từ 640px: Đầu hàng lên cạnh tên lượt, bỏ một khung riêng. */}
+                    <SurrenderButton className="max-sm:hidden" consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />
                   </div>
                   {statusBlock}
                   {game.phase === "roll" && <div className="flex flex-wrap gap-2">{rollButtons("lg")}</div>}
@@ -982,7 +982,7 @@ export default function SuLoScreen() {
                   <div className="flex flex-wrap gap-2">{aidButtons}</div>
                 </section>
 
-                <section className="ui-frame flex p-4 xl:hidden" aria-label="Đầu hàng">
+                <section className="ui-frame flex p-4 sm:hidden" aria-label="Đầu hàng">
                   <SurrenderButton consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />
                 </section>
               </aside>

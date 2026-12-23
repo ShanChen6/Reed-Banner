@@ -7,7 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Badge } from "@/components/ui";
 import {
-  ALL_COMPANIONS,
+  PLAYABLE_COMPANIONS,
   BOARD_COLS,
   createRng,
   elementRelation,
@@ -112,7 +112,7 @@ export default function Home() {
   // Số liệu đếm thẳng từ dữ liệu game, không viết tay.
   const facts = [
     { n: modeCount, label: "chế độ chơi" },
-    { n: ALL_COMPANIONS.length + 1, label: "tướng quân" },
+    { n: PLAYABLE_COMPANIONS.length + 1, label: "tướng quân" },
     { n: PROFESSIONS.length, label: "nghề" },
     { n: ELEMENTS.length, label: "hệ" },
   ];
@@ -168,7 +168,7 @@ export default function Home() {
                   </div>
                 ))}
               </dl>
-              <p className="mt-5 text-sm text-on-wood-soft/80">Chạy ngay trên trình duyệt, máy tính lẫn điện thoại xoay ngang, miễn phí</p>
+              <p className="mt-5 text-sm text-on-wood-soft/80">Chạy ngay trên trình duyệt, máy tính lẫn điện thoại, miễn phí</p>
             </div>
 
             <div className="relative mb-14 ml-8 md:mb-12 md:ml-6">
@@ -213,7 +213,7 @@ export default function Home() {
           <SectionTitle
             id="modes-title"
             kicker="Chế độ chơi"
-            title="Mười bốn cách ra trận"
+            title={`${NumberWords(modeCount)} cách ra trận`}
             sub="Chơi ngay với thân phận lữ khách, tiến trình gắn với trình duyệt. Trình danh để giữ tiến trình trên mọi máy."
           />
           <div className="mx-auto flex max-w-6xl 2xl:max-w-[96rem] flex-col gap-8 sm:gap-12">

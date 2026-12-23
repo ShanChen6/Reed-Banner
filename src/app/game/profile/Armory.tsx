@@ -27,10 +27,11 @@ import {
 } from "@/core";
 import { Select, XIcon } from "@/components/ui";
 import { Pagination, useFitPageSize } from "@/components/ui/Pagination";
+import { useWarmPages } from "@/lib/warmImages";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ItemIcon, type ItemArtId } from "../art/items";
 import { BAG_ITEMS } from "../items/catalog";
-import { GearIcon, GearActionIcon } from "../art/gear";
+import { gearArtSrc, GearIcon, GearActionIcon } from "../art/gear";
 import { gearText, PROFESSION_NAME, SLOT_NAME, TIER_CLASS } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
 import { fighterOf, STAT_NAME, XpBooks } from "./HeroDetail";
@@ -44,6 +45,12 @@ const SHELVES: readonly { id: Shelf; name: string; slots: readonly GearSlot[] }[
   { id: "armor", name: "Phục sức", slots: ["dinhMao", "yPhuc", "hoThu", "baoNgoa"] },
   { id: "jewelry", name: "Trang sức", slots: ["gioiChi", "hangLien", "hoPhu", "ngocBoi"] },
 ];
+
+/** Ảnh của một món, để nạp sẵn trang kế trong kho. */
+function gearImages(it: GearItem): readonly string[] {
+  const src = gearArtSrc(it.slot, it.set, it.profession);
+  return src ? [src] : [];
+}
 
 /** Số ô kho một trang: chia hết cho 8 và 12 cột nên hàng nào cũng đầy (Shan 18/11/2026: hiện cả ô trống). */
 const BAG_PAGE_DEFAULT = 96;
@@ -95,6 +102,7 @@ export default function Armory({
   const current = Math.min(page, pages - 1);
   const from = current * bagPage;
   const pageItems = items.slice(from, from + bagPage);
+  useWarmPages(items, current, bagPage, gearImages);
   const empties = Math.max(0, Math.min(bagPage, cells - from) - pageItems.length);
   // Kệ Vật phẩm cùng khuôn với trang bị: lưới ô vuông đủ một trang, ô trống, phân trang khi nhiều hơn một trang.
   const goods = BAG_ITEMS.map((g) => ({ g, n: g.have(profile) })).filter((x) => x.n > 0);

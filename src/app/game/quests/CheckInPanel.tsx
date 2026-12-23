@@ -43,7 +43,7 @@ export default function CheckInPanel({ profile, now, busy, act }: {
   const lead = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
 
   return (
-    <OrnateFrame className="flex min-w-0 flex-col gap-3 xl:min-h-0" aria-label="Điểm danh">
+    <OrnateFrame className="flex min-w-0 flex-col gap-3 xl:min-h-0 fit-short:overflow-y-auto" aria-label="Điểm danh">
       <SectionTitle
         description={`Tháng ${month}/${year}: đã điểm danh ${count} ngày, mỗi ngày ${CHECKIN_DAY_GOLD} vàng.`}
         action={
@@ -61,7 +61,7 @@ export default function CheckInPanel({ profile, now, busy, act }: {
       >
         Điểm danh
       </SectionTitle>
-      <div className="ui-checkin flex flex-col xl:min-h-0">
+      <div className="ui-checkin flex flex-col xl:min-h-0 fit-short:shrink-0">
         <div aria-hidden className="grid grid-cols-7 gap-1 text-center text-caption text-on-wood-soft">
           {WEEKDAYS.map((w) => (
             <span key={w}>{w}</span>

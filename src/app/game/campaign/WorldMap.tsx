@@ -426,7 +426,6 @@ export default function WorldMap({
           viewBox={`${vx} ${vy} ${vw} ${vh}`}
           className="block h-auto w-full select-none xl:h-full"
           role="group"
-          tabIndex={0}
           aria-label="Bản đồ Sử ký: Hoa Lư và 12 cứ điểm sứ quân. Tab để đi qua từng cứ điểm, Enter để chọn."
           aria-describedby="world-map-legend"
         >

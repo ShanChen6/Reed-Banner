@@ -20,7 +20,7 @@
     margin-top: 1rem;
   }
 }
-/* Trình danh, Ghi danh, Đổi mật lệnh trên máy tính: ba thư cùng một khổ, cao vừa phần cửa sổ dưới header (68px, lề màn) nên
+/* Trình danh, Ghi danh, Đổi, Quên và Đặt lại mật lệnh trên máy tính: các thư cùng một khổ, cao vừa phần cửa sổ dưới header (68px, lề màn) nên
    không phải cuộn, và không thư nào ngắn hẳn đi. Nội dung chia đều theo chiều cao tờ giấy. */
 @media (min-width: 640px) {
   .tall {
@@ -96,7 +96,7 @@
   width: 3.4rem;
   height: 3.4rem;
 }
-/* Điện thoại: ba thư cao này bỏ câu đề để vừa một màn (Shan 23/12/2026). */
+/* Điện thoại: các thư cao này bỏ câu đề để vừa một màn (Shan 23/12/2026). */
 @media (max-width: 639px) {
   .bodyTall .sub {
     display: none;

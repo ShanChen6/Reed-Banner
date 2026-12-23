@@ -38,7 +38,7 @@ import {
 } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
+import { HERO_PICK_GRID, heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
 
 // Giao diện thuần của Tháp Thí Luyện: nhận dữ liệu và callback qua props (không tự gọi mạng, không dùng context
 // phân cảnh) nên dựng được ở mọi nơi. Server là nguồn sự thật: số đá, "đã nhận" và kỷ lục chỉ hiện đúng như
@@ -525,6 +525,8 @@ function FloorSection({
   );
 }
 
+const heroImages = (o: { readonly id: string }) => heroArtUrls(o.id);
+
 /**
  * Chi tiết tầng thành hai khung: "Tầng" (luật, đối thủ) và "Đội hình" (tướng kèm, thủ lĩnh). Màn vừa một màn hình
  * (Shan chốt 28/11/2026): hai khung là cột giữa và cột phải, nút Vào tầng ở đáy cột giữa, chọn hệ nghề thủ lĩnh và lọc
@@ -564,7 +566,7 @@ function FloorDetail(
     filter.profession,
   );
   const { areaRef: optionsArea, pageSize: optionsPageSize } = useFitPageSize(fit, 12);
-  const pagedOptions = usePagedItems(shown, optionsPageSize);
+  const pagedOptions = usePagedItems(shown, optionsPageSize, 0, heroImages);
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => {
     updateFilter(patch);
     pagedOptions.setPage(0);
@@ -594,7 +596,7 @@ function FloorDetail(
     Number(filter.element !== "all") + Number(filter.profession !== "all");
 
   const actions = (
-    <div className={cn("flex flex-wrap items-center gap-3", fit && "mt-auto")}>
+    <div className={cn("flex flex-wrap items-center gap-3", fit && "mt-auto tab-land:sticky tab-land:bottom-0 tab-land:z-10 tab-land:gap-2 tab-land:[&_button]:px-2 tab-land:[&_button]:whitespace-nowrap landscape-short:sticky landscape-short:bottom-0 landscape-short:z-10 landscape-short:gap-2 landscape-short:[&_button]:px-2 landscape-short:[&_button]:whitespace-nowrap")}>
       <Button
         type="button"
         disabled={!canStart}
@@ -685,7 +687,7 @@ function FloorDetail(
   );
 
   const frameClass =
-    "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3";
+    "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3 landscape-short:[&>*]:shrink-0";
 
   // Chi tiết tầng: máy tính là một khung (cột giữa), điện thoại là bảng trượt trên màn tháp (Shan 15/12/2026).
   const floorInfo = (
@@ -715,7 +717,7 @@ function FloorDetail(
           icon={<SwordsIcon className="size-5" />}
           title="Quân trấn tầng"
           headingClassName="fit-short:sr-only"
-          className="overflow-hidden xl:min-h-36 fit-short:py-2 xl:flex-1 fit-short:min-h-0"
+          className="overflow-hidden xl:min-h-36 fit-short:py-2 xl:flex-1 fit-short:min-h-0 tab-land:min-h-28 tab-land:flex-none landscape-short:min-h-28! landscape-short:flex-none!"
         >
           <ul
             aria-label="Đối thủ"
@@ -756,7 +758,7 @@ function FloorDetail(
           </ul>
         </FloorSection>
 
-        <div className="grid gap-3 sm:grid-cols-2 fit-short:gap-2">
+        <div className="grid gap-3 sm:grid-cols-2 fit-short:gap-2 tab-land:grid-cols-1 landscape-short:grid-cols-1">
           <FloorSection
             icon={<ScrollTextIcon className="size-5" />}
             title="Luật tầng"
@@ -944,7 +946,7 @@ function FloorDetail(
           <>
             {/* Từ 1280px khối chọn tướng chiếm phần còn lại của cột để lưới tự chia trang vừa khung, cột không cuộn
                 (Shan 14/12/2026: cột phải vỡ, còn cuộn). */}
-            <div className={cn(fit && "flex min-h-0 flex-1 flex-col")}>
+            <div className={cn(fit && "flex min-h-0 flex-1 flex-col landscape-short:flex-none")}>
               <h3 className="ui-title-on-wood mb-1.5 text-base">
                 Chọn 2 tướng kèm{" "}
                 <span className="text-sm font-normal text-on-wood-soft">
@@ -1041,7 +1043,7 @@ function FloorDetail(
                 </p>
               )}
               {/* Thẻ chọn tướng chữ nhật dùng chung (Shan 13/12/2026); ★ khắc địch ở góc phải, lý do khóa dưới tên. */}
-              <div ref={optionsArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
+              <div ref={optionsArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden landscape-short:min-h-44">
               <ul
                 aria-label="Tướng kèm có thể chọn"
                 {...pagedOptions.listProps}
@@ -1087,7 +1089,7 @@ function FloorDetail(
                   <p className="flex flex-wrap items-center gap-x-1 font-semibold">
                     Đinh Bộ Lĩnh{" "}
                     <CounterStar element={build.element} foes={foes} />
-                    <span className="font-normal text-on-wood-soft">
+                    <span className="font-normal text-on-wood-soft tab-land:hidden landscape-short:hidden">
                       (thủ lĩnh, luôn ra trận)
                     </span>
                   </p>
@@ -1540,7 +1542,7 @@ export default function TrialView(props: TrialViewProps) {
             />
           </>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(340px,0.32fr)_minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(340px,0.32fr)_minmax(0,1fr)_minmax(0,1.1fr)] tab-land:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] landscape-short:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.05fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
             <div className={cn("flex min-w-0 flex-col gap-4 xl:min-h-0 xl:gap-3", !prep.at(0) && "hidden")}>
               <OrnateFrame
                 aria-labelledby="trial-floors-title"

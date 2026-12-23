@@ -1,6 +1,6 @@
 "use client";
 
-import { ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen } from "@/components/game-ui";
 import { Alert, Button, ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
@@ -41,7 +41,7 @@ import {
 } from "../battle/online";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
-import { HERO_PICK_GRID, HeroPickCard } from "../art/HeroPickCard";
+import { HERO_PICK_GRID, heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
 import { SceneLink, useScene } from "../SceneContext";
 import {
   EMPTY_SURVIVAL_SLOTS,
@@ -54,12 +54,15 @@ import {
   validateSurvivalRosterSelection,
   type SurvivalSlots,
 } from "./roster-selection";
-import { GuideSheetButton, ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import SurvivalBreakScreen from "./SurvivalBreakScreen";
 import { TierLadder } from "../leaderboard/RankBoard";
 import { SURVIVAL_LADDER, tierClaimNote, tierErrorNote, tierRewards } from "../arena/tiers";
 import { useAudio } from "../audio/AudioProvider";
+
+const heroImages = (h: { readonly id: string }) => heroArtUrls(h.id);
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -174,7 +177,7 @@ export default function SurvivalScreen() {
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   // Từ 1280px danh sách tướng chia trang theo chiều cao cột (không cuộn).
   const { areaRef, pageSize } = useFitPageSize(fit, 12);
-  const paged = usePagedItems(shown, pageSize);
+  const paged = usePagedItems(shown, pageSize, 0, heroImages);
   // Điện thoại (Shan 16/12/2026, "nội dung chính + dải đội"): màn đầu là Lượt chơi mới và dải đội; bấm dải mở màn chọn
   // đội toàn phần (StepScreen).
   const phone = useMediaQuery(PHONE_QUERY);
@@ -191,7 +194,7 @@ export default function SurvivalScreen() {
             </Button>
           </div>
         ) : (
-          <ModeSkeleton guide={guideFirst("SURVIVAL")} label="Đang tải Trấn Ải…" />
+          <SceneSkeleton scene="SURVIVAL" label="Đang tải Trấn Ải…" />
         )}
       </ModeScreen>
     );
@@ -400,7 +403,7 @@ export default function SurvivalScreen() {
             <span className="mb-1 block text-kicker text-frame-gold">Thủ lĩnh, cố định</span>
             <FighterSummary fighter={leader} level={profile.main.level} />
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 tab-land:grid-cols-1">
             {slotCard(0)}
             {slotCard(1)}
           </div>
@@ -410,7 +413,7 @@ export default function SurvivalScreen() {
           <p className="mb-2 text-caption text-on-wood-soft fit-short:hidden">
             Hồi {pct(SURVIVAL_RESERVE_HEAL)} máu mỗi lần nghỉ, thay người khi đồng đội gục.
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 tab-land:grid-cols-1">
             {slotCard(2)}
             {slotCard(3)}
           </div>

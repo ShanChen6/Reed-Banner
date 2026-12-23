@@ -6,30 +6,31 @@
 // `dynamic(() => import("…"))` phải viết thẳng đường dẫn để Next biết gói nào cần cho bản SSR.
 
 import dynamic from "next/dynamic";
-import { ModeLoading } from "@/components/game-ui";
+import { ModeScreen, ModeSkeleton } from "@/components/game-ui";
+import { ScenePending } from "./SceneSkeleton";
 
-const loading = () => <ModeLoading />;
+const loading = () => <ModeScreen card><ModeSkeleton chrome={false} /></ModeScreen>;
 
 export const DemoGame = dynamic(() => import("./battle/DemoGame"), { loading });
-export const CampaignScreen = dynamic(() => import("./campaign/CampaignScreen"), { loading });
-export const TrialScreen = dynamic(() => import("./trial/TrialScreen"), { loading });
-export const DestinyScreen = dynamic(() => import("./destiny/DestinyScreen"), { loading });
-export const SurvivalScreen = dynamic(() => import("./survival/SurvivalScreen"), { loading });
-export const DailyScreen = dynamic(() => import("./daily/DailyScreen"), { loading });
-export const ArenaScreen = dynamic(() => import("./arena/ArenaScreen"), { loading });
-export const FormationScreen = dynamic(() => import("./formation/FormationScreen"), { loading });
-export const TamTuongKyScreen = dynamic(() => import("./tam-tuong-ky/TamTuongKyScreen"), { loading });
-export const ExpeditionScreen = dynamic(() => import("./expedition/ExpeditionScreen"), { loading });
-export const KhaiLoScreen = dynamic(() => import("./khai-lo/KhaiLoScreen"), { loading });
-export const DoThamScreen = dynamic(() => import("./do-tham/DoThamScreen"), { loading });
-export const SuLoScreen = dynamic(() => import("./su-lo/SuLoScreen"), { loading });
-export const TamQuanKyScreen = dynamic(() => import("./tam-quan-ky/TamQuanKyScreen"), { loading });
-export const VayThanhKyScreen = dynamic(() => import("./vay-thanh-ky/VayThanhKyScreen"), { loading });
-export const TradeScreen = dynamic(() => import("./trade/TradeScreen"), { loading });
-export const DienTrangKyScreen = dynamic(() => import("./dien-trang-ky/DienTrangKyScreen"), { loading });
-export const QuestsScreen = dynamic(() => import("./quests/QuestsScreen"), { loading });
-export const TiersScreen = dynamic(() => import("./tiers/TiersScreen"), { loading });
-export const CombosScreen = dynamic(() => import("./combos/CombosScreen"), { loading });
-export const ShopScreen = dynamic(() => import("./shop/ShopScreen"), { loading });
-export const HonorsScreen = dynamic(() => import("./leaderboard/HonorsScreen"), { loading });
-export const ProfileScreen = dynamic(() => import("./profile/ProfileScreen"), { loading });
+export const CampaignScreen = dynamic(() => import("./campaign/CampaignScreen"), { loading: () => <ScenePending scene="CAMPAIGN" /> });
+export const TrialScreen = dynamic(() => import("./trial/TrialScreen"), { loading: () => <ScenePending scene="TRIAL" /> });
+export const DestinyScreen = dynamic(() => import("./destiny/DestinyScreen"), { loading: () => <ScenePending scene="DESTINY" /> });
+export const SurvivalScreen = dynamic(() => import("./survival/SurvivalScreen"), { loading: () => <ScenePending scene="SURVIVAL" /> });
+export const DailyScreen = dynamic(() => import("./daily/DailyScreen"), { loading: () => <ScenePending scene="DAILY" /> });
+export const ArenaScreen = dynamic(() => import("./arena/ArenaScreen"), { loading: () => <ScenePending scene="ARENA" /> });
+export const FormationScreen = dynamic(() => import("./formation/FormationScreen"), { loading: () => <ScenePending scene="FORMATION" /> });
+export const TamTuongKyScreen = dynamic(() => import("./tam-tuong-ky/TamTuongKyScreen"), { loading: () => <ScenePending scene="TAM_TUONG_KY" /> });
+export const ExpeditionScreen = dynamic(() => import("./expedition/ExpeditionScreen"), { loading: () => <ScenePending scene="EXPEDITION" /> });
+export const KhaiLoScreen = dynamic(() => import("./khai-lo/KhaiLoScreen"), { loading: () => <ScenePending scene="KHAI_LO" /> });
+export const DoThamScreen = dynamic(() => import("./do-tham/DoThamScreen"), { loading: () => <ScenePending scene="DO_THAM" /> });
+export const SuLoScreen = dynamic(() => import("./su-lo/SuLoScreen"), { loading: () => <ScenePending scene="SU_LO" /> });
+export const TamQuanKyScreen = dynamic(() => import("./tam-quan-ky/TamQuanKyScreen"), { loading: () => <ScenePending scene="TAM_QUAN_KY" /> });
+export const VayThanhKyScreen = dynamic(() => import("./vay-thanh-ky/VayThanhKyScreen"), { loading: () => <ScenePending scene="VAY_THANH_KY" /> });
+export const TradeScreen = dynamic(() => import("./trade/TradeScreen"), { loading: () => <ScenePending scene="TRADE" /> });
+export const DienTrangKyScreen = dynamic(() => import("./dien-trang-ky/DienTrangKyScreen"), { loading: () => <ScenePending scene="DIEN_TRANG_KY" /> });
+export const QuestsScreen = dynamic(() => import("./quests/QuestsScreen"), { loading: () => <ScenePending scene="QUESTS" /> });
+export const TiersScreen = dynamic(() => import("./tiers/TiersScreen"), { loading: () => <ScenePending scene="TIERS" /> });
+export const CombosScreen = dynamic(() => import("./combos/CombosScreen"), { loading: () => <ScenePending scene="COMBOS" /> });
+export const ShopScreen = dynamic(() => import("./shop/ShopScreen"), { loading: () => <ScenePending scene="SHOP" /> });
+export const HonorsScreen = dynamic(() => import("./leaderboard/HonorsScreen"), { loading: () => <ScenePending scene="LEADERBOARD" /> });
+export const ProfileScreen = dynamic(() => import("./profile/ProfileScreen"), { loading: () => <ScenePending scene="PROFILE" /> });

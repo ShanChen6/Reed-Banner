@@ -1,12 +1,12 @@
 "use client";
 import { requestJson, postJson } from "../api";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
-import { BottomSheet, FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, ModeSkeleton, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
+import { BottomSheet, FilterBar, FrameDialog, FrameInset, ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen, fillPhoneHeight } from "@/components/game-ui";
 import { CheckIcon, SlidersIcon, SwordsIcon, TrophyIcon, XIcon } from "@/components/ui/icons";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, SHORT_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Alert, Button, ChoiceChip, choiceVariants } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { HERO_PICK_GRID, HeroArt, HeroBuildBadges, HeroPickCard } from "../art/HeroPickCard";
+import { HERO_PICK_GRID, heroArtUrls, HeroArt, HeroBuildBadges, HeroPickCard } from "../art/HeroPickCard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DESTINY_BOON_CATALOG,
@@ -62,7 +62,8 @@ import {
   rewardCandidates,
   rewardTargetLimit,
 } from "./destiny-ui";
-import { GuideSheetButton, ModeGuideTabs, guideFirst } from "../ModeGuide";
+import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
+import { SceneSkeleton } from "../SceneSkeleton";
 import ModeTierPanel from "../leaderboard/ModeTierPanel";
 import { useAudio } from "../audio/AudioProvider";
 
@@ -366,7 +367,7 @@ export default function DestinyScreen() {
     [rosterIds, roster, rosterFilter],
   );
   const { areaRef: rosterArea, pageSize: rosterPageSize } = useFitPageSize(fit, 12);
-  const pagedRoster = usePagedItems(shownRosterIds, rosterPageSize);
+  const pagedRoster = usePagedItems(shownRosterIds, rosterPageSize, 0, heroArtUrls);
   const ownedProfessions = useMemo(
     () => PROFESSIONS.filter((p) => rosterIds.some((id) => companionById(id)?.profession === p)),
     [rosterIds],
@@ -488,7 +489,7 @@ export default function DestinyScreen() {
           <p role="alert">Chưa mở được cửa Tháp Thiên Mệnh. Xin tải lại trang.</p>
           <Button variant="secondary" className="mt-3 min-h-11" onClick={() => void load()}>Tải lại</Button>
         </div>
-      ) : <ModeSkeleton guide={guideFirst("DESTINY")} label="Đang tải Tháp Thiên Mệnh…" />}
+      ) : <SceneSkeleton scene="DESTINY" label="Đang tải Tháp Thiên Mệnh…" />}
     </ModeScreen>
   );
 
@@ -610,7 +611,7 @@ export default function DestinyScreen() {
 
   const lockButton = (
     <Button disabled={busy || roster.length < DESTINY_ROSTER_MIN || roster.length > DESTINY_ROSTER_MAX}
-      onClick={() => void startRun()} className="min-h-11 w-full">
+      onClick={() => void startRun()} className="min-h-11 w-full landscape-short:sticky landscape-short:bottom-0 landscape-short:z-10 landscape-short:shrink-0 tab-land:sticky tab-land:bottom-0 tab-land:z-10 tab-land:shrink-0">
       {busy ? "Đang khóa đội hình…" : `Khóa đội hình và bắt đầu leo`}
     </Button>
   );
@@ -639,9 +640,11 @@ export default function DestinyScreen() {
           <ChoiceChip selected={false} disabled={roster.length <= 1} onClick={() => setRoster([MAIN_ID])}>Bỏ chọn hết</ChoiceChip>
         </div>
       </div>
-      {/* Lưới 9 ô (Shan chọn 12/12/2026): Đinh Bộ Lĩnh cố định ô đầu, 8 ô tướng kèm; ô trống viền chờ. */}
-      <ul aria-label="Đội hình đang chọn" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1">
-        <li>
+      {/* Lưới 9 ô (Shan chọn 12/12/2026): Đinh Bộ Lĩnh cố định ô đầu, 8 ô tướng kèm; ô trống viền chờ. Vừa khung thì xếp hai
+          hàng (Đinh Bộ Lĩnh rộng gấp đôi) để ô đứng như tranh chân dung: ba hàng làm ô bè ngang, tranh bị cắt mất tóc và cằm
+          (Shan 23/12/2026). Điện thoại xoay ngang: ba cột cao theo nội dung, khung cuộn, nút khóa dính đáy khung. */}
+      <ul aria-label="Đội hình đang chọn" className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1 xl:grid-cols-5 landscape-short:flex-none! landscape-short:grid-cols-3! tab-land:flex-none! tab-land:grid-cols-3!">
+        <li className="xl:col-span-2 landscape-short:col-span-1! tab-land:col-span-1!">
           {/* Ô có tướng là thẻ tranh bán thân như thẻ chọn tướng (Shan 13/12/2026): icon hệ, nghề góc trái, tên dưới. */}
           <div className="ui-lineup__slot" data-state="leader" data-art="">
             <span className="ui-lineup__art"><HeroArt id={MAIN_ID} element={profile?.element} profession={profile?.profession} /></span>
@@ -750,7 +753,7 @@ export default function DestinyScreen() {
                   </div>
                   <p className="truncate text-caption text-on-wood-soft">
                     {id === MAIN_ID ? `Thủ lĩnh, cấp ${f.level}` : `${ELEMENT_NAME[f.config.element]}, ${PROFESSION_NAME[f.config.profession]}, cấp ${f.level}`}
-                    {" · "}
+                    {", "}
                     {f.downed ? "cần Cứu viện" : `NL ${f.energy}, Nộ ${destinyRageOf(run, id)}/${RAGE_MAX}`}
                   </p>
                   <div className="mt-1"><HpBar hp={f.hp} maxHp={f.config.maxHp} /></div>
@@ -1282,7 +1285,7 @@ export default function DestinyScreen() {
         ),
       }]}>
         {message && <Alert className="p-3 text-sm" role="alert">{message}</Alert>}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(320px,0.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(320px,0.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] tab-land:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.75fr)]! landscape-short:grid-cols-[minmax(0,1.05fr)_minmax(0,1.1fr)_minmax(0,0.8fr)]! xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
           <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
             {phoneStrip}
             <DestinyTower floorCount={floorCount} version={version} cleared={clearedInRun} current={currentFloor} best={best}

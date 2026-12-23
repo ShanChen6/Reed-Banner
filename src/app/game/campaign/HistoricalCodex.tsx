@@ -7,18 +7,22 @@
 // Mọi câu ở đây là tóm tắt của sổ nguồn (docs/02-game-modes/campaign/history-sources.md), không phải lời nhân vật hay trích
 // nguyên văn.
 
-import type { ReactNode } from "react";
-import { FitPages, type FitUnit } from "@/components/game-ui";
+import { useState, type ReactNode } from "react";
 import {
   BASIS_LABEL,
   historySource,
   missionHistory,
   warlordCodex,
+  campaignFactionView,
+  missionLabel,
   type CampaignMissionId,
   type CampaignProgressV2,
   type HistoryConfidence,
   type HistorySource,
+  type WarlordCodexEntry,
 } from "@/core";
+import { cn } from "@/lib/cn";
+import { HeroArt } from "../art/HeroPickCard";
 import { BasisBadge } from "./StoryBeats";
 import { METHOD_TEXT } from "./RouteSummary";
 
@@ -217,127 +221,167 @@ const GROUP_TEXT = {
   uncertain: "Tan rã / còn tranh luận",
 } as const;
 
+/** Kết cục một hồ sơ; chưa qua nhiệm vụ thì không lộ. */
+const outcomeText = (e: WarlordCodexEntry) =>
+  e.stage === "resolved" ? GROUP_TEXT[e.resolution.group] : "chưa có kết cục";
+
+/** Các dòng của một hồ sơ, dùng chung cho cột phải (máy tính) và mục gập (màn hẹp). */
+function RecordLines({ entry, campaign, wide = false }: { entry: WarlordCodexEntry; campaign: CampaignProgressV2; wide?: boolean }) {
+  const { record: w, resolution: r, stage, location } = entry;
+  const view = campaignFactionView(campaign.factions, w.faction);
+  const lines: { label: string; body: ReactNode }[] = [
+    { label: "Danh hiệu", body: `${w.title}${w.aliases.length > 0 ? ` (còn chép: ${w.aliases.join(", ")})` : ""}` },
+    { label: "Vùng", body: `${location.name}${location.modernRegion ? `, ngày nay: ${location.modernRegion}` : ""}` },
+    { label: "Nhiệm vụ", body: missionLabel(r.mission) },
+    {
+      label: "Kết cục",
+      body:
+        stage === "resolved" ? (
+          <>
+            {w.outcome} <span className="opacity-80">(game kể: {METHOD_TEXT[r.settlement] ?? r.settlement})</span>
+          </>
+        ) : (
+          "Chưa hiện: đi qua nhiệm vụ để mở."
+        ),
+    },
+    ...(view.resolved ? [{ label: "Độ tin cậy", body: CONFIDENCE_TEXT[r.confidence] }] : []),
+    {
+      label: "Nguồn",
+      body: (
+        <span className={cn("flex flex-wrap gap-x-2", wide && "flex-col")}>
+          {w.sources.map((id) => {
+            const src = historySource(id);
+            return src ? (
+              <ExternalLink key={id} href={src.url}>
+                {wide ? src.title : id}
+              </ExternalLink>
+            ) : null;
+          })}
+        </span>
+      ),
+    },
+  ];
+  return (
+    <dl className={cn("grid grid-cols-[auto_1fr] text-on-wood-soft", wide ? "gap-x-4 gap-y-2 text-sm" : "mt-1 gap-x-2 gap-y-0.5 text-caption")}>
+      {lines.map((l) => (
+        <div key={l.label} className="contents">
+          <dt className="opacity-80">{l.label}</dt>
+          <dd className={cn(wide && "text-on-wood")}>{l.body}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Sứ quân ký. Máy tính (`fit`): lưới sứ quân bên trái, hồ sơ người đang chọn ở cột phải (Shan 23/12/2026: mở từng mục gập
+ * làm ô bên cạnh giãn theo và hàng cuối bị nút trang che). Màn hẹp: mục gập như cũ, trang cuộn.
+ */
 export default function WarlordCodex({
   campaign,
   ledger,
   fit = false,
 }: {
   campaign: CampaignProgressV2;
-  /** Sổ thế cục đứng trước hồ sơ (cùng trang thứ nhất). */
+  /** Sổ thế cục, chỉ hiện ở màn hẹp; máy tính đã có số từng nhóm trên lưới và chi tiết ở cột phải. */
   ledger?: ReactNode;
-  /** Khung cố định chiều cao (máy tính rộng, Shan 28/11/2026): hồ sơ dài thì chia trang. */
   fit?: boolean;
 }) {
-  const entries = warlordCodex(campaign);
-  const opened = entries.filter((e) => e.stage !== "unknown");
-  const known = opened.length;
-  const title = (continued: boolean) => (
-    <>
-      <h2 className="font-semibold text-frame-gold">
-        Sứ quân ký – {known}/12 hồ sơ đã mở{continued ? " (tiếp)" : ""}
-      </h2>
-      {!continued && (
-        <p className="mb-2 text-caption text-on-wood-soft">
-          Hồ sơ mở khi nhiệm vụ của sứ quân đó mở; kết cục chỉ hiện khi bạn đã đi
-          qua.
-        </p>
-      )}
-    </>
+  const [picked, setPicked] = useState<string | null>(null);
+  // Chỉ liệt kê hồ sơ đã mở (không hiện hàng khóa "W01 … W12 chưa gặp", Shan yêu cầu 07/11/2026).
+  const opened = warlordCodex(campaign).filter((e) => e.stage !== "unknown");
+  const current = opened.find((e) => e.record.id === picked) ?? opened[0];
+  const title = (
+    <div>
+      <h2 className="font-semibold text-frame-gold">Sứ quân ký – {opened.length}/12 hồ sơ đã mở</h2>
+      <p className="text-caption text-on-wood-soft">Hồ sơ mở khi nhiệm vụ của sứ quân đó mở; kết cục chỉ hiện khi bạn đã đi qua.</p>
+    </div>
   );
   const frame = "rounded-lg border border-frame-line-soft bg-wood-inset p-3 text-sm";
-  // Chỉ liệt kê hồ sơ đã mở (không hiện hàng khóa "W01 … W12 chưa gặp", Shan yêu cầu 07/11/2026).
-  const units: FitUnit[] = [
-    ...(ledger ? [{ key: "ledger", node: <div>{ledger}</div> }] : []),
-    ...(known === 0
-      ? [
-          {
-            key: "empty",
-            node: (
-              <section aria-label="Sứ quân ký" className={frame}>
-                {title(false)}
-                <p className="ui-frame-inset p-3 text-center text-on-wood-soft">
-                  Chưa có hồ sơ sứ quân nào. Hồ sơ đầu tiên mở khi bạn tới nhiệm vụ của một sứ quân.
-                </p>
-              </section>
-            ),
-          },
-        ]
-      : opened.map(({ record: w, resolution: r, stage, location }) => ({
-          key: w.id,
-          group: "codex",
-          node: (
-              <li
-                key={w.id}
-                className="rounded-lg border border-frame-line-soft bg-wood-inset p-2"
-              >
+  if (!current)
+    return (
+      <section aria-label="Sứ quân ký" className={cn("flex flex-col gap-2", frame)}>
+        {title}
+        <p className="ui-frame-inset p-3 text-center text-on-wood-soft">
+          Chưa có hồ sơ sứ quân nào. Hồ sơ đầu tiên mở khi bạn tới nhiệm vụ của một sứ quân.
+        </p>
+      </section>
+    );
+  if (!fit)
+    return (
+      <div className="flex flex-col gap-3">
+        {ledger}
+        <section aria-label="Sứ quân ký" className={cn("flex flex-col gap-2", frame)}>
+          {title}
+          <ol className="grid items-start gap-2 sm:grid-cols-2">
+            {opened.map((e) => (
+              <li key={e.record.id} className="rounded-lg border border-frame-line-soft bg-wood-inset p-2">
                 <details>
                   <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-1.5 font-semibold text-on-wood focus-visible:ring-2 focus-visible:ring-frame-gold focus-visible:outline-none">
-                    {w.name}
+                    {e.record.name}
                     <span className="text-caption font-normal text-on-wood-soft">
-                      , {location.name},{" "}
-                      {stage === "resolved"
-                        ? GROUP_TEXT[r.group]
-                        : "chưa có kết cục"}
+                      {e.location.name}, {outcomeText(e)}
                     </span>
                   </summary>
-                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-caption text-on-wood-soft">
-                    <dt className="text-on-wood-soft/80">Danh hiệu</dt>
-                    <dd>
-                      {w.title}
-                      {w.aliases.length > 0
-                        ? ` (còn chép: ${w.aliases.join(", ")})`
-                        : ""}
-                    </dd>
-                    <dt className="text-on-wood-soft/80">Vùng</dt>
-                    <dd>
-                      {location.name}
-                      {location.modernRegion
-                        ? `, ngày nay: ${location.modernRegion}`
-                        : ""}
-                    </dd>
-                    <dt className="text-on-wood-soft/80">Nhiệm vụ</dt>
-                    <dd>{r.mission}</dd>
-                    <dt className="text-on-wood-soft/80">Kết cục</dt>
-                    <dd>
-                      {stage === "resolved" ? (
-                        <>
-                          {w.outcome}{" "}
-                          <span className="text-on-wood-soft/80">
-                            (game kể: {METHOD_TEXT[r.settlement] ?? r.settlement})
-                          </span>
-                        </>
-                      ) : (
-                        "Chưa hiện: đi qua nhiệm vụ để mở."
-                      )}
-                    </dd>
-                    <dt className="text-on-wood-soft/80">Nguồn</dt>
-                    <dd className="flex flex-wrap gap-x-2">
-                      {w.sources.map((id) => {
-                        const s = historySource(id);
-                        return s ? (
-                          <ExternalLink key={id} href={s.url}>
-                            {id}
-                          </ExternalLink>
-                        ) : null;
-                      })}
-                    </dd>
-                  </dl>
+                  <RecordLines entry={e} campaign={campaign} />
                 </details>
-              </li>),
-        }))),
-  ];
-  return (
-    <FitPages
-      className="xl:min-h-0 xl:flex-1"
-      enabled={fit}
-      units={units}
-      label="Trang Sử ký"
-      groupWrap={(_, items, continued) => (
-        <section aria-label="Sứ quân ký" className={frame}>
-          {title(continued)}
-          <ol className="grid gap-2 sm:grid-cols-2">{items}</ol>
+              </li>
+            ))}
+          </ol>
         </section>
-      )}
-    />
+      </div>
+    );
+  const groups = (Object.keys(GROUP_TEXT) as (keyof typeof GROUP_TEXT)[]).map((g) => ({
+    id: g,
+    n: opened.filter((e) => e.stage === "resolved" && e.resolution.group === g).length,
+  }));
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
+      <section aria-label="Sứ quân ký" className={cn("flex min-h-0 flex-col gap-3", frame)}>
+        {title}
+        <ul aria-label="Thế cục 12 vùng" className="grid grid-cols-4 gap-2 text-caption">
+          {groups.map((g) => (
+            <li key={g.id} className="rounded-lg border border-frame-line-soft px-2 py-1.5 text-on-wood-soft">
+              <span className="text-base font-bold text-on-wood tabular-nums">{g.n}</span> {GROUP_TEXT[g.id].toLowerCase()}
+            </li>
+          ))}
+        </ul>
+        <ol className="grid min-h-0 flex-1 auto-rows-[minmax(0,8.5rem)] grid-cols-3 gap-2">
+          {opened.map((e) => {
+            const on = e === current;
+            return (
+              <li key={e.record.id} className="min-h-0">
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPicked(e.record.id)}
+                  className={cn(
+                    "flex size-full min-h-0 items-stretch overflow-hidden rounded-lg border text-left transition-colors",
+                    on ? "border-frame-gold-hi bg-wood-hi" : "border-frame-line-soft bg-wood-lo hover:border-frame-gold",
+                  )}
+                >
+                  <span className="aspect-square h-full shrink-0 overflow-hidden"><HeroArt id={e.record.faction} /></span>
+                  <span className="flex min-w-0 flex-col justify-center gap-0.5 px-2.5">
+                    <strong className="truncate text-on-wood">{e.record.name}</strong>
+                    <span className="truncate text-caption text-on-wood-soft">{e.location.name}</span>
+                    <span className="truncate text-caption text-on-wood-soft">{outcomeText(e)}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <section aria-label={`Hồ sơ ${current.record.name}`} aria-live="polite" className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto", frame)}>
+        <div className="flex items-center gap-3">
+          <span className="size-36 shrink-0 overflow-hidden rounded-lg border border-frame-line fit-short:size-20"><HeroArt id={current.record.faction} /></span>
+          <div className="min-w-0">
+            <h3 className="ui-title-on-wood text-title">{current.record.name}</h3>
+            <p className="text-on-wood-soft">{current.location.name}, {outcomeText(current)}</p>
+          </div>
+        </div>
+        <RecordLines entry={current} campaign={campaign} wide />
+      </section>
+    </div>
   );
 }

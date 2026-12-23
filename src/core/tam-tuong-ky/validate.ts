@@ -5,11 +5,11 @@ import { ELEMENTS } from "../battle";
 import { computeMetrics, findCycles, recipeKey } from "./graph";
 import type { CatalogDeps, CatalogIssue, CatalogNode, HeroTier, Pack } from "./types";
 
-/** Số lần ghép tối thiểu của mỗi tướng theo bậc (P-5, Shan chốt 03/11/2026): cố định, không phải khung. */
+/** Số lần ghép tối thiểu của mỗi tướng theo bậc (P-5, Shan chốt 23/12/2026, trước đó 7 / 9 / 12): cố định, không phải khung. */
 export const TIER_COMBINES: Readonly<Record<HeroTier, number>> = {
-  thuong: 7,
-  dacBiet: 9,
-  lichSu: 12,
+  thuong: 8,
+  dacBiet: 10,
+  lichSu: 13,
 };
 
 /** Bỏ dấu tiếng Việt, chữ thường: để so lời dẫn với tên tướng. */

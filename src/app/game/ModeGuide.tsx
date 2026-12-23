@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { BottomSheet, FitPages, FrameInset, OrnateFrame, StickyTabBar, type FitUnit } from "@/components/game-ui";
-import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { ANY_PHONE_QUERY, DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { Button, choiceVariants, Tabs } from "@/components/ui";
 import { CircleHelpIcon } from "@/components/ui/icons";
 import { ElementIcon, SuLoAidIcon } from "./art/icons";
@@ -13,6 +13,7 @@ import { ReachDiagram } from "./tam-quan-ky/ReachDiagram";
 import { House } from "./dien-trang-ky/House";
 import { colorHex } from "@/core/dien-trang-ky";
 import { FactionFlag, STATE_COLOR } from "./campaign/WorldMap";
+import { guideFirst, markGuideSeen } from "./guideSeen";
 import { MODE_GUIDES, type GuideIcon, type GuideItems, type GuideScene, type ModeGuide as ModeGuideData } from "./modeGuides";
 
 const SECTIONS: readonly { readonly key: Exclude<keyof ModeGuideData, "goal" | "items" | "places">; readonly title: string }[] = [
@@ -98,28 +99,6 @@ function GuideText({ text }: { text: string }) {
 function ModeLine({ text }: { text: string }) {
   const at = text.indexOf(":");
   return <><strong className="text-title-on-wood">{text.slice(0, at)}</strong>{text.slice(at)}</>;
-}
-
-/**
- * Chế độ đã qua màn hướng dẫn trong lần vào này. Vào một chế độ từ Chiến Trường thì gặp Hướng dẫn trước (Shan chốt
- * 19/11/2026); đã bấm "Vào chơi" thì quay lại màn sau một trận vẫn ở thẻ Chơi. Về Chiến Trường thì xóa để lần vào sau
- * lại gặp Hướng dẫn. Tải lại trang cũng xóa (bộ nhớ trong phiên chạy).
- */
-const entered = new Set<GuideScene>();
-
-/** Gọi khi về Chiến Trường: lần vào chế độ tiếp theo mở Hướng dẫn trước. */
-export function resetModeGuides(): void {
-  entered.clear();
-}
-
-/** Chế độ còn phải mở Hướng dẫn trước không. */
-export function guideFirst(scene: GuideScene): boolean {
-  return !entered.has(scene);
-}
-
-/** Đánh dấu đã qua Hướng dẫn của chế độ. */
-export function markGuideSeen(scene: GuideScene): void {
-  entered.add(scene);
 }
 
 /** Nội dung Hướng dẫn của một chế độ: mục tiêu, các bước, luật, thưởng, mẹo. Dùng cả ở màn có thẻ riêng (Bình Loạn, Trận Đồ). */
@@ -352,6 +331,8 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
 }) {
   // Điện thoại: không có thẻ Hướng dẫn, thay bằng nút "?" mở bảng trượt đáy (Shan chọn 5B, 21/11/2026).
   const phone = useMediaQuery(PHONE_QUERY);
+  // Xoay ngang cũng vậy: khung thấp chia Hướng dẫn thành mấy chục trang (Shan đồng ý đổi 23/12/2026).
+  const guideSheet = useMediaQuery(ANY_PHONE_QUERY);
   // Bố cục vừa khung chỉ có từ 1280px; hẹp hơn thì thẻ và Hướng dẫn như màn thường (còn nút "Vào chơi").
   const desktopFit = useMediaQuery(DESKTOP_FIT_QUERY);
   const fitOn = fit === true && desktopFit;
@@ -360,7 +341,7 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
     if (next !== "guide") markGuideSeen(scene);
     setViewState(next);
   };
-  const shown = phone && view === "guide" ? "play" : view;
+  const shown = guideSheet && view === "guide" ? "play" : view;
   const extra = extraTabs.find((tab) => tab.value === shown);
   // Điện thoại chỉ một thẻ chơi (cạnh nút Hướng dẫn): thẻ giãn hết hàng và giữ chữ cho khỏi trống (Shan 12/12/2026).
   const single = phone && !playTabs && extraTabs.length === 0;
@@ -386,17 +367,17 @@ export function ModeGuideTabs({ scene, extraTabs = [], playTabs, fit, playLabel 
       <StickyTabBar active={shown === "play" ? `play:${playTabs?.value ?? ""}` : shown} className="flex items-center gap-2">
         <Tabs<string>
           label="Màn chế độ"
-          fullWidth={fitOn || single}
-          className="flex-1 max-sm:min-w-0"
+          fullWidth={fitOn || single || !guideSheet}
+          className="flex-1 max-sm:min-w-0 sm:max-lg:[&_button]:px-1.5 sm:max-lg:[&_button]:whitespace-nowrap"
           value={shown === "play" ? (playTabs?.value ?? "play") : shown}
           onChange={pick}
           items={[
             ...plays,
             ...extraTabs.map(({ value, label, icon, badge }) => ({ value, label: badge ? <span className="flex items-center">{withIcon(tabIcon && icon, label)}{badge}</span> : withIcon(tabIcon && icon, label) })),
-            ...(phone ? [] : [{ value: "guide", label: withIcon(tabIcon && CircleHelpIcon, "Hướng dẫn") }]),
+            ...(guideSheet ? [] : [{ value: "guide", label: withIcon(tabIcon && CircleHelpIcon, "Hướng dẫn") }]),
           ]}
         />
-        {phone && <GuideSheetButton scene={scene} />}
+        {guideSheet && <GuideSheetButton scene={scene} />}
       </StickyTabBar>
       {fit ? (
         // Vừa khung: thẻ đứng yên, phần dưới thẻ chiếm chỗ còn lại của khung và tự cuộn khi dài (components.css).

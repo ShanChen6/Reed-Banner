@@ -69,7 +69,7 @@ describe("server chế độ Hạng", () => {
     for (const [a, b] of planFor(hero)) last = await combineTamTuongKyRanked(d, OWNER, rid(), a, b);
     assert.ok(last && last.ok);
     assert.equal(last.view.points, TTK_HERO_POINTS.dacBiet);
-    assert.equal(last.view.units, 21 - 10);
+    assert.equal(last.view.units, 21 - 11);
     const slot = last.view.featured.find((f) => f.found);
     assert.equal(slot?.found?.nodeId, hero);
     assert.deepEqual(last.view.board.mine, { rank: 1, points: TTK_HERO_POINTS.dacBiet });
