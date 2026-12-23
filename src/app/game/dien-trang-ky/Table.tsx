@@ -3,54 +3,54 @@
 // Một ván Điền Trang Ký đang chơi: bàn, khung người chơi, nút theo bước hiện tại, nhật ký. Dùng chung cho ván cùng máy
 // (trình duyệt tự chạy luật) và ván trên máy chủ (gửi lệnh lên /api/tycoon).
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import {
   BOAT_FARE,
   DTK_COLORS,
-  FAIR_RATE,
-  colorHex,
-  colorOf,
-  disasterTargets,
-  REGION_TILES,
   JAIL_BAIL,
-  JAIL_TRIES,
-  SCENIC_RENT,
+  LEVEL_NAME,
+  MAX_LEVEL,
+  MAX_LEVEL_ON_BUY,
+  REGION_TILES,
   SCENIC_TILES,
   SIDE_LANDS,
-  LEVEL_NAME,
-  MAX_LEVEL_ON_BUY,
   TILES,
   assetsOf,
   buildCostBetween,
+  colorHex,
+  colorOf,
+  disasterTargets,
   freeLands,
-  holdsRegion,
   isScenic,
   levelCap,
   ownedTiles,
   priceOf,
-  rentOf,
   scenicCount,
   sellOf,
   type DtkAction,
   type DtkState,
 } from "@/core/dien-trang-ky";
 import { Button } from "@/components/ui";
-import { FrameDialog, TurnRing } from "@/components/game-ui";
-import { ScrollTextIcon } from "@/components/ui/icons";
+import { FrameDialog, TurnRing, TurnRun } from "@/components/game-ui";
+import { LockIcon, ScrollTextIcon } from "@/components/ui/icons";
+import { PageControls, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
-import { PlayerAvatar } from "../AccountContext";
-import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME } from "../battle/labels";
-import { Board, REGION_COLOR, Token, regionName } from "./Board";
+import { Board, REGION_COLOR, regionName } from "./Board";
 import { House } from "./House";
 import { OmenCard } from "./OmenCard";
-import { usePlayback } from "./usePlayback";
-import { DTK_RIVAL_INFO } from "./rivals";
-import { eventText, money, rentPrompt, tileName } from "./text";
+import { OpeningOrder } from "./OpeningOrder";
+import { SeatFace } from "./SeatFace";
+import { TileCard } from "./TileCard";
+import { useGameLog } from "./useGameLog";
+import { usePlayback, type PlayRun } from "./usePlayback";
+import { eventText, feePrompt, money, rentPrompt, tileName } from "./text";
 
 export interface TableProps {
   readonly state: DtkState;
+  /** Mã ván, để nhật ký gom riêng từng ván; ván cùng máy là "local". */
+  readonly matchId: string;
   /** Ghế nào người xem được ra lệnh (cùng máy: mọi ghế người; máy chủ: ghế của mình). */
   readonly controls: (seat: number) => boolean;
   readonly onAction: (a: DtkAction) => void;
@@ -86,47 +86,64 @@ const Dice = ({ n, tilt = 0 }: { n: number; tilt?: number }) => {
   );
 };
 
-function TileInfo({ state, tile }: { state: DtkState; tile: number }) {
-  const t = TILES[tile]!;
-  if (t.kind === "scenic") {
-    const plot = state.plots[tile]!;
-    const owner = plot.owner !== null ? state.players[plot.owner]! : null;
-    return (
-      <p className="text-caption text-on-wood-soft">
-        <b className="text-on-wood">{t.name}</b>, danh thắng, giá {money(t.price)}{state.fairs?.includes(tile) ? ", có lễ hội nhỏ" : ""}. Không xây nhà; tô theo số danh thắng cùng chủ ({SCENIC_RENT.slice(1).join(", ")} quan).{" "}
-        {owner ? `Của ${owner.name}, giữ ${scenicCount(state, plot.owner!)} danh thắng. Tô hiện tại ${money(rentOf(state, tile))}.` : "Còn trống."}
-      </p>
-    );
-  }
-  if (t.kind !== "land") return <p className="text-caption text-on-wood-soft"><b className="text-on-wood">{t.name}</b>. {SPECIAL_HELP[t.kind]}</p>;
-  const plot = state.plots[tile]!;
-  const owner = plot.owner !== null ? state.players[plot.owner]! : null;
+/** Số dòng nhật ký mỗi trang. */
+const LOG_PAGE = 12;
+
+/** Nhật ký từ đầu ván, việc mới nhất ở trang đầu (Shan 23/12/2026: trước đây chỉ có tám dòng cuối). */
+function LogList({ lines }: { lines: readonly { readonly n: number; readonly text: string }[] }) {
+  const paged = usePagedItems(lines, LOG_PAGE);
+  if (lines.length === 0) return <p className="text-on-wood-soft">Chưa có gì xảy ra.</p>;
   return (
-    <p className="text-caption text-on-wood-soft">
-      <b className="text-on-wood">{t.name}</b>, dãy {regionName(t.region)} ({REGION_TILES[t.region]!.length} ô), giá {money(t.price)}.{" "}
-      {owner
-        ? `Của ${owner.name}, ${LEVEL_NAME[plot.level]}${holdsRegion(state, tile, plot.owner!) ? ", hùng cứ" : ""}. Tô hiện tại ${money(rentOf(state, tile))}.`
-        : "Còn trống."}
-      {state.fairs?.includes(tile) ? ` Có lễ hội nhỏ suốt ván, tô nhân ${FAIR_RATE.toLocaleString("vi-VN")}.` : ""}
-      {(plot.ruin ?? 0) > 0 ? ` Nhà đang sửa sau thiên tai, chưa thu tô (còn ${plot.ruin} lượt).` : ""}
-      {state.festival === tile ? " Đang mở Hội Cờ Lau." : ""}
-    </p>
+    <>
+      <ol className="flex flex-col gap-1.5 text-sm text-on-wood" {...paged.listProps}>
+        {paged.pageItems.map((e) => (
+          <li key={e.n}>{e.text}</li>
+        ))}
+      </ol>
+      <PageControls paged={paged} label="Trang nhật ký" className="self-center" />
+    </>
   );
 }
 
-const SPECIAL_HELP = {
-  start: "Đi qua nhận lương vòng.",
-  boat: `Trả ${BOAT_FARE} quan tiền đò để tới một ô bất kỳ.`,
-  festival: "Mở hội trên một ô đất của mình: tô ô đó gấp đôi tới khi mở hội nơi khác.",
-  jail: `Bị giam: mỗi lượt đổ thử, ra đôi thì ra; hoặc nộp ${JAIL_BAIL} quan chuộc ra ngay. Đổ hỏng ${JAIL_TRIES} lần thì cũng được ra.`,
-  omen: "Rút một quẻ thời loạn.",
-  poll: "Nộp một phần mười tiền mặt.",
-  tribute: "Nộp cống theo số bậc nhà đang có.",
-  market: "Được mua một ô đất trống bất kỳ theo giá gốc.",
-} as const;
+/** Nút chọn bậc nhà bằng tranh kèm giá. Thiếu tiền hay chưa hùng cứ thì vẫn hiện nhưng khóa (Shan 23/12/2026). */
+function LevelButton({ level, label, cost, lock, element, color, disabled, onClick }: {
+  level: number;
+  label: string;
+  cost: number;
+  /** Vì sao chưa chọn được. */
+  lock: string | null;
+  element: DtkState["players"][number]["element"];
+  color: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || lock !== null}
+      onClick={onClick}
+      aria-label={`${label} ${money(cost)}${lock ? `, ${lock}` : ""}`}
+      title={lock ? `${label}: ${lock}` : label}
+      className="ui-frame-inset relative flex w-[3.5rem] flex-col items-center gap-0.5 rounded-lg border border-frame-line p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed"
+    >
+      <span className={cn("flex flex-col items-center gap-0.5", lock && "opacity-45 grayscale")}>
+        {level === 0 ? (
+          <span aria-hidden className="grid size-8 place-items-center">
+            <span className="size-6 rounded-sm border-2 border-black/30" style={{ background: color }} />
+          </span>
+        ) : (
+          <House level={level} element={element} color={color} className="size-8" />
+        )}
+        <span aria-hidden className="text-caption tabular-nums text-frame-gold">{cost.toLocaleString("vi-VN")}</span>
+      </span>
+      {lock && <LockIcon className="absolute right-0.5 top-0.5 size-4 text-on-wood" />}
+    </button>
+  );
+}
 
-export function Table({ state, controls, onAction, busy = false, status, toolbar, me, timer, onPlaying }: TableProps) {
+export function Table({ state, matchId, controls, onAction, busy = false, status, toolbar, me, timer, onPlaying }: TableProps) {
   const [selected, setSelected] = useState<number | null>(null);
+  const log = useGameLog(state, matchId);
   const [logOpen, setLogOpen] = useState(false);
   // Từ 1280px (Shan 13/12/2026): bàn giữa cao bằng khung, các nhà hai bên, lệnh của lượt nằm trong lòng bàn.
   const wide = useMediaQuery(DESKTOP_FIT_QUERY);
@@ -136,6 +153,8 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
   const seat = state.turn;
   const p = state.players[seat]!;
   const mine = ph.k !== "ended" && controls(seat);
+  /** Lời hỏi và nút chỉ hiện khi tới lượt mình và quân đã đi xong (Shan 23/12/2026). */
+  const asking = mine && !pb.playing;
   const can = mine && !busy && !pb.playing;
 
   const pickable = useMemo(() => {
@@ -184,12 +203,25 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
     setSelected((cur) => (cur === i ? null : i));
   };
 
-  const recent = useMemo(
-    () => state.log.flatMap((e) => (e.n > pb.shownN || (e.k === "move" && !e.back) ? [] : [{ n: e.n, text: eventText(e, state) }])).filter((x) => x.text).slice(-8).reverse(),
-    [state, pb.shownN],
+  // Bấm chỗ trống trên bàn, hay Esc, thì cất thông tin ô đang xem.
+  useEffect(() => {
+    if (selected === null) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
+  const dismiss = (e: MouseEvent) => {
+    if (selected !== null && !(e.target as Element).closest("button, [data-tile-card]")) setSelected(null);
+  };
+  const tileCard = (className?: string) => selected !== null && <TileCard state={pb.view} tile={selected} onClose={() => setSelected(null)} className={className} />;
+
+  const lines = useMemo(
+    () => log.flatMap((e) => { const text = e.n > pb.shownN || (e.k === "move" && !e.back) ? null : eventText(e, state); return text ? [{ n: e.n, text }] : []; }).reverse(),
+    [log, state, pb.shownN],
   );
 
   const prompt = (() => {
+    if (pb.opening) return `${state.players[0]!.name} đi trước.`;
     if (pb.playing) return `${state.players[pb.view.turn]?.name ?? ""} đang đi…`;
     if (ph.k === "ended") return "Ván đã xong.";
     if (!mine) return `${p.name} đang đi…`;
@@ -203,6 +235,8 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         return `Đất của bạn: ${tileName(ph.tile)}, đang là ${LEVEL_NAME[state.plots[ph.tile]!.level]}. Xây thêm không?`;
       case "rent":
         return rentPrompt(state, ph);
+      case "fee":
+        return feePrompt(state, ph);
       case "pick":
         if (ph.what === "quake") return "Động đất: chọn một ngôi nhà của nhà khác sáng lên, nhà đó sập một bậc.";
         if (ph.what === "storm") return "Bão lũ: chọn một ngôi nhà của nhà khác sáng lên, nhà đó phải sửa 1 tới 3 lượt, không thu tô.";
@@ -212,8 +246,10 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
     }
   })();
 
+  const myColor = colorHex(colorOf(state, seat));
+  const short = (cost: number) => (cost > p.cash ? `còn thiếu ${money(cost - p.cash)}` : null);
   const buttons: ReactNode = (() => {
-    if (!mine) return null;
+    if (!asking) return null;
     switch (ph.k) {
       case "roll":
         return (
@@ -224,32 +260,18 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
         );
       case "buy": {
         const price = priceOf(ph.tile);
-        const opts = Array.from({ length: (isScenic(ph.tile) ? 0 : MAX_LEVEL_ON_BUY) + 1 }, (_, l) => ({ l, cost: price + buildCostBetween(ph.tile, 0, l) })).filter((o) => o.cost <= p.cash);
+        const top = isScenic(ph.tile) ? 0 : MAX_LEVEL_ON_BUY;
         return (
           <>
             {/* Shan 13/12/2026: chọn bậc bằng tranh nhà kèm giá, bấm là mua luôn bậc đó. Shan 19/12/2026: bỏ tên bậc cho gọn,
                 chỉ còn tranh và giá; tên ở nhãn đọc màn hình và chú thích, bậc nhà giải thích trong Hướng dẫn. */}
             <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Mua đất">
-              {opts.map((o) => (
-                <button
-                  key={o.l}
-                  type="button"
-                  disabled={!can}
-                  onClick={() => onAction({ t: "buy", level: o.l })}
-                  aria-label={o.l === 0 ? `Mua đất ${money(o.cost)}` : `Mua và dựng ${LEVEL_NAME[o.l]} ${money(o.cost)}`}
-                  title={o.l === 0 ? "Chỉ đất" : LEVEL_NAME[o.l]}
-                  className="ui-frame-inset flex w-[3.5rem] flex-col items-center gap-0.5 rounded-lg border border-frame-line p-1 text-on-wood transition hover:border-frame-gold-hi disabled:opacity-50"
-                >
-                  {o.l === 0 ? (
-                    <span aria-hidden className="grid size-8 place-items-center">
-                      <span className="size-6 rounded-sm border-2 border-black/30" style={{ background: colorHex(colorOf(state, seat)) }} />
-                    </span>
-                  ) : (
-                    <House level={o.l} element={p.element} color={colorHex(colorOf(state, seat))} className="size-8" />
-                  )}
-                  <span aria-hidden className="text-caption tabular-nums text-frame-gold">{o.cost.toLocaleString("vi-VN")}</span>
-                </button>
-              ))}
+              {Array.from({ length: top + 1 }, (_, l) => {
+                const cost = price + buildCostBetween(ph.tile, 0, l);
+                return (
+                  <LevelButton key={l} level={l} label={l === 0 ? "Mua đất" : `Mua và dựng ${LEVEL_NAME[l]}`} cost={cost} lock={short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "buy", level: l })} />
+                );
+              })}
             </div>
             <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "skip" })}>Bỏ qua</Button>
           </>
@@ -258,18 +280,17 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
       case "build": {
         const plot = state.plots[ph.tile]!;
         const cap = levelCap(state, ph.tile, seat);
-        const opts = [];
-        for (let l = plot.level + 1; l <= cap; l++) {
-          const cost = buildCostBetween(ph.tile, plot.level, l);
-          if (cost <= p.cash) opts.push({ l, cost });
-        }
         return (
           <>
-            {opts.map((o) => (
-              <Button key={o.l} size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "build", level: o.l })}>
-                Lên {LEVEL_NAME[o.l]} {money(o.cost)}
-              </Button>
-            ))}
+            <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Xây thêm">
+              {Array.from({ length: MAX_LEVEL - plot.level }, (_, k) => {
+                const l = plot.level + 1 + k;
+                const cost = buildCostBetween(ph.tile, plot.level, l);
+                return (
+                  <LevelButton key={l} level={l} label={`Xây lên ${LEVEL_NAME[l]}`} cost={cost} lock={l > cap ? "cần giữ đủ cả dãy đất" : short(cost)} element={p.element} color={myColor} disabled={!can} onClick={() => onAction({ t: "build", level: l })} />
+                );
+              })}
+            </div>
             <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "skip" })}>Thôi</Button>
           </>
         );
@@ -283,6 +304,8 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
             )}
           </>
         );
+      case "fee":
+        return <Button size="sm" disabled={!can} onClick={() => onAction({ t: "pay" })}>Nộp {money(ph.amount)}</Button>;
       case "pick":
         return <Button size="sm" variant="secondary" disabled={!can} onClick={() => onAction({ t: "skip" })}>Bỏ qua</Button>;
       case "raise":
@@ -304,16 +327,20 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
 
   const omenCard = pb.omen && <OmenCard key={pb.omen.n} id={pb.omen.id} who={pb.view.players[pb.omen.seat]?.name} className="absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2" />;
 
+  /** Xúc xắc chỉ hiện trong lúc diễn nước đi, quân tới ô thì cất. */
+  const dice = (className?: string) => pb.playing && pb.view.dice && (
+    <div className={cn("flex gap-2", className)}>
+      <Dice n={pb.view.dice[0]} tilt={pb.rolling ? (pb.view.dice[0] * 37) % 50 - 25 : 0} />
+      <Dice n={pb.view.dice[1]} tilt={pb.rolling ? (pb.view.dice[1] * 53) % 50 - 25 : 0} />
+    </div>
+  );
+  const opening = pb.opening && <OpeningOrder state={pb.view} me={me} onSkip={pb.skipOpening} />;
+
   const center = (
     <>
       <p className="font-serif text-[clamp(10px,2.4vw,20px)] font-bold tracking-wide text-frame-gold">Điền Trang Ký</p>
-      {pb.view.dice && (
-        <div className="flex gap-2">
-          <Dice n={pb.view.dice[0]} tilt={pb.rolling ? (pb.view.dice[0] * 37) % 50 - 25 : 0} />
-          <Dice n={pb.view.dice[1]} tilt={pb.rolling ? (pb.view.dice[1] * 53) % 50 - 25 : 0} />
-        </div>
-      )}
-      <p className="line-clamp-3 max-w-[90%] text-center text-[clamp(8px,1.6vw,13px)] leading-snug opacity-90" aria-hidden>{recent[0]?.text}</p>
+      {dice()}
+      <p className="line-clamp-3 max-w-[90%] text-center text-[clamp(8px,1.6vw,13px)] leading-snug opacity-90" aria-hidden>{lines[0]?.text}</p>
     </>
   );
 
@@ -326,35 +353,31 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
       const top = (left ? i : i - half) === 0;
       return cn("absolute z-20 w-[min(15rem,22cqw)]", left ? "left-0" : "right-0", top ? "top-0" : "bottom-0");
     };
-    const idle = !buttons && selected === null;
+    const idle = !buttons;
     return (
-      <div className="dtk-wide dtk-iso-stage relative grid min-h-0 place-items-center">
+      <div className="dtk-wide dtk-iso-stage relative grid min-h-0 place-items-center" onClick={dismiss}>
         <div className="dtk-iso">
           <Board state={pb.view} pickable={pickable} selected={selected} marked={new Set(selling)} onTile={tap} iso />
         </div>
         {omenCard}
         <ul aria-label="Các nhà">
           {seats.map((i) => (
-            <SeatCard key={i} state={pb.view} seat={i} me={me} timer={!pb.playing && i === seat ? timer : undefined} className={corner(i)} />
+            <SeatCard key={i} state={pb.view} seat={i} me={me} timer={!pb.playing && i === seat ? timer : undefined} run={pb.run?.seat === i ? pb.run : undefined} className={corner(i)} />
           ))}
         </ul>
         {/* Bảng lệnh nổi phẳng giữa lòng bàn, không nghiêng theo bàn (Shan 13/12/2026). */}
         {/* Shan 13/12/2026: chỉ hiện bảng khi người xem cần ra lệnh; lượt của máy hay nhà khác chỉ còn xúc xắc và thanh thao tác, thẻ nhà tới lượt sáng lên. */}
         <div className={cn("dtk-iso-panel absolute z-30", idle ? "dtk-iso-panel--idle" : "ui-frame ui-frame--plain")}>
                 <div className="flex size-full min-h-0 flex-col items-center gap-2 px-1 py-1 text-center text-on-wood fit-short:gap-1.5 fit-short:p-0">
-                  {/* Màn thấp: quân đã tới ô thì cất xúc xắc, nhường chỗ cho lời hỏi và nút (Shan 23/12/2026). */}
-                  {pb.view.dice && (
-                    <div className={cn("flex gap-2", buttons && ph.k !== "roll" && "fit-short:hidden")}>
-                      <Dice n={pb.view.dice[0]} tilt={pb.rolling ? (pb.view.dice[0] * 37) % 50 - 25 : 0} />
-                      <Dice n={pb.view.dice[1]} tilt={pb.rolling ? (pb.view.dice[1] * 53) % 50 - 25 : 0} />
-                    </div>
-                  )}
+                  {dice()}
                   <p role="status" aria-live="polite" className={cn("max-w-[34rem] font-semibold", idle && "sr-only")}>{prompt}</p>
                   {status && <div className="text-caption text-on-wood-soft">{status}</div>}
                   {buttons && <div className="flex flex-wrap items-center justify-center gap-2 fit-short:gap-1.5 fit-short:[&_button]:px-2.5">{buttons}</div>}
-                  {selected !== null && <div className="max-w-[34rem]"><TileInfo state={state} tile={selected} /></div>}
                 </div>
         </div>
+        {/* Thông tin ô đang xem: thẻ riêng ở khoảng trống bên phải giữa hai thẻ nhà (Shan 23/12/2026). */}
+        {tileCard("absolute right-0 top-1/2 z-30 w-[min(17rem,24cqw)] min-w-52 -translate-y-1/2 shadow-lg")}
+        {opening}
         {/* Thao tác phụ ra khỏi bảng lệnh, nằm ở khoảng trống bên trái giữa hai thẻ nhà (Shan 14/12/2026: bảng giữa chỉ còn xúc xắc
             và lệnh lượt). Một hàng nút icon, để thẻ nhà nhiều dãy đất cao lên cũng không bị che (23/12/2026). */}
         <div className="absolute left-0 top-1/2 z-20 flex -translate-y-1/2 gap-2" role="toolbar" aria-label="Thao tác">
@@ -364,53 +387,43 @@ export function Table({ state, controls, onAction, busy = false, status, toolbar
           {toolbar}
         </div>
         <FrameDialog open={logOpen} title="Nhật ký ván" onClose={() => setLogOpen(false)} narrow>
-          <ol className="flex flex-col gap-1.5 text-caption text-on-wood-soft">
-            {recent.map((e) => (
-              <li key={e.n}>{e.text}</li>
-            ))}
-          </ol>
+          <LogList lines={lines} />
         </FrameDialog>
       </div>
     );
   }
 
-  // Điện thoại (Shan 17/12/2026): lệnh của lượt (mua nhà, nộp tô...) hiện gọn trong lòng bàn, không đè lên các ô; khung
-  // bên dưới chỉ còn trạng thái và ô đang xem. Từ 640px giữ khung lệnh cạnh bàn như cũ.
-  const phoneCenter = buttons ? (
+  // Điện thoại (Shan 17/12/2026): lời hỏi, xúc xắc và lệnh của lượt nằm gọn trong lòng bàn, không đè lên các ô. Từ 640px giữ
+  // khung lệnh cạnh bàn như cũ.
+  const phoneCenter = (
     <div className="flex size-full min-h-0 flex-col items-center justify-center gap-1.5 overflow-y-auto text-center text-on-wood sm:hidden [&_[role=group]]:gap-1">
-      {pb.view.dice && (
-        <div className="flex gap-1.5">
-          <Dice n={pb.view.dice[0]} tilt={0} />
-          <Dice n={pb.view.dice[1]} tilt={0} />
-        </div>
-      )}
-      <p className="text-sm font-semibold leading-snug">{prompt}</p>
-      <div className="flex flex-wrap items-center justify-center gap-1.5">{buttons}</div>
+      {dice()}
+      <p aria-hidden className="text-sm font-semibold leading-snug">{pb.playing && lines[0] ? lines[0].text : prompt}</p>
+      {status && <div className="text-caption text-on-wood-soft">{status}</div>}
+      {buttons && <div className="flex flex-wrap items-center justify-center gap-1.5">{buttons}</div>}
     </div>
-  ) : null;
+  );
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+    <div className="relative flex flex-col gap-3 lg:flex-row lg:items-start" onClick={dismiss}>
       <div className="relative mx-auto w-full max-w-[min(100%,46rem)] lg:flex-1">
         <Board state={pb.view} pickable={pickable} selected={selected} marked={new Set(selling)} onTile={tap}
-          center={phoneCenter ? <>{phoneCenter}<div className="contents max-sm:hidden">{center}</div></> : center} />
+          center={<>{phoneCenter}<div className="contents max-sm:hidden">{center}</div></>} />
         {omenCard}
+        {opening}
       </div>
       <div className="flex w-full flex-col gap-3 lg:w-80 lg:shrink-0">
-        <section className="ui-frame-inset flex flex-col gap-2 p-3" aria-label="Lượt hiện tại">
-          <p role="status" aria-live="polite" className={cn("font-semibold text-on-wood", phoneCenter && "max-sm:sr-only")}>{prompt}</p>
+        <p role="status" aria-live="polite" className="sr-only">{prompt}</p>
+        <section className="ui-frame-inset flex flex-col gap-2 p-3 max-sm:hidden" aria-label="Lượt hiện tại">
+          <p aria-hidden className="font-semibold text-on-wood">{prompt}</p>
           {status && <div className="text-caption text-on-wood-soft">{status}</div>}
-          {buttons && <div className="flex flex-wrap gap-2 max-sm:hidden">{buttons}</div>}
-          {selected !== null && <TileInfo state={state} tile={selected} />}
+          {buttons && <div className="flex flex-wrap gap-2">{buttons}</div>}
         </section>
-        <PlayersPanel state={pb.view} me={me} timer={pb.playing ? undefined : timer} />
+        {tileCard()}
+        <PlayersPanel state={pb.view} me={me} timer={pb.playing ? undefined : timer} run={pb.run ?? undefined} />
         {toolbar && <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
         <section className="ui-frame-inset p-3" aria-label="Nhật ký ván">
           <h2 className="mb-1 text-caption font-semibold text-frame-gold">Nhật ký</h2>
-          <ol className="flex max-h-48 flex-col gap-1 overflow-y-auto text-caption text-on-wood-soft">
-            {recent.map((e) => (
-              <li key={e.n}>{e.text}</li>
-            ))}
-          </ol>
+          <LogList lines={lines} />
         </section>
       </div>
     </div>
@@ -441,9 +454,8 @@ interface SeatTimer {
 }
 
 /** Thẻ một nhà cạnh bàn (từ 1280px): chân dung viền màu nhà, tiền, tài sản, số ô, chấm màu các dãy đất đang giữ. */
-function SeatCard({ state, seat, me, timer, className }: { state: DtkState; seat: number; me?: number; timer?: SeatTimer; className?: string }) {
+function SeatCard({ state, seat, me, timer, run, className }: { state: DtkState; seat: number; me?: number; timer?: SeatTimer; run?: PlayRun; className?: string }) {
   const pl = state.players[seat]!;
-  const info = pl.bot ? DTK_RIVAL_INFO[pl.bot] : null;
   const active = state.turn === seat && state.phase.k !== "ended";
   const hex = colorHex(colorOf(state, seat));
   const owned = ownedTiles(state, seat);
@@ -454,9 +466,9 @@ function SeatCard({ state, seat, me, timer, className }: { state: DtkState; seat
       style={{ borderTop: `4px solid ${hex}`, "--seat": hex } as CSSProperties}
       data-active={active || undefined}
     >
-      {timer && <TurnRing {...timer} />}
+      {run ? <TurnRun key={run.key} ms={run.ms} /> : timer && <TurnRing {...timer} />}
       <span className="row-span-2 rounded-full p-0.5" style={{ background: hex }}>
-        {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-12 fit-short:size-10" /> : me === seat ? <PlayerAvatar className="size-12 fit-short:size-10" /> : <Token seat={seat} state={state} className="!size-12 !text-xl fit-short:!size-10" />}
+        <SeatFace state={state} seat={seat} me={me} className="size-12 text-xl fit-short:size-10" />
       </span>
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold text-on-wood">
@@ -494,11 +506,10 @@ function SeatCard({ state, seat, me, timer, className }: { state: DtkState; seat
   );
 }
 
-function PlayersPanel({ state, me, timer }: { state: DtkState; me?: number; timer?: SeatTimer }) {
+function PlayersPanel({ state, me, timer, run }: { state: DtkState; me?: number; timer?: SeatTimer; run?: PlayRun }) {
   return (
     <ul className="flex flex-col gap-1.5" aria-label="Các nhà">
       {state.players.map((pl, i) => {
-        const info = pl.bot ? DTK_RIVAL_INFO[pl.bot] : null;
         const active = state.turn === i && state.phase.k !== "ended";
         const lands = ownedTiles(state, i).length;
         return (
@@ -507,8 +518,8 @@ function PlayersPanel({ state, me, timer }: { state: DtkState; me?: number; time
             className={cn("ui-frame-inset relative flex items-center gap-2 p-2", active && "ring-2 ring-frame-gold", pl.out && "opacity-50", me === i && "font-semibold")}
             style={{ borderLeft: `4px solid ${colorHex(colorOf(state, i))}` }}
           >
-            {active && timer && <TurnRing {...timer} />}
-            {info ? <Portrait id={pl.bot!} element={info.element} profession={info.profession} className="size-8 shrink-0" /> : me === i ? <PlayerAvatar className="size-8 shrink-0" /> : <Token seat={i} state={state} className="!size-8 !text-sm" />}
+            {run?.seat === i ? <TurnRun key={run.key} ms={run.ms} /> : active && timer && <TurnRing {...timer} />}
+            <SeatFace state={state} seat={i} me={me} className="size-8 text-sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-on-wood">{pl.name}{me === i ? " (bạn)" : ""}</p>
               <p className="text-caption text-on-wood-soft">

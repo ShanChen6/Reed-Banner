@@ -31,6 +31,7 @@ import { DTK_RIVALS, DTK_RIVAL_INFO } from "./rivals";
 import { House } from "./House";
 import { Table } from "./Table";
 import { endReason } from "./text";
+import { useTurnClock } from "./useTurnClock";
 import { DTK_API, SERVER_ERROR, savedServerKind, useServerMatch, type DtkView } from "./useServerMatch";
 
 type PlayMode = "reward" | "local" | "room";
@@ -270,31 +271,15 @@ function LocalPlay({ fit }: { fit: boolean }) {
     return () => window.clearTimeout(timer);
   }, [state, bot, playing]);
 
-  // Từ hai người thật trở lên: mỗi quyết định DTK_TURN_MS, quá giờ thì tự đổ và chỉ đi tới ô (Shan 13/12/2026).
-  const timed = !!state && state.phase.k !== "ended" && !bot && state.players.filter((p) => !p.bot && !p.out).length >= 2;
-  const turnKey = state ? `${state.evSeq}:${state.turn}:${state.phase.k}` : "";
-  const [turnLeft, setTurnLeft] = useState<number | null>(null);
-  useEffect(() => {
-    if (!timed || playing) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng hồ lượt chạy theo bộ hẹn giờ, tắt khi hết lượt người
-      setTurnLeft(null);
-      return;
-    }
-    const until = Date.now() + DTK_TURN_MS;
-    setTurnLeft(DTK_TURN_MS);
-    const tick = window.setInterval(() => setTurnLeft(Math.max(0, until - Date.now())), 1000);
-    const timer = window.setTimeout(() => {
-      setState((cur) => {
-        if (!cur || cur.phase.k === "ended" || cur.players[cur.turn]!.bot) return cur;
-        const r = act(cur, cur.turn, timeoutAction(cur));
-        return r.ok ? endIfNoHumans(r.state) : cur;
-      });
-    }, DTK_TURN_MS);
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(timer);
-    };
-  }, [timed, playing, turnKey]);
+  // Mỗi quyết định của người thật có DTK_TURN_MS, quá giờ thì tự đổ và chỉ đi tới ô (Shan 13/12 và 23/12/2026).
+  const timeUp = useCallback(() => {
+    setState((cur) => {
+      if (!cur || cur.phase.k === "ended" || cur.players[cur.turn]!.bot) return cur;
+      const r = act(cur, cur.turn, timeoutAction(cur));
+      return r.ok ? endIfNoHumans(r.state) : cur;
+    });
+  }, []);
+  const turnLeft = useTurnClock(state && !bot && !playing && state.phase.k !== "ended" ? turnKeyOf(state) : null, timeUp);
 
   const onAction = useCallback((a: DtkAction) => {
     setState((cur) => {
@@ -420,6 +405,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
       <OrnateFrame aria-label="Vùng chơi" flush className="dtk-frame p-2 sm:p-4">
         <Table
           state={state}
+          matchId="local"
           controls={(seat) => !state.players[seat]!.bot}
           onAction={onAction}
           onPlaying={setPlaying}
@@ -466,6 +452,9 @@ function LocalPlay({ fit }: { fit: boolean }) {
 
 // ---------- giờ của lượt ----------
 
+/** Một quyết định: đổi việc, đổi người hay đổi bước là quyết định mới. */
+const turnKeyOf = (s: DtkState): string => `${s.evSeq}:${s.turn}:${s.phase.k}`;
+
 /** Vòng giờ quanh thẻ nhà đang đi; `left` tính bằng ms, null là ván không giới hạn giờ. */
 const seatTimer = (left: number | null) => (left === null ? undefined : { left: left / 1000, total: DTK_TURN_MS / 1000 });
 
@@ -490,6 +479,12 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
   useMatchMusic("dien_trang_ky", !!v && v.you >= 0 && v.status !== "waiting" && !!v.state && v.state.phase.k !== "ended");
   const err = m.error ? (SERVER_ERROR[m.error] ?? SERVER_ERROR.network) : null;
   const errorLine = err && <p role="alert" className="text-caption text-[var(--danger,#e57373)]">{err}</p>;
+
+  // Phòng đấu người: máy chủ giữ giờ. Đấu sứ quân: chỉ có một người chờ, trình duyệt tự đếm và gửi lệnh khi hết giờ.
+  const [playing, setPlaying] = useState(false);
+  const solo = kind === "reward" && v?.state && v.status === "playing" && v.state.turn === v.you && v.state.phase.k !== "ended" && !playing && !m.busy ? v.state : null;
+  const soloLeft = useTurnClock(solo && turnKeyOf(solo), () => solo && void m.act(timeoutAction(solo)));
+  const turnLeft = kind === "reward" ? soloLeft : m.turnLeft;
 
   const goldNote = (
     <p className="text-caption text-on-wood-soft">
@@ -631,7 +626,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
   const status = ended
     ? null
     : turnSeat === v.you
-      ? urgentText(m.turnLeft)
+      ? urgentText(turnLeft)
       : `Chờ ${state.players[turnSeat]!.name}.`;
   const newGame = () => {
     m.leave();
@@ -641,9 +636,12 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
     <PlayCard className="dtk-play sm:mt-5">
       <OrnateFrame aria-label="Vùng chơi" flush className="dtk-frame p-2 sm:p-4">
         <Table
+          key={v.id}
           state={state}
+          matchId={v.id}
           me={v.you}
-          timer={seatTimer(m.turnLeft)}
+          onPlaying={setPlaying}
+          timer={seatTimer(turnLeft)}
           controls={(seat) => seat === v.you}
           onAction={(a) => void m.act(a)}
           busy={m.busy}

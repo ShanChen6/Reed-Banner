@@ -949,6 +949,16 @@
   background: conic-gradient(var(--stat-hp) calc(var(--turn-left) * 1turn), transparent 0);
 }
 
+/* Lượt đang diễn lại: vòng rút đều theo `animation-duration` của TurnRun. */
+.ui-turn-ring--run {
+  transition: none;
+  animation: ui-turn-run linear both;
+}
+@keyframes ui-turn-run {
+  from { --turn-left: 1; }
+  to { --turn-left: 0; }
+}
+
 /* Màn chờ tìm trận, chờ bạn vào phòng (WaitingHall). */
 .ui-waiting-hall {
   display: grid;

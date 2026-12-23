@@ -25,6 +25,15 @@ export function rentPrompt(s: DtkState, ph: Extract<Phase, { k: "rent" }>): stri
   return `${head} ${buy} ${cash + sellable >= ph.amount ? "Chưa đủ nộp tô, phải bán bớt đất." : "Bán hết đất cũng không đủ, nộp tô là phá sản."}`;
 }
 
+/** Lời báo ở ô thuế đinh và cống nạp: nói số tiền trước khi trừ (Shan 23/12/2026). */
+export function feePrompt(s: DtkState, ph: Extract<Phase, { k: "fee" }>): string {
+  const { cash } = s.players[s.turn]!;
+  const head = ph.reason === "poll" ? `Thuế đinh: nộp một phần mười tiền mặt, ${money(ph.amount)}.` : `Cống nạp theo số bậc nhà đang có: ${money(ph.amount)}.`;
+  if (cash >= ph.amount) return head;
+  const sellable = ownedTiles(s, s.turn).reduce((n, i) => n + sellOf(s, i), 0);
+  return `${head} ${cash + sellable >= ph.amount ? "Chưa đủ tiền, phải bán bớt đất." : "Bán hết đất cũng không đủ, nộp là phá sản."}`;
+}
+
 const PAY_REASON = { poll: "thuế đinh", tribute: "cống nạp", omen: "theo quẻ", boat: "tiền đò", each: "chia cho mỗi người", bail: "tiền chuộc" } as const;
 
 /** Một dòng nhật ký; null với sự kiện không cần kể (đi ô đã có dòng đổ xúc xắc). */
