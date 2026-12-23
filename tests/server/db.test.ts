@@ -442,12 +442,11 @@ describe("lưu trận vào Postgres (PGlite, cùng migration với Neon)", () =>
       await store.setOffers("g_a", offers);
       assert.deepEqual((await store.get("g_a"))!.offers, offers);
 
-      assert.equal(await store.useAttack("g_a", "d1", 2, 30), true);
-      assert.equal(await store.useAttack("g_a", "d1", 2, 30), true);
-      assert.equal(await store.useAttack("g_a", "d1", 2, 30), false);
-      assert.equal(await store.useAttack("g_a", "d2", 2, 40), true);
+      assert.equal(await store.countAttack("g_a", "d1", 30), 1);
+      assert.equal(await store.countAttack("g_a", "d1", 30), 2);
+      assert.equal(await store.countAttack("g_a", "d2", 40), 1);
       assert.equal((await store.get("g_a"))!.attacks, 1);
-      assert.equal(await store.useAttack("g_khong", "d2", 2, 40), false);
+      assert.equal(await store.countAttack("g_khong", "d2", 40), null);
 
       assert.equal(await store.record("g_a", -2000, "loss", 50), 0);
       assert.equal(await store.record("g_a", 30, "defenseWin", 60), 30);

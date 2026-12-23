@@ -45,7 +45,7 @@ import { MemoryLeaderboardStore } from "../../src/server/leaderboard";
 import { MemorySeasonStore } from "../../src/server/seasons";
 import { arenaView, claimArenaTierReward, claimModeTierReward, claimSurvivalTierReward, MemoryArenaStore } from "../../src/server/arena";
 import {
-  ARENA_ATTACKS_PER_DAY,
+  ARENA_GOLD_FIGHTS_PER_DAY,
   ARENA_OFFERS,
   ARENA_START,
   ARENA_WIN_GOLD,
@@ -1686,7 +1686,7 @@ describe("đấu trường bóng ma", () => {
     await arenaView("g_b", "view", { ...base, seed: 1 });
     const view = await arenaView("g_a", "view", { ...base, seed: 2 });
     assert.equal(view.rating, ARENA_START);
-    assert.equal(view.attacksLeft, ARENA_ATTACKS_PER_DAY);
+    assert.equal(view.goldFightsLeft, ARENA_GOLD_FIGHTS_PER_DAY);
     assert.equal(view.offers.length, ARENA_OFFERS);
     const real = view.offers.findIndex((o) => !o.bot);
     assert.ok(real >= 0);
@@ -1719,7 +1719,7 @@ describe("đấu trường bóng ma", () => {
     const notOwned = await createBattleFor("g_a", parseNewBattle({ arena: real, companions: ["leThach", "khongCo"] })!, deps);
     assert.ok(!notOwned.ok);
     assert.equal(notOwned.error, "badRequest");
-    assert.equal((await arenaView("g_a", "view", { ...base, seed: 2 })).attacksLeft, ARENA_ATTACKS_PER_DAY);
+    assert.equal((await arenaView("g_a", "view", { ...base, seed: 2 })).goldFightsLeft, ARENA_GOLD_FIGHTS_PER_DAY);
     const r = await createBattleFor(
       "g_a",
       parseNewBattle({ arena: real, companions: ["leThach", "haVan"] })!,
@@ -1776,22 +1776,38 @@ describe("đấu trường bóng ma", () => {
       score: ARENA_START - 8,
     });
 
-    // Mở lại trang thì có đối thủ mới; dùng hết lượt trong ngày thì không đánh được nữa.
+    // Mở lại trang thì có đối thủ mới; hết số trận có vàng thì vẫn đánh được, không có vàng (Shan 23/12/2026).
     const again = await arenaView("g_a", "view", { ...base, seed: 3 });
     assert.equal(again.offers.length, ARENA_OFFERS);
-    assert.equal(again.attacksLeft, ARENA_ATTACKS_PER_DAY - 1);
+    assert.equal(again.goldFightsLeft, ARENA_GOLD_FIGHTS_PER_DAY - 1);
     assert.equal(again.wins, 1);
-    for (let i = 1; i < ARENA_ATTACKS_PER_DAY; i++)
-      assert.ok(
-        await arena.useAttack("g_a", arenaDay(T0), ARENA_ATTACKS_PER_DAY, T0),
-      );
-    const limited = await createBattleFor(
+    for (let i = 1; i < ARENA_GOLD_FIGHTS_PER_DAY; i++)
+      await arena.countAttack("g_a", arenaDay(T0), T0);
+    const extra = await createBattleFor(
       "g_a",
       parseNewBattle({ arena: 0 })!,
       { ...deps, newId: () => "m_a2" },
     );
-    assert.deepEqual(limited, { ok: false, error: "arenaLimit" });
-    assert.equal(httpStatus("arenaLimit"), 409);
+    assert.ok(extra.ok);
+    const rec2 = (await store.get("m_a2"))!;
+    assert.equal(rec2.match.arena?.noGold, true);
+    const battle2 = structuredClone(rec2.match.battle);
+    battle2.sides[1].fighters.forEach((f) => (f.hp = 0));
+    battle2.winner = 0;
+    await store.save(
+      { ...rec2, match: { ...rec2.match, battle: battle2, seq: rec2.match.seq + 1 } },
+      rec2.match.seq,
+    );
+    const goldNow = (await loadProfile(profiles, "g_a")).profile.gold;
+    const last = await getBattle("m_a2", "g_a", { store, profiles, arena, leaderboard, now: T0 + 2000 });
+    assert.ok(last.ok && last.outcome?.arena);
+    assert.equal(last.outcome.arena.gold, 0);
+    assert.equal(last.outcome.rewards.gold, 0);
+    assert.ok(last.outcome.rewards.xp.some((x) => x > 0));
+    assert.ok(last.outcome.arena.delta > 0, "quá số trận có vàng vẫn cộng điểm hạng");
+    assert.equal((await loadProfile(profiles, "g_a")).profile.gold, goldNow);
+    // Sang ngày sau lại đủ số trận có vàng.
+    assert.equal((await arenaView("g_a", "view", { ...base, seed: 4, now: T0 + 86_400_000 })).goldFightsLeft, ARENA_GOLD_FIGHTS_PER_DAY);
   });
 
   it("chủ đội đã bị xóa thì báo và bày đối thủ mới", async () => {

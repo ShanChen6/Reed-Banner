@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ALL_COMPANIONS,
   ARENA_K,
   arenaDelta,
   botDefense,
@@ -33,6 +34,7 @@ import {
   type GearItem,
   type Profile,
 } from "../../../src/core";
+import { validChaseCount } from "../../../src/core/battle/chase";
 import { MemoryArenaStore, makeOffers } from "../../../src/server/arena";
 
 /** Hồ sơ cấp `level`, mỗi người trong đội mặc đủ 9 món Thần phẩm cùng hệ. */
@@ -218,5 +220,12 @@ describe("đấu trường bóng ma", () => {
       dualTower: { ...p.dualTower, destiny: { ...tower.destiny, cycleBest: 3, history: [{ cycleId: "c", bestFloor: 9, clearedFloor: 9, closedAt: 0, phaseAtClose: "done", pendingRewardDropped: false, cycleRewardClaimed: true }] } },
     } as typeof p;
     assert.equal(MODE_TIERS.destiny.score(withHistory), 9);
+  });
+
+  it("mọi tướng đều đứng được trong đội phòng thủ, kể cả người có sẵn bốn bị động truy kích (Vũ Phong)", () => {
+    for (const c of ALL_COMPANIONS) {
+      const team = ghostTeam({ team: [c, c, c], members: [], power: 0 }, "Thử");
+      for (const f of team) assert.ok(validChaseCount(f), `${c.name}: trận không dựng được`);
+    }
   });
 });

@@ -34,14 +34,14 @@ describe("Doanh Trại: danh sách tướng sĩ", () => {
     );
   });
 
-  it("tìm không dấu kết hợp lọc hệ, đội hình; không có kết quả", () => {
+  it("tìm không dấu kết hợp lọc hệ, nghề; không có kết quả", () => {
     const r = rosterOf(withAll());
     const hv = visibleRoster(r, { ...NO_FILTER, query: "ha van" }, "name");
     assert.ok(hv.some((e) => e.name === "Hà Vân"));
-    const hoaInTeam = visibleRoster(r, { ...NO_FILTER, elements: ["hoa"], team: "in" }, "team");
-    // Đinh Bộ Lĩnh đổi được hệ, nghề nên khớp mọi bộ lọc hệ, nghề; người khác phải đúng hệ.
-    assert.ok(hoaInTeam.every((e) => (e.id === "dinhBoLinh" || e.element === "hoa") && e.team !== null));
-    assert.ok(visibleRoster(r, { ...NO_FILTER, elements: ["loi"], professions: ["xaThu"] }, "team").some((e) => e.id === "dinhBoLinh"));
+    assert.ok(visibleRoster(r, { ...NO_FILTER, element: "hoa" }, "team").every((e) => e.element === "hoa"));
+    // Đinh Bộ Lĩnh đổi được hệ, nghề nên khớp mọi bộ lọc và thẻ hiện đúng hệ, nghề đang lọc.
+    const lead = visibleRoster(r, { ...NO_FILTER, element: "loi", profession: "xaThu" }, "team").find((e) => e.id === "dinhBoLinh");
+    assert.deepEqual([lead?.element, lead?.profession], ["loi", "xaThu"]);
     assert.equal(visibleRoster(r, { ...NO_FILTER, query: "khong co ai" }, "team").length, 0);
     assert.equal(isFiltered(NO_FILTER), false);
     assert.equal(isFiltered({ ...NO_FILTER, query: "   " }), false);
