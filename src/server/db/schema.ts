@@ -336,6 +336,7 @@ export const pvpRooms = pgTable(
     code: text("code").primaryKey(),
     host: text("host").notNull(),
     status: text("status").notNull(),
+    access: text("access").notNull().default("locked"),
     slots: jsonb("slots").notNull(),
     fillAi: boolean("fill_ai").notNull().default(false),
     matchId: text("match_id"),
@@ -362,6 +363,8 @@ export const tqkMatches = pgTable(
     id: text("id").primaryKey(),
     ownerId: text("owner_id").notNull(),
     code: text("code"),
+    /** "locked" (phải có mã), "public" (hiện trong danh sách) hoặc "quick" (phòng của Tìm trận), xem src/core/rooms.ts. */
+    access: text("access").notNull().default("locked"),
     red: text("red"),
     blue: text("blue"),
     redName: text("red_name").notNull(),
@@ -374,7 +377,7 @@ export const tqkMatches = pgTable(
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
-  (t) => [index("tqk_matches_code_idx").on(t.code, t.status), index("tqk_matches_reward_idx").on(t.ownerId, t.rewardDay)],
+  (t) => [index("tqk_matches_code_idx").on(t.code, t.status), index("tqk_matches_open_idx").on(t.status, t.access, t.updatedAt), index("tqk_matches_reward_idx").on(t.ownerId, t.rewardDay)],
 );
 
 /**
@@ -387,6 +390,7 @@ export const goMatches = pgTable(
     id: text("id").primaryKey(),
     ownerId: text("owner_id").notNull(),
     code: text("code").notNull(),
+    access: text("access").notNull().default("locked"),
     black: text("black").notNull(),
     white: text("white"),
     blackName: text("black_name").notNull(),
@@ -401,7 +405,7 @@ export const goMatches = pgTable(
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
-  (t) => [index("go_matches_code_idx").on(t.code, t.status), index("go_matches_reward_idx").on(t.ownerId, t.rewardDay)],
+  (t) => [index("go_matches_code_idx").on(t.code, t.status), index("go_matches_open_idx").on(t.status, t.access, t.updatedAt), index("go_matches_reward_idx").on(t.ownerId, t.rewardDay)],
 );
 
 /**
@@ -479,6 +483,7 @@ export const dtkMatches = pgTable(
     id: text("id").primaryKey(),
     ownerId: text("owner_id").notNull(),
     code: text("code").notNull(),
+    access: text("access").notNull().default("locked"),
     kind: text("kind").notNull(),
     status: text("status").notNull(),
     seats: jsonb("seats").notNull(),
@@ -491,7 +496,7 @@ export const dtkMatches = pgTable(
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
-  (t) => [index("dtk_matches_code_idx").on(t.code, t.status)],
+  (t) => [index("dtk_matches_code_idx").on(t.code, t.status), index("dtk_matches_open_idx").on(t.status, t.access, t.updatedAt)],
 );
 
 /** Vàng Điền Trang Ký đã trả theo (ván, tài khoản), để đếm số ván có vàng mỗi ngày. */

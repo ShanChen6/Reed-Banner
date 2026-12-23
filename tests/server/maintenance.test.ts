@@ -64,7 +64,7 @@ describe("việc định kỳ (Postgres qua PGlite)", () => {
   it("xóa phòng 3vs3 bỏ không quá một ngày cùng liên kết phòng của người trong đó, giữ phòng còn mới", async () => {
     const { db } = await setup();
     const pvp = new DrizzlePvpStore(db);
-    const room = (code: string, at: number) => ({ code, host: "a", status: "open" as const, slots: [], fillAi: false, matchId: null, seq: 1, createdAt: at, updatedAt: at });
+    const room = (code: string, at: number) => ({ code, host: "a", status: "open" as const, access: "locked" as const, slots: [], fillAi: false, matchId: null, seq: 1, createdAt: at, updatedAt: at });
     await pvp.createRoom(room("OLDAAA", T0));
     await pvp.createRoom(room("NEWAAA", T0 + 2 * DAY));
     await pvp.setMember("a", "OLDAAA");

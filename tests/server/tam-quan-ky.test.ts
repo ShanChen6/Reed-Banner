@@ -6,17 +6,23 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { BLUE, RED, chooseMove, legalMoves, replay, type Move } from "../../src/core/tam-quan-ky";
 import { DrizzleTqkStore } from "../../src/server/db/tamQuanKy";
 import type { Db } from "../../src/server/db/store";
+import { QUICK_BOT_AFTER_MS, ROOM_LIVE_MS } from "../../src/core/rooms";
+import { vnDay } from "../../src/core/vnTime";
 import { MemoryProfileStore, loadProfile } from "../../src/server/profiles";
 import {
   MemoryTqkStore,
+  TQK_FIND_GOLD,
   TQK_GOLD,
   TQK_REWARDS_PER_DAY,
   TQK_ROOM_TTL_MS,
+  tqkEnter,
+  tqkFind,
   tqkGet,
   tqkHost,
   tqkJoin,
   tqkMove,
   tqkResignMatch,
+  tqkRooms,
   tqkStartAi,
   type TqkDeps,
   type TqkResult,
@@ -40,6 +46,7 @@ const stores: readonly [string, () => Promise<TqkStore>][] = [
 function harness(store: TqkStore) {
   let now = T0;
   let n = 0;
+  let rand = 0;
   const profiles = new MemoryProfileStore();
   const deps = (): TqkDeps => ({
     store,
@@ -48,10 +55,11 @@ function harness(store: TqkStore) {
     newId: () => `m${++n}`,
     newCode: () => `ABC${String(234 + n).slice(-3)}`.replace(/[01]/g, "2"),
     nameOf: async (id) => `Tên ${id}`,
+    rand: () => rand,
     // Máy yếu và xác định: luôn đi nước hợp lệ đầu tiên.
     think: (pos) => legalMoves(pos)[0] ?? null,
   });
-  return { deps, profiles, tick: (ms: number) => (now += ms) };
+  return { deps, profiles, tick: (ms: number) => (now += ms), roll: (v: number) => (rand = v) };
 }
 
 const view = (r: TqkResult): TqkView => {
@@ -164,6 +172,111 @@ for (const [label, make] of stores) {
       const cancelled = view(await tqkResignMatch("u1", old.id, h.deps()));
       assert.equal(cancelled.status, "ended");
       assert.deepEqual(await tqkHost("u1", { clock: 7, rival: "luDuong" }, h.deps()), { ok: false, error: "badRequest" });
+    });
+
+    it("đủ hai người mới bốc phe: chủ phòng có thể cầm Xanh đi sau", async () => {
+      const h = harness(await make());
+      h.roll(0.9);
+      const room = view(await tqkHost("u1", { clock: 10, rival: "luDuong" }, h.deps()));
+      const joined = view(await tqkJoin("u2", room.code!, h.deps()));
+      assert.equal(joined.you, RED);
+      assert.deepEqual(joined.names, { r: "Tên u2", b: "Tên u1" });
+      assert.equal(view(await tqkGet("u1", room.id, h.deps())).you, BLUE);
+      assert.equal(view(await tqkMove("u2", room.id, legalMoves(replay([]))[0]!, h.deps())).moves.length, 1);
+    });
+
+    it("phòng công khai hiện trong danh sách khi chủ phòng còn chờ; phòng khóa thì không và phải có mã", async () => {
+      const h = harness(await make());
+      const locked = view(await tqkHost("u1", { clock: 10, rival: "luDuong" }, h.deps()));
+      const open = view(await tqkHost("u2", { clock: 15, rival: "luDuong", access: "public" }, h.deps()));
+      const rooms = await tqkRooms("u3", h.deps());
+      assert.deepEqual(rooms.map((r) => [r.id, r.host, r.clockMs]), [[open.id, "Tên u2", 15 * 60_000]]);
+      assert.deepEqual(await tqkRooms("u2", h.deps()), [], "không thấy phòng của mình");
+      assert.deepEqual(await tqkEnter("u3", locked.id, h.deps()), { ok: false, error: "notFound" });
+      // Chủ phòng còn hỏi thì phòng còn hiện, vắng quá ROOM_LIVE_MS thì mất khỏi danh sách.
+      h.tick(ROOM_LIVE_MS - 1000);
+      view(await tqkGet("u2", open.id, h.deps()));
+      h.tick(ROOM_LIVE_MS - 1000);
+      assert.equal((await tqkRooms("u3", h.deps())).length, 1);
+      h.tick(2000);
+      assert.equal((await tqkRooms("u3", h.deps())).length, 0);
+      const joined = view(await tqkEnter("u3", open.id, h.deps()));
+      assert.equal(joined.status, "playing");
+      assert.deepEqual(await tqkEnter("u4", open.id, h.deps()), { ok: false, error: "started" });
+    });
+
+    it("Tìm trận: vào phòng đang tìm, thắng có vàng cho người thắng; đầu hàng sớm thì không", async () => {
+      const h = harness(await make());
+      const first = view(await tqkFind("u1", { clock: 15, rival: "luDuong" }, h.deps()));
+      assert.equal(first.status, "waiting");
+      assert.equal(first.code, null, "phòng Tìm trận không đưa mã");
+      assert.deepEqual(await tqkRooms("u2", h.deps()), [], "phòng Tìm trận không cho chọn");
+      const met = view(await tqkFind("u2", { clock: 30, rival: "luDuong" }, h.deps()));
+      assert.equal(met.id, first.id);
+      assert.equal(met.you, BLUE);
+      const early = view(await tqkResignMatch("u1", met.id, h.deps()));
+      assert.equal(early.rewardCapped, false);
+      assert.equal(view(await tqkGet("u2", met.id, h.deps())).reward, null, "ván quá ngắn");
+
+      const a = view(await tqkFind("u1", { clock: 15, rival: "luDuong" }, h.deps()));
+      view(await tqkFind("u2", { clock: 15, rival: "luDuong" }, h.deps()));
+      for (let i = 0; i < 12; i++) {
+        const v = view(await tqkGet("u1", a.id, h.deps()));
+        assert.equal(v.result, null);
+        view(await tqkMove(i % 2 ? "u2" : "u1", a.id, legalMoves(replay([...v.moves] as Move[]))[0]!, h.deps()));
+      }
+      const before = (await loadProfile(h.profiles, "u2")).profile.gold;
+      const lost = view(await tqkResignMatch("u1", a.id, h.deps()));
+      assert.equal(lost.reward, null);
+      assert.equal(lost.gold, undefined);
+      const won = view(await tqkGet("u2", a.id, h.deps()));
+      assert.equal(won.reward, TQK_FIND_GOLD);
+      assert.equal((await loadProfile(h.profiles, "u2")).profile.gold, before + TQK_FIND_GOLD);
+      assert.equal(await h.deps().store.rewardsOn("u2", won.reward ? vnDay(T0) : ""), 1, "tính vào hạn ngày của người thắng");
+    });
+
+    it("Tìm trận cùng lúc thì gộp về phòng mở trước; phòng công khai mở sau cũng ghép được, không có vàng", async () => {
+      const store = await make();
+      const h = harness(store);
+      const a = view(await tqkFind("u1", { clock: 15, rival: "luDuong" }, h.deps()));
+      h.tick(10);
+      // Hai người bấm cùng lúc nên mỗi người một phòng: tạo tay phòng thứ hai.
+      const b = view(await tqkHost("u2", { clock: 15, rival: "luDuong", access: "public" }, h.deps()));
+      await store.save({ ...(await store.get(b.id))!, access: "quick" }, 0);
+      assert.equal(view(await tqkGet("u1", a.id, h.deps())).status, "waiting", "phòng mở trước đứng yên");
+      const merged = view(await tqkGet("u2", b.id, h.deps()));
+      assert.equal(merged.id, a.id);
+      assert.equal(merged.status, "playing");
+      assert.equal((await store.get(b.id))!.status, "ended");
+
+      const c = view(await tqkFind("u3", { clock: 15, rival: "luDuong" }, h.deps()));
+      const d = view(await tqkHost("u4", { clock: 15, rival: "luDuong", access: "public" }, h.deps()));
+      const went = view(await tqkGet("u3", c.id, h.deps()));
+      assert.equal(went.id, d.id);
+      assert.equal(went.access, "public");
+    });
+
+    it("Tìm trận quá giờ thì sứ quân máy vào thay, thành ván có thưởng; phòng tự mở thì chờ tiếp", async () => {
+      const h = harness(await make());
+      const own = view(await tqkHost("u2", { clock: 15, rival: "luDuong", access: "public" }, h.deps()));
+      const v = view(await tqkFind("u1", { clock: 15, rival: "luDuong" }, h.deps()));
+      assert.equal(v.id, own.id, "có phòng công khai thì vào luôn");
+      const alone = view(await tqkFind("u3", { clock: 15, rival: "luDuong" }, h.deps()));
+      h.tick(QUICK_BOT_AFTER_MS - 1);
+      assert.equal(view(await tqkGet("u3", alone.id, h.deps())).status, "waiting");
+      h.tick(1);
+      h.roll(0.9);
+      const bot = view(await tqkGet("u3", alone.id, h.deps()));
+      assert.equal(bot.status, "playing");
+      assert.equal(bot.mode, "ai");
+      assert.equal(bot.level, "medium");
+      assert.equal(bot.you, BLUE);
+      assert.equal(bot.moves.length, 1, "máy cầm Đỏ thì đi trước ngay");
+      const mine = view(await tqkHost("u5", { clock: 15, rival: "luDuong", access: "public" }, h.deps()));
+      h.tick(5 * 60_000);
+      assert.equal(view(await tqkGet("u5", mine.id, h.deps())).status, "waiting");
+      h.tick(TQK_ROOM_TTL_MS);
+      assert.equal(view(await tqkGet("u5", mine.id, h.deps())).status, "ended", "phòng quá hạn tự đóng");
     });
   });
 }

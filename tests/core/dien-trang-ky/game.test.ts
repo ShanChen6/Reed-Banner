@@ -20,12 +20,15 @@ import {
   buyoutOf,
   chooseAction,
   disasterTargets,
+  dtkOpening,
   groupRate,
+  isDtkOpening,
   newDtk,
   priceOf,
   rentOf,
   resign,
   sellOf,
+  showMs,
   tileValue,
   timeoutAction,
   type DtkState,
@@ -387,4 +390,61 @@ test("lương vòng ghi sau nước đi để quân tới nơi rồi mới hiệ
   const at = s.log.findIndex((e) => e.k === "salary");
   assert.ok(at > 0);
   assert.equal(s.log[at - 1]!.k, "move");
+});
+
+/** Đi đò tới ô `tile` để dừng ở đúng ô cần thử. */
+function landOn(s: DtkState, tile: number): DtkState {
+  s.phase = { k: "pick", what: "boat" };
+  const r = act(s, 0, { t: "pick", tile });
+  assert.ok(r.ok);
+  return r.state;
+}
+
+test("ô thuế và ô cống báo số tiền rồi mới trừ khi bấm Nộp (Shan 23/12/2026)", () => {
+  for (const kind of ["poll", "tribute"] as const) {
+    const s = structuredClone(newDtk({ seats: seats(2), seed: 4 }));
+    const tile = TILES.findIndex((t) => t.kind === kind);
+    const at = landOn(s, tile);
+    assert.equal(at.turn, 0);
+    assert.ok(at.phase.k === "fee" && at.phase.reason === kind);
+    const before = at.players[0]!.cash;
+    assert.equal(act(at, 0, { t: "skip" }).ok, false, "thuế là bắt buộc");
+    assert.deepEqual(chooseAction(at), { t: "pay" });
+    assert.deepEqual(timeoutAction(at), { t: "pay" });
+    const paid = act(at, 0, { t: "pay" });
+    assert.ok(paid.ok);
+    assert.equal(paid.state.players[0]!.cash, before - at.phase.amount);
+  }
+});
+
+test("thiếu tiền mua đất hay xây nhà vẫn dừng lại hỏi, chỉ bỏ qua được (Shan 23/12/2026)", () => {
+  const s = structuredClone(newDtk({ seats: seats(2), seed: 4 }));
+  s.players[0]!.cash = 60;
+  const buy = landOn(s, 1);
+  assert.deepEqual(buy.phase, { k: "buy", tile: 1 });
+  assert.equal(act(buy, 0, { t: "buy", level: 0 }).ok, false);
+  assert.deepEqual(chooseAction(buy), { t: "skip" });
+  const own = structuredClone(newDtk({ seats: seats(2), seed: 4 }));
+  own.players[0]!.cash = 60;
+  own.plots[1] = { owner: 0, level: 1 };
+  const build = landOn(own, 1);
+  assert.deepEqual(build.phase, { k: "build", tile: 1 });
+  assert.deepEqual(chooseAction(build), { t: "skip" });
+});
+
+test("ván vừa khai cuộc mà máy đi trước: dựng lại được bàn lúc chưa ai đi", () => {
+  const first = newDtk({ seats: [...seats(2), { name: "Bạn", element: "kim", bot: null }], seed: 9 });
+  let s = first;
+  while (s.phase.k !== "ended" && s.turn !== 2) {
+    const r = act(s, s.turn, chooseAction(s));
+    assert.ok(r.ok);
+    s = r.state;
+  }
+  assert.equal(isDtkOpening(s), true);
+  const opening = dtkOpening(s);
+  assert.deepEqual({ ...opening, rng: first.rng, deckAt: first.deckAt, doubles: false, extraUsed: false }, first);
+  assert.ok(showMs(s.log, 0) > 0);
+  const mine = act(s, 2, { t: "roll" });
+  assert.ok(mine.ok);
+  assert.equal(isDtkOpening(mine.state), false);
 });
