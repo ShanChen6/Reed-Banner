@@ -191,7 +191,8 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
         <RoomKindPicker value={roomKind} onChange={setRoomKind} />
         {onlineNote}
         <div className="flex flex-wrap items-center gap-3">{roomActions}</div>
-        {rooms}
+        {/* Điện thoại: danh sách phòng nằm ngay ở sảnh, không giấu trong bảng trượt. */}
+        {!phone && rooms}
         {errorLine}
       </div>
     );
@@ -260,6 +261,7 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
             <section className="phone-grow ui-frame flex flex-col items-center justify-center gap-3 p-4 text-center sm:hidden" aria-label="Chuẩn bị ván">
               <p className="font-serif text-lg font-bold text-title-on-wood">{kind === "reward" ? `Đấu ${rival.name}, ${LEVEL_NAME[level]}` : "Đấu người"}</p>
               <Button aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="w-full">Chuẩn bị ván</Button>
+              {kind === "online" && <div className="mt-2 flex min-h-0 w-full flex-1 flex-col text-left">{rooms}{errorLine}</div>}
             </section>
             <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">{setup}</BottomSheet>
           </>

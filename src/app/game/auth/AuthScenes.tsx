@@ -301,7 +301,7 @@ export function ChangePasswordScene({ q, account }: { q: AuthParams; account: Pi
     <AuthCard tall title="Đổi mật lệnh" subtitle={username ? "Đổi xong, mọi máy phải trình danh lại bằng mật lệnh mới." : undefined}>
       <div className="mx-auto mt-4 flex w-full max-w-md flex-col gap-4">
         {/* Tên đứng nổi giữa thư để biết chắc đang đổi mật lệnh của ai (Shan 23/12/2026). */}
-        <div className="flex items-center justify-center gap-3 border-y-2 border-current/25 py-2 sm:flex-col sm:gap-1.5 sm:text-center [@media(max-height:820px)]:flex-row [@media(max-height:820px)]:text-left">
+        <div className="flex items-center justify-center gap-3 border-y-2 border-current/25 py-2 sm:flex-col sm:gap-1.5 sm:text-center [@media(max-height:880px)]:flex-row [@media(max-height:880px)]:text-left">
           <PlayerAvatar className="size-14 shrink-0 shadow-md [@media(min-height:821px)]:sm:size-20" />
           <div className="min-w-0">
             <p className="text-caption tracking-[0.12em] text-on-wood-soft uppercase">Danh hiệu</p>

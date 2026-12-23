@@ -30,7 +30,7 @@
 }
 
 /* Cửa sổ thấp: tua rua rủ xuống lề màn, không chiếm thêm chiều cao. */
-@media (min-width: 640px) and (max-height: 720px) {
+@media (min-width: 640px) and (max-height: 750px) {
   .fill > .tassels {
     height: 1rem;
   }

@@ -26,10 +26,10 @@
   .tall {
     max-width: 44rem;
     margin-top: 0;
-    min-height: min(calc(100dvh - 68px - 3rem), 50rem);
+    min-height: min(calc(100dvh - 68px - 4.5rem), 50rem);
   }
 }
-@media (min-width: 640px) and (max-height: 820px) {
+@media (min-width: 640px) and (max-height: 880px) {
   .screen:has(.tall) {
     padding-block: 0.5rem;
   }
@@ -51,7 +51,7 @@
   justify-content: center;
 }
 /* Thấp như laptop 768px: bớt lề trong và khe giữa các phần để vẫn vừa một màn. */
-@media (min-width: 640px) and (max-height: 820px) {
+@media (min-width: 640px) and (max-height: 880px) {
   .bodyTall {
     padding-block: 1rem 0.75rem;
   }
@@ -103,7 +103,7 @@
   }
 }
 /* Laptop 768px trừ thanh trình duyệt còn khoảng 650px: bỏ câu đề, kéo dây treo lên sát header. */
-@media (min-width: 640px) and (max-height: 720px) {
+@media (min-width: 640px) and (max-height: 750px) {
   .bodyTall .sub {
     display: none;
   }

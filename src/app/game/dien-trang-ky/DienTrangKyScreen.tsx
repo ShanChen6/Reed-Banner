@@ -701,7 +701,7 @@ function Lobby({ v, m, errorLine }: { v: DtkView; m: ReturnType<typeof useServer
   const free = DTK_RIVALS.filter((r) => !used.has(r.id));
   const room = v.seats.length < MAX_PLAYERS;
   return (
-    <section className="ui-frame flex flex-col gap-4 p-4" aria-label="Phòng chờ">
+    <section className="ui-frame phone-grow flex flex-1 flex-col gap-4 p-4" aria-label="Phòng chờ">
       <div>
         <RoomCode code={v.code ?? ""} />
         <p className="text-caption text-on-wood-soft">{!v.host ? "Chờ chủ phòng khai cuộc." : v.access === "public" ? "Phòng công khai: ai cũng thấy trong danh sách phòng đang chờ. Bạn cũng có thể gửi mã cho bạn bè." : "Phòng khóa: gửi mã này cho bạn bè để họ vào phòng."}</p>

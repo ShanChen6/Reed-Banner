@@ -7,7 +7,7 @@ import { SeatFace } from "./SeatFace";
 /** Đầu ván (Shan 23/12/2026): hiện thứ tự đi của từng nhà rồi mới bắt đầu, để không vào bàn đã thấy máy mua xong nhà. */
 export function OpeningOrder({ state, me, onSkip }: { state: DtkState; me?: number; onSkip: () => void }) {
   return (
-    <div className="absolute inset-0 z-50 grid place-items-center bg-black/60 p-3" role="status" aria-live="polite">
+    <div className="absolute inset-0 z-50 grid place-items-center bg-black/70 p-3" role="status" aria-live="polite">
       <section className="dtk-opening ui-frame ui-frame--raised flex max-w-full flex-col items-center gap-3 p-4 text-center sm:px-6" aria-label="Thứ tự đi">
         <h2 className="ui-title-on-wood font-serif text-xl font-bold">Thứ tự đi</h2>
         <ol className="flex justify-center gap-1.5 sm:gap-5">

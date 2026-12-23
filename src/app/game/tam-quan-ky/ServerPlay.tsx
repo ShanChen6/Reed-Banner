@@ -228,7 +228,8 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
           <RoomKindPicker value={roomKind} onChange={setRoomKind} />
           {onlineNote}
           <div className="flex flex-wrap items-center gap-3">{roomActions}</div>
-          {rooms}
+          {/* Điện thoại: danh sách phòng nằm ngay ở sảnh, không giấu trong bảng trượt. */}
+          {!phone && rooms}
         </>
       )}
       {errorLine}
@@ -295,6 +296,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
             <section className="phone-grow ui-frame flex flex-col items-center justify-center gap-3 p-4 text-center sm:hidden" aria-label="Chuẩn bị ván">
               <p className="font-serif text-lg font-bold text-title-on-wood">{kind === "reward" ? `Đấu ${rivalById(rivalId).name}, ${LEVEL_NAME[level]}` : "Đấu người"}</p>
               <Button aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="w-full">Chuẩn bị ván</Button>
+              {kind === "online" && <div className="mt-2 flex min-h-0 w-full flex-1 flex-col text-left">{rooms}{errorLine}</div>}
             </section>
             <BottomSheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Chuẩn bị ván">{setup}</BottomSheet>
           </>
@@ -309,7 +311,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
         title={view.access === "quick" ? "Đang tìm đối thủ" : "Chờ đối thủ vào phòng"}
         note={waitingNote(view.access)}
         wait={view.access === "quick" ? quickWait(view.waitedMs) : undefined}
-        mine={[{ key: "me", art: <PlayerAvatar className="size-full" />, name: "Bạn", note: "Đủ người thì bốc quân" }]}
+        mine={[{ key: "me", art: <PlayerAvatar className="size-full" />, name: "Bạn", note: "Chờ bốc quân" }]}
         foes={[{ key: "foe", note: `Mỗi bên ${view.clockMs / 60_000} phút` }]}
       >
         {view.code && <RoomCode code={view.code} testId="tqk-room-code" />}
