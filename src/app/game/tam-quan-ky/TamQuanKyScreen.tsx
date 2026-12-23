@@ -398,6 +398,7 @@ export default function TamQuanKyScreen() {
         artPosition="center 30%"
         kicker="Binh pháp, bản thử"
         description={MODE_TEXT.TAM_QUAN_KY}
+        phoneStats={false}
         stats={[
           { label: "Đối thủ", value: mode === "online" ? "Người khác" : mode === "two" ? "Hai người" : rival.name },
           { label: "Lượt", value: Math.ceil((server ? serverMoves : moves.length) / 2) || "–" },
@@ -478,7 +479,7 @@ export default function TamQuanKyScreen() {
               <>
                 {bottom === RED && <Speech speech={speech} />}
                 {selectedStack && <SelectedPanel stack={selectedStack} unit={unit} onUnit={(u) => { setUnit(u); setChoice(null); }} />}
-                <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">
+                <div className="flex flex-wrap gap-2 max-sm:order-first" role="toolbar" aria-label="Thao tác">
                   {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): nút chuẩn bị ván chung hàng với các thao tác. */}
                   {!started && (
                     <Button variant="secondary" size="icon" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden" title="Chuẩn bị ván"

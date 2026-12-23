@@ -1,11 +1,16 @@
 "use client";
 
-// Công Trạng (V2-06): thành tích theo mùa của người chơi, gom mọi chế độ có xếp hạng. Phần "Mùa này" cho biết hạng hiện
+// Công Trạng (V2-06), hai thẻ (Shan chọn 23/12/2026): Thứ hạng và Ban thưởng (TiersPanel). Thẻ Thứ hạng là thành
+// tích theo mùa của người chơi, gom mọi chế độ có xếp hạng: phần "Mùa này" cho biết hạng hiện
 // tại của mình; phần "Các mùa trước" liệt kê các kỳ đã nhận thưởng (hạng, vàng). Bảng xếp hạng đầy đủ của mùa hiện tại
 // nằm trong màn từng chế độ và không dẫn sang trang này.
 
-import { ModeBanner, ModeScreen, OrnateFrame, SectionTitle, SkeletonText } from "@/components/game-ui";
+import { ModeBanner, ModeScreen, OrnateFrame, SectionTitle, SkeletonText, StickyTabBar } from "@/components/game-ui";
 import { useEffect, useState } from "react";
+import { Tabs } from "@/components/ui";
+import { GiftIcon, TrophyIcon } from "@/components/ui/icons";
+import { useScene } from "../SceneContext";
+import TiersPanel, { useLadders } from "./TiersPanel";
 import { fetchOverview, type Overview } from "../formation/rankedClient";
 import { BoardEmpty, BoardLoading, RankList, useJson, type DestinyBoardResponse, type SeasonBoardResponse, type TtkBoardResponse } from "./boards";
 import type { HonorItem } from "@/server/honors";
@@ -64,6 +69,9 @@ function HistoryRow({ h }: { h: HonorItem }) {
   );
 }
 
+/** Thẻ đang mở, đọc từ `?tab=` (đường dẫn cũ /game/tier-rewards chuyển về `?tab=rewards`). */
+type HonorsTab = "ranks" | "rewards";
+
 export default function HonorsScreen({
   destinyEnabled = true,
   tamTuongKyRanked = false,
@@ -77,20 +85,35 @@ export default function HonorsScreen({
 }) {
   const standings = useStandings(destinyEnabled, tamTuongKyRanked, formationRanked, tradeEnabled);
   const honors = useJson<{ signedIn?: boolean; items?: HonorItem[]; error?: string }>("/api/honors");
+  const { params } = useScene();
+  const [tab, setTab] = useState<HonorsTab>(params.get("tab") === "rewards" ? "rewards" : "ranks");
+  const ladders = useLadders();
   return (
     <ModeScreen card fit="scroll" label="Công Trạng">
       <ModeBanner
         fit
         title="Công Trạng"
         kicker="Bảng vàng chiến công"
-        description="Hạng của bạn ở mọi chế độ xếp hạng mùa này và các kỳ đã nhận thưởng hạng."
+        description="Hạng của bạn ở mọi chế độ xếp hạng, và thưởng nhận một lần khi lên mỗi bậc."
         // Ô số liệu có sẵn từ đầu (xương khi đang tải) để banner không cao thêm và xô bảng bên dưới khi tải xong.
         stats={[
           { label: "Kỳ đã nhận", value: honors?.items ? honors.items.length : honors?.error ? "–" : <SkeletonText className="w-6" /> },
           { label: "Vàng thưởng", value: honors?.items ? honors.items.reduce((n, h) => n + h.gold, 0).toLocaleString("vi-VN") : honors?.error ? "–" : <SkeletonText className="w-10" /> },
         ]}
       />
-      <div data-slot="mode-fit-body" className="flex w-full min-w-0 flex-col gap-4 *:shrink-0">
+      <StickyTabBar active={tab}>
+        <Tabs<HonorsTab> label="Công Trạng" fullWidth value={tab} onChange={setTab}
+          items={[
+            { value: "ranks", label: <span className="flex items-center gap-2"><TrophyIcon className="size-4" />Thứ hạng</span> },
+            { value: "rewards", label: (
+              <span className="flex items-center gap-2"><GiftIcon className="size-4" />Ban thưởng
+                {ladders.ready > 0 && <span className="rounded-full bg-jade px-1.5 text-caption font-bold text-white tabular-nums">{ladders.ready}<span className="sr-only"> bậc chờ nhận</span></span>}
+              </span>
+            ) },
+          ]} />
+      </StickyTabBar>
+      <div data-slot="mode-fit-body" className="ui-tab-body flex w-full min-w-0 flex-col gap-4 *:shrink-0">
+        {tab === "rewards" ? <TiersPanel api={ladders} /> : <>
         <OrnateFrame className="flex flex-col gap-3">
           <SectionTitle description={<span className="max-sm:hidden">Hạng hiện tại của bạn ở từng chế độ có xếp hạng. Bảng đầy đủ xem ngay trong màn của chế độ đó.</span>}>Mùa này</SectionTitle>
           <ul className="grid gap-2 sm:grid-cols-2">
@@ -123,6 +146,7 @@ export default function HonorsScreen({
             </RankList>
           )}
         </OrnateFrame>
+        </>}
       </div>
     </ModeScreen>
   );

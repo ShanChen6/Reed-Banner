@@ -17,7 +17,6 @@ import {
   type ChapterContent,
   type ChapterMissionStatus,
 } from "@/core";
-import { AtlasCorners } from "./AtlasFrame";
 import { FACTION_MARKS, FLAG_ART, flagPath } from "./factionMarks";
 import RotateHint from "./RotateHint";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
@@ -418,7 +417,6 @@ export default function WorldMap({
 
   return (
     <figure className="campaign-map atlas-frame flex flex-col self-start overflow-hidden xl:h-full xl:min-h-0 xl:self-stretch">
-      <AtlasCorners />
       <RotateHint />
       <div ref={viewportRef} className="map-viewport relative xl:min-h-0 xl:flex-1">
         <svg

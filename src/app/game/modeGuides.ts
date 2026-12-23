@@ -2,7 +2,7 @@
 // gọi người chơi là "bạn", câu ngắn nói việc cần làm, tên chế độ và tên riêng viết hoa mọi chữ, tài nguyên viết thường giữa câu.
 // Số liệu lấy từ hằng số trong src/core và luật ở docs/02-game-modes/; đổi luật thì sửa cả hai nơi.
 
-import { ARENA_ATTACKS_PER_DAY, ARENA_WIN_GOLD } from "@/core/arena/arena";
+import { ARENA_GOLD_FIGHTS_PER_DAY, ARENA_WIN_GOLD } from "@/core/arena/arena";
 import { PVP_BOT_AFTER_MS, PVP_DRAFT_BANS_PER_SIDE, PVP_GOLD_DAILY_CAP, PVP_GOLD_LOSS, PVP_GOLD_WIN, PVP_TEAM_MIN_HEROES, PVP_TEAM_SOLO_MS } from "@/core/pvp";
 import { DAILY_GOLD } from "@/core/daily/daily";
 import { FORFEIT_GOLD_TURN } from "@/core/progress/progress";
@@ -94,6 +94,8 @@ export interface GuideItems {
   /** Luật chung của các đạo cụ: có bao nhiêu, nạp thế nào. */
   readonly notes: readonly string[];
   readonly list: readonly GuideItem[];
+  /** Mục dùng chung cho nhiều chế độ (cách đánh trên bàn cờ): Hướng dẫn chỉ hiện một dòng, bấm mới mở. */
+  readonly shared?: boolean;
 }
 
 /** Bảy đạo cụ theo hệ, xếp theo thứ tự ELEMENTS (đúng thứ tự phím 1–7 trong màn chơi). */
@@ -125,13 +127,13 @@ const BATTLE_CONTROLS =
 
 /** Bảy loại ô theo thứ tự hiện trên bàn cờ; số liệu khớp src/core/battle/rules.ts và docs/01-gameplay/ban-co.md. */
 const TILE_ITEMS: readonly GuideItem[] = [
-  { icon: { kind: "tile", tile: "kiem" }, name: TILE_NAME.kiem, text: "Đánh thường vào đối thủ đứng đối diện. Ghép càng nhiều ô, đòn càng nặng." },
+  { icon: { kind: "tile", tile: "kiem" }, name: TILE_NAME.kiem, text: "Đánh thường vào đối thủ đứng đối diện. Ghép càng nhiều ô, đòn càng nặng. Đối diện đã gục thì đánh người gần nhất." },
   { icon: { kind: "tile", tile: "amDuong" }, name: TILE_NAME.amDuong, text: `Mỗi ô cho người đang hành động ${ENERGY_PER_TILE} năng lượng để dùng kỹ năng.` },
-  { icon: { kind: "tile", tile: "banhChung" }, name: TILE_NAME.banhChung, text: `Mỗi ô cộng ${FOOD_PER_TILE} lương cho cả đội, giữ đội khỏi đói.` },
+  { icon: { kind: "tile", tile: "banhChung" }, name: TILE_NAME.banhChung, text: `Mỗi ô cộng ${FOOD_PER_TILE} lương cho cả đội, giữ đội khỏi đói. Lương từ 70 trở lên thì đánh mạnh thêm 15%; dưới 30 thì sát thương giảm 25% và năng lượng nhận còn một nửa; cạn lương thì sát thương còn một nửa, mỗi lượt mất 3% máu.` },
   { icon: { kind: "tile", tile: "tim" }, name: TILE_NAME.tim, text: `Mỗi ô hồi ${Math.round(HEAL_PER_TILE_RATIO * 100)}% máu tối đa cho người đang hành động.` },
   { icon: { kind: "tile", tile: "vang" }, name: TILE_NAME.vang, text: "Nhặt vàng mang ra ngoài trận, ở chế độ có tính vàng nhặt trên bàn." },
   { icon: { kind: "tile", tile: "sach" }, name: TILE_NAME.sach, text: "Nhặt kinh nghiệm cho tướng, ở chế độ có tính kinh nghiệm." },
-  { icon: { kind: "tile", tile: "trong" }, name: TILE_NAME.trong, text: `Mỗi ô cộng ${RAGE_PER_DRUM} Nộ cho người đang hành động. Nộ đầy thì bị động tự bật.` },
+  { icon: { kind: "tile", tile: "trong" }, name: TILE_NAME.trong, text: `Mỗi ô cộng ${RAGE_PER_DRUM} Nộ cho người đang hành động; tướng mất máu cũng tăng Nộ. Nộ đầy 100 thì bị động theo hệ tự bật trong ${PASSIVE_TURNS} lượt, không tốn năng lượng.` },
 ];
 
 /**
@@ -157,18 +159,23 @@ const CAMPAIGN_PLACES: GuideItems = {
   })),
 };
 
+/**
+ * Shan 23/12/2026: cách đánh và mô tả từng loại ô bị trùng nhau, lại chép đủ ở cả bảy chế độ. Nay tác dụng của ô chỉ tả ở danh
+ * sách ô, và cả mục gấp lại thành một dòng dùng chung (`shared`).
+ */
 const BATTLE_ITEMS: GuideItems = {
   title: "Cách đánh trên bàn cờ",
+  shared: true,
   notes: [
-    "Bàn cờ có 12 cột, 8 hàng. Mỗi lượt bạn đổi chỗ hai ô kề nhau để xếp từ 3 ô cùng loại trở lên thành hàng ngang hoặc hàng dọc. Các ô ấy vỡ ra, có tác dụng như bảng dưới, ô phía trên rơi xuống lấp chỗ.",
+    BATTLE_CONTROLS,
+    "Bàn cờ có 12 cột, 8 hàng. Mỗi lượt bạn đổi chỗ hai ô kề nhau để xếp từ 3 ô cùng loại trở lên thành hàng ngang hoặc hàng dọc. Các ô ấy vỡ ra, ô phía trên rơi xuống lấp chỗ. Tác dụng từng loại ô xem ở danh sách bên dưới.",
     `Một lượt đi theo thứ tự: dùng tối đa một kỹ năng, rồi đổi ô một nước. Chỉ nước đổi ô mới kết thúc lượt. Mỗi lượt có ${TURN_MS / 1000} giây, dùng kỹ năng xong thì đồng hồ đặt lại; hết giờ là mất lượt nhưng không mất máu.`,
     "Đổi hai ô mà không ghép được thì ô bật về chỗ cũ, không bị phạt, nhưng đồng hồ vẫn chạy.",
     "Ghép 4 ô trở lên thì được đi thêm một lượt, mỗi nước tối đa một lượt thêm. Ô rơi xuống tự ghép tiếp (dây chuyền) cũng tính, mỗi bước dây chuyền đánh mạnh thêm 10%, tối đa 50%.",
     "Ghép chữ L hoặc chữ T tạo ô đặc biệt bản yếu, ghép thẳng 5 ô tạo bản mạnh. Ghép tiếp ô đặc biệt ấy để nổ vùng, xóa hàng, xóa cột hoặc hồi máu cả đội tùy loại ô; ô bị nổ đều được tính như ghép.",
     "Dùng kỹ năng: bấm nút kỹ năng của người đang hành động, rồi chọn đối thủ, đồng đội hoặc ô làm tâm nếu kỹ năng hỏi. Kỹ năng tốn từ 20 đến 100 năng lượng, mỗi tướng tối đa 100. Rê chuột hoặc chạm giữ nút kỹ năng để đọc tác dụng.",
-    `Nộ của mỗi tướng tăng khi ghép ${TILE_NAME.trong} hoặc khi tướng mất máu. Nộ đầy 100 thì bị động theo hệ của tướng ấy tự bật trong ${PASSIVE_TURNS} lượt, không tốn năng lượng.`,
-    `Đánh 3 đấu 3: người vừa ra tay phải nghỉ một lượt, máy sáng sẵn người kế tiếp, bạn chạm chân dung để đổi người khác. Đòn ${TILE_NAME.kiem} đánh vào đối thủ đứng đối diện; đối diện đã gục thì đánh người gần nhất. Đánh 1 đấu 1 thì máu mỗi bên gấp đôi.`,
-    `Lương chung cả đội, bắt đầu ${FOOD_START} và tụt ${FOOD_UPKEEP} mỗi lượt của phe mình. Từ 70 trở lên đội hăng hái, đánh mạnh thêm 15%. Dưới 30 là đói: sát thương giảm 25%, năng lượng từ ${TILE_NAME.amDuong} còn một nửa. Cạn lương thì sát thương còn một nửa và mỗi lượt mất 3% máu.`,
+    `Đánh 3 đấu 3: người vừa ra tay phải nghỉ một lượt, máy sáng sẵn người kế tiếp, bạn chạm chân dung để đổi người khác. Đánh 1 đấu 1 thì máu mỗi bên gấp đôi.`,
+    `Lương chung cả đội, bắt đầu ${FOOD_START} và tụt ${FOOD_UPKEEP} mỗi lượt của phe mình.`,
     "Nguyên tố: đánh hệ mình khắc thì thêm 25% sát thương, đánh hệ khắc mình thì giảm 25%, đánh hệ mình sinh ra thì thêm 10%. Kim khắc Mộc, Mộc khắc Thổ và Phong, Thủy khắc Hỏa, Hỏa khắc Kim, Thổ khắc Thủy và Lôi, Lôi khắc Thủy, Phong khắc Thổ.",
     `Đầu hàng thì trận tính là thua, không có kinh nghiệm và không có đồ rơi. Đầu hàng trước lượt ${FORFEIT_GOLD_TURN} thì mất cả vàng đã nhặt trên bàn, từ lượt ${FORFEIT_GOLD_TURN} trở đi thì giữ. Bỏ dở trận quá 24 giờ cũng tính như đầu hàng. Trấn Ải đã vượt đợt nào thì vẫn thưởng theo số đợt đó.`,
     `Từ lượt ${SPIRIT_DECAY_START_TURN} của phe, Tinh thần từng tướng giảm dần: máu hồi và khiên mới nhận yếu đi, còn 20% từ lượt 44. Trận càng dài càng nên dồn sát thương thay vì chờ hồi máu.`,
@@ -401,7 +408,6 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Qua các nhiệm vụ mốc, bạn mở thêm các trận tái đấu sứ quân ở mức khó hơn, có thưởng riêng.",
     ],
     tips: [
-      BATTLE_CONTROLS,
       "Đội dưới cấp gợi ý thì nên luyện thêm ở Giao Tranh, hoặc mặc trang bị ở Doanh Trại, trước khi vào trận.",
       "Giữ lương trên 70 để cả đội hăng hái. Trước trận khó mà lương thấp, đổi vàng lấy lương ở màn chuẩn bị.",
       "Đổi hệ cho Đinh Bộ Lĩnh khắc hệ của trùm là cách dễ nhất để trận nhẹ hơn.",
@@ -429,7 +435,6 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Đá Cường Hóa hiện chỉ tích trong tài khoản, chưa có chỗ dùng.",
     ],
     tips: [
-      BATTLE_CONTROLS,
       "Đọc luật tầng rồi mới chọn tướng. Nếu chưa xếp đủ ba người hợp luật, hãy đổi nghề và hệ của Đinh Bộ Lĩnh.",
       "Nhớ quét tháp mỗi ngày: không phải đánh mà vẫn có đá.",
       "Kẹt ở một tầng thì quay về nâng cấp tướng rồi thử lại, tháp không chạy mất.",
@@ -461,7 +466,6 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Bảng công trạng riêng theo chu kỳ tuần (thẻ Công trạng tuần), có thưởng vàng theo hạng cuối kỳ cho tài khoản đã ghi danh.",
     ],
     tips: [
-      BATTLE_CONTROLS,
       "Đừng dồn hết sức vào các tầng đầu: tầng sau khó dần và máu không tự đầy lại.",
       "Mang nhiều tướng khác hệ khác nghề để tầng nào cũng có người khắc đối thủ, và có người thay khi tướng chính kiệt máu.",
       "Đội đang yếu máu thì chọn hồi phục; đội còn khỏe thì lấy Phúc để mạnh dần về sau.",
@@ -494,7 +498,6 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Bậc theo kỷ lục số đợt: Đồng 1, Bạc 5, Vàng 10, Bạch Kim 15, Kim Cương 20, Huyền Thoại 25. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị ở thẻ Công trạng, mỗi bậc một lần.",
     ],
     tips: [
-      BATTLE_CONTROLS,
       "Xoay người giữa các đợt để tướng yếu có lúc hồi sức.",
       "Năng lượng giữ qua đợt: để dành một kỹ năng mạnh cho đợt trùm sắp tới.",
       "Mang theo một Y sư hoặc tướng biết hồi máu, ải càng dài càng cần.",
@@ -526,7 +529,6 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Nhiệm vụ ngày: đánh đủ trận, thắng, nhặt ô vàng và nhận Nhật Lệnh để lấy thêm vàng.",
     ],
     tips: [
-      BATTLE_CONTROLS,
       "Đề chỉ chơi một lần, nên đọc kỹ đội và hệ của sứ quân trước khi bấm Đánh.",
       "Muốn lên hạng thì thắng nhanh: ít lượt hơn đứng trên. Ưu tiên nước ghép 4, ghép 5 để có lượt thêm.",
       "Dù thua vẫn có vàng và vẫn tính ngày đã đánh cho bậc Nhật Lệnh, nên ngày nào cũng ghé.",
@@ -541,13 +543,13 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Đánh trận. Điểm hạng đổi ngay sau trận.",
     ],
     modes: [
-      `Phá Doanh: đánh 3 đấu 3 với đội phòng thủ của người khác do máy điều khiển, ${ARENA_ATTACKS_PER_DAY} lượt mỗi ngày. Không cần đối phương đang có mặt.`,
+      `Phá Doanh: đánh 3 đấu 3 với đội phòng thủ của người khác do máy điều khiển, không giới hạn lượt. Không cần đối phương đang có mặt.`,
       `Thư Hùng 1vs1: hai người đấu trực tiếp, mỗi bên chỉ có Đinh Bộ Lĩnh, chọn hệ và nghề trước trận. Hệ thống ghép người có điểm gần bạn; chờ quá ${PVP_BOT_AFTER_MS / 1000} giây mà không có ai thì gặp một tướng do máy điều khiển, trận đó không đổi điểm hạng.`,
       `Thư Hùng 3vs3 xếp hạng: sáu người, mỗi người điều khiển một tướng. Cần có từ ${PVP_TEAM_MIN_HEROES} tướng. Hai phe lần lượt cấm, mỗi phe ${PVP_DRAFT_BANS_PER_SIDE} tướng, rồi lần lượt chọn; cả trận chỉ có một Đinh Bộ Lĩnh. Thiếu người thì máy điền chỗ; chỉ có một mình bạn chờ quá ${PVP_TEAM_SOLO_MS / 1000} giây thì đánh cùng và đánh với tướng máy.`,
       "Phòng 3vs3: giao hữu. Lập phòng công khai cho ai cũng vào được, hoặc phòng khóa phải có mã; mỗi người chọn một tướng, chỗ trống để máy. Không tính điểm hạng, không có vàng.",
     ],
     rules: [
-      `Phá Doanh có ${ARENA_ATTACKS_PER_DAY} lượt đánh mỗi ngày, đổi lúc 0 giờ (giờ Việt Nam).`,
+      `Phá Doanh đánh bao nhiêu trận cũng được, trận nào cũng tính điểm hạng. Vàng chỉ có ở ${ARENA_GOLD_FIGHTS_PER_DAY} trận đầu mỗi ngày, đổi lúc 0 giờ (giờ Việt Nam).`,
       "Nâng cấp tướng hoặc đổi đội xong thì bấm nút mũi tên vòng cạnh đội phòng thủ để cập nhật theo Doanh Trại.",
       "Đội phòng thủ của bạn do máy điều khiển ở mức Khó khi người khác đến đánh.",
       "Đối thủ ưu tiên người có điểm và lực chiến gần bạn. Thiếu người thì máy tạo bóng ma luyện tập cùng cấp, 1000 điểm; càng lên cao, đánh bóng ma càng ít điểm.",
@@ -558,14 +560,13 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
     ],
     items: BATTLE_ITEMS,
     rewards: [
-      `Thắng Phá Doanh nhận thưởng trận thường và thêm ${ARENA_WIN_GOLD} vàng.`,
+      `Thắng Phá Doanh nhận thưởng trận thường và thêm ${ARENA_WIN_GOLD} vàng. Từ trận thứ ${ARENA_GOLD_FIGHTS_PER_DAY + 1} trong ngày còn kinh nghiệm và món rơi, không có vàng.`,
       "Bậc hạng theo điểm hạng: Đồng, Bạc, Vàng, Bạch Kim, Kim Cương, Huyền Thoại. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị (từ Lục tới Cam) ở thẻ Công trạng, mỗi bậc một lần; tụt bậc không mất thưởng đã nhận.",
       `Thư Hùng: thắng ${PVP_GOLD_WIN} vàng, thua ${PVP_GOLD_LOSS} vàng, mỗi ngày tối đa ${PVP_GOLD_DAILY_CAP} vàng. Trận có tướng máy thì ít vàng hơn.`,
       "Thư Hùng có một dải bậc hạng chung cho 1vs1 và 3vs3, tính theo điểm hạng cao hơn của hai thể thức, cùng mốc và thưởng với Phá Doanh.",
       "Bảng mùa theo tuần chỉ tính các trận bạn đi đánh, không tính phòng thủ. Hạng cuối mùa có thưởng vàng.",
     ],
     tips: [
-      BATTLE_CONTROLS,
       "Thắng đối thủ mạnh hơn bạn được nhiều điểm hơn, thua đối thủ yếu hơn mất nhiều điểm hơn.",
       "Xem đội hình trên thẻ đối thủ: chọn đội mà hệ của bạn khắc được.",
       "Dùng hết lượt đánh mỗi ngày: lượt không cộng dồn sang hôm sau.",
@@ -799,7 +800,6 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Lữ khách chơi được, không có bảng công trạng.",
     ],
     tips: [
-      BATTLE_CONTROLS,
       "Đừng để một đạo đi quá xa: chờ đạo kia tới kề để giáp công thì trận nhẹ hơn nhiều.",
       "Giặc mạnh lên theo ngày, nên đừng nghỉ quá lâu. Cho một đạo tiến trong khi đạo kia nghỉ hồi sức.",
       "Trinh sát trước khi đi đường lạ để khỏi mất ngày vì đường bị phá.",

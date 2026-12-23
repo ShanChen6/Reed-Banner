@@ -15,7 +15,6 @@ import {
   Alert,
   Button,
   ChoiceChip,
-  Input,
   choiceVariants,
 } from "@/components/ui";
 import {
@@ -27,7 +26,6 @@ import {
   CrownIcon,
   LockIcon,
   LockOpenIcon,
-  SlidersIcon,
   SwordsIcon,
 } from "@/components/ui/icons";
 import {
@@ -36,6 +34,7 @@ import {
   SHORT_FIT_QUERY,
   useMediaQuery,
 } from "@/lib/useMediaQuery";
+import { useListMemory } from "@/lib/listMemory";
 import { cn } from "@/lib/cn";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { HERO_PICK_GRID, heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
@@ -50,7 +49,6 @@ import { CounterStar, counteredFoes, type CounterFoe } from "../art/CounterStar"
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { ItemIcon, type ItemArtId } from "../art/items";
 import { Portrait } from "../art/portraits";
-import { PhoneElementFilter } from "../art/PhoneHeroPicker";
 import {
   DIFFICULTY_NAME,
   ELEMENT_NAME,
@@ -81,7 +79,7 @@ import {
 } from "./trial-ui";
 import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
 import {
-  HeroFilterBar,
+  HeroFilterRow,
   filterHeroes,
   useHeroFilter,
 } from "../arena/HeroFilterBar";
@@ -567,11 +565,12 @@ function FloorDetail(
   );
   const { areaRef: optionsArea, pageSize: optionsPageSize } = useFitPageSize(fit, 12);
   const pagedOptions = usePagedItems(shown, optionsPageSize, 0, heroImages);
+  useListMemory("trial", shown.length, optionsPageSize);
   const setFilter = (patch: Parameters<typeof updateFilter>[0]) => {
     updateFilter(patch);
     pagedOptions.setPage(0);
   };
-  const [dialog, setDialog] = useState<"filter" | "leader" | "sweep" | null>(
+  const [dialog, setDialog] = useState<"leader" | "sweep" | null>(
     null,
   );
   const sweep = props.overview.sweep;
@@ -592,8 +591,6 @@ function FloorDetail(
     companions.length >= 2 &&
     preview.status === "invalid" &&
     picker.suggestion === null;
-  const filterCount =
-    Number(filter.element !== "all") + Number(filter.profession !== "all");
 
   const actions = (
     <div className={cn("flex flex-wrap items-center gap-3", fit && "mt-auto tab-land:sticky tab-land:bottom-0 tab-land:z-10 tab-land:gap-2 tab-land:[&_button]:px-2 tab-land:[&_button]:whitespace-nowrap landscape-short:sticky landscape-short:bottom-0 landscape-short:z-10 landscape-short:gap-2 landscape-short:[&_button]:px-2 landscape-short:[&_button]:whitespace-nowrap")}>
@@ -687,7 +684,7 @@ function FloorDetail(
   );
 
   const frameClass =
-    "ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3 landscape-short:[&>*]:shrink-0";
+    "ui-scroll-fade ui-scroll-col flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto fit-short:gap-3 landscape-short:[&>*]:shrink-0";
 
   // Chi tiết tầng: máy tính là một khung (cột giữa), điện thoại là bảng trượt trên màn tháp (Shan 15/12/2026).
   const floorInfo = (
@@ -994,41 +991,7 @@ function FloorDetail(
                   );
                 })}
               </ul>
-              {compact ? (
-                <div className="flex gap-2">
-                  <Input
-                    type="search"
-                    aria-label="Tìm tướng theo tên"
-                    placeholder="Tìm tên tướng…"
-                    value={filter.query}
-                    onChange={(e) =>
-                      setFilter({ query: e.currentTarget.value })
-                    }
-                    className="min-h-11 flex-1"
-                  />
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    className="relative min-h-11 min-w-11 px-0"
-                    aria-haspopup="dialog"
-                    aria-label={`Lọc hệ, nghề${filterCount > 0 ? `, đang lọc ${filterCount}` : ""}`}
-                    title="Lọc hệ, nghề"
-                    onClick={() => setDialog("filter")}
-                  >
-                    <SlidersIcon className="size-5" />
-                    {filterCount > 0 && (
-                      <span
-                        aria-hidden
-                        className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-lacquer text-caption font-bold leading-none text-title-on-wood"
-                      >
-                        {filterCount}
-                      </span>
-                    )}
-                  </Button>
-                </div>
-              ) : (
-                <HeroFilterBar filter={filter} onChange={setFilter} />
-              )}
+              <HeroFilterRow filter={filter} onChange={setFilter} />
               <p
                 className="mb-2 mt-2 text-caption text-on-wood-soft"
                 role="status"
@@ -1046,6 +1009,7 @@ function FloorDetail(
               <div ref={optionsArea} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden landscape-short:min-h-44">
               <ul
                 aria-label="Tướng kèm có thể chọn"
+                data-list="trial"
                 {...pagedOptions.listProps}
                 style={fit ? undefined : pagedOptions.listProps.style}
                 className={HERO_PICK_GRID}
@@ -1192,17 +1156,6 @@ function FloorDetail(
       {compact && (
         <>
           <FrameDialog
-            open={dialog === "filter"}
-            title="Lọc tướng kèm"
-            onClose={() => setDialog(null)}
-          >
-            <HeroFilterBar
-              filter={filter}
-              onChange={setFilter}
-              search={false}
-            />
-          </FrameDialog>
-          <FrameDialog
             open={dialog === "leader"}
             title="Hệ, nghề của Đinh Bộ Lĩnh"
             onClose={() => setDialog(null)}
@@ -1234,7 +1187,7 @@ function PhoneTeamStep(
     canStart: boolean;
     hasActiveHere: boolean;
     onBack: () => void;
-    onDialog: (d: "filter" | "leader") => void;
+    onDialog: (d: "leader") => void;
   },
 ) {
   const { entry, foes, picked, shown, build, picker, filter, setFilter, busy, profile } = props;
@@ -1279,8 +1232,7 @@ function PhoneTeamStep(
               );
             })}
           </ul>
-          <PhoneElementFilter element={filter.element === "all" ? null : filter.element} onElement={(e) => setFilter({ element: e ?? "all" })}
-            profession={filter.profession === "all" ? null : filter.profession} onProfession={(p) => setFilter({ profession: p ?? "all" })} />
+          <HeroFilterRow filter={filter} onChange={setFilter} />
         </>
       }
       footer={

@@ -32,11 +32,13 @@ import {
 } from "@/core/dien-trang-ky";
 import { Button } from "@/components/ui";
 import { FrameDialog, TurnRing, TurnRun } from "@/components/game-ui";
-import { LockIcon, ScrollTextIcon } from "@/components/ui/icons";
+import { HomeIcon, LockIcon, ScrollTextIcon } from "@/components/ui/icons";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
-import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { ELEMENT_NAME } from "../battle/labels";
+import { useLandscapePlay } from "../LandscapePlay";
+import { useScene } from "../SceneContext";
 import { Board, REGION_COLOR, regionName } from "./Board";
 import { House } from "./House";
 import { OmenCard } from "./OmenCard";
@@ -105,8 +107,8 @@ function LogList({ lines }: { lines: readonly { readonly n: number; readonly tex
   );
 }
 
-/** Đủ sáu bậc trên một hàng, ô co theo bề rộng hộp hỏi; điện thoại lòng bàn hẹp nên xếp ba cột hai hàng cho đủ chỗ. */
-const LEVEL_ROW = "flex w-full justify-center gap-1 max-sm:grid max-sm:grid-cols-3 max-sm:justify-items-stretch";
+/** Đủ sáu bậc trên một hàng, ô co theo bề rộng hộp hỏi. */
+const LEVEL_ROW = "flex w-full justify-center gap-1";
 
 /**
  * Nút chọn bậc nhà bằng tranh kèm giá. Ô nào cũng hiện đủ mọi bậc (Shan 23/12/2026): bậc đã có, thiếu tiền hay chưa giữ đủ dãy
@@ -134,7 +136,7 @@ function LevelButton({ level, label, cost, lock, owned, element, color, disabled
       aria-label={owned ? text : `${label} ${money(cost)}${lock ? `, ${lock}` : ""}`}
       title={text}
       className={cn(
-        "ui-frame-inset relative flex w-full max-w-[3.75rem] max-sm:max-w-none min-w-0 flex-col items-center gap-0.5 rounded-lg border p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed",
+        "ui-frame-inset relative flex w-full max-w-[3.75rem] min-w-0 flex-col items-center gap-0.5 rounded-lg border p-1 text-on-wood transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed",
         owned === "now" ? "border-frame-gold-hi" : "border-frame-line",
       )}
     >
@@ -158,9 +160,12 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
   const log = useGameLog(state, matchId);
   const [logOpen, setLogOpen] = useState(false);
   // Từ 1280px (Shan 13/12/2026): bàn giữa cao bằng khung, các nhà hai bên, lệnh của lượt nằm trong lòng bàn.
-  const wide = useMediaQuery(DESKTOP_FIT_QUERY);
-  // Điện thoại: ô không ghi tên và giá, nên khi phải chọn ô thì chạm lần đầu mở thẻ thông tin, nút trong thẻ (hay chạm lần nữa) mới chọn.
-  const phone = useMediaQuery(PHONE_QUERY);
+  const desktop = useMediaQuery(DESKTOP_FIT_QUERY);
+  // Điện thoại luôn nằm ngang (LandscapePlay), dùng cùng bàn nghiêng. Ô nhỏ, nên khi phải chọn ô thì chạm lần đầu mở thẻ thông tin,
+  // nút trong thẻ (hay chạm lần nữa) mới chọn.
+  const phone = useLandscapePlay();
+  const wide = desktop || phone;
+  const { go } = useScene();
   const pb = usePlayback(state, me === undefined ? controls : (seat) => seat === me);
   useEffect(() => onPlaying?.(pb.playing), [pb.playing, onPlaying]);
   const ph = state.phase;
@@ -371,7 +376,7 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
     const corner = (i: number) => {
       const left = i < half;
       const top = (left ? i : i - half) === 0;
-      return cn("absolute z-20 w-[min(15rem,22cqw)]", left ? "left-0" : "right-0", top ? "top-0" : "bottom-0");
+      return cn("absolute z-20", phone ? "w-[min(12rem,25cqw)]" : "w-[min(15rem,22cqw)]", left ? "left-0" : "right-0", top ? "top-0" : "bottom-0");
     };
     const idle = !buttons;
     return (
@@ -382,7 +387,7 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         {omenCard}
         <ul aria-label="Các nhà">
           {seats.map((i) => (
-            <SeatCard key={i} state={pb.view} seat={i} me={me} timer={!pb.playing && i === seat ? timer : undefined} run={pb.run?.seat === i ? pb.run : undefined} className={corner(i)} />
+            <SeatCard key={i} state={pb.view} seat={i} me={me} timer={!pb.playing && i === seat ? timer : undefined} run={pb.run?.seat === i ? pb.run : undefined} compact={phone} className={corner(i)} />
           ))}
         </ul>
         {/* Bảng lệnh nổi phẳng giữa lòng bàn, không nghiêng theo bàn (Shan 13/12/2026). */}
@@ -396,12 +401,18 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
                 </div>
         </div>
         {/* Thông tin ô đang xem: thẻ riêng ở khoảng trống bên phải giữa hai thẻ nhà (Shan 23/12/2026). */}
-        {tileCard("absolute right-0 top-1/2 z-30 w-[min(17rem,24cqw)] min-w-52 -translate-y-1/2 shadow-lg")}
+        {tileCard(cn("absolute top-1/2 z-40 -translate-y-1/2 shadow-lg", phone ? "left-1/2 max-h-full w-[min(19rem,60cqw)] -translate-x-1/2 overflow-y-auto" : "right-0 z-30 w-[min(17rem,24cqw)] min-w-52"))}
         {opening}
         {/* Thao tác phụ ra khỏi bảng lệnh, nằm ở khoảng trống bên trái giữa hai thẻ nhà (Shan 14/12/2026: bảng giữa chỉ còn xúc xắc
             và lệnh lượt). Một hàng nút icon, để thẻ nhà nhiều dãy đất cao lên cũng không bị che (23/12/2026).
             Cửa sổ thấp thì hai thẻ nhà gần chạm nhau, hàng nút dời sang góc trống cạnh thẻ trên. */}
-        <div className="absolute top-1/2 left-0 z-20 flex -translate-y-1/2 gap-2 [@media(max-height:760px)]:top-0 [@media(max-height:760px)]:left-[18rem] [@media(max-height:760px)]:translate-y-0" role="toolbar" aria-label="Thao tác">
+        <div className={cn("absolute left-0 z-20 flex", phone ? "top-[3.75rem] gap-1" : "top-1/2 -translate-y-1/2 gap-2 [@media(max-height:760px)]:top-0 [@media(max-height:760px)]:left-[18rem] [@media(max-height:760px)]:translate-y-0")} role="toolbar" aria-label="Thao tác">
+          {/* Vùng chơi điện thoại phủ kín màn, che nút nhà ở đầu trang; ván dở vẫn được giữ. */}
+          {phone && (
+            <Button variant="secondary" size="icon" title="Về Chiến Trường" aria-label="Về Chiến Trường" onClick={() => go("MENU")}>
+              <HomeIcon className="size-5" aria-hidden />
+            </Button>
+          )}
           <Button variant="secondary" size="icon" title="Nhật ký" aria-label="Nhật ký" aria-haspopup="dialog" onClick={() => setLogOpen(true)}>
             <ScrollTextIcon className="size-5" aria-hidden />
           </Button>
@@ -414,27 +425,17 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
     );
   }
 
-  // Điện thoại (Shan 17/12/2026): lời hỏi, xúc xắc và lệnh của lượt nằm gọn trong lòng bàn, không đè lên các ô. Từ 640px giữ
-  // khung lệnh cạnh bàn như cũ.
-  const phoneCenter = (
-    <div className="flex size-full min-h-0 flex-col items-center justify-center gap-1.5 overflow-y-auto text-center text-on-wood sm:hidden [&_[role=group]]:gap-1">
-      {dice()}
-      <p aria-hidden className="text-sm font-semibold leading-snug">{pb.playing && lines[0] ? lines[0].text : prompt}</p>
-      {status && <div className="text-caption text-on-wood-soft">{status}</div>}
-      {buttons && <div className="flex w-full flex-wrap items-center justify-center gap-1.5">{buttons}</div>}
-    </div>
-  );
   return (
     <div className="relative flex flex-col gap-3 lg:flex-row lg:items-start" onClick={dismiss}>
       <div className="relative mx-auto w-full max-w-[min(var(--dtk-narrow-board,100%),46rem)] lg:flex-1">
         <Board state={pb.view} pickable={pickable} selected={selected} marked={new Set(selling)} onTile={tap}
-          center={<>{phoneCenter}<div className="contents max-sm:hidden">{center}</div></>} />
+          center={center} />
         {omenCard}
         {opening}
       </div>
       <div className="flex w-full flex-col gap-3 lg:w-80 lg:shrink-0">
         <p role="status" aria-live="polite" className="sr-only">{prompt}</p>
-        <section className="ui-frame-inset flex flex-col gap-2 p-3 max-sm:hidden" aria-label="Lượt hiện tại">
+        <section className="ui-frame-inset flex flex-col gap-2 p-3" aria-label="Lượt hiện tại">
           <div className="flex items-start justify-between gap-2">
             <p aria-hidden className="min-w-0 font-semibold text-on-wood">{prompt}</p>
             {/* Máy tính bảng: nút đầu hàng đứng cạnh lời hỏi để không phải cuộn xuống dưới danh sách nhà (Shan 23/12/2026). */}
@@ -445,7 +446,6 @@ export function Table({ state, matchId, controls, onAction, busy = false, status
         </section>
         {tileCard()}
         <PlayersPanel state={pb.view} me={me} timer={pb.playing ? undefined : timer} run={pb.run ?? undefined} />
-        {toolbar && <div className="flex flex-wrap gap-2 sm:hidden" role="toolbar" aria-label="Thao tác">{toolbar}</div>}
         <section className="ui-frame-inset p-3" aria-label="Nhật ký ván">
           <h2 className="mb-1 text-caption font-semibold text-frame-gold">Nhật ký</h2>
           <LogList lines={lines} />
@@ -479,11 +479,30 @@ interface SeatTimer {
 }
 
 /** Thẻ một nhà cạnh bàn (từ 1280px): chân dung viền màu nhà, tiền, tài sản, số ô, chấm màu các dãy đất đang giữ. */
-function SeatCard({ state, seat, me, timer, run, className }: { state: DtkState; seat: number; me?: number; timer?: SeatTimer; run?: PlayRun; className?: string }) {
+function SeatCard({ state, seat, me, timer, run, compact = false, className }: { state: DtkState; seat: number; me?: number; timer?: SeatTimer; run?: PlayRun; /** Điện thoại nằm ngang: chỉ còn chân dung, tên, tiền và số ô. */ compact?: boolean; className?: string }) {
   const pl = state.players[seat]!;
   const active = state.turn === seat && state.phase.k !== "ended";
   const hex = colorHex(colorOf(state, seat));
   const owned = ownedTiles(state, seat);
+  if (compact)
+    return (
+      <li
+        className={cn("ui-frame-inset flex items-center gap-2 p-1.5", pl.out && "opacity-50", active && "dtk-seat--active ring-2 ring-frame-gold", className)}
+        style={{ borderTop: `3px solid ${hex}`, "--seat": hex } as CSSProperties}
+        data-active={active || undefined}
+      >
+        {run ? <TurnRun key={run.key} ms={run.ms} /> : timer && <TurnRing {...timer} />}
+        <span className="shrink-0 rounded-full p-0.5" style={{ background: hex }}>
+          <SeatFace state={state} seat={seat} me={me} className="size-8 text-sm" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm leading-tight font-semibold text-on-wood">{me === seat ? "Bạn" : pl.name}{active && <span className="sr-only">, tới lượt</span>}</p>
+          <p className="truncate text-caption leading-tight text-on-wood-soft">
+            {pl.out ? "Đã phá sản" : <><b className="tabular-nums text-frame-gold">{money(pl.cash)}</b>, {owned.length} ô</>}
+          </p>
+        </div>
+      </li>
+    );
   const regions = [...new Set(owned.flatMap((i) => { const t = TILES[i]!; return t.kind === "land" ? [t.region] : []; }))].sort((a, b) => a - b);
   return (
     <li

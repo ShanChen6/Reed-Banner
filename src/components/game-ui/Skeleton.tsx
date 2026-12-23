@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { OrnateFrame } from "./OrnateFrame";
 
@@ -10,8 +10,8 @@ import { OrnateFrame } from "./OrnateFrame";
  * Một khối xương. Kích thước đặt bằng className (h-*, w-*). `inset`: khối tối như ô lõm, dùng cho thẻ, chip và nút nằm
  * thẳng trên mặt gỗ sáng của khung màn (khối thường cùng màu gỗ nên chìm mất).
  */
-export function Skeleton({ className, inset }: { className?: string; inset?: boolean }) {
-  return <span aria-hidden className={cn("ui-skeleton", inset && "ui-skeleton--inset", className)} />;
+export function Skeleton({ className, inset, style }: { className?: string; inset?: boolean; style?: CSSProperties }) {
+  return <span aria-hidden style={style} className={cn("ui-skeleton", inset && "ui-skeleton--inset", className)} />;
 }
 
 /** Dòng chữ đang tải đặt ngay trong câu (ô hạng, số liệu): cao bằng một dòng chữ. */
@@ -143,7 +143,7 @@ export function ModeSkeleton({ label = "Đang tải…", title, chips = 2, tabs 
                 const last = guideTab && i === tabs - 1;
                 return (
                   <Skeleton key={i} inset className={cn("h-11 flex-1", ruled ? last && "max-sm:w-11 max-sm:flex-none" : "landscape-short:flex-none",
-                    !ruled && (i > 0 ? "max-sm:w-11 max-sm:flex-none" : tabs > 2 && "max-sm:w-32 max-sm:flex-none"), !ruled && last && "max-sm:ml-auto")} />
+                    !ruled && (last ? "max-sm:w-11 max-sm:flex-none" : tabs > 4 && "max-sm:w-32 max-sm:flex-none"))} />
                 );
               })}
             </div>

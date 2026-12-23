@@ -7,10 +7,12 @@ import type { ReactNode } from "react";
 import { ELEMENTS, type Element } from "@/core";
 import { BLACK, KOMI, WHITE, type Color, type Mode, type Score } from "@/core/co-vay";
 import { ChoiceChip } from "@/components/ui";
+import { IconDropdown } from "@/components/ui/IconDropdown";
+import { cn } from "@/lib/cn";
 import { LANDSCAPE_PHONE, useMediaQuery } from "@/lib/useMediaQuery";
 import { usePlayCardExpanded } from "../PlayCard";
 import { ELEMENT_NAME } from "../battle/labels";
-import { formatClock } from "../tam-quan-ky/parts";
+import { PICK_ROW, formatClock } from "../tam-quan-ky/parts";
 import { OrbIcon } from "./Board";
 import { THEME, panelArt } from "./theme";
 
@@ -27,10 +29,12 @@ export const sideOrder = (c: Color) => (c === BLACK ? "đi trước" : "đi sau"
 /** Bảy quả cầu nguyên tố để chọn hệ. `taken` là hệ bên kia đã chọn (không chọn trùng). */
 export function ElementPicker({ label, value, taken, onChange, row = false }: { label: string; value: Element; taken?: Element; onChange: (e: Element) => void; row?: boolean }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={PICK_ROW}>
       <h2 className="ui-title-on-wood font-bold">{label}</h2>
+      <IconDropdown label={label} value={value} showLabel floating alignEnd className="sm:hidden" onChange={onChange}
+        options={ELEMENTS.map((e) => ({ value: e, label: ELEMENT_NAME[e], icon: <OrbIcon element={e} />, disabled: e === taken }))} />
       {/* `row`: sảnh chờ vừa khung, bảy hệ một hàng (Shan 13/12/2026). */}
-      <div className={row ? "grid grid-cols-7 gap-1.5" : "flex flex-wrap gap-2"} role="group" aria-label={label}>
+      <div className={cn("max-sm:hidden", row ? "grid grid-cols-7 gap-1.5" : "flex flex-wrap gap-2")} role="group" aria-label={label}>
         {ELEMENTS.map((e) => (
           <ChoiceChip key={e} selected={e === value} disabled={e === taken} size={row ? "sm" : "md"} className={row ? "justify-center gap-1.5 px-1" : undefined} onClick={() => onChange(e)} title={e === taken ? "Bên kia đã chọn hệ này" : undefined}>
             <OrbIcon element={e} className={row ? "size-6" : "size-7"} />
@@ -79,10 +83,10 @@ export function PlayerCard({ element, color, name, portrait, captures, active, s
       </div>
       <div className={`relative min-w-0 [text-shadow:0_1px_3px_rgb(0_0_0/0.9)] ${tall ? "flex w-full flex-col items-center gap-1" : "flex-1"}`}>
         <p className={`flex items-center gap-2 font-semibold ${tall ? "justify-center text-lg" : ""}`}>
-          {portrait}
+          <span className={cn("contents", !tall && "max-sm:hidden")}>{portrait}</span>
           <span className="truncate">{name}</span>
         </p>
-        <p className="text-caption opacity-90">
+        <p className={cn("text-caption opacity-90", !tall && "max-sm:sr-only")}>
           Hệ {ELEMENT_NAME[element]}, {sideOrder(color)}
         </p>
         {tall && (
@@ -90,8 +94,8 @@ export function PlayerCard({ element, color, name, portrait, captures, active, s
             Bắt được <b className="tabular-nums">{captures}</b> quân
           </p>
         )}
-        {!tall && <p className="text-caption opacity-90">Bắt {captures} quân</p>}
-        {status && <p className={`w-fit rounded-full bg-black/70 px-2.5 py-0.5 font-semibold text-frame-gold ${tall ? "mt-1" : "mt-0.5 text-caption"}`}>{status}</p>}
+        {!tall && <p className={cn("text-caption opacity-90", status && "max-sm:hidden")}>Bắt {captures} quân</p>}
+        {status && <p className={`w-fit max-w-full truncate rounded-full bg-black/70 px-2.5 py-0.5 font-semibold text-frame-gold ${tall ? "mt-1" : "mt-0.5 text-caption"}`}>{status}</p>}
       </div>
       {clock !== undefined && (
         <span className={`relative rounded-control bg-black/40 px-2 py-0.5 font-mono tabular-nums [text-shadow:0_1px_2px_rgb(0_0_0/0.7)] ${tall ? "mt-auto text-2xl" : "text-lg"}`}>{formatClock(clock)}</span>

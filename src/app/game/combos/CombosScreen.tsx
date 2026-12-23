@@ -112,6 +112,7 @@ export default function CombosScreen() {
       onSelect={pick}
       pageSize={15}
       fit
+      remember="combos"
     />
   );
   const pickerHint = "Tướng có nhiều liên kết với đội đang chọn xếp lên trước. Đinh Bộ Lĩnh hiện ở mọi bộ lọc; bấm ông khi đang lọc hệ, nghề thì ông mang đúng hệ, nghề đó.";
@@ -215,7 +216,7 @@ export default function CombosScreen() {
           <SectionTitle description="Chiêu phát tín hiệu khi có tác dụng thực (phá giáp, khống chế, hồi máu…); bị động của đồng đội bắt tín hiệu để truy kích.">
             Liên kết trong đội
           </SectionTitle>
-          <div className="ui-scroll-fade flex flex-col gap-3 xl:-mr-2 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-2">
+          <div className="ui-scroll-fade ui-scroll-col flex flex-col gap-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain">
           {team.length < 2 ? (
             <p className="text-sm text-on-wood-soft">Chọn ít nhất một đồng đội để xem liên kết.</p>
           ) : (

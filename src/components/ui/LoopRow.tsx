@@ -13,11 +13,13 @@ export interface LoopRowProps extends Omit<HTMLAttributes<HTMLDivElement>, "chil
   readonly render: (copy: boolean) => ReactNode;
   /** Giá trị đang chọn: đổi thì cuộn mục đang chọn (aria-selected/aria-pressed/aria-current) vào giữa. */
   readonly selected?: string | number | null;
+  /** false: hàng tràn thì chỉ cuộn ngang, không nối vòng (hàng thẻ của màn: thẻ đầu luôn ở mép trái). */
+  readonly loops?: boolean;
 }
 
 const SELECTED = '[aria-selected="true"],[aria-pressed="true"],[aria-current="true"],[aria-current="page"]';
 
-export function LoopRow({ render, selected, className, ...props }: LoopRowProps) {
+export function LoopRow({ render, selected, loops = true, className, ...props }: LoopRowProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [loop, setLoop] = useState(false);
 
@@ -48,8 +50,8 @@ export function LoopRow({ render, selected, className, ...props }: LoopRowProps)
     const last = items?.[items.length - 1];
     if (!row || !first || !last) return;
     const width = last.offsetLeft + last.offsetWidth - first.offsetLeft;
-    setLoop((on) => (on ? width >= row.clientWidth - 8 : width > row.clientWidth + 1));
-  }, []);
+    if (loops) setLoop((on) => (on ? width >= row.clientWidth - 8 : width > row.clientWidth + 1));
+  }, [loops]);
   useLayoutEffect(() => {
     const row = ref.current;
     if (!row) return;

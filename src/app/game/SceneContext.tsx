@@ -32,7 +32,9 @@ export function useScene(): SceneApi {
 /** Đẩy đường dẫn phân cảnh lên thanh địa chỉ mà không tải lại trang. */
 export function pushScenePath(href: string) {
   window.history.pushState(null, "", href);
-  window.scrollTo(0, 0);
+  // Về đầu trang NGAY: <html> đặt scroll-smooth nên gọi trơn thì trình duyệt cuộn dần nửa giây tới một giây, lúc đó lăn
+  // chuột xuống bị kéo ngược lên, cảm giác màn bị khựng (Shan 23/12/2026).
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 }
 
 export function isScenePath(href: string): boolean {

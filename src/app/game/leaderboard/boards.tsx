@@ -11,7 +11,7 @@ import { RankBoard } from "./RankBoard";
 export interface SeasonBoardResponse {
   readonly board?: string;
   readonly season?: string;
-  readonly top?: readonly { readonly rank: number; readonly name: string; readonly mine: boolean; readonly score: number }[];
+  readonly top?: readonly { readonly rank: number; readonly name: string; readonly avatar?: string | null; readonly mine: boolean; readonly score: number }[];
   readonly mine?: { readonly rank: number; readonly score: number } | null;
   readonly error?: string;
 }
@@ -21,6 +21,7 @@ export interface DestinyBoardResponse {
   readonly entries?: readonly {
     readonly rank: number;
     readonly name: string;
+    readonly avatar?: string | null;
     readonly mine: boolean;
     readonly clearedFloor: number;
     readonly totalTurns: number;
@@ -31,7 +32,7 @@ export interface DestinyBoardResponse {
 
 export interface TtkBoardResponse {
   readonly week?: string;
-  readonly top?: readonly { readonly rank: number; readonly name: string; readonly mine: boolean; readonly points: number; readonly unitsSpent: number }[];
+  readonly top?: readonly { readonly rank: number; readonly name: string; readonly avatar?: string | null; readonly mine: boolean; readonly points: number; readonly unitsSpent: number }[];
   readonly mine?: { readonly rank: number; readonly points: number; readonly unitsSpent: number } | null;
   readonly error?: string;
 }
@@ -62,8 +63,8 @@ export function BoardEmpty({ children }: { children: ReactNode }) {
 export function BoardColumns({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
     <div className="ui-board-cols grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
-      <div className="ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto xl:gap-3.5">{left}</div>
-      <div className="ui-scroll-fade flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto xl:gap-3.5">{right}</div>
+      <div className="ui-scroll-fade ui-scroll-col flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto xl:gap-3.5">{left}</div>
+      <div className="ui-scroll-fade ui-scroll-col flex min-w-0 flex-col gap-4 xl:min-h-0 xl:overflow-y-auto xl:gap-3.5">{right}</div>
     </div>
   );
 }
@@ -134,7 +135,7 @@ export function SeasonBoardPanel({ board, myExtra, title = "Công trạng mùa n
         <BoardEmpty>Bảng mùa này còn trống, chưa ai ghi danh. Chúa công hãy là người đầu tiên lưu tên.</BoardEmpty>
       ) : (
         <RankBoard
-          entries={data.top.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, mine: r.mine, score: seasonScore(board, r.score) }))}
+          entries={data.top.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, avatar: r.avatar, mine: r.mine, score: seasonScore(board, r.score) }))}
           mine={data.mine ? { rank: data.mine.rank, score: seasonScore(board, data.mine.score) } : { rank: null, score: null }}
           myExtra={myExtra}
         />
@@ -155,7 +156,7 @@ export function DestinyBoardPanel() {
         <BoardEmpty>Chu kỳ này chưa ai ghi danh. Chúa công hãy là người đầu tiên lưu tên.</BoardEmpty>
       ) : (
         <RankBoard
-          entries={data.entries.map((e) => ({ rank: e.rank, name: e.name, mine: e.mine, score: `Tầng ${e.clearedFloor}`, detail: `${e.totalTurns} lượt đánh` }))}
+          entries={data.entries.map((e) => ({ rank: e.rank, name: e.name, avatar: e.avatar, mine: e.mine, score: `Tầng ${e.clearedFloor}`, detail: `${e.totalTurns} lượt đánh` }))}
           mine={data.mine ? { rank: data.mine.rank, score: `Tầng ${data.mine.clearedFloor}` } : { rank: null, score: null }}
         />
       )}
@@ -174,7 +175,7 @@ export function TtkBoard({ data }: { data: TtkBoardResponse | null }) {
         <BoardEmpty>Tuần này chưa ai ghép ra tướng đề cử. Chúa công hãy là người đầu tiên.</BoardEmpty>
       ) : (
         <RankBoard
-          entries={data.top.map((r) => ({ rank: r.rank, name: r.name, mine: r.mine, score: `${r.points} điểm`, detail: `tiêu ${r.unitsSpent} nguyên tố` }))}
+          entries={data.top.map((r) => ({ rank: r.rank, name: r.name, avatar: r.avatar, mine: r.mine, score: `${r.points} điểm`, detail: `tiêu ${r.unitsSpent} nguyên tố` }))}
           mine={data.mine ? { rank: data.mine.rank, score: `${data.mine.points} điểm` } : { rank: null, score: null }}
         />
       )}

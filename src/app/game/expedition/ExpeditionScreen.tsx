@@ -3,11 +3,13 @@
 // Viễn Chinh: chọn sa bàn và bậc, chia 6 tướng làm hai đạo, rồi điều quân trên sa bàn. Mọi luật chạy ở server
 // (/api/expedition); màn này chỉ hiển thị và gửi ý định. Luật: docs/02-game-modes/expedition/01-vien-chinh-gdd.md.
 
+import { filterHeroes, HeroFilterRow, useHeroFilter } from "../arena/HeroFilterBar";
+import { IconDropdown } from "@/components/ui/IconDropdown";
 import { requestJson, postJson } from "../api";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type RefCallback } from "react";
 import { ModeBanner, ModeScreen, StepScreen, SurrenderButton } from "@/components/game-ui";
-import { Alert, Button, ChoiceChip, choiceVariants, XIcon } from "@/components/ui";
-import { LockIcon, MapIcon } from "@/components/ui/icons";
+import { Alert, Button, choiceVariants, XIcon } from "@/components/ui";
+import { FlagIcon, LockIcon, MapIcon } from "@/components/ui/icons";
 import { HeroArt, HeroBuildBadges } from "../art/HeroPickCard";
 import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import {
@@ -41,7 +43,7 @@ import { DIFFICULTY_NAME, ELEMENT_NAME, SLOT_NAME, TIER_COLOR_NAME } from "../ba
 import { useScene } from "../SceneContext";
 import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
 import { SceneSkeleton } from "../SceneSkeleton";
-import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
+import { PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import { PlayCard } from "../PlayCard";
 import HeroGrid from "../arena/HeroGrid";
 
@@ -313,65 +315,63 @@ export default function ExpeditionScreen() {
 
   return (
     <ModeScreen card fit="scroll" label="Viễn Chinh">
-      <div className="flex min-w-0 flex-col gap-5 xl:min-h-0 xl:flex-1 xl:gap-[inherit]">
-        <ModeBanner fit
-          title="Viễn Chinh"
-          kicker="Hai đạo quân trên sa bàn"
-          art="/art/home/campaign.webp"
-          description="Chia sáu tướng làm hai đạo. Mỗi ngày một đạo tiến một ô, đạo kia nghỉ hồi sức. Giặc tăng viện theo ngày; đứng kề ô bị đánh thì hai đạo giáp công. Chiếm thành đích trước khi hết ngày."
+      <ModeBanner fit
+        title="Viễn Chinh"
+        kicker="Hai đạo quân trên sa bàn"
+        art="/art/home/campaign.webp"
+        description="Chia sáu tướng làm hai đạo. Mỗi ngày một đạo tiến một ô, đạo kia nghỉ hồi sức. Giặc tăng viện theo ngày; đứng kề ô bị đánh thì hai đạo giáp công. Chiếm thành đích trước khi hết ngày."
+      />
+      <ModeGuideTabs fit scene="EXPEDITION" playLabel="Hành quân" playIcon={MapIcon}>
+
+      {message && <Alert>{message}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
+
+      {active && run ? (
+        <PlayCard live label="Sa bàn Viễn Chinh" className="exp-play">
+        <RunView
+          run={run}
+          map={mapOf(run.map)}
+          encounters={overview.encounters}
+          visible={overview.visible}
+          scenario={overview.scenario}
+          army={army}
+          setArmy={(a) => { setArmy(a); setTarget(null); }}
+          target={target}
+          setTarget={setTarget}
+          busy={busy}
+          onMarch={(to) => void act("/api/expedition/march", { army, to })}
+          onCamp={() => void act("/api/expedition/camp")}
+          onScout={() => void act("/api/expedition/scout", { army })}
+          onCounter={(a) => void act("/api/expedition/march", { army: a, to: run.armies[a].at })}
+          onAbandon={() => void act("/api/expedition/abandon")}
+          onResume={() => void act("/api/expedition/march", { army: run.battle?.army ?? 0, to: run.battle?.node ?? "" })}
         />
-        <ModeGuideTabs fit scene="EXPEDITION" playLabel="Hành quân" playIcon={MapIcon}>
-
-        {message && <Alert>{message}</Alert>}
-        {notice && <Alert tone="success">{notice}</Alert>}
-
-        {active && run ? (
-          <PlayCard live label="Sa bàn Viễn Chinh" className="exp-play">
-          <RunView
-            run={run}
-            map={mapOf(run.map)}
-            encounters={overview.encounters}
-            visible={overview.visible}
-            scenario={overview.scenario}
-            army={army}
-            setArmy={(a) => { setArmy(a); setTarget(null); }}
-            target={target}
-            setTarget={setTarget}
-            busy={busy}
-            onMarch={(to) => void act("/api/expedition/march", { army, to })}
-            onCamp={() => void act("/api/expedition/camp")}
-            onScout={() => void act("/api/expedition/scout", { army })}
-            onCounter={(a) => void act("/api/expedition/march", { army: a, to: run.armies[a].at })}
-            onAbandon={() => void act("/api/expedition/abandon")}
-            onResume={() => void act("/api/expedition/march", { army: run.battle?.army ?? 0, to: run.battle?.node ?? "" })}
-          />
-          </PlayCard>
-        ) : run?.result && !setup ? (
-          <ResultView run={run} map={mapOf(run.map)} result={run.result} onNew={() => setSetup(true)} />
-        ) : (
-          <SetupView
-            maps={overview.maps}
-            mapId={mapId}
-            setMapId={(id) => { setMapId(id); setTier(1); }}
-            tier={tier}
-            setTier={setTier}
-            owned={owned}
-            profile={profile}
-            main={main}
-            second={second}
-            setMain={setMain}
-            setSecond={setSecond}
-            busy={busy}
-            runsLeft={overview.runsLeft}
-            runsPerDay={overview.runsPerDay}
-            onStart={async () => {
-              const r = await act("/api/expedition/run", { map: mapId, tier, main, second });
-              if (r) { setSetup(false); setArmy(0); }
-            }}
-          />
-        )}
-        </ModeGuideTabs>
-      </div>
+        </PlayCard>
+      ) : run?.result && !setup ? (
+        <ResultView run={run} map={mapOf(run.map)} result={run.result} onNew={() => setSetup(true)} />
+      ) : (
+        <SetupView
+          maps={overview.maps}
+          mapId={mapId}
+          setMapId={(id) => { setMapId(id); setTier(1); }}
+          tier={tier}
+          setTier={setTier}
+          owned={owned}
+          profile={profile}
+          main={main}
+          second={second}
+          setMain={setMain}
+          setSecond={setSecond}
+          busy={busy}
+          runsLeft={overview.runsLeft}
+          runsPerDay={overview.runsPerDay}
+          onStart={async () => {
+            const r = await act("/api/expedition/run", { map: mapId, tier, main, second });
+            if (r) { setSetup(false); setArmy(0); }
+          }}
+        />
+      )}
+      </ModeGuideTabs>
     </ModeScreen>
   );
 }
@@ -411,7 +411,7 @@ function SetupView(props: {
   // dải mở màn chia quân toàn phần (StepScreen). Nút Xuất quân dính đáy.
   const phone = useMediaQuery(PHONE_QUERY);
   const [teamOpen, setTeamOpen] = useState(false);
-  const [heroElement, setHeroElement] = useState<Element | null>(null);
+  const [phoneFilter, setPhoneFilter] = useHeroFilter();
 
   const [armyFilter, setArmyFilter] = useState<ArmyFilter>("all");
   // Lưới tướng: cấp cao trước, rồi theo tên.
@@ -451,6 +451,7 @@ function SetupView(props: {
     <HeroGrid
       fit={fit}
       label="Tướng đi viễn chinh"
+      remember="expedition"
       items={heroes}
       selected={null}
       isSelected={(id) => main.includes(id) || second.includes(id)}
@@ -468,13 +469,8 @@ function SetupView(props: {
       }}
       extraFilter={{
         node: (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo đạo quân">
-            {ARMY_FILTERS.map((f) => (
-              <ChoiceChip key={f.value} selected={armyFilter === f.value} onClick={() => setArmyFilter(f.value)}>
-                {f.label}
-              </ChoiceChip>
-            ))}
-          </div>
+          <IconDropdown showLabel alignEnd className="hero-filter__pick" label="Lọc theo đạo quân" value={armyFilter} onChange={setArmyFilter}
+            options={ARMY_FILTERS.map((f) => ({ ...f, icon: <FlagIcon style={{ color: f.value === "main" ? ARMY_COLOR[0] : f.value === "second" ? ARMY_COLOR[1] : undefined }} /> }))} />
         ),
         matches: (id) =>
           armyFilter === "all" ? true
@@ -533,7 +529,7 @@ function SetupView(props: {
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-4 landscape-short:gap-2">
         <section className="ui-frame flex min-h-0 flex-col gap-3 p-4 landscape-short:gap-2 landscape-short:p-2.5" aria-labelledby="exp-maps-title">
           <h2 id="exp-maps-title" className="font-serif text-xl font-bold landscape-short:sr-only">Sa bàn</h2>
-          <ul className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+          <ul className="ui-scroll-fade ui-scroll-col flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
             {maps.map((m) => {
               const best = Math.max(0, ...m.tiers.filter((t) => t.stars > 0).map((t) => t.tier));
               return (
@@ -719,7 +715,7 @@ function SetupView(props: {
                   </div>
                 );
               })}
-              <PhoneElementFilter element={heroElement} onElement={setHeroElement} />
+              <HeroFilterRow filter={phoneFilter} onChange={setPhoneFilter} />
             </>
           }
           footer={
@@ -734,7 +730,7 @@ function SetupView(props: {
             </>
           }>
           <PhoneHeroGrid label="Tướng đi viễn chinh" empty={heroes.length === 0 && "Chưa có tướng nào."}>
-            {heroes.filter((h) => !heroElement || h.element === heroElement).map((h) => {
+            {filterHeroes(heroes, phoneFilter.query, phoneFilter.element, phoneFilter.profession).map((h) => {
               const where = whereOf(h.id);
               return (
                 <PhoneHeroTile key={h.id} id={h.id} name={h.name} element={h.element} profession={h.profession}
@@ -895,6 +891,17 @@ function NodeLabel({ x, y, text }: { x: number; y: number; text: string }) {
   return <text x={tx} y={y} textAnchor={anchor} fontSize="2.2" fill="#f3dfae" style={LABEL_HALO}>{text}</text>;
 }
 
+/** Sa bàn vẽ theo khung 100 × 60; các ô có toạ độ trong khung đó. */
+const SAND_H = 60;
+const SAND_H_MIN = 44;
+const SAND_H_MAX = 82;
+
+/** Góc sa bàn không có ô nào, để đặt tên ải và ngày mà không che ô, cờ hay chữ. Ưu tiên góc dưới bên phải. */
+function tagCorner(map: MapView): "br" | "tr" | "bl" {
+  const free = (corner: "br" | "bl") => !map.nodes.some((n) => (corner === "br" ? n.x > 60 : n.x < 40) && n.y > 44);
+  return free("br") ? "br" : free("bl") ? "bl" : "tr";
+}
+
 function SandTable(props: {
   run: Omit<ExpeditionRun, "seed">;
   map: MapView;
@@ -905,14 +912,36 @@ function SandTable(props: {
   setArmy: (a: ArmyIndex) => void;
   setTarget: (id: string | null) => void;
 }) {
-  const { run, map, seen, army, target, reachable } = props;
+  const { run, seen, army, target, reachable } = props;
+  // Sa bàn lấp kín khung chứa (Shan 23/12/2026: phóng to còn nhiều chỗ trống): đo tỉ lệ khung rồi kéo tranh và dời các ô
+  // theo chiều dọc cho khớp; chữ, cờ, ký hiệu giữ nguyên hình. Quá lệch thì dừng ở mức còn tự nhiên.
+  const [h, setH] = useState(SAND_H);
+  // Khung hẹp (điện thoại): phóng ô, cờ và chữ lên quanh tâm ô để đọc và chạm được (Shan 23/12/2026).
+  const [zoom, setZoom] = useState(1);
+  const fill = useCallback<RefCallback<HTMLDivElement>>((box) => {
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth > 0 && box.clientHeight > 0) {
+        setZoom(Math.round(Math.min(1.35, Math.max(1, 560 / box.clientWidth)) * 100) / 100);
+        setH(Math.round(Math.min(SAND_H_MAX, Math.max(SAND_H_MIN, (100 * box.clientHeight) / box.clientWidth)) * 10) / 10);
+      }
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+  const map = useMemo(
+    () => ({ ...props.map, nodes: props.map.nodes.map((n) => ({ ...n, y: (n.y * h) / SAND_H })) }),
+    [props.map, h],
+  );
   const byId = (id: string) => map.nodes.find((n) => n.id === id)!;
+  const around = (n: { x: number; y: number }) => (zoom === 1 ? undefined : `translate(${n.x} ${n.y}) scale(${zoom}) translate(${-n.x} ${-n.y})`);
   const selected = run.armies[army];
   const canFight = (a: ArmyIndex) => run.armies[a].ids.some((id) => (run.armies[a].fighters[id]?.hp ?? 0) > 0);
   const citadel = byId(map.citadel);
   const fogId = `exp-fog-${map.id}`;
   return (
-    <svg viewBox="0 0 100 60" className="exp-sand w-full overflow-hidden rounded-lg border border-frame-line bg-wood-lo" role="group" aria-label={`Sa bàn ${map.name}`}>
+    <div ref={fill} className="exp-sand-box">
+    <svg viewBox={`0 0 100 ${h}`} className="exp-sand" role="group" aria-label={`Sa bàn ${map.name}`}>
       <defs>
         <radialGradient id={`${fogId}-hole`}>
           <stop offset="45%" stopColor="#000" />
@@ -922,14 +951,14 @@ function SandTable(props: {
           <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="7" />
           <feColorMatrix values="0 0 0 0 0.86  0 0 0 0 0.79  0 0 0 0 0.66  0 0 0 0.9 0.15" />
         </filter>
-        <mask id={`${fogId}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="60">
-          <rect width="100" height="60" fill="#fff" />
+        <mask id={`${fogId}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height={h}>
+          <rect width="100" height={h} fill="#fff" />
           {map.nodes.filter((n) => seen.has(n.id)).map((n) => (
             <circle key={n.id} cx={n.x} cy={n.y} r={10} fill={`url(#${fogId}-hole)`} />
           ))}
         </mask>
       </defs>
-      <MapArt map={map} />
+      <g transform={`scale(1 ${h / SAND_H})`}><MapArt map={map} /></g>
       {/* Đường đi: chỉ vẽ đường có ít nhất một đầu đã thấy; phần chạy vào sương bị sương phủ. */}
       {map.edges.map(([a, b, kind]) => {
         if (!seen.has(a) && !seen.has(b)) return null;
@@ -958,11 +987,11 @@ function SandTable(props: {
       })}
       {/* Sương mù: phủ cả sa bàn, khoét lỗ mờ quanh các ô đang thấy. */}
       <g mask={`url(#${fogId}-mask)`} pointerEvents="none">
-        <rect width="100" height="60" fill="#2a2118" fillOpacity="0.72" />
-        <rect width="100" height="60" filter={`url(#${fogId}-cloud)`} opacity="0.55" />
+        <rect width="100" height={h} fill="#2a2118" fillOpacity="0.72" />
+        <rect width="100" height={h} filter={`url(#${fogId}-cloud)`} opacity="0.55" />
       </g>
       {!seen.has(citadel.id) && (
-        <g aria-label={`${citadel.name}: thành đích, chưa trinh sát`} opacity={0.85}>
+        <g aria-label={`${citadel.name}: thành đích, chưa trinh sát`} opacity={0.85} transform={around(citadel)}>
           <circle cx={citadel.x} cy={citadel.y} r={3.6} fill="#1b1411aa" stroke="#e06a4f" strokeWidth={0.4} strokeDasharray="0.8 0.6" />
           <text x={citadel.x} y={citadel.y + 1.1} textAnchor="middle" fontSize="3.2" fontWeight="bold" fill="#e06a4f">?</text>
           <NodeLabel x={citadel.x} y={citadel.y + 6.4} text={citadel.name} />
@@ -984,7 +1013,9 @@ function SandTable(props: {
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") props.setTarget(n.id); }}
             className="cursor-pointer focus:outline-none"
             style={{ color }}
+            transform={around(n)}
           >
+            <circle cx={n.x} cy={n.y} r={4.2} fill="transparent" />
             <circle cx={n.x} cy={n.y} r={r} fill="#1b1411cc" stroke={target === n.id ? "#fff" : can ? ARMY_COLOR[army] : color} strokeWidth={target === n.id || can ? 0.8 : 0.4} />
             <g transform={`translate(${n.x} ${n.y}) scale(0.8) translate(${-n.x} ${-n.y})`}>
               <NodeGlyph kind={n.kind} x={n.x} y={n.y} />
@@ -1000,7 +1031,7 @@ function SandTable(props: {
         const px = n.x + (i === 0 ? -1.4 : 1.4);
         const top = Math.max(0.4, n.y - (i === 0 ? 10 : 6.8));
         return (
-          <g key={i} onClick={() => props.setArmy(i as ArmyIndex)} className="cursor-pointer" opacity={canFight(i as ArmyIndex) ? 1 : 0.45}>
+          <g key={i} onClick={() => props.setArmy(i as ArmyIndex)} className="cursor-pointer" opacity={canFight(i as ArmyIndex) ? 1 : 0.45} transform={around(n)}>
             <line x1={px} y1={n.y - 2.2} x2={px} y2={top} stroke="#1b1411" strokeWidth={0.5} />
             <path d={`M${px} ${top} h7 l-1.2 1.5 l1.2 1.5 h-7 Z`} fill={ARMY_COLOR[i]} stroke={army === i ? "#fff" : "#1b1411"} strokeWidth={0.3} />
             <text x={px + 3.2} y={top + 2.15} textAnchor="middle" fontSize="1.9" fill="#1b1411" fontWeight="bold">{i === 0 ? "Chính" : "Biệt"}</text>
@@ -1011,6 +1042,7 @@ function SandTable(props: {
         );
       })}
     </svg>
+    </div>
   );
 }
 
@@ -1098,15 +1130,15 @@ function RunView(props: {
   return (
     <section className="exp-run grid gap-5 max-sm:gap-3 lg:grid-cols-[1.6fr_1fr] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] xl:grid-rows-[minmax(0,1fr)]">
       <div className="exp-main space-y-4 max-sm:contents xl:flex xl:min-h-0 xl:flex-col xl:space-y-0">
-        <div className="ui-frame p-4 max-sm:order-1 sm:p-5 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-serif text-xl font-bold">{map.name}, {tierInfo.name}</h2>
-            <p className="text-sm">
-              Ngày <strong className="text-frame-gold">{run.day}</strong>/{map.days}, chuẩn {map.parDays} ngày
-              {reinforce > 0 && <>, giặc tăng viện <strong className="text-danger">+{reinforce}%</strong></>}
-            </p>
+        {/* Sa bàn ôm sát khung; tên ải và ngày nằm ở góc trống của tranh (Shan 23/12/2026). */}
+        <div className="exp-map relative overflow-hidden rounded-xl border-[1.5px] border-frame-line bg-wood-lo max-sm:order-1">
+          <div className="exp-map-tag" data-corner={tagCorner(map)}>
+          <h2 className="font-serif text-base font-bold sm:text-lg">{map.name}, {tierInfo.name}</h2>
+          <p className="text-caption sm:text-sm">
+            Ngày <strong className="text-frame-gold">{run.day}</strong>/{map.days}<span className="max-sm:hidden">, chuẩn {map.parDays} ngày</span>
+            {reinforce > 0 && <><span className="max-sm:hidden">, giặc tăng viện</span> <strong className="text-danger">+{reinforce}%</strong></>}
+          </p>
           </div>
-          <div className="exp-sand-box mt-3 xl:min-h-0 xl:flex-1">
           <SandTable
             run={run}
             map={map}
@@ -1117,7 +1149,6 @@ function RunView(props: {
             setArmy={props.setArmy}
             setTarget={props.setTarget}
           />
-          </div>
           {/* Cách chọn đạo, ký hiệu đường và trinh sát nằm ở thẻ Hướng dẫn (Shan 20/11/2026: gợi ý đưa vào Hướng dẫn). */}
         </div>
         {!fit && armies}
@@ -1140,7 +1171,7 @@ function RunView(props: {
             </Button>
           </div>
         )}
-        {scenario && <div className="max-sm:order-5"><MissionPanel run={run} scenario={scenario} nameOf={nameOf} /></div>}
+        {scenario && <div className="max-sm:order-5 xl:order-1"><MissionPanel run={run} scenario={scenario} nameOf={nameOf} /></div>}
         {/* Điện thoại: ô đang chọn và nút tiến quân ngay dưới sa bàn, chạm ô là thấy ngay (Shan 17/12/2026: "không hành
             động được" vì thẻ ô nằm tận cuối trang); lệnh chung dính đáy. */}
         {run.phase === "battle" && run.battle ? (
@@ -1230,7 +1261,7 @@ function RunView(props: {
         )}
 
         {run.phase === "march" && (
-          <div className={fit ? "ui-frame sticky bottom-0 z-10 mt-auto flex shrink-0 flex-wrap gap-2 p-3" : "ui-frame p-4 sm:p-5 flex flex-wrap gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:order-6 max-sm:justify-center max-sm:p-2"}>
+          <div className={fit ? "ui-frame sticky bottom-0 z-10 order-2 mt-auto flex shrink-0 flex-wrap gap-2 p-3" : "ui-frame p-4 sm:p-5 flex flex-wrap gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:order-6 max-sm:justify-center max-sm:p-2"}>
             {/* Vừa khung: lệnh gọn một hàng, tên đủ đọc ở title (Shan 13/12/2026). */}
             <Button variant="secondary" size={compact ? "sm" : undefined} title={`${ARMY_NAME[army]} trinh sát`} disabled={props.busy || !!counter} onClick={props.onScout}>
               {compact ? "Trinh sát" : `${ARMY_NAME[army]} trinh sát`}

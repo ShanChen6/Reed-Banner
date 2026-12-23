@@ -2,7 +2,7 @@
 // Không phụ thuộc Next.js; route handler chỉ đọc cookie/body rồi gọi vào đây, test gọi thẳng.
 
 import {
-  ARENA_ATTACKS_PER_DAY,
+  ARENA_GOLD_FIGHTS_PER_DAY,
   ARENA_DIFFICULTY,
   ARENA_OFFERS,
   arenaDay,
@@ -173,8 +173,6 @@ export type ServiceError =
   | "conflict"
   /** Hôm nay đã đánh thử thách ngày. */
   | "dailyDone"
-  /** Hôm nay đã hết trận đấu trường. */
-  | "arenaLimit"
   /** Đối thủ đấu trường không còn. */
   | "arenaGone"
   /** Trận Destiny thuộc chu kỳ đã đóng. */
@@ -899,15 +897,8 @@ async function createArenaBattle(
   const lineup = companions.length > 0 ? companions : profile.team;
   if (companions.length > 0 && !companions.every((id) => ownsCompanion(profile, id) && isReleasedCompanion(id)))
     return { ok: false, error: "badRequest" };
-  if (
-    !(await arena.useAttack(
-      ownerId,
-      arenaDay(deps.now),
-      ARENA_ATTACKS_PER_DAY,
-      deps.now,
-    ))
-  )
-    return { ok: false, error: "arenaLimit" };
+  const fought = await arena.countAttack(ownerId, arenaDay(deps.now), deps.now);
+  if (fought === null) return { ok: false, error: "badRequest" };
   if (!row.defense)
     await arena.setDefense(ownerId, defenseOf(profile), deps.now);
   await arena.setOffers(ownerId, []);
@@ -925,7 +916,12 @@ async function createArenaBattle(
     seed: deps.seed,
     firstSide: (deps.seed & 1) as SideIndex,
     now: deps.now,
-    arena: { owner: offer.owner, name: offer.name, rating },
+    arena: {
+      owner: offer.owner,
+      name: offer.name,
+      rating,
+      ...(fought > ARENA_GOLD_FIGHTS_PER_DAY ? { noGold: true as const } : {}),
+    },
   });
   const record: MatchRecord = {
     id: deps.newId(),
@@ -1104,7 +1100,6 @@ export function httpStatus(error: ServiceError): number {
     error === "conflict" ||
     error === "staleSeq" ||
     error === "dailyDone" ||
-    error === "arenaLimit" ||
     error === "cycleExpired" ||
     error === "survivalActive"
   )

@@ -15,7 +15,7 @@ import type { Scene } from "./scene";
 import { SceneLink } from "./SceneContext";
 
 /** Các màn có thanh tab dưới. */
-export const TAB_BAR_SCENES: ReadonlySet<Scene> = new Set<Scene>(["MENU", "QUESTS", "PROFILE", "SHOP", "LEADERBOARD", "TIERS", "COMBOS", "ACCOUNT"]);
+export const TAB_BAR_SCENES: ReadonlySet<Scene> = new Set<Scene>(["MENU", "QUESTS", "PROFILE", "SHOP", "LEADERBOARD", "COMBOS", "ACCOUNT"]);
 
 /** Icon vẽ tay của thanh (Shan 15/12/2026, nền trong sẵn): public/art/ui/nav/<tên>.webp, bản sáng <tên>-on.webp. */
 type NavArt = "battlefield" | "quests" | "camp" | "shop" | "more";
@@ -41,7 +41,6 @@ function NavIcon({ art }: { art: NavArt }) {
 
 const MORE: readonly { scene: Scene; title: string; icon: UtilityIcon }[] = [
   { scene: "LEADERBOARD", title: "Công Trạng", icon: "rank" },
-  { scene: "TIERS", title: "Ban Thưởng", icon: "tier" },
   { scene: "COMBOS", title: "Hợp Kích", icon: "link" },
   { scene: "PRACTICE", title: "Thao Luyện", icon: "swords" },
 ];

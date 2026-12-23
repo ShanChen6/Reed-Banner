@@ -161,12 +161,18 @@ function RankedCard({ l, now, busy, canPlay, onPlay }: { l: LevelOverview; now: 
 function PracticeCard({ rules, best, onStart }: { rules: Ruleset; best: number; onStart: (r: Ruleset) => void }) {
   return (
     <li className="h-full xl:min-h-0">
-      <button type="button" aria-label={`${rules.name}: chơi thường. ${rules.blurb}`} onClick={() => onStart(rules)} className="home-mode ui-frame flex h-full w-full flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frame-gold">
-        <LevelCard level={rules.id} name={rules.name} caption="Bản đồ đổi mỗi ván" fill />
-        <span className="flex shrink-0 flex-col gap-1 p-4 max-sm:p-3">
+      <button type="button" aria-label={`${rules.name}: chơi thường. ${rules.blurb}`} onClick={() => onStart(rules)} className="home-mode ui-frame flex h-full w-full flex-col overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frame-gold max-sm:flex-row max-sm:before:hidden max-sm:after:hidden max-sm:[&>.ui-frame-corner]:hidden">
+        {/* Điện thoại (Shan 23/12/2026: tranh tràn qua viền thẻ): tranh nhỏ bên trái, chữ bên phải, viền một nét; bốn bậc vừa một màn. */}
+        <span aria-hidden className="relative w-24 shrink-0 self-stretch sm:hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh theo khung thẻ */}
+          <img src={`/art/formation/levels/${rules.id}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
+        </span>
+        <LevelCard level={rules.id} name={rules.name} caption="Bản đồ đổi mỗi ván" fill className="max-sm:hidden" />
+        <span className="flex shrink-0 flex-col gap-1 p-4 max-sm:min-w-0 max-sm:flex-1 max-sm:shrink max-sm:gap-0.5 max-sm:px-3 max-sm:py-2">
+          <span className="font-serif text-lg leading-tight font-bold text-title-on-wood sm:hidden">{rules.name}</span>
           {/* Mô tả và thông số giữ cao cố định từ 1280px để tên bậc trên ảnh thẳng hàng giữa bốn thẻ (Shan 13/12/2026). */}
-          <span className="text-[15px] leading-snug text-on-wood/90 max-sm:line-clamp-2 max-sm:text-sm xl:line-clamp-3 xl:min-h-[3lh]">{rules.blurb}</span>
-          <span className="text-sm text-on-wood-soft xl:line-clamp-2 xl:min-h-[2lh]">
+          <span className="text-[15px] leading-snug text-on-wood/90 max-sm:text-sm xl:line-clamp-3 xl:min-h-[3lh]">{rules.blurb}</span>
+          <span className="text-sm text-on-wood-soft max-sm:hidden xl:line-clamp-2 xl:min-h-[2lh]">
             {rules.randomSize ? `cỡ ngẫu nhiên ${rules.randomSize.min}–${rules.randomSize.max}` : `${rules.width}×${rules.height}`}, {rules.professions.length} nghề × {rules.elements.length} hệ{rules.obstaclePercent > 0 ? ", có chướng ngại" : ""}
             {best ? `, điểm cao nhất ${best}` : ""}
           </span>
@@ -298,7 +304,7 @@ export default function ModeScreen({
           <p className="text-sm text-on-wood-soft">{CADENCE[l.cadence]}, còn {now ? formatRemaining(l.endsAt - now) : "…"}, {l.winners} người đã thắng</p>
           <RankBoard
             fill
-            entries={l.top.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, mine: r.mine, score: `${r.score} đ`, detail: `${r.turns} nước`, reward: rewardGold(l.level, r.rank, l.winners)?.gold ?? null }))}
+            entries={l.top.slice(0, 20).map((r) => ({ rank: r.rank, name: r.name, avatar: r.avatar, mine: r.mine, score: `${r.score} đ`, detail: `${r.turns} nước`, reward: rewardGold(l.level, r.rank, l.winners)?.gold ?? null }))}
             mine={
               l.mine?.status === "won" && l.mine.rank
                 ? { rank: l.mine.rank, score: `${l.mine.score} đ`, reward: rewardGold(l.level, l.mine.rank, l.winners)?.gold ?? null }

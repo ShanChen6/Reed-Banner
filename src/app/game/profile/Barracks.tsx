@@ -123,7 +123,7 @@ export default function Barracks({
         <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
           <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
             <div
-              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-0 max-sm:gap-1 sm:max-w-[34rem] md:grid md:grid-cols-3"
+              className="ui-tabs-named flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-full sm:max-w-[34rem] md:grid md:grid-cols-3"
               role="tablist"
               aria-label="Mục Doanh Trại"
             >
@@ -137,14 +137,15 @@ export default function Barracks({
                   aria-controls="barracks-panel"
                   onClick={() => setTab(t.id)}
                   title={t.name}
-                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1 max-sm:px-0 max-sm:aria-selected:flex-none max-sm:aria-selected:px-1.5 font-serif text-[15px] font-bold sm:text-[17px] md:max-lg:gap-1.5 md:max-lg:px-1 md:max-lg:text-[15px] ${tab === t.id ? "is-on" : ""}`}
+                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1.5 max-sm:px-0 font-serif text-[15px] font-bold sm:text-[17px] md:max-lg:gap-1.5 md:max-lg:px-1 md:max-lg:text-[15px] ${tab === t.id ? "is-on" : ""}`}
                 >
                   <t.icon className="size-5" />
                   <span className="ui-icon-label">{t.name}</span>
                 </button>
               ))}
             </div>
-            <div className="flex w-auto flex-wrap items-center justify-between gap-1.5 sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+            {/* Điện thoại: Hợp Kích, Cửa Hàng đã có trên thanh điều hướng dưới, ẩn để ba thẻ chia đều cả hàng (Shan 23/12/2026). */}
+            <div className="flex w-auto flex-wrap items-center justify-between gap-1.5 max-sm:hidden sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
               {/* Trình danh nằm trong menu avatar trên header (Shan 16/12/2026), không lặp ở đây. */}
               {/* Số vàng ẩn dưới 1024px vì header chung đã hiện, nhường chỗ cho tên ba thẻ; từ lg Cửa hàng và số vàng đi liền nhau. */}
               <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
@@ -154,10 +155,9 @@ export default function Barracks({
                 >
                   Hợp Kích
                 </SceneLink>
-                {/* Điện thoại: Cửa Hàng đã có trên thanh điều hướng dưới, bỏ để thẻ và Hợp Kích chung một hàng. */}
                 <SceneLink
                   scene="SHOP"
-                  className="barracks-btn max-sm:hidden! flex min-h-11 items-center gap-1 rounded-lg px-2 font-serif text-[15px] font-semibold sm:gap-2 sm:px-3"
+                  className="barracks-btn flex min-h-11 items-center gap-1 rounded-lg px-2 font-serif text-[15px] font-semibold sm:gap-2 sm:px-3"
                 >
                   <ShopGlyph className="size-5" /> Cửa Hàng
                 </SceneLink>

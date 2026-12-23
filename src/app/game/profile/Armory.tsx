@@ -26,7 +26,7 @@ import {
   type ProfileAction,
 } from "@/core";
 import { Select, XIcon } from "@/components/ui";
-import { Pagination, useFitPageSize } from "@/components/ui/Pagination";
+import { PageCount, Pagination, useFitPageSize } from "@/components/ui/Pagination";
 import { useWarmPages } from "@/lib/warmImages";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ItemIcon, type ItemArtId } from "../art/items";
@@ -240,7 +240,7 @@ export default function Armory({
                 onPrevious={() => setGoodPage(goodCurrent - 1)}
                 onNext={() => setGoodPage(goodCurrent + 1)}
               >
-                <span className="text-caption text-on-wood-soft tabular-nums">Trang {goodCurrent + 1}/{goodPages}</span>
+                <PageCount page={goodCurrent} pages={goodPages} />
               </Pagination>
             )}
           </div>
@@ -300,7 +300,7 @@ export default function Armory({
               onPrevious={() => setPage(current - 1)}
               onNext={() => setPage(current + 1)}
             >
-              <span className="text-caption text-on-wood-soft tabular-nums">Trang {current + 1}/{pages}</span>
+              <PageCount page={current} pages={pages} />
             </Pagination>
           )}
         </div>

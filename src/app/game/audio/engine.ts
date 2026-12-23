@@ -90,12 +90,18 @@ interface ChannelState {
 
 const TC = 0.08; // hằng số thời gian làm mượt âm lượng (giây)
 
+const LOOP_CHANNELS = ["music", "ambience"] as const;
+/** Bài đang phát, bài kế, nhạc nền sau và lớp phụ. */
+const MAX_LOOP_BUFFERS = 4;
+
 export class AudioEngine {
   private ctx: ContextLike | null = null;
   private master: GainLike | null = null;
   private buses = new Map<Bus, GainLike>();
   private manifest: Manifest = EMPTY_MANIFEST;
   private buffers = new Map<string, unknown>();
+  /** Tệp nhạc và âm thanh nền còn giữ trong bộ nhớ, mới dùng đứng trước. */
+  private recentLoops: string[] = [];
   private loading = new Map<string, Promise<unknown | null>>();
   private lastPlayed = new Map<string, number>();
   private active = 0;
@@ -212,9 +218,25 @@ export class AudioEngine {
     return `/audio/${file}.m4a`;
   }
 
+  private isLoop(file: string): boolean {
+    return LOOP_CHANNELS.some((c) => Object.values(this.manifest[c]).some((e) => e.file === file || e.layer === file));
+  }
+
+  /**
+   * Nhạc giải nén chiếm vài chục MB mỗi bài. Chỉ giữ vài bài dùng gần nhất, bài cũ bỏ khỏi bộ nhớ (đang phát thì nguồn
+   * phát vẫn giữ riêng, không bị ngắt). Trước 23/12/2026 giữ mãi mọi bài: chơi lâu qua nhiều chế độ thì máy ì dần.
+   */
+  private keepLoop(file: string): void {
+    this.recentLoops = [file, ...this.recentLoops.filter((f) => f !== file)];
+    for (const old of this.recentLoops.splice(MAX_LOOP_BUFFERS)) this.buffers.delete(old);
+  }
+
   private load(file: string): Promise<unknown | null> {
     const have = this.buffers.get(file);
-    if (have) return Promise.resolve(have);
+    if (have) {
+      if (this.isLoop(file)) this.keepLoop(file);
+      return Promise.resolve(have);
+    }
     let p = this.loading.get(file);
     if (!p) {
       const ctx = this.ctx;
@@ -224,6 +246,7 @@ export class AudioEngine {
             .then((bytes) => ctx.decodeAudioData(bytes))
             .then((buf) => {
               this.buffers.set(file, buf);
+              if (this.isLoop(file)) this.keepLoop(file);
               return buf;
             })
             .catch(() => null)

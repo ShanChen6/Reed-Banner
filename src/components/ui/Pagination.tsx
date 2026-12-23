@@ -110,6 +110,16 @@ export function usePagedItems<T>(items: readonly T[], pageSize: number, initialP
   };
 }
 
+/** "Trang x/y" (`page` đếm từ 0). Bản ẩn giữ sẵn bề ngang của số trang dài nhất: sang trang 10 nút "Trang trước" không bị đẩy (Shan 23/12/2026). */
+export function PageCount({ page, pages }: { page: number; pages: number }) {
+  return (
+    <span className="grid text-center text-caption text-on-wood-soft tabular-nums *:col-start-1 *:row-start-1">
+      <span aria-hidden className="invisible">Trang {pages}/{pages}</span>
+      <span>Trang {page + 1}/{pages}</span>
+    </span>
+  );
+}
+
 /** Nút Trang trước/sau kèm "Trang x/y" cho `usePagedItems`; ẩn khi chỉ có một trang. */
 /** `always`: hiện cả khi chỉ một trang (hai nút khóa), để khung cố định không đổi cỡ. */
 export function PageControls({ paged, label, className, always = false }: { paged: PagedItems<unknown>; label?: string; className?: string; always?: boolean }) {
@@ -123,7 +133,7 @@ export function PageControls({ paged, label, className, always = false }: { page
       onPrevious={() => paged.setPage(paged.page - 1)}
       onNext={() => paged.setPage(paged.page + 1)}
     >
-      <span className="text-caption text-on-wood-soft tabular-nums">Trang {paged.page + 1}/{paged.pages}</span>
+      <PageCount page={paged.page} pages={paged.pages} />
     </Pagination>
   );
 }

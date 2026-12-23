@@ -5,15 +5,13 @@
 // Không dùng cuộn lồng (Shan không muốn cuộn trong thẻ): danh sách dài thì cắt trang như mẫu /demo/ui.
 
 import { useState } from "react";
-import { companionById, ELEMENTS, type Element, type Profession } from "@/core";
-import { FilterBar } from "@/components/game-ui";
-import { choiceVariants } from "@/components/ui";
+import { companionById, type Element } from "@/core";
+import { ChoiceChip, choiceVariants } from "@/components/ui";
 import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { filterHeroes, HeroFilterRow, useHeroFilter, type HeroFilter } from "../arena/HeroFilterBar";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
-import { ProfessionDropdown } from "../art/KindDropdown";
 import { Portrait } from "../art/portraits";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
-import { fold } from "../profile/roster";
 
 /** Số thẻ mỗi trang (khoảng hai hàng ở màn rộng). */
 const PAGE = 12;
@@ -46,24 +44,16 @@ export default function CompanionPicker({
   /** Cấp gợi ý của màn: cấp dưới mức này hiện màu cảnh báo. */
   suggestLevel?: number;
 }) {
-  const [query, setQuery] = useState("");
-  const [element, setElement] = useState<Element | "counter" | null>(null);
-  const [profession, setProfession] = useState<Profession | "">("");
+  const [filter, updateFilter] = useHeroFilter();
+  const [counterOnly, setCounterOnly] = useState(false);
 
   const people = owned.flatMap((id) => {
     const c = companionById(id);
     return c ? [c] : [];
   });
   const professions = [...new Set(people.map((c) => c.profession))];
-  const q = fold(query);
-  const match = people.filter(
-    (c) =>
-      (q === "" || fold(c.name).includes(q)) &&
-      (element === null ||
-        (element === "counter" ? marks.includes(c.element) : c.element === element)) &&
-      (profession === "" || c.profession === profession),
-  );
-  const filtered = q !== "" || element !== null || profession !== "";
+  const match = filterHeroes(people, filter.query, filter.element, filter.profession).filter((c) => !counterOnly || marks.includes(c.element));
+  const filtered = filter.query.trim() !== "" || filter.element !== "all" || filter.profession !== "all" || counterOnly;
   // Người đang chọn lên đầu (kể cả khi bộ lọc loại họ), rồi tới hệ khắc địch, rồi theo thứ tự có sẵn.
   const chosen = team.flatMap((id) => {
     const c = companionById(id);
@@ -80,54 +70,17 @@ export default function CompanionPicker({
   const paged = usePagedItems(list, pageSize);
   const shown = paged.pageItems;
   // Đổi bộ lọc thì về trang đầu.
-  const filter = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
-    paged.setPage(0);
-  };
-  const pickElement = filter(setElement);
-
-  const chip = (className = "") =>
-    choiceVariants({ size: "sm", className: `min-h-9 gap-1 px-2 text-caption font-normal ${className}` });
+  const setFilter = (patch: Partial<HeroFilter>) => { updateFilter(patch); paged.setPage(0); };
 
   return (
     <div className="flex flex-col gap-2">
-      <FilterBar label="Lọc người đi cùng" className="flex-row flex-wrap items-center gap-1.5 p-2.5">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => filter(setQuery)(e.target.value)}
-          placeholder="Tìm tên…"
-          aria-label="Tìm người đi cùng theo tên"
-          className="min-h-9 w-36 rounded-control border border-frame-line bg-wood-inset px-2 text-caption text-on-wood placeholder:text-on-wood-soft pointer-coarse:min-h-11"
-        />
-        <button type="button" aria-pressed={element === null} aria-label="Mọi hệ" title="Mọi hệ" onClick={() => pickElement(null)} className={chip("px-1.5")}>
-          <ElementIcon element="tongHop" className="size-4" />
-        </button>
-        {marks.length > 0 && (
-          <button
-            type="button"
-            aria-pressed={element === "counter"}
-            onClick={() => pickElement(element === "counter" ? null : "counter")}
-            className={chip()}
-          >
-            <span className={element === "counter" ? "" : "text-jade"}>★</span> Khắc địch
-          </button>
-        )}
-        {ELEMENTS.map((e) => (
-          <button
-            key={e}
-            type="button"
-            aria-pressed={element === e}
-            aria-label={`Hệ ${ELEMENT_NAME[e]}`}
-            title={ELEMENT_NAME[e]}
-            onClick={() => pickElement(element === e ? null : e)}
-            className={chip("px-1.5")}
-          >
-            <ElementIcon element={e} className="size-4" />
-          </button>
-        ))}
-        <ProfessionDropdown professions={professions} value={profession === "" ? null : profession} onChange={(p) => filter(setProfession)(p ?? "")} alignEnd />
-      </FilterBar>
+      <HeroFilterRow filter={filter} onChange={setFilter} professions={professions}
+        extra={marks.length > 0 && (
+          <ChoiceChip selected={counterOnly} className="min-h-11 shrink-0 px-2.5" aria-label="Chỉ hiện người khắc địch" title="Chỉ hiện người khắc địch"
+            onClick={() => { setCounterOnly(!counterOnly); paged.setPage(0); }}>
+            <span className={counterOnly ? "" : "text-jade"}>★</span>
+          </ChoiceChip>
+        )} />
 
       <ul className={`grid gap-1.5 ${narrow ? "grid-cols-2" : "grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"}`} role="group" aria-labelledby={labelId} {...paged.listProps}>
         {shown.map((c) => {

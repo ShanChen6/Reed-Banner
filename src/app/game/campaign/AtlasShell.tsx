@@ -770,8 +770,8 @@ export function AtlasHeader({
         </h1>
         <p className="text-caption text-on-wood-soft">Loạn 12 sứ quân, thế kỷ X</p>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-1.5 px-1 md:order-2">
-        <dl className="flex flex-wrap items-center justify-end gap-1.5 text-sm">
+      <div className="flex items-center justify-end gap-1.5 px-1 md:order-2">
+        <dl className="flex items-center justify-end gap-1.5 text-sm max-sm:grid max-sm:gap-1 max-sm:w-full max-sm:grid-cols-[auto_minmax(0,1fr)_auto]">
           {[
             { k: "Cấp", v: level, icon: "level" },
             { k: "Vàng", v: gold, icon: "gold" },
@@ -779,7 +779,7 @@ export function AtlasHeader({
           ].map((x) => (
             <div
               key={x.k}
-              className="atlas-stat flex h-9 items-center gap-1.5 rounded-lg border px-2.5"
+              className="atlas-stat flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 whitespace-nowrap max-sm:gap-1 max-sm:px-1.5"
             >
               <StatIcon kind={x.icon as StatKind} />
               <dt className="text-caption opacity-75">{x.k}</dt>
@@ -793,7 +793,7 @@ export function AtlasHeader({
     <StickyTabBar active={view} className="atlas-tabs pb-3">
         <nav
           aria-label="Màn Sử ký"
-          className="grid grid-cols-[repeat(4,minmax(0,1fr))_auto] gap-1.5 sm:grid-cols-5"
+          className="ui-tabs-named grid grid-cols-[repeat(5,auto)] gap-1 sm:grid-cols-5 sm:gap-1.5"
         >
           {tabs.map((t) => (
             <button
@@ -804,7 +804,8 @@ export function AtlasHeader({
               className={tabClass(view === t.v)}
             >
               <TabIcon kind={t.v} />
-              <span className="ui-icon-label max-w-full truncate">{t.label}</span>
+              {/* Chữ hoa có dấu cao hơn cỡ chữ: dòng phải đủ cao, không thì phần cắt chữ dài (truncate) xén mất dấu (Shan 23/12/2026). */}
+              <span className="ui-icon-label max-w-full truncate leading-normal">{t.label}</span>
             </button>
           ))}
           {phone && <GuideSheetButton scene="CAMPAIGN" className={`${tabClass(false)} h-auto! w-11`} />}

@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, gt, lt, or, sql } from "drizzle-orm";
 import type { SeasonMode } from "@/core";
 import type { SeasonEntry, SeasonStore } from "../seasons";
 import { accounts, seasonScores } from "./schema";
+import { gameAvatar } from "./gameAvatar";
 import type { Db } from "./store";
 
 export class DrizzleSeasonStore implements SeasonStore {
@@ -40,6 +41,7 @@ export class DrizzleSeasonStore implements SeasonStore {
         score: seasonScores.score,
         updatedAt: seasonScores.updatedAt,
         name: accounts.name,
+        avatar: gameAvatar,
       })
       .from(seasonScores)
       .leftJoin(accounts, eq(accounts.id, seasonScores.ownerId))

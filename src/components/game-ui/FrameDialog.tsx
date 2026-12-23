@@ -61,7 +61,7 @@ export function FrameDialog({ open, title, onClose, children, className, narrow 
               </button>
             )}
           </div>
-          <div className="ui-scroll-fade -mx-2 -mt-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2 pt-1">{children}</div>
+          <div className="ui-scroll-fade ui-scroll-col -mt-1 -ml-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pt-1 pl-2">{children}</div>
           {!reading && (
             <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2">
               {footer}

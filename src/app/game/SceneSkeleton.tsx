@@ -7,9 +7,11 @@
 import type { ReactNode } from "react";
 import { ModeScreen, ModeSkeleton, MODE_CONTENT_WIDTH, OrnateFrame, Skeleton } from "@/components/game-ui";
 import { cn } from "@/lib/cn";
+import { HERO_PICK_GRID } from "./art/HeroPickCard";
 import { AtlasCorners } from "./campaign/AtlasFrame";
 import { guideFirst } from "./guideSeen";
 import type { GuideScene } from "./modeGuides";
+import { ListSkeleton } from "./ListSkeleton";
 import { SCENE_TITLE, type Scene } from "./scene";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -34,23 +36,24 @@ function Rows({ n, className = "h-14" }: { n: number; className?: string }) {
   return <>{range(n).map((i) => <Skeleton key={i} className={cn("shrink-0", className)} />)}</>;
 }
 
-/** Ô tìm tên và nút lọc bên cạnh. */
-function SearchRow() {
+/** Hàng lọc tướng (HeroFilterRow): ô tìm tên và `picks` ô thả xuống; hàng hẹp thì ô thả xuống chỉ còn icon. */
+function FilterRow({ picks = 2 }: { picks?: number }) {
   return (
-    <div className="flex gap-2">
-      <Skeleton className="h-11 flex-1" />
-      <Skeleton className="size-11" />
+    <div className="@container">
+      <div className="flex gap-2 @max-xs:gap-1.5">
+        <Skeleton className="h-11 flex-1" />
+        {range(picks).map((i) => <Skeleton key={i} className="h-11 w-14 shrink-0 @max-xs:w-11 @min-[34rem]:w-38" />)}
+      </div>
     </div>
   );
 }
 
-/** Lưới thẻ tướng và nút chuyển trang ở đáy cột. */
-function HeroCards({ n, cols }: { n: number; cols: string }) {
+/** Dòng đếm tướng, lưới thẻ tướng (số thẻ nhớ theo lần trước, xem listMemory) và nút chuyển trang ở đáy cột. */
+function HeroCards({ name, n = 8, count = true }: { name: string; n?: number; count?: boolean }) {
   return (
     <>
-      <div className={cn("grid gap-2 xl:min-h-0 xl:shrink xl:overflow-hidden", cols)}>
-        {range(n).map((i) => <Skeleton key={i} className="aspect-[3/4]" />)}
-      </div>
+      {count && <Skeleton className="h-4 w-24" />}
+      <ListSkeleton name={name} n={n} className={cn(HERO_PICK_GRID, "xl:min-h-0 xl:shrink xl:overflow-hidden")} itemClassName="aspect-[5/7]" />
       <Pager />
     </>
   );
@@ -114,10 +117,8 @@ const trial = (
         <Skeleton className="h-14" />
         <Skeleton className="h-14" />
       </div>
-      <SearchRow />
-      <div className="grid grid-cols-5 gap-2 tab-land:grid-cols-2 landscape-short:grid-cols-2">
-        {range(5).map((i) => <Skeleton key={i} className="aspect-[3/4] tab-land:nth-[n+3]:hidden landscape-short:nth-[n+3]:hidden" />)}
-      </div>
+      <FilterRow />
+      <HeroCards name="trial" n={4} />
       <Skeleton className="mt-auto h-16" />
     </Pane>
   </Columns>
@@ -134,8 +135,8 @@ const destiny = (
       <Skeleton className="h-12" />
     </Pane>
     <Pane>
-      <SearchRow />
-      <HeroCards n={5} cols="grid-cols-5 tab-land:grid-cols-2 landscape-short:grid-cols-2" />
+      <FilterRow />
+      <HeroCards name="destiny" n={6} />
     </Pane>
   </Columns>
 );
@@ -154,8 +155,8 @@ const survival = (
       <div className="grid grid-cols-2 gap-2 tab-land:grid-cols-1">{range(2).map((i) => <Skeleton key={i} className="h-[5.5rem]" />)}</div>
     </Pane>
     <Pane note>
-      <div className="flex flex-wrap gap-1.5">{range(8).map((i) => <Skeleton key={i} className="h-9 w-9 first:w-16" />)}</div>
-      <HeroCards n={5} cols="grid-cols-5 tab-land:grid-cols-3 landscape-short:grid-cols-2" />
+      <FilterRow />
+      <HeroCards name="survival" count={false} />
     </Pane>
     <Pane note>
       <div className="grid grid-cols-2 gap-2">{range(4).map((i) => <Skeleton key={i} className="h-14" />)}</div>
@@ -226,8 +227,8 @@ const expedition = (
       <Skeleton className="h-12" />
     </Pane>
     <Pane note>
-      <SearchRow />
-      <HeroCards n={5} cols="grid-cols-5 tab-land:grid-cols-3 landscape-short:grid-cols-2" />
+      <FilterRow picks={3} />
+      <HeroCards name="expedition" />
     </Pane>
   </Columns>
 );
@@ -309,24 +310,27 @@ const quests = (
 const shop = (
   <SideMenu items={3}>
     <Skeleton className="h-4 w-80 max-w-full" />
-    <div className="flex flex-wrap justify-between gap-2">
-      <div className="flex gap-2">{range(4).map((i) => <Skeleton key={i} className="h-10 w-28" />)}</div>
-      <div className="flex gap-2">{range(2).map((i) => <Skeleton key={i} className="h-10 w-32" />)}</div>
-    </div>
-    <div className="grid gap-2 md:grid-cols-2 xl:min-h-0 xl:shrink xl:grid-cols-3 xl:overflow-hidden tab-land:grid-cols-2! landscape-short:grid-cols-2!">{range(21).map((i) => <Skeleton key={i} className="h-[3.75rem]" />)}</div>
+    <FilterRow picks={3} />
+    <ListSkeleton name="shop" n={21} className="sm:grid-cols-2 lg:grid-cols-3 xl:min-h-0 xl:shrink xl:overflow-hidden tab-land:grid-cols-2 landscape-short:grid-cols-2" itemClassName="h-[3.75rem]" />
     <Pager />
   </SideMenu>
 );
 
-const tiers = (
-  <div className="grid gap-4 overflow-hidden lg:grid-cols-2 xl:min-h-0 xl:flex-1">
-    {range(4).map((i) => (
-      <Pane key={i} note className="xl:min-h-[34rem]">
-        <Skeleton className="h-3" />
-        <Rows n={6} className="h-16" />
-      </Pane>
-    ))}
+/** Thẻ Thứ hạng của Công Trạng: hạng mùa này ở từng chế độ, rồi các mùa trước. */
+const honors = (
+  <div className="flex flex-col gap-4 overflow-hidden xl:min-h-0 xl:flex-1">
+    <Pane note className="xl:shrink-0">
+      <div className="grid gap-2 sm:grid-cols-2">{range(8).map((i) => <Skeleton key={i} className="h-15" />)}</div>
+    </Pane>
+    <Pane note><Skeleton className="h-12" /></Pane>
   </div>
+);
+
+const phoneHonors = (
+  <>
+    <Pane><Rows n={8} className="h-10" /></Pane>
+    <Pane note><Skeleton className="h-12" /></Pane>
+  </>
 );
 
 const combos = (
@@ -338,12 +342,8 @@ const combos = (
     <div className="grid gap-3 sm:grid-cols-3">{range(3).map((i) => <Skeleton key={i} inset className="h-[5.25rem]" />)}</div>
     <Columns cols="xl:grid-cols-2">
       <Pane>
-        <div className="flex gap-2">
-          <Skeleton className="h-11 flex-1" />
-          <Skeleton className="h-11 w-36" />
-          <Skeleton className="h-11 w-32" />
-        </div>
-        <HeroCards n={14} cols="grid-cols-5 xl:grid-cols-7 tab-land:grid-cols-3! landscape-short:grid-cols-3!" />
+        <FilterRow />
+        <HeroCards name="combos" n={14} />
       </Pane>
       <Pane note>
         <Skeleton className="h-4 w-80 max-w-full" />
@@ -476,7 +476,7 @@ const phoneFormation = (
   <>
     <Skeleton className="h-4" />
     <Skeleton inset className="h-10 w-28" />
-    <div className="flex flex-col gap-3 overflow-hidden">{range(3).map((i) => <Skeleton key={i} className="h-52 shrink-0" />)}</div>
+    <div className="flex flex-col gap-3 overflow-hidden">{range(4).map((i) => <Skeleton key={i} className="h-24 shrink-0" />)}</div>
   </>
 );
 
@@ -502,8 +502,7 @@ const phoneQuests = (
 const phoneShop = (
   <PhoneMenu items={3}>
     <Skeleton className="h-4 w-64" />
-    <div className="flex gap-2 overflow-hidden">{range(3).map((i) => <Skeleton key={i} className="h-11 w-28 shrink-0" />)}</div>
-    <div className="flex gap-2">{range(2).map((i) => <Skeleton key={i} className="h-11 w-32" />)}</div>
+    <FilterRow picks={3} />
     <Rows n={8} className="h-[3.75rem]" />
   </PhoneMenu>
 );
@@ -535,6 +534,16 @@ const phoneRivals = (
     <Pane className="flex-1"><Rows n={10} className="h-11" /></Pane>
     {phoneFooter}
   </>
+);
+
+/** Tam Quân Kỳ ở điện thoại: thẻ đối thủ, bàn cờ, thẻ người chơi, hàng nút. */
+const phoneChess = (
+  <Pane title={false}>
+    <Skeleton className="h-15" />
+    <Skeleton className="aspect-[15/16]" />
+    <Skeleton className="h-15" />
+    <div className="flex gap-2">{range(3).map((i) => <Skeleton key={i} className="size-11" />)}</div>
+  </Pane>
 );
 
 /** Sảnh Sử Lộ ở điện thoại: bốn thẻ tranh hai cột. */
@@ -572,24 +581,23 @@ const LOOKS: Partial<Record<Scene, Look>> = {
   DAILY: { chips: 2, tabs: 3, body: daily, phone: phoneDaily },
   ARENA: { chips: 4, tabs: 4, body: arena, phone: phoneArena, bannerClassName: "min-h-44" },
   EXPEDITION: { chips: 0, tabs: 2, body: expedition, phone: phoneExpedition, bannerClassName: "min-h-32" },
-  TRADE: { chips: 4, tabs: 3, body: trade, phone: phoneTrade, bannerClassName: "min-h-39" },
-  TAM_TUONG_KY: { chips: 1, tabs: 4, body: tamTuongKy, phone: phoneTamTuongKy },
+  TRADE: { chips: 4, tabs: 3, body: trade, phone: phoneTrade, phoneChips: 0, bannerClassName: "min-h-39" },
+  TAM_TUONG_KY: { chips: 1, tabs: 4, body: tamTuongKy, phone: phoneTamTuongKy, phoneChips: 0 },
   FORMATION: { chips: 0, tabs: 4, body: formation, phone: phoneFormation },
   KHAI_LO: { chips: 2, tabs: 2, body: khaiLo, phone: phoneBoard },
   DO_THAM: { chips: 3, tabs: 2, phone: phoneBoard },
   SU_LO: { chips: 3, tabs: 2, phone: phoneMazes },
-  TAM_QUAN_KY: { chips: 2, tabs: 5, phone: phoneRivals },
-  VAY_THANH_KY: { chips: 2, tabs: 5, phone: phoneRivals },
-  DIEN_TRANG_KY: { chips: 1, tabs: 4, phone: phoneRivals },
+  TAM_QUAN_KY: { chips: 2, tabs: 5, phone: phoneChess, phoneChips: 0 },
+  VAY_THANH_KY: { chips: 2, tabs: 5, phone: phoneRivals, phoneChips: 0 },
+  DIEN_TRANG_KY: { chips: 1, tabs: 4, phone: phoneRivals, phoneChips: 0 },
   QUESTS: { chips: 1, tabs: 0, body: quests, phone: phoneQuests },
   SHOP: { chips: 3, tabs: 0, body: shop, phone: phoneShop },
-  TIERS: { chips: 2, tabs: 0, body: tiers },
   COMBOS: { chips: 2, tabs: 0, body: combos, phone: phoneCombos, bannerClassName: "min-h-32" },
-  LEADERBOARD: { chips: 2, tabs: 0 },
+  LEADERBOARD: { chips: 2, tabs: 2, body: honors, phone: phoneHonors },
 };
 
 /** Màn không có thẻ Hướng dẫn. */
-const NO_GUIDE: ReadonlySet<Scene> = new Set<Scene>(["QUESTS", "SHOP", "TIERS", "COMBOS", "LEADERBOARD"]);
+const NO_GUIDE: ReadonlySet<Scene> = new Set<Scene>(["QUESTS", "SHOP", "COMBOS", "LEADERBOARD"]);
 
 /** Phần trong khung màn khi đang tải. `chrome={false}` khi màn đã tự vẽ dòng tên và hàng thẻ (Tầm Tướng Ký). */
 export function SceneSkeleton({ scene, label = "Đang tải…", chrome }: { scene: Scene; label?: string; chrome?: boolean }) {
@@ -627,10 +635,8 @@ export function BarracksSkeleton() {
       <div role="status" className="contents">
         <span className="sr-only">Đang mở Doanh Trại…</span>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Điện thoại (Shan 19/12/2026): ba ô icon vuông, nút Hợp Kích ở mép phải, như hàng thẻ thật. */}
           <div className="flex min-w-0 flex-[1_1_22rem] gap-1.5 sm:max-w-[34rem]">
-            {range(3).map((i) => <Skeleton key={i} inset className="h-11 flex-1 max-sm:w-16 max-sm:flex-none landscape-short:max-w-11" />)}
-            <Skeleton inset className="ml-auto h-11 w-24 sm:hidden" />
+            {range(3).map((i) => <Skeleton key={i} inset className="h-11 flex-1 landscape-short:max-w-11" />)}
           </div>
           <div className="ml-auto flex gap-2 max-sm:hidden">
             <Skeleton inset className="h-11 w-24" />
@@ -640,16 +646,9 @@ export function BarracksSkeleton() {
         </div>
         <div className="ui-tab-body grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:h-auto xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,30fr)_minmax(0,70fr)]">
           <div className="barracks-panel flex flex-col gap-2 *:shrink-0 overflow-hidden rounded-lg p-3 xl:min-h-0">
-            <Skeleton className="h-11 max-sm:hidden" />
-            <div className="flex gap-2">
-              <Skeleton className="h-11 max-sm:flex-1 sm:w-24" />
-              <Skeleton className="size-11 sm:h-11 sm:w-auto sm:flex-1" />
-              <Skeleton className="size-11 sm:hidden" />
-            </div>
+            <FilterRow picks={3} />
             <Skeleton className="h-4 w-28" />
-            <div className="grid grid-cols-5 gap-2 max-sm:grid-cols-3 max-sm:gap-1.5 lg:max-xl:grid-cols-3 xl:min-h-0 xl:shrink xl:grid-cols-4 xl:overflow-hidden tab-land:grid-cols-2! landscape-short:grid-cols-2!">
-              {range(6).map((i) => <Skeleton key={i} className="aspect-[3/4] xl:aspect-[5/7]" />)}
-            </div>
+            <ListSkeleton name="barracks" n={9} className="grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] max-sm:grid-cols-3 max-sm:gap-1.5 xl:min-h-0 xl:shrink xl:overflow-hidden" itemClassName="aspect-[5/7]" />
             <Pager />
           </div>
           <div className="barracks-panel flex flex-col gap-3 overflow-hidden rounded-lg p-4 max-lg:hidden xl:min-h-0">

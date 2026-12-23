@@ -38,6 +38,8 @@ export interface FormationEntry {
   readonly ownerId: string;
   /** Tên hiển thị (tài khoản đã đăng nhập); khách là null. */
   readonly name: string | null;
+  /** Chân dung tướng chọn làm ảnh đại diện; chưa chọn thì bỏ trống. */
+  readonly avatar?: string | null;
   /**
    * Trạng thái ván. Kho Postgres trả null khi ván lưu từ phiên bản luật cũ không đọc lại được: chỗ dùng thì bày lại
    * bàn đầu kỳ (`stateOf`), điểm, số nước và hạng vẫn theo cột đã lưu.
@@ -327,6 +329,7 @@ export async function moveFormation(deps: FormationDeps, ownerId: string, levelI
 export interface BoardRow {
   readonly rank: number;
   readonly name: string;
+  readonly avatar?: string | null;
   readonly mine: boolean;
   readonly score: number;
   readonly turns: number;
@@ -392,7 +395,7 @@ export async function formationOverview(deps: FormationDeps, ownerId: string | n
         top: top.map((e, i) => ({
           rank: i + 1,
           // Khách chưa đăng nhập không có tên: hiện 4 ký tự cuối của id để phân biệt (như Nhật Lệnh).
-          name: e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`,
+          name: e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`, avatar: e.avatar ?? null,
           mine: e.ownerId === ownerId,
           score: e.score ?? 0,
           turns: e.turns ?? 0,

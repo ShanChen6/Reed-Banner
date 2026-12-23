@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, gt, lt, ne, or, sql } from "drizzle-orm";
 import type { BoardId } from "@/core";
 import type { BoardEntry, LeaderboardStore } from "../leaderboard";
 import { accounts, leaderboardScores } from "./schema";
+import { gameAvatar } from "./gameAvatar";
 import type { Db } from "./store";
 
 export class DrizzleLeaderboardStore implements LeaderboardStore {
@@ -43,6 +44,7 @@ export class DrizzleLeaderboardStore implements LeaderboardStore {
         score: leaderboardScores.score,
         updatedAt: leaderboardScores.updatedAt,
         name: accounts.name,
+        avatar: gameAvatar,
       })
       .from(leaderboardScores)
       .leftJoin(accounts, eq(accounts.id, leaderboardScores.ownerId))

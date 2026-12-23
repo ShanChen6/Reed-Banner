@@ -17,11 +17,6 @@ export const SearchGlyph = (p: P) => (
     <path d="M16 16l4.5 4.5" />
   </Svg>
 );
-export const FilterGlyph = (p: P) => (
-  <Svg {...p}>
-    <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />
-  </Svg>
-);
 export const SortGlyph = (p: P) => (
   <Svg {...p}>
     <path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5" />

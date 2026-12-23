@@ -18,6 +18,8 @@ const OLD_PAGES: Record<string, string> = {
   "/login": "/game/login",
   "/register": "/game/register",
   "/account": "/game/account",
+  // Ban Thưởng gộp vào Công Trạng (Shan 23/12/2026).
+  "/game/tier-rewards": "/game/leaderboard?tab=rewards",
   "/dang-nhap": "/game/login",
 };
 

@@ -3,15 +3,14 @@
 // Vùng trái của tab Tướng quân: tìm, lọc, sắp xếp và lưới thẻ có vùng cuộn riêng. Trạng thái tìm/lọc/sắp xếp nằm ở
 // Barracks để giữ nguyên khi đổi tab hay mở chi tiết trên điện thoại; ở đây chỉ hiển thị và báo thay đổi.
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { ELEMENTS, PROFESSIONS, type Element, type Profession } from "@/core";
-import { Select, XIcon } from "@/components/ui";
-import { Pagination, useFitPageSize } from "@/components/ui/Pagination";
+import { useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { IconDropdown } from "@/components/ui/IconDropdown";
+import { PageCount, Pagination, useFitPageSize } from "@/components/ui/Pagination";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useListMemory } from "@/lib/listMemory";
 import { useWarmPages } from "@/lib/warmImages";
-import { ElementIcon, ProfessionIcon } from "../art/icons";
+import { HeroFilterRow } from "../arena/HeroFilterBar";
 import { heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
-import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import {
   isFiltered,
   NO_FILTER,
@@ -19,13 +18,14 @@ import {
   type RosterEntry,
   type RosterFilter,
   type RosterSort,
-  type TeamFilter,
 } from "./roster";
-import { FilterGlyph, SearchGlyph, SortGlyph, TeamGlyph } from "./glyphs";
+import { SortGlyph, TeamGlyph } from "./glyphs";
 
-const TEAM_FILTER_NAME: Readonly<Record<Exclude<TeamFilter, "all">, string>> = {
-  in: "Trong đội hình",
-  out: "Ngoài đội hình",
+const SORT_ICON: Readonly<Record<RosterSort, React.ReactNode>> = {
+  team: <TeamGlyph className="p-0.5" />,
+  levelDesc: <SortGlyph className="p-0.5" />,
+  levelAsc: <SortGlyph className="-scale-y-100 p-0.5" />,
+  name: <span className="grid place-items-center font-serif text-sm font-bold">A</span>,
 };
 
 /** Số tướng một trang khi danh sách không nằm trong khung cao cố định (điện thoại, máy tính bảng dọc): năm hàng ba cột. */
@@ -34,8 +34,6 @@ const HERO_PAGE = 15;
 const SIDE_BY_SIDE = "(min-width: 1024px)";
 
 const entryImages = (e: RosterEntry) => heroArtUrls(e.id);
-
-const toggle = <T,>(list: readonly T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export default function HeroList({
   entries,
@@ -60,30 +58,7 @@ export default function HeroList({
   onSelect: (e: RosterEntry) => void;
   scrollRef?: Ref<HTMLDivElement>;
 }) {
-  const [panel, setPanel] = useState(false);
-  const panelId = useId();
   const listRef = useRef<HTMLUListElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
-  // Bảng lọc thả xuống nổi đè lên lưới (Shan 22/12/2026: không đẩy cả màn xuống); lọc chạy ngay khi bấm,
-  // bấm ra ngoài hoặc Esc thì đóng.
-  useEffect(() => {
-    if (!panel) return;
-    const close = (e: PointerEvent) => {
-      if (!barRef.current?.contains(e.target as Node)) setPanel(false);
-    };
-    const esc = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setPanel(false);
-      barRef.current?.querySelector<HTMLButtonElement>("button[aria-controls]")?.focus();
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [panel]);
-  const active = filter.elements.length + filter.professions.length + (filter.team === "all" ? 0 : 1);
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
   const hiddenSelected = selected !== null && !shown.some((e) => e.key === selected.key);
   const focusKey = shown.some((e) => e.key === selectedKey) ? selectedKey : (shown[0]?.key ?? null);
@@ -92,6 +67,7 @@ export default function HeroList({
   // Shan 23/12/2026: trang cố định 15 tướng làm hàng cuối dở dang và phải cuộn. Trong khung cố định thì lấp đủ các hàng vừa chỗ.
   const fit = useMediaQuery(SIDE_BY_SIDE);
   const { areaRef, pageSize } = useFitPageSize(fit, HERO_PAGE);
+  useListMemory("barracks", entries.length, pageSize);
   const selectedAt = shown.findIndex((e) => e.key === selectedKey);
   const pageOfSelected = selectedAt >= 0 ? Math.floor(selectedAt / pageSize) : 0;
   const pages = Math.max(1, Math.ceil(shown.length / pageSize));
@@ -125,144 +101,16 @@ export default function HeroList({
     buttons[next]?.focus();
   };
 
-  const chip = (label: string, onRemove: () => void, icon?: React.ReactNode) => (
-    <li key={label}>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Bỏ lọc ${label}`}
-        className="barracks-chip flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full px-3 text-sm"
-      >
-        {icon}
-        {label}
-        <XIcon className="size-3.5 opacity-80" />
-      </button>
-    </li>
-  );
-
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Bỏ hàng tiêu đề "Tướng quân 77" (Shan 22/12/2026): trùng với thẻ Tướng quân và dòng "77 / 77 tướng quân". */}
-      {/* Điện thoại (Shan 19/12/2026): ô tìm, nút lọc và nút sắp xếp chung một hàng, hai nút chỉ còn icon. */}
-      <div ref={barRef} className="ui-filter-sticky lg:relative lg:z-30 flex flex-wrap gap-2 max-sm:flex-nowrap">
-        <label className="barracks-field relative flex min-h-10 pointer-coarse:min-h-11 min-w-0 basis-full items-center max-sm:basis-auto max-sm:flex-1">
-          <SearchGlyph className="pointer-events-none absolute left-3 size-4 text-[var(--on-wood-soft)]" />
-          <input
-            type="search"
-            value={filter.query}
-            onChange={(e) => onFilter({ ...filter, query: e.target.value })}
-            placeholder="Tìm theo tên…"
-            aria-label="Tìm tướng quân theo tên, gõ có dấu hoặc không dấu"
-            className="size-full min-h-10 pointer-coarse:min-h-11 rounded-lg bg-transparent pr-2 pl-9 text-[15px] text-on-wood outline-none placeholder:text-on-wood-soft"
-          />
-        </label>
-        <div className="flex min-w-0 basis-full gap-2 max-sm:basis-auto max-sm:shrink-0">
-          <button
-            type="button"
-            aria-expanded={panel}
-            aria-controls={panelId}
-            onClick={() => setPanel(!panel)}
-            className={`barracks-btn flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] whitespace-nowrap ${panel ? "is-on" : ""} max-sm:px-0 max-sm:w-11`}
-          >
-            <FilterGlyph className="size-4" />
-            <span className="max-sm:sr-only">Bộ lọc</span>
-            {active > 0 && (
-              <span className="rounded-full bg-[var(--frame-gold-hi)] px-1.5 text-caption font-bold text-primary-foreground tabular-nums">{active}</span>
-            )}
-          </button>
-          <label className="relative flex min-w-0 flex-1 items-center barracks-sort max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:rounded-lg">
-            <SortGlyph className="pointer-events-none absolute left-2.5 z-10 size-4 text-[var(--on-wood-soft)] max-sm:static" />
-            <Select
-              value={sort}
-              onChange={(e) => onSort(e.target.value as RosterSort)}
-              aria-label="Sắp xếp tướng quân"
-              className="w-full pl-8 text-[15px] max-sm:absolute max-sm:inset-0 max-sm:opacity-0"
-            >
-              {(Object.keys(SORT_NAME) as RosterSort[]).map((s) => (
-                <option key={s} value={s}>
-                  {SORT_NAME[s]}
-                </option>
-              ))}
-            </Select>
-          </label>
-        </div>
-        {panel && (
-          <div id={panelId} role="group" aria-label="Bộ lọc tướng quân" className="ui-frame absolute top-full right-0 left-0 z-40 mt-1 flex flex-col gap-2 p-2.5 text-sm shadow-lg">
-            <FilterRow label="Hệ">
-              {ELEMENTS.map((el) => (
-                <IconToggle
-                  key={el}
-                  on={filter.elements.includes(el)}
-                  label={ELEMENT_NAME[el]}
-                  onClick={() => onFilter({ ...filter, elements: toggle(filter.elements, el) })}
-                >
-                  <ElementIcon element={el} className="size-5" />
-                </IconToggle>
-              ))}
-            </FilterRow>
-            <FilterRow label="Nghề">
-              {PROFESSIONS.map((p) => (
-                <IconToggle
-                  key={p}
-                  on={filter.professions.includes(p)}
-                  label={PROFESSION_NAME[p]}
-                  onClick={() => onFilter({ ...filter, professions: toggle(filter.professions, p) })}
-                >
-                  <ProfessionIcon profession={p} className="size-5" />
-                </IconToggle>
-              ))}
-            </FilterRow>
-            <FilterRow label="Đội">
-              {(["all", "in", "out"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={filter.team === t}
-                  onClick={() => onFilter({ ...filter, team: t })}
-                  className={`barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-3 ${filter.team === t ? "is-on" : ""}`}
-                >
-                  {t === "all" ? "Tất cả" : TEAM_FILTER_NAME[t]}
-                </button>
-              ))}
-            </FilterRow>
-            {active > 0 && (
-              <button
-                type="button"
-                onClick={() => onFilter({ ...filter, elements: [], professions: [], team: "all" })}
-                className="self-end min-h-8 pointer-coarse:min-h-11 rounded-lg px-2 text-sm text-[var(--frame-gold-hi)] underline-offset-2 hover:underline"
-              >
-                Xóa lọc
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {isFiltered(filter) && (
-        <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Bộ lọc đang áp dụng">
-          {filter.query.trim() !== "" && chip(`“${filter.query.trim()}”`, () => onFilter({ ...filter, query: "" }))}
-          {filter.elements.map((el: Element) =>
-            chip(
-              ELEMENT_NAME[el],
-              () => onFilter({ ...filter, elements: filter.elements.filter((x) => x !== el) }),
-              <ElementIcon element={el} className="size-4" />,
-            ),
-          )}
-          {filter.professions.map((p: Profession) =>
-            chip(
-              PROFESSION_NAME[p],
-              () => onFilter({ ...filter, professions: filter.professions.filter((x) => x !== p) }),
-              <ProfessionIcon profession={p} className="size-4" />,
-            ),
-          )}
-          {filter.team !== "all" && chip(TEAM_FILTER_NAME[filter.team], () => onFilter({ ...filter, team: "all" }))}
-          <li>
-            <button type="button" onClick={() => onFilter(NO_FILTER)} className="min-h-8 pointer-coarse:min-h-11 rounded-lg px-2 text-sm text-[var(--frame-gold-hi)] underline-offset-2 hover:underline">
-              Xóa tất cả
-            </button>
-          </li>
-        </ul>
-      )}
+      {/* Bỏ hàng tiêu đề "Tướng quân 77" (Shan 22/12/2026): trùng với thẻ Tướng quân và dòng "77 / 77 tướng quân".
+          Hàng lọc dùng chung với mọi màn chọn tướng (Shan 23/12/2026); lọc theo đội đã bỏ vì sắp xếp "Đội hình trước" thay được. */}
+      <HeroFilterRow className="ui-filter-sticky lg:relative lg:z-30" filter={filter}
+        onChange={(patch) => onFilter({ ...filter, ...patch })}
+        extra={
+          <IconDropdown alignEnd showLabel className="hero-filter__pick" label="Sắp xếp tướng quân" value={sort} onChange={onSort}
+            options={(Object.keys(SORT_NAME) as RosterSort[]).map((s) => ({ value: s, label: SORT_NAME[s], icon: SORT_ICON[s] }))} />
+        } />
 
       <p className="mt-2 px-1 text-sm text-[var(--on-wood-soft)]" aria-live="polite">
         <span className="font-semibold text-on-wood tabular-nums">{shown.length}</span> / {entries.length} tướng quân
@@ -294,6 +142,7 @@ export default function HeroList({
           <ul
             ref={listRef}
             aria-label="Danh sách tướng quân"
+            data-list="barracks"
             onKeyDown={onGridKey}
             className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 pb-1 max-sm:grid-cols-3 max-sm:gap-1.5"
           >
@@ -314,35 +163,11 @@ export default function HeroList({
             onPrevious={() => setPage(current - 1)}
             onNext={() => setPage(current + 1)}
           >
-            <span className="text-caption text-on-wood-soft tabular-nums">Trang {current + 1}/{pages}</span>
+            <PageCount page={current} pages={pages} />
           </Pagination>
         )}
       </div>
     </div>
-  );
-}
-
-function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-start gap-2">
-      <span className="w-11 shrink-0 pt-2 text-[var(--on-wood-soft)]">{label}</span>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
-    </div>
-  );
-}
-
-function IconToggle({ on, label, onClick, children }: { on: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={`barracks-btn flex size-9 items-center justify-center rounded-lg ${on ? "is-on" : ""}`}
-    >
-      {children}
-    </button>
   );
 }
 

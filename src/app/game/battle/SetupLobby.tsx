@@ -1,6 +1,8 @@
 "use client";
+import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import { useState } from "react";
-import { Button, buttonVariants, choiceVariants } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { Select, Button, buttonVariants, choiceVariants } from "@/components/ui";
 import { FrameDialog, HoverCard } from "@/components/game-ui";
 
 // Màn chờ trước trận: xem hai đội, chọn nguyên tố, nghề, trang bị mẫu và độ khó rồi vào trận. Luôn là nền
@@ -48,9 +50,9 @@ const chip = (on: boolean) =>
 /** Ô một kỹ năng hoặc bị động trong hàng biểu tượng. */
 const SKILL_CELL = "flex size-full flex-col items-center gap-1 rounded-lg border border-frame-line-soft bg-wood-inset p-1.5 text-center hover:border-frame-gold";
 
-function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Row({ title, hint, className, children }: { title: string; hint?: string; className?: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-1.5 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-3">
+    <div className={cn("grid gap-1.5 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-3", className)}>
       <h3 className="text-sm font-bold tracking-wide text-frame-gold sm:pt-3">
         {title}
         {hint && <span className="block text-caption font-normal text-on-wood-soft">{hint}</span>}
@@ -105,17 +107,17 @@ function TeamRow({ fighters, label, align, foes = [], action }: {
 }) {
   return (
     <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 ${align === "end" ? "sm:items-end" : "sm:items-start"}`}>
-      <div className="flex min-h-9 items-center gap-3"><span className="text-kicker text-on-wood">{label}</span>{action}</div>
-      <div className={`flex gap-2 ${align === "end" ? "sm:flex-row-reverse" : ""}`}>
+      <div className="flex items-center gap-3 sm:min-h-9"><span className="text-kicker text-on-wood max-sm:text-caption max-sm:tracking-wide">{label}</span>{action}</div>
+      <div className={`flex gap-1.5 sm:gap-2 ${align === "end" ? "sm:flex-row-reverse" : ""}`}>
         {fighters.map((f, i) => (
-          <div key={f.id} className="flex w-[4.5rem] flex-col items-center gap-0.5 text-center sm:w-24 [@media(min-width:1280px)_and_(min-height:880px)]:w-32">
+          <div key={f.id} className="flex w-11 flex-col items-center gap-0.5 text-center sm:w-24 [@media(min-width:1280px)_and_(min-height:880px)]:w-32">
             <HoverCard label={`Xem ${f.name}`} content={<FighterBrief fighter={f} />} className="relative rounded-full">
-              <Portrait id={f.id} element={f.element} profession={f.profession} level={f.level} className="size-14 sm:size-16 [@media(min-width:1280px)_and_(min-height:880px)]:size-24" />
+              <Portrait id={f.id} element={f.element} profession={f.profession} level={f.level} className="size-11 sm:size-16 [@media(min-width:1280px)_and_(min-height:880px)]:size-24" />
               <span className="absolute -top-1 -right-1 flex" title={PROFESSION_NAME[f.profession]}>
-                <ProfessionIcon profession={f.profession} className="size-5" />
+                <ProfessionIcon profession={f.profession} className="size-4 sm:size-5" />
               </span>
               <span className="absolute -bottom-1 -left-1 flex" title={ELEMENT_NAME[f.element]}>
-                <ElementIcon element={f.element} className="size-5" />
+                <ElementIcon element={f.element} className="size-4 sm:size-5" />
               </span>
               {i === 0 && (
                 <span className="absolute -left-1 -top-1" title="Thủ lĩnh">
@@ -123,8 +125,9 @@ function TeamRow({ fighters, label, align, foes = [], action }: {
                 </span>
               )}
             </HoverCard>
+            {/* Điện thoại hai đội đứng một hàng nên chỉ còn ảnh; tên và chỉ số xem khi chạm vào tướng. */}
             <span className="flex w-full items-center justify-center gap-0.5 text-caption font-semibold">
-              <span className="truncate">{f.name}</span>
+              <span className="truncate max-sm:sr-only">{f.name}</span>
               <CounterStar element={f.element} foes={foes} />
             </span>
           </div>
@@ -206,7 +209,10 @@ export default function SetupLobby({
         <div className="flex flex-col gap-3 p-3 sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <h2 className="ui-title-on-wood font-serif text-2xl font-bold">Chuẩn bị xuất trận</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="ui-title-on-wood font-serif text-xl font-bold sm:text-2xl">Chuẩn bị xuất trận</h2>
+                {teamPanel && <Button variant="secondary" size="sm" type="button" onClick={() => setPicking(true)} className="min-h-11 shrink-0 sm:hidden">Đổi phó tướng</Button>}
+              </div>
               {!online && (
                 <p className="mt-1 text-sm text-on-wood">
                   {practice
@@ -226,12 +232,12 @@ export default function SetupLobby({
             )}
           </div>
           {/* Thế trận: hai phe hai bên, huy hiệu VS ở giữa. */}
-          <section aria-label="Thế trận" className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <section aria-label="Thế trận" className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-3">
             <TeamRow fighters={teams[0]} label="Phe bạn" align="start" foes={teams[1]}
               action={teamPanel && (
-                <Button variant="secondary" size="sm" type="button" onClick={() => setPicking(true)} className="min-h-9 pointer-coarse:min-h-11">Đổi phó tướng</Button>
+                <Button variant="secondary" size="sm" type="button" onClick={() => setPicking(true)} className="min-h-9 pointer-coarse:min-h-11 max-sm:hidden">Đổi phó tướng</Button>
               )} />
-            <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-full border-2 border-frame-gold bg-lacquer font-serif text-lg font-bold text-paper-hi shadow-lg">VS</span>
+            <span aria-hidden className="mx-auto grid size-8 place-items-center rounded-full border-2 border-frame-gold bg-lacquer font-serif text-sm font-bold sm:size-12 sm:text-lg text-paper-hi shadow-lg">VS</span>
             <TeamRow fighters={teams[1]} label="Đối thủ" align="end" />
           </section>
         </div>
@@ -247,8 +253,8 @@ export default function SetupLobby({
       <div className="lobby-columns grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <section aria-labelledby="lobby-leader" className="lobby-leader ui-frame-inset flex flex-1 flex-col gap-4 rounded-lg p-3 sm:p-4">
-            <h3 id="lobby-leader" className="ui-title-on-wood font-serif text-lg font-bold">Chủ tướng</h3>
-            <Row title="Nguyên tố">
+            <h3 id="lobby-leader" className="ui-title-on-wood font-serif text-lg font-bold max-sm:sr-only">Chủ tướng</h3>
+            <Row title="Nguyên tố" className="max-sm:hidden">
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Nguyên tố chủ tướng">
                 {elements.map((e) => (
                   <button key={e} type="button" role="radio" aria-checked={element === e} onClick={() => onElement(e)} title={ELEMENT_TRAIT[e].role} className={`${chip(element === e)} min-h-11 gap-1.5`}>
@@ -262,7 +268,7 @@ export default function SetupLobby({
               </p>
             </Row>
 
-            <Row title="Nghề">
+            <Row title="Nghề" className="max-sm:hidden">
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Nghề chủ tướng">
                 {PROFESSIONS.map((p) => (
                   <button key={p} type="button" role="radio" aria-checked={profession === p} onClick={() => onProfession(p)} title={PROFESSION_PERK[p]} className={`${chip(profession === p)} min-h-11 gap-1.5`}>
@@ -366,7 +372,15 @@ export default function SetupLobby({
               </div>
             </div>
           )}
-          <div className="flex flex-col gap-1.5">
+          {/* Điện thoại (Shan 23/12/2026): nguyên tố, nghề, độ khó là ba ô thả xuống một hàng thay vì bày hết. */}
+          <div className="grid grid-cols-2 gap-1.5 sm:hidden">
+            <ElementDropdown label="Nguyên tố chủ tướng" allLabel={null} showLabel elements={elements} value={element} onChange={(e) => e && onElement(e)} />
+            <ProfessionDropdown label="Nghề chủ tướng" allLabel={null} showLabel value={profession} onChange={(p) => p && onProfession(p)} />
+            <Select aria-label="Độ khó" value={difficulty} onChange={(e) => onDifficulty(e.target.value as Difficulty)} className="col-span-2 min-h-11 w-full text-sm">
+              {difficulties.map((d) => <option key={d} value={d}>Độ khó: {DIFFICULTY_NAME[d]}</option>)}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5 max-sm:hidden">
             <span className="text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Độ khó</span>
             <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Độ khó">
               {difficulties.map((d) => (
