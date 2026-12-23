@@ -120,5 +120,5 @@ export function HeroBuildBadges({ element, profession }: { element: Element; pro
   );
 }
 
-/** Lưới thẻ chọn tướng: tự chia cột theo bề rộng (thẻ tối thiểu 6.25rem). */
+/** Lưới thẻ chọn tướng: tự chia cột theo bề rộng (thẻ tối thiểu 6rem). */
 export const HERO_PICK_GRID = "ui-pick-grid";

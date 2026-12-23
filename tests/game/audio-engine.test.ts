@@ -356,6 +356,20 @@ describe("manifest và cài đặt", () => {
     }
   });
 
+  it("chỉ giữ bốn bài nhạc dùng gần nhất trong bộ nhớ, bài cũ nghe lại thì tải lại", async () => {
+    const ids = ["home", "atlas", "formation_menu", "home", "boss", "camp", "atlas"];
+    const music = Object.fromEntries([...new Set(ids)].map((id) => [id, { file: `music/${id}` }]));
+    const s = setup({ manifest: { version: 1, sfx: {}, ambience: {}, music } });
+    await s.engine.unlock();
+    for (const id of ids) {
+      await s.engine.playMusic(id);
+      await tick();
+    }
+    const times = (id: string) => s.fetched.filter((url) => url.includes(`music/${id}.`)).length;
+    assert.equal(times("home"), 1, "bài vừa nghe lại vẫn còn trong bộ nhớ");
+    assert.equal(times("atlas"), 2, "bài bị đẩy ra thì tải lại");
+  });
+
   it("mã cue và nhạc không trùng nhau", () => {
     assert.equal(new Set(CUE_IDS).size, CUE_IDS.length);
     assert.equal(new Set(MUSIC_IDS).size, MUSIC_IDS.length);

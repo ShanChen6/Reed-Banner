@@ -39,10 +39,9 @@ interface Props {
   readonly onRival: (id: string) => void;
   readonly phone: boolean;
   /** Báo số nước đã đi cho banner. */
-  readonly onMoves: (n: number) => void;
 }
 
-export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phone, onMoves }: Props) {
+export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phone }: Props) {
   const s = useServerMatch(kind);
   const fit = useMediaQuery(DESKTOP_FIT_QUERY);
   const { play: playSound } = useAudio();
@@ -85,7 +84,6 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
   useMatchMusic("tam_quan_ky", view?.status === "playing" && !result);
   const canMove = !!view && s.myTurn && !pending && !s.busy && !result;
 
-  useEffect(() => onMoves(moves.length), [moves.length, onMoves]);
   // Server ghi thêm nước (của mình hay đối thủ): các tiếng của nước cuối (moveSounds). Lần đầu nạp ván chỉ ghi nhớ số nước.
   const heardMoves = useRef<number | null>(null);
   useEffect(() => {
@@ -367,7 +365,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
             {bottom === RED && <Speech speech={speech} />}
             {selectedStack && <SelectedPanel stack={selectedStack} unit={unit} onUnit={(u) => { setUnit(u); setChoice(null); }} />}
             {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
-            <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">
+            <div className="flex flex-wrap gap-2 max-sm:order-first" role="toolbar" aria-label="Thao tác">
               <Button variant="secondary" size="icon" title="Xoay sa bàn" aria-label="Xoay sa bàn" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}><FlipIcon className="size-5" /></Button>
               {!result && (
                 <SurrenderButton iconOnly size="icon" consequence={online ? "Ván này tính là thua, người kia thắng." : `Ván này tính là thua, ${rival.name} thắng, không có vàng.`} onConfirm={() => void s.resign()} />

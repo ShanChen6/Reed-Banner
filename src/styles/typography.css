@@ -11,9 +11,22 @@
   --tracking-widest: 0.06em;
 }
 
+/* Thang cỡ chữ của điện thoại (Shan 23/12/2026: chữ mất cân đối): thân bài, nút 15px, tiêu đề 17–24px. Chữ phụ giữ 13px như
+   mọi máy. Trước đây dùng nguyên cỡ của máy tính nên tiêu đề, nút to quá so với dòng chữ bên dưới. */
+@media (max-width: 639.98px) {
+  :root {
+    --text-base: 0.9375rem;
+    --text-lg: 1.0625rem;
+    --text-xl: 1.125rem;
+    --text-2xl: 1.375rem;
+    --text-3xl: 1.625rem;
+  }
+}
+
 @utility text-display {
   font-family: var(--font-game), Georgia, serif;
-  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-size: 1.75rem;
+  @media (min-width: 640px) { font-size: clamp(2rem, 4vw, 3.5rem); }
   line-height: 1.3;
   font-weight: 800;
   letter-spacing: normal;
@@ -22,17 +35,19 @@
 
 @utility text-heading {
   font-family: var(--font-game), Georgia, serif;
-  font-size: clamp(1.875rem, 3vw, 2.25rem);
+  font-size: 1.5rem;
+  @media (min-width: 640px) { font-size: clamp(1.875rem, 3vw, 2.25rem); }
   line-height: 1.35;
   font-weight: 800;
   letter-spacing: normal;
   text-wrap: balance;
 }
 
-/* Tiêu đề khối (thẻ, panel): 20px. */
+/* Tiêu đề khối (thẻ, panel): 20px, điện thoại 18px. */
 @utility text-title {
   font-family: var(--font-game), Georgia, serif;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
+  @media (min-width: 640px) { font-size: 1.25rem; }
   line-height: 1.4;
   font-weight: 700;
   letter-spacing: normal;

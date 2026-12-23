@@ -17,6 +17,7 @@ import { Portrait } from "../art/portraits";
 import { readStorage, writeStorage } from "../formation/storage";
 import { ModeGuideTabs } from "../ModeGuide";
 import { MODE_TEXT } from "../modeInfo";
+import { LandscapePlay } from "../LandscapePlay";
 import { PlayCard } from "../PlayCard";
 import { RoomActions, RoomKindPicker, RoomList, quickWait, type RoomKind } from "../rooms/RoomLobby";
 import { Options, TqkLobby, freshSeed } from "../tam-quan-ky/parts";
@@ -401,8 +402,7 @@ function LocalPlay({ fit }: { fit: boolean }) {
   const ended = state.phase.k === "ended";
   const winner = ended ? state.players[state.ranking![0]!]! : null;
   return (
-    <PlayCard live={!ended} className="dtk-play sm:mt-5">
-      <OrnateFrame aria-label="Vùng chơi" flush className="dtk-frame p-2 sm:p-4">
+    <PlayArea live={!ended}>
         <Table
           state={state}
           matchId="local"
@@ -445,8 +445,23 @@ function LocalPlay({ fit }: { fit: boolean }) {
             <p className="mt-2 text-caption">Ván cùng máy là giao hữu, không có vàng.</p>
           </ResultModal>
         )}
-      </OrnateFrame>
-    </PlayCard>
+    </PlayArea>
+  );
+}
+
+/** Vùng chơi một ván: điện thoại luôn nằm ngang và phủ kín màn, máy khác là thẻ có khung. */
+function PlayArea({ live, children }: { live: boolean; children: ReactNode }) {
+  return (
+    <LandscapePlay
+      label="Vùng chơi"
+      fallback={(body) => (
+        <PlayCard live={live} className="dtk-play sm:mt-5">
+          <OrnateFrame aria-label="Vùng chơi" flush className="dtk-frame p-2 sm:p-4">{body}</OrnateFrame>
+        </PlayCard>
+      )}
+    >
+      {children}
+    </LandscapePlay>
   );
 }
 
@@ -633,8 +648,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
     setDismissed(false);
   };
   return (
-    <PlayCard live={!ended} className="dtk-play sm:mt-5">
-      <OrnateFrame aria-label="Vùng chơi" flush className="dtk-frame p-2 sm:p-4">
+    <PlayArea live={!ended}>
         <Table
           key={v.id}
           state={state}
@@ -670,8 +684,7 @@ function ServerPlay({ kind, fit }: { kind: "reward" | "room"; fit: boolean }) {
             </p>
           </ResultModal>
         )}
-      </OrnateFrame>
-    </PlayCard>
+    </PlayArea>
   );
 }
 
@@ -773,7 +786,6 @@ export default function DienTrangKyScreen() {
         title="Điền Trang Ký"
         kicker="Phú hộ, bản thử"
         description={MODE_TEXT.DIEN_TRANG_KY}
-        stats={[{ label: "Cách chơi", value: mode === "reward" ? "Sứ quân" : mode === "local" ? "Cùng máy" : "Đấu người" }]}
       />
       <ModeGuideTabs fit scene="DIEN_TRANG_KY" playTabs={playTabs}>
         {mode === "local" ? <LocalPlay fit={fit} /> : <ServerPlay key={mode} kind={mode} fit={fit} />}

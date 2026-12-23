@@ -5,9 +5,10 @@
 // `onAction`; luật nằm ở @/core, server kiểm tra lại. Trạng thái tìm/lọc/sắp xếp/cuộn sống ở đây nên đổi tab
 // hay mở chi tiết trên điện thoại rồi quay lại vẫn giữ nguyên.
 
-import { MODE_CONTENT_WIDTH, OrnateFrame, StickyTabBar } from "@/components/game-ui";
+import { FrameDialog, MODE_CONTENT_WIDTH, OrnateFrame, StickyTabBar } from "@/components/game-ui";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { BackpackIcon, FlagIcon, UsersIcon } from "@/components/ui";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import {
   MAIN_ID,
   type GearSlot,
@@ -38,6 +39,11 @@ const TABS: readonly { id: Tab; name: string; icon: ComponentType<{ className?: 
 ];
 
 const MOBILE = "(max-width: 1023.98px)";
+/**
+ * Máy tính bảng nằm ngang (Shan 24/12/2026: cột danh sách ít tướng nhiều trang, tranh nhỏ, tab Kỹ năng chật): bỏ cột danh
+ * sách, chi tiết chiếm cả bề ngang; đổi tướng bằng mũi tên hoặc bảng chọn lớn.
+ */
+const PICK_IN_DIALOG = "(min-width: 1024px) and (max-width: 1279.98px), (min-width: 1024px) and (pointer: coarse)";
 
 export default function Barracks({
   profile,
@@ -65,6 +71,8 @@ export default function Barracks({
   );
   const [mobileDetail, setMobileDetail] = useState(false);
   const [openSlot, setOpenSlot] = useState<GearSlot | null>(null);
+  const pickInDialog = useMediaQuery(PICK_IN_DIALOG);
+  const [picking, setPicking] = useState(false);
   const listScroll = useRef<HTMLDivElement>(null);
   const savedY = useRef(0);
   const detailTop = useRef<HTMLDivElement>(null);
@@ -102,6 +110,13 @@ export default function Barracks({
       setMobileDetail(true);
     }
   };
+  // Mũi tên cạnh tên tướng đi theo đúng thứ tự đang lọc và sắp xếp, hết danh sách thì vòng lại.
+  const step = (by: 1 | -1) => {
+    const list = shown.length > 0 ? shown : roster;
+    const at = list.findIndex((e) => e.key === selected?.key);
+    const next = list[(at + by + list.length) % list.length];
+    if (next) select(next);
+  };
   const back = () => {
     restore.current = true;
     setMobileDetail(false);
@@ -113,6 +128,23 @@ export default function Barracks({
     setMobileDetail(window.matchMedia(MOBILE).matches);
   };
 
+  const list = (
+    <HeroList
+      entries={roster}
+      shown={shown}
+      filter={filter}
+      onFilter={setFilter}
+      sort={sort}
+      onSort={setSort}
+      selectedKey={selected?.key ?? null}
+      onSelect={(e) => {
+        select(e);
+        setPicking(false);
+      }}
+      scrollRef={listScroll}
+    />
+  );
+
   return (
     <main className="barracks ui-mode-screen ui-mode-fit ui-mode-fit-scroll">
       <div
@@ -123,7 +155,7 @@ export default function Barracks({
         <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
           <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
             <div
-              className="flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-0 max-sm:gap-1 sm:max-w-[34rem] md:grid md:grid-cols-3"
+              className="ui-tabs-named flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-full sm:max-w-[34rem] md:grid md:grid-cols-3"
               role="tablist"
               aria-label="Mục Doanh Trại"
             >
@@ -137,14 +169,15 @@ export default function Barracks({
                   aria-controls="barracks-panel"
                   onClick={() => setTab(t.id)}
                   title={t.name}
-                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1 max-sm:px-0 max-sm:aria-selected:flex-none max-sm:aria-selected:px-1.5 font-serif text-[15px] font-bold sm:text-[17px] md:max-lg:gap-1.5 md:max-lg:px-1 md:max-lg:text-[15px] ${tab === t.id ? "is-on" : ""}`}
+                  className={`barracks-tab flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 max-sm:min-w-0 max-sm:gap-1.5 max-sm:px-0 font-serif text-[15px] font-bold sm:text-[17px] md:max-lg:gap-1.5 md:max-lg:px-1 md:max-lg:text-[15px] ${tab === t.id ? "is-on" : ""}`}
                 >
                   <t.icon className="size-5" />
                   <span className="ui-icon-label">{t.name}</span>
                 </button>
               ))}
             </div>
-            <div className="flex w-auto flex-wrap items-center justify-between gap-1.5 sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+            {/* Điện thoại: Hợp Kích, Cửa Hàng đã có trên thanh điều hướng dưới, ẩn để ba thẻ chia đều cả hàng (Shan 23/12/2026). */}
+            <div className="flex w-auto flex-wrap items-center justify-between gap-1.5 max-sm:hidden sm:gap-2 sm:ml-auto sm:w-auto sm:justify-end">
               {/* Trình danh nằm trong menu avatar trên header (Shan 16/12/2026), không lặp ở đây. */}
               {/* Số vàng ẩn dưới 1024px vì header chung đã hiện, nhường chỗ cho tên ba thẻ; từ lg Cửa hàng và số vàng đi liền nhau. */}
               <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
@@ -154,10 +187,9 @@ export default function Barracks({
                 >
                   Hợp Kích
                 </SceneLink>
-                {/* Điện thoại: Cửa Hàng đã có trên thanh điều hướng dưới, bỏ để thẻ và Hợp Kích chung một hàng. */}
                 <SceneLink
                   scene="SHOP"
-                  className="barracks-btn max-sm:hidden! flex min-h-11 items-center gap-1 rounded-lg px-2 font-serif text-[15px] font-semibold sm:gap-2 sm:px-3"
+                  className="barracks-btn flex min-h-11 items-center gap-1 rounded-lg px-2 font-serif text-[15px] font-semibold sm:gap-2 sm:px-3"
                 >
                   <ShopGlyph className="size-5" /> Cửa Hàng
                 </SceneLink>
@@ -191,23 +223,19 @@ export default function Barracks({
             aria-labelledby={`barracks-tab-${tab}`}
           >
             {tab === "heroes" && (
-              <div className="grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] xl:h-auto xl:min-h-[24rem] xl:flex-1 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:grid-cols-[minmax(0,30fr)_minmax(0,70fr)]">
+              <div className={`grid gap-3 lg:h-[max(32rem,calc(100dvh-14rem))] xl:h-auto xl:min-h-[24rem] xl:flex-1 ${pickInDialog ? "" : "lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:grid-cols-[minmax(0,30fr)_minmax(0,70fr)]"}`}>
+                {pickInDialog ? (
+                  <FrameDialog open={picking} tall title="Chọn tướng quân" onClose={() => setPicking(false)}>
+                    {list}
+                  </FrameDialog>
+                ) : (
                 <section
                   aria-label="Danh sách tướng quân"
                   className={`barracks-panel min-h-0 flex-col rounded-lg p-3 lg:flex ${mobileDetail ? "hidden" : "flex"}`}
                 >
-                  <HeroList
-                    entries={roster}
-                    shown={shown}
-                    filter={filter}
-                    onFilter={setFilter}
-                    sort={sort}
-                    onSort={setSort}
-                    selectedKey={selected?.key ?? null}
-                    onSelect={select}
-                    scrollRef={listScroll}
-                  />
+                  {list}
                 </section>
+                )}
                 <section
                   ref={detailTop}
                   aria-label="Chi tiết tướng quân"
@@ -222,6 +250,8 @@ export default function Barracks({
                       openSlot={openSlot}
                       onOpenSlot={setOpenSlot}
                       onBack={back}
+                      onPick={pickInDialog ? () => setPicking(true) : undefined}
+                      onStep={pickInDialog ? step : undefined}
                       heroOpener={(hid) => {
                         const e = roster.find((x) => x.id === hid);
                         return e ? () => { setSelectedKey(e.key); setOpenSlot(null); } : null;

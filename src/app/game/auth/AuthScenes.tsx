@@ -1,3 +1,4 @@
+import { forgetLists } from "@/lib/listMemory";
 import { Alert, buttonVariants } from "@/components/ui";
 import { ModeScreen, OptionRow, OrnateFrame, SectionTitle } from "@/components/game-ui";
 // Các phân cảnh tài khoản, dựng ở server từ cookie rồi truyền vào màn chơi: LOGIN (Google, GitHub, tên đăng
@@ -97,8 +98,7 @@ const dateVi = (ms: number) => new Date(ms).toLocaleDateString("vi-VN", { timeZo
 /** Lối tắt từ trang Tài khoản tới các màn giữ tài sản của tài khoản. */
 const SHORTCUTS = [
   { scene: "PROFILE", title: "Doanh Trại", note: "Tướng quân, đội hình, kho đồ" },
-  { scene: "TIERS", title: "Ban Thưởng", note: "Thưởng bậc của các chế độ xếp hạng" },
-  { scene: "LEADERBOARD", title: "Công Trạng", note: "Thứ hạng của bạn ở mọi bảng" },
+  { scene: "LEADERBOARD", title: "Công Trạng", note: "Thứ hạng ở mọi bảng và thưởng bậc" },
   { scene: "QUESTS", title: "Nhiệm vụ", note: "Nhiệm vụ tuần và thành tựu" },
   { scene: "SHOP", title: "Cửa Hàng", note: "Tướng, trang bị, vật phẩm" },
 ] as const;
@@ -192,7 +192,7 @@ export function AccountScene({
     </>
   );
   const logout = (size?: "sm") => (
-    <form action={`/api/auth/logout?returnTo=${encodeURIComponent(scenePath("LOGIN"))}`} method="post">
+    <form action={`/api/auth/logout?returnTo=${encodeURIComponent(scenePath("LOGIN"))}`} method="post" onSubmit={forgetLists}>
       <button type="submit" className={buttonVariants({ variant: "danger", size, className: size ? undefined : "w-full sm:w-auto" })}>
         Đăng xuất
       </button>

@@ -2,7 +2,36 @@
 
 > Trạng thái: **REFERENCE** — nhật ký quyết định theo ngày.
 
+## 24/12/2026
+
+**Máy tính bảng chỉ chơi màn ngang (Shan: "chỉ hỗ trợ hiển thị ngang")**
+- Cầm dọc thì mời xoay máy; điện thoại vẫn cầm dọc. 17 sảnh vừa một màn ở cỡ iPad mini, Surface Pro 10 và iPad Pro 13 ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
+
+**Chọn đội bằng ô tướng (Shan chọn "Bấm ô tướng, mở bảng chọn lớn")**
+- Hai Tháp, Trấn Ải, Quần Hùng, Viễn Chinh, Hợp Kích: đội hình là ô lớn, bấm ô thì mở bảng chọn khoảng 24 tướng mỗi trang. Doanh Trại trên máy tính bảng dùng nút Đổi tướng thay cột danh sách.
+
+**Sử Lộ: cột phải một khung (Shan chọn "Một khung thay phiên")**
+- Câu hỏi, lượt đi và thông tin trùm thay phiên trong một khung; bàn giao tranh lớn hơn ([GDD mục 12.1](../02-game-modes/su-lo/gdd.md#121-giao-diện-phác)).
+
+**Phá Doanh: ba ô kết quả sang thẻ Công trạng (Shan chọn "Chuyển sang Công trạng")**
+- Áp cho mọi thiết bị ([mục 5.3](../02-game-modes/README.md)).
+
+**Bỏ ô lọc nhóm tướng (Shan: "mọi nghề, mọi hệ thay cho tất cả rồi")**
+- Quầy Tướng ở Cửa Hàng và mọi bảng chọn tướng chỉ còn tìm tên, nghề, hệ.
+
 ## 23/12/2026
+
+**Quần Hùng không giới hạn lượt đánh (Shan chọn "Vàng giữ số trận đầu mỗi ngày")**
+- Trận nào cũng tính điểm hạng, kinh nghiệm, món rơi; vàng chỉ có ở 10 trận đầu mỗi ngày ([mục 5.3](../02-game-modes/README.md)).
+
+**Công Trạng gộp Ban Thưởng (Shan chọn "Gộp, một màn hai thẻ")**
+- Một màn hai thẻ: Thứ hạng và Ban thưởng. Bỏ màn Ban Thưởng riêng ([mục 5.3](../02-game-modes/README.md)).
+
+**Một loại bộ lọc cho mọi màn (Shan chọn "Một hàng: tìm tên, nghề, hệ")**
+- Lọc riêng của từng màn thành ô thả xuống cùng kiểu, thay ô lõm `FilterBar` ([quy tắc](../05-ui-ux/design-system/theme.md)).
+
+**Điền Trang Ký trên điện thoại chỉ chơi ngang (Shan yêu cầu)**
+- Vào ván tự nằm ngang, bỏ bố cục dọc. Điện thoại có thang cỡ chữ riêng; hàng thẻ chế độ hiện đủ tên ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
 
 **Máy tính bảng: vừa một màn khi xoay ngang, vào ván thì chỉ còn bàn cờ (Shan chọn "Sửa 9 lỗi, làm 3 đề xuất")**
 - Xoay ngang từ 1024px dùng bố cục vừa một màn như máy tính. Trận đấu có hàng kỹ năng to luôn trong màn. Đang trong ván cờ thì ẩn ảnh bìa và hàng thẻ, xong ván mới hiện lại ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).

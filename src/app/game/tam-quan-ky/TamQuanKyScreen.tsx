@@ -131,7 +131,6 @@ export default function TamQuanKyScreen() {
   const server = mode === "reward" || mode === "online";
   // Đang đánh một ván trên máy (đã đi nước, chưa xong): nhạc riêng Tam Quân Kỳ; ván trên máy chủ do ServerPlay lo.
   useMatchMusic("tam_quan_ky", !server && moves.length > 0 && !ended);
-  const [serverMoves, setServerMoves] = useState(0);
   const machine: Color | null = mode === "ai" ? (human === RED ? BLUE : RED) : null;
   /** Phe của người ngồi máy này (đấu máy); hai người chung máy thì không có, mọi nước chiếu đều là tiếng chiếu. */
   const me: Color | null = machine ? human : null;
@@ -398,10 +397,6 @@ export default function TamQuanKyScreen() {
         artPosition="center 30%"
         kicker="Binh pháp, bản thử"
         description={MODE_TEXT.TAM_QUAN_KY}
-        stats={[
-          { label: "Đối thủ", value: mode === "online" ? "Người khác" : mode === "two" ? "Hai người" : rival.name },
-          { label: "Lượt", value: Math.ceil((server ? serverMoves : moves.length) / 2) || "–" },
-        ]}
       />
       <ModeGuideTabs fit scene="TAM_QUAN_KY" playTabs={playTabs}>
         {/* Điện thoại: phần chuẩn bị nằm trong bảng trượt mở từ nút trên hàng thao tác, để sa bàn lên đầu màn (như Do Thám). */}
@@ -415,7 +410,6 @@ export default function TamQuanKyScreen() {
             rivalId={rivalId}
             onRival={setRivalId}
             phone={phone}
-            onMoves={setServerMoves}
           />
         ) : (
           fit && !started ? (
@@ -478,7 +472,7 @@ export default function TamQuanKyScreen() {
               <>
                 {bottom === RED && <Speech speech={speech} />}
                 {selectedStack && <SelectedPanel stack={selectedStack} unit={unit} onUnit={(u) => { setUnit(u); setChoice(null); }} />}
-                <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Thao tác">
+                <div className="flex flex-wrap gap-2 max-sm:order-first" role="toolbar" aria-label="Thao tác">
                   {/* Điện thoại (Shan 16/12/2026, gọn cho vừa một màn): nút chuẩn bị ván chung hàng với các thao tác. */}
                   {!started && (
                     <Button variant="secondary" size="icon" aria-haspopup="dialog" onClick={() => setSetupOpen(true)} className="sm:hidden" title="Chuẩn bị ván"

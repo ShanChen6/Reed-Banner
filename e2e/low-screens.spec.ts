@@ -1,4 +1,4 @@
-// Màn thấp và máy tính bảng cầm dọc (Shan 23/12/2026): Pixel 7 của project mobile cao 839px nên không bắt được các lỗi này.
+// Màn thấp và máy tính bảng (Shan 23/12/2026): Pixel 7 của project mobile cao 839px nên không bắt được các lỗi này.
 // Kiểm bằng vị trí thật của phần tử, không so ảnh.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { SCENES } from "../src/app/game/scene";
@@ -80,14 +80,14 @@ test("844×390: sảnh cờ cuộn được, nút Vào trận luôn trong màn; 
   await tabs.getByRole("tab", { name: "Luyện kỳ" }).click();
   const start = page.getByRole("button", { name: "Vào trận" });
   await expectInWindow(page, start, "nút Vào trận");
-  const level = page.getByRole("group", { name: "Độ khó" });
+  const level = page.getByRole("combobox", { name: "Độ khó" });
   await level.scrollIntoViewIfNeeded();
   await expectApart(level, start, "nút Vào trận đè ô chọn độ khó");
   await page.getByRole("button", { name: "Hướng dẫn", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Hướng dẫn" })).toBeVisible();
 });
 
-test("360×740: Đoạt bảo hiện sẵn sứ quân, bốn thẻ vừa một hàng", async ({ page }) => {
+test("360×740: Đoạt bảo hiện sẵn sứ quân, hàng thẻ đủ tên và vuốt ngang được", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const slug of ["go", "three-armies"]) {
     await page.goto(`/game/${slug}`);
@@ -95,18 +95,85 @@ test("360×740: Đoạt bảo hiện sẵn sứ quân, bốn thẻ vừa một h
     await tabs.getByRole("tab", { name: "Đoạt bảo" }).click();
     await expect(page.getByRole("group", { name: "Chọn sứ quân" }).filter({ visible: true }).getByRole("button")).toHaveCount(12);
     await expectInWindow(page, page.getByRole("button", { name: "Chuẩn bị", exact: true }), `${slug}: nút Chuẩn bị`);
-    expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth), `${slug}: hàng thẻ tràn`).toBeLessThanOrEqual(1);
+    // Thẻ hiện đủ tên (Shan 23/12/2026) nên hàng dài hơn màn: một hàng, vuốt ngang tới thẻ cuối, trang không tràn ngang.
+    const last = tabs.getByRole("tab").last();
+    await last.scrollIntoViewIfNeeded();
+    await expectInWindow(page, last, `${slug}: thẻ cuối`);
+    const tops = await tabs.getByRole("tab").evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size);
+    expect(tops, `${slug}: các thẻ nằm một hàng`).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${slug}: trang tràn ngang`).toBeLessThanOrEqual(361);
   }
 });
 
-/** Máy tính bảng có cảm ứng (Shan 23/12/2026): xoay ngang dùng bố cục vừa một màn, vào ván thì ẩn ảnh bìa và hàng thẻ. */
+/** Không khung nào trong màn phải cuộn, trừ danh sách dài có chủ ý: thang tầng hai Tháp (100 và 20 tầng) và danh sách hạng. */
+async function expectNothingScrolls(page: Page, name: string) {
+  const scrollers = () => page.evaluate(() => [...document.querySelectorAll("main, main *")]
+    .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 2 && !el.matches(".ui-tower__list, ol"))
+    .map((el) => `${el.tagName}.${String(el.className).slice(0, 80)} +${el.scrollHeight - el.clientHeight}`));
+  await expect.poll(scrollers, { message: `${name}: khung phải cuộn`, timeout: 5_000 }).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `${name}: trang phải cuộn`).toBeLessThanOrEqual(1);
+}
+
+/**
+ * Máy tính bảng có cảm ứng, chỉ màn ngang (Shan chốt 24/12/2026): bố cục vừa một màn, vào ván thì ẩn ảnh bìa và hàng thẻ; cầm dọc
+ * thì hiện lời mời xoay máy.
+ */
 test.describe("máy tính bảng", () => {
-  test.use({ hasTouch: true });
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("cầm dọc thì mời xoay máy, xoay ngang là vào tiếp đúng chỗ", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/game/practice");
+    const invite = page.getByRole("dialog", { name: "Xoay máy nằm ngang" });
+    await expect(invite).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(invite).toBeVisible();
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(invite).toBeHidden();
+    await expectInWindow(page, page.getByRole("grid", { name: "Bàn cờ" }), "bàn cờ");
+  });
+
+  // iPad mini, Surface Pro 10 và iPad Pro 13 như Shan thử bằng Chrome giả lập (24/12/2026).
+  for (const viewport of [{ width: 1024, height: 768 }, { width: 1368, height: 912 }, { width: 1376, height: 1032 }]) {
+    test(`${viewport.width}×${viewport.height}: các sảnh vừa một màn, không có khung nào phải cuộn`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await registerAccount(page);
+      await page.setViewportSize(viewport);
+      for (const slug of ["play", "trial", "destiny", "survival", "arena", "daily", "expedition", "formation", "tam-tuong-ky", "trade", "maze", "go", "three-armies", "tycoon", "combos", "shop", "profile"]) {
+        await page.goto(`/game/${slug}`);
+        await page.waitForLoadState("networkidle");
+        const first = page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab").first();
+        if (await first.isVisible()) await first.click();
+        await expectNothingScrolls(page, slug);
+        await expectNoHorizontalOverflow(page);
+      }
+    });
+  }
+
+  test("1024×768: thẻ Công trạng của các chế độ vừa một màn", async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    for (const [slug, tab] of [["arena", "Công trạng"], ["destiny", /^Công trạng/], ["survival", "Công trạng"], ["daily", "Công trạng"], ["trade", "Công trạng"], ["tam-tuong-ky", "Công trạng"], ["formation", "Chiến tích"]] as const) {
+      await page.goto(`/game/${slug}`);
+      await page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab", { name: tab }).click();
+      await page.waitForLoadState("networkidle");
+      await expectNothingScrolls(page, `${slug}, thẻ ${tab}`);
+    }
+  });
+
+  test("1024×768: bảng chọn tướng của Tháp Thí Luyện rộng gần kín màn", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/game/trial");
+    await page.getByRole("tab", { name: "Chinh phạt" }).click();
+    await page.getByRole("list", { name: /Đội/ }).getByRole("button").nth(1).click();
+    const box = (await page.getByRole("dialog").boundingBox())!;
+    expect(box.width, "bề ngang bảng chọn").toBeGreaterThan(800);
+    expect(box.height, "bề cao bảng chọn").toBeGreaterThan(600);
+  });
 
   for (const { width, height } of [
     { width: 1024, height: 698 },
     { width: 1180, height: 746 },
-    { width: 1024, height: 1366 },
   ]) {
     test(`${width}×${height}: hàng kỹ năng đủ lớn để chạm, nằm trọn trong màn`, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -123,10 +190,7 @@ test.describe("máy tính bảng", () => {
     });
   }
 
-  for (const { width, height } of [
-    { width: 768, height: 1024 },
-    { width: 1024, height: 698 },
-  ]) {
+  for (const { width, height } of [{ width: 1024, height: 698 }]) {
     test(`${width}×${height}: vào ván cờ thì hàng thẻ ẩn, bàn cờ nằm trọn trong màn`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/game/go");

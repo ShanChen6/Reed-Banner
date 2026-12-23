@@ -4,14 +4,17 @@
 // giữa, cao nhất), từ hạng 4 là các dòng có huy hiệu số và ảnh đại diện, thanh "hạng của bạn" dính đáy khung khi cuộn.
 // Dải bậc hạng (Đồng → Huyền Thoại) dùng cho chế độ có điểm hạng lâu dài như Quần Hùng.
 
-import { useState, type ReactNode } from "react";
+import { useContext, useId, useState, type ReactNode } from "react";
 import { buttonVariants } from "@/components/ui";
 import { BottomSheet } from "@/components/game-ui";
 import { cn } from "@/lib/cn";
+import { AccountContext } from "../AccountContext";
 
 export interface RankEntry {
   readonly rank: number;
   readonly name: string;
+  /** Chân dung tướng làm ảnh đại diện; không có thì chữ cái đầu tên. */
+  readonly avatar?: string | null;
   readonly mine?: boolean;
   /** Số chính bên phải (điểm, tầng…). */
   readonly score: ReactNode;
@@ -42,8 +45,13 @@ const MEDAL = {
 
 const AVATAR_TONES = ["#8f2d22", "#2f5a7a", "#3f6b3a", "#6a4a8a", "#7a5a2a", "#2f6b6b", "#8a3a5a"];
 
-/** Ảnh đại diện: chữ cái đầu tên trên nền màu theo tên; viền vàng, bạc, đồng cho ba hạng đầu. */
-export function RankAvatar({ name, rank, size = "md" }: { name: string; rank: number; size?: "sm" | "md" | "lg" }) {
+/**
+ * Ảnh đại diện: chân dung tướng tài khoản đã chọn (Shan 23/12/2026), chưa chọn thì chữ cái đầu tên trên nền màu theo tên;
+ * viền vàng, bạc, đồng cho ba hạng đầu. Dòng của mình dùng đúng ảnh trên header, kể cả ảnh tải lên.
+ */
+function RankAvatar({ name, avatar, mine, rank, size = "md" }: { name: string; avatar?: string | null; mine?: boolean; rank: number; size?: "sm" | "md" | "lg" }) {
+  const account = useContext(AccountContext);
+  const photo = (mine ? account?.avatarUrl : null) ?? avatar;
   const letter = (name.trim()[0] ?? "?").toUpperCase();
   const tone = AVATAR_TONES[[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % AVATAR_TONES.length]!;
   const medal = rank <= 3 ? MEDAL[rank as 1 | 2 | 3] : null;
@@ -57,7 +65,10 @@ export function RankAvatar({ name, rank, size = "md" }: { name: string; rank: nu
         boxShadow: `0 0 0 3px ${medal?.ring ?? "var(--color-frame-line)"}, 0 0 0 5px ${medal?.deep ?? "transparent"}`,
       }}
     >
-      {letter}
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- chân dung nhỏ tĩnh hoặc ảnh data: của chính mình
+        <img src={photo} alt="" loading="lazy" decoding="async" className="size-full rounded-full object-cover" referrerPolicy="no-referrer" />
+      ) : letter}
     </span>
   );
 }
@@ -93,7 +104,7 @@ function Podium({ entries }: { entries: readonly RankEntry[] }) {
                 <path d="M2 16 4 4l7 6 5-9 5 9 7-6 2 12z" fill="#e9c25a" stroke="#8a6214" strokeWidth="1.5" strokeLinejoin="round" />
               </svg>
             )}
-            {e ? <RankAvatar name={e.name} rank={r} size={r === 1 ? "lg" : "md"} /> : <span className="size-14 rounded-full border-2 border-dashed border-frame-line" aria-hidden />}
+            {e ? <RankAvatar name={e.name} avatar={e.avatar} mine={e.mine} rank={r} size={r === 1 ? "lg" : "md"} /> : <span className="size-14 rounded-full border-2 border-dashed border-frame-line" aria-hidden />}
             <p className={cn("w-full truncate font-bold", r === 1 ? "text-base text-title-on-wood" : "text-sm text-on-wood", e?.mine && "text-frame-gold")}>
               {e ? e.name : "Còn trống"}
               {e?.mine && <span className="sr-only"> (bạn)</span>}
@@ -126,7 +137,7 @@ function RankLine({ e }: { e: RankEntry }) {
       e.mine ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset",
     )}>
       <RankMedal rank={e.rank} />
-      <RankAvatar name={e.name} rank={e.rank} size="sm" />
+      <RankAvatar name={e.name} avatar={e.avatar} mine={e.mine} rank={e.rank} size="sm" />
       <div className="min-w-0 flex-1">
         <p className={cn("truncate font-semibold", e.mine ? "text-frame-gold" : "text-on-wood")}>
           {e.name}
@@ -193,7 +204,7 @@ export function RankBoard({
           lines.length > BOARD_SLOTS - 3 && "barracks-scroll max-h-[calc(7*3.5rem)] overflow-y-auto overscroll-contain pr-1",
           // Điện thoại: danh sách hạng 4 trở đi cuộn trong bốn hàng để cả bảng vừa một màn.
           "max-sm:max-h-[calc(4*3.5rem)] max-sm:overflow-y-auto max-sm:overscroll-contain",
-          fill && "ui-scroll-fade xl:max-h-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-1",
+          fill && "ui-scroll-fade ui-scroll-col xl:max-h-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain",
         )}
         aria-label={lines.length > BOARD_SLOTS - 3 ? `Hạng 4 tới ${lines.at(-1)!.rank}, cuộn để xem thêm` : "Hạng 4 tới 10"}
       >
@@ -225,16 +236,18 @@ export interface Tier {
 /** Khiên bậc hạng: màu theo bậc, số sao theo thứ bậc. */
 export function TierBadge({ tier, index, size = "md", dim = false }: { tier: Tier; index: number; size?: "sm" | "md"; dim?: boolean }) {
   const box = size === "md" ? "h-12 w-11" : "h-8 w-7";
+  // Id riêng từng khiên: trùng id với khiên trong khối đang ẩn (display: none) thì trình duyệt không tô được màu.
+  const fill = useId();
   return (
     <svg viewBox="0 0 44 50" className={cn(box, "shrink-0", dim && "opacity-45 grayscale")} role="img" aria-label={`Bậc ${tier.name}`}>
       <defs>
-        <linearGradient id={`tier-${index}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
           <stop offset="0.45" stopColor={tier.color} />
           <stop offset="1" stopColor={tier.color} stopOpacity="0.75" />
         </linearGradient>
       </defs>
-      <path d="M22 2 40 9v15c0 12-8 20-18 24C12 44 4 36 4 24V9z" fill={`url(#tier-${index})`} stroke="#2b1d14" strokeWidth="2.5" />
+      <path d="M22 2 40 9v15c0 12-8 20-18 24C12 44 4 36 4 24V9z" fill={`url(#${fill})`} stroke="#2b1d14" strokeWidth="2.5" />
       <path d="M22 8 34 13v11c0 8-5 14-12 17-7-3-12-9-12-17V13z" fill="none" stroke="#2b1d14" strokeWidth="1" opacity="0.5" />
       {Array.from({ length: Math.min(index + 1, 5) }, (_, i) => {
         const n = Math.min(index + 1, 5);
@@ -323,7 +336,7 @@ export function TierLadder({ tiers, score, label, rewards, onClaim, busy = false
           return (
             <li key={t.name} aria-current={current ? "step" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg border px-3 py-2 fit-short:py-1",
+                "flex items-center gap-3 rounded-lg border px-3 py-2 fit-short:py-1 tab-land:py-1",
                 !inSheet && folded && !keep(i) && "max-sm:hidden",
                 current ? "border-frame-gold bg-frame-gold/15" : "border-frame-line-soft bg-wood-inset",
               )}>

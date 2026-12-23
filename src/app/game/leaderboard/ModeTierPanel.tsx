@@ -11,7 +11,8 @@ import { TierLadder } from "./RankBoard";
 import { ladderOf, tierClaimNote, tierErrorNote, tierRewards } from "../arena/tiers";
 import { useAudio } from "../audio/AudioProvider";
 
-export default function ModeTierPanel({ mode }: { mode: ModeTierId }) {
+/** `full`: hiện đủ sáu bậc trên điện thoại (thẻ Phân bậc riêng) thay cho nút mở bảng trượt. */
+export default function ModeTierPanel({ mode, full = false }: { mode: ModeTierId; full?: boolean }) {
   const { play: playSound } = useAudio();
   const ladder = MODE_TIERS[mode];
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -68,12 +69,9 @@ export default function ModeTierPanel({ mode }: { mode: ModeTierId }) {
         rewards={tierRewards((id) => claimed.includes(id), ladder.tiers)}
         onClaim={(i) => void claim(ladder.tiers[i]!.id)}
         busy={busy}
+        phoneSheet={!full}
       />
       {note && <p role="status" className="text-sm text-jade">{note}</p>}
-      {/* Điện thoại ẩn chú thích (đã có ở Hướng dẫn), dải bậc chỉ là một nút mở bảng trượt. */}
-      <p className="text-caption text-on-wood-soft max-sm:hidden">
-        {ladder.measure} Lần đầu đạt mỗi bậc nhận vàng và một món trang bị hệ của Đinh Bộ Lĩnh, mỗi bậc một lần.
-      </p>
     </OrnateFrame>
   );
 }

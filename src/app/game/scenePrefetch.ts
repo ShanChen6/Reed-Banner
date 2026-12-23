@@ -24,7 +24,6 @@ const PREFETCH: Partial<Record<Scene, () => Promise<unknown>>> = {
   TRADE: () => import("./trade/TradeScreen"),
   DIEN_TRANG_KY: () => import("./dien-trang-ky/DienTrangKyScreen"),
   QUESTS: () => import("./quests/QuestsScreen"),
-  TIERS: () => import("./tiers/TiersScreen"),
   COMBOS: () => import("./combos/CombosScreen"),
   SHOP: () => import("./shop/ShopScreen"),
   LEADERBOARD: () => import("./leaderboard/HonorsScreen"),

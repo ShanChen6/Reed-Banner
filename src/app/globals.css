@@ -71,6 +71,11 @@
   @media (width >= 64rem) and (min-height: 500px) and ((width < 80rem) or ((pointer: coarse) and (width < 100rem))) { &:not(:where(.ui-stage, .ui-stage *)) { @slot; } }
 }
 
+/* Doanh Trại đổi tướng bằng hộp chọn, không có cột danh sách. Khớp PICK_IN_DIALOG trong profile/Barracks.tsx. */
+@custom-variant hero-dialog {
+  @media (width >= 64rem) and ((width < 80rem) or (pointer: coarse)) { @slot; }
+}
+
 /* Hoạt ảnh bàn cờ trang /demo (src/app/demo/animation.ts). --dx/--dy tính bằng số ô; 2px là khe giữa các ô. */
 .tile-anim {
   --step-x: calc(var(--dx, 0) * (100% + 2px));
@@ -620,6 +625,10 @@
   fill: var(--map-ink);
   font-family: var(--font-game), Georgia, serif;
 }
+/* Tranh bản đồ tràn sát viền khung, viền bo ôm trọn tranh; không vẽ vạch trong và góc hoa văn đè lên tranh (Shan 23/12/2026). */
+.campaign-atlas .campaign-map.atlas-frame::after {
+  content: none;
+}
 /* Nhãn cứ điểm: giấy dó đặc, viền đồng; nhãn đang chọn viền vàng dày hơn. */
 .campaign-map .map-label {
   fill: var(--paper-hi);
@@ -729,11 +738,11 @@
   }
 }
 
-/* Đổi phân cảnh trong màn chơi /game: hiện dần, không tải lại trang. */
+/* Đổi phân cảnh trong màn chơi /game: hiện dần, không tải lại trang. Chỉ đổi độ mờ, không dời chỗ: dời cả trang bắt
+   trình duyệt vẽ lại chữ và tranh sau khi dừng. Chiến Trường dài và nhiều tranh nên không dùng (GameShell.tsx). */
 @keyframes scene-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
 }
 .scene-enter {
@@ -1309,6 +1318,26 @@
   border-color: var(--tone-a77c38);
   color: var(--frame-gold-pale);
 }
+/* Viên nhãn đội hình ở dòng tên: ba trạng thái cùng cao cùng rộng, đổi tướng không xê dịch (Shan 23/12/2026). */
+.barracks .barracks-pill.is-team {
+  min-width: 13rem;
+  min-height: 2.25rem;
+  justify-content: center;
+}
+@media (pointer: coarse) {
+  .barracks .barracks-pill.is-team {
+    min-height: 2.75rem;
+  }
+}
+.barracks .barracks-pill.is-add {
+  background: linear-gradient(180deg, var(--primary-hover), var(--tone-b9852f));
+  border-color: var(--tone-f1d08a);
+  color: var(--wood-lo);
+  font-weight: 600;
+}
+.barracks .barracks-pill.is-add:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--tone-f1c977), var(--tone-c8923a));
+}
 .barracks .gear-slot {
   background: radial-gradient(circle at 50% 40%, var(--wood), var(--wood-inset));
   border: 1.5px solid var(--frame-line);
@@ -1599,6 +1628,32 @@
 html {
   scrollbar-gutter: stable;
 }
+/* Cột tự cuộn: chừa sẵn chỗ thanh cuộn (đẩy ra khe bên phải) để nội dung dài ngắn khác nhau, lật trang hay đổi thẻ
+   không làm cột rộng hẹp ra vào (Shan 23/12/2026: phân trang giật). Điện thoại dùng thanh cuộn nổi nên không cần chừa. */
+.ui-scroll-col:not(.ui-frame) {
+  margin-right: -10px;
+  padding-right: 10px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ui-scroll-col:not(.ui-frame) {
+    padding-right: 0;
+  }
+  .ui-scroll-col {
+    scrollbar-gutter: stable;
+  }
+}
+@media (width < 80rem) {
+  .ui-scroll-col:not(.ui-frame)[class*="xl:overflow-y-auto"] {
+    margin-right: 0;
+    padding-right: 0;
+  }
+}
+/* Khung có viền thì lề phải của khung nhường chỗ cho thanh cuộn, bề ngang nội dung giữ nguyên. */
+@media (hover: hover) and (pointer: fine) and (width >= 80rem) {
+  .ui-frame.ui-scroll-col {
+    padding-right: 10px;
+  }
+}
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -1779,12 +1834,6 @@ html {
     flex: 1 1 0;
     align-items: stretch;
   }
-  /* Chừa sẵn chỗ cho dòng nhắm kỹ năng để bàn cờ không co lại khi dòng đó hiện. */
-  .play-card:fullscreen .battle-aim-slot,
-  .play-card--overlay .battle-aim-slot {
-    display: flex;
-    min-height: 2.75rem;
-  }
   .play-card:fullscreen .battle-center,
   .play-card--overlay .battle-center {
     max-width: none;
@@ -1888,6 +1937,13 @@ html {
   .ui-mode-screen:has(.play-card[data-live]) [data-slot="mode-banner-compact"] { display: flex; }
   .play-card[data-live] { margin-top: 0; }
 }
+/* Điện thoại đang giữa một ván cũng ẩn hàng thẻ, để bàn cờ, hai thẻ người chơi và hàng nút vừa một màn, không phải cuộn trong lúc
+   chơi (Shan 23/12/2026). */
+@media (max-width: 639.98px) {
+  .ui-mode-screen:has(.play-card[data-live]) [data-slot="sticky-tabs"] { display: none; }
+  /* Vuốt trên bàn cờ không kéo trang đi; vuốt ở thẻ người chơi hay hàng nút thì vẫn cuộn được. */
+  .play-card[data-live] [data-board] { touch-action: none; }
+}
 /* Cầm dọc trang vẫn cuộn, nên bớt lề và giới hạn bàn theo chiều cao màn để bàn, lệnh và nút cùng nằm trong một màn. */
 @media (min-width: 640px) and (max-width: 1279.98px) and (orientation: portrait) {
   .ui-mode-screen:has(.play-card[data-live]) { padding: 0.75rem; }
@@ -1902,7 +1958,7 @@ html {
   .play-card[data-live]:not(:fullscreen):not(.play-card--overlay) .sl-map { width: min(100%, calc((100dvh - 43rem) * var(--sl-ratio))); }
 }
 /* Màn vừa khung đã lấp gần hết cửa sổ: phóng to không lớn thêm mấy mà nút nổi che nút lật trang, nên ẩn. */
-@media (width >= 40rem) and (width < 80rem) and (min-height: 500px) {
+@media (width >= 40rem) and (min-height: 500px) and ((width < 80rem) or (pointer: coarse)) {
   .play-card:not(:fullscreen):not(.play-card--overlay) > .play-card-toggle { display: none; }
 }
 /* Sân khấu cố định (FixedStage): vùng dưới header, nội dung là khung 1600×832 đặt giữa và co giãn đều; phần dư là viền
@@ -2024,6 +2080,73 @@ html {
     grid-template-columns: minmax(16rem, 1fr) minmax(26rem, 40rem) minmax(16rem, 1fr);
   }
 }
+/* Bộ lọc tướng: hàng đủ rộng thì ô thả xuống ghi tên mục đang chọn, hàng hẹp chỉ còn icon (theo bề rộng của chính hàng). */
+.hero-filter__pick {
+  flex: none;
+  width: 9.5rem;
+}
+@container (width < 34rem) {
+  .hero-filter__pick {
+    width: auto;
+  }
+  .hero-filter__pick > button {
+    padding-inline: 0.5rem;
+    gap: 0.25rem;
+  }
+  .hero-filter__pick > button > span:not([data-icon]) {
+    display: none;
+  }
+}
+/* Hàng hẹp như điện thoại: bỏ cả mũi tên để ô tìm tên đủ chỗ cho chữ "Tìm tên". */
+@container (width < 20rem) {
+  .hero-filter__pick > button {
+    justify-content: center;
+    width: 2.75rem;
+  }
+  .hero-filter__pick > button > svg {
+    display: none;
+  }
+}
+/* Sa bàn Viễn Chinh: khung tự lấp cột trái, SandTable đo khung rồi vẽ vừa khít. Màn dọc thì cao hơn khung 5:3 để ô thưa ra. */
+.exp-map {
+  aspect-ratio: 5 / 3;
+}
+.exp-sand-box {
+  position: absolute;
+  inset: 0;
+}
+.exp-sand {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.exp-map-tag {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 1;
+  max-width: 62%;
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  background: color-mix(in srgb, var(--wood-lo) 78%, transparent);
+  color: var(--title-on-wood);
+  text-align: right;
+  pointer-events: none;
+}
+.exp-map-tag[data-corner="tr"] { top: 0.5rem; bottom: auto; }
+.exp-map-tag[data-corner="bl"] { right: auto; left: 0.5rem; text-align: left; }
+@media (max-width: 639px) and (orientation: portrait) {
+  .exp-map {
+    aspect-ratio: 5 / 4;
+  }
+}
+@media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
+  .exp-run .exp-map {
+    flex: 1 1 0;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+}
 /* Viễn Chinh toàn màn hình (máy tính): khung cao bằng màn, sa bàn và hai đạo quân bên trái, ô đang chọn bên phải;
    cột nào quá dài thì cuộn riêng trong cột nên cả màn không cuộn
    (Shan 21/11/2026). */
@@ -2037,13 +2160,6 @@ html {
     flex: 1 1 0;
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
-  }
-  /* Sa bàn tỉ lệ 5:3: màn thấp thì thu bề ngang để sa bàn và hai đạo quân vừa một màn. */
-  .play-card:fullscreen .exp-sand,
-  .play-card--overlay .exp-sand {
-    display: block;
-    width: min(100%, calc((100dvh - 24rem) * 5 / 3));
-    margin-inline: auto;
   }
   .play-card:fullscreen .exp-main,
   .play-card--overlay .exp-main,
@@ -2061,9 +2177,8 @@ html {
   top: 0;
 }
 
-/* Sử Lộ (src/app/game/su-lo/SuLoScreen.tsx). Trang thường: sa bàn và câu hỏi ở cột trái, bảng điều khiển cột phải.
-   Phóng to (Shan 20/11/2026: còn quá nhiều chỗ trống): sa bàn chiếm cả cột trái và lớn theo chiều cao màn, câu hỏi chuyển
-   lên đầu cột phải, ô giao tranh cũng giãn theo màn. */
+/* Sử Lộ (src/app/game/su-lo/SuLoScreen.tsx): sa bàn hoặc bàn giao tranh một mình cột trái, cột phải là một khung thay phiên (câu
+   hỏi, lượt đi, thông tin giao tranh; Shan chọn 24/12/2026). Phóng to thì sa bàn lớn theo chiều cao màn. */
 .sl-map {
   max-width: 760px;
 }
@@ -2074,16 +2189,6 @@ html {
 @media (width >= 64rem), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .sl-play {
     grid-template-columns: minmax(0, 1fr) 340px;
-    grid-template-areas: "board side" "question side";
-  }
-  .sl-board {
-    grid-area: board;
-  }
-  .sl-question {
-    grid-area: question;
-  }
-  .sl-side {
-    grid-area: side;
   }
 }
 .play-card:fullscreen .sl-map,
@@ -2099,9 +2204,7 @@ html {
   .play-card:fullscreen .sl-play,
   .play-card--overlay .sl-play {
     flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 520px);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: "board question" "board side";
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 520px);
     align-items: stretch;
   }
   .play-card:fullscreen .sl-board,
@@ -2113,24 +2216,16 @@ html {
   .play-card--overlay .sl-map {
     width: min(100%, calc((100dvh - 8rem) * var(--sl-ratio)));
   }
-  .play-card:fullscreen .sl-skirmish,
-  .play-card--overlay .sl-skirmish {
-    max-width: none;
-  }
-  /* Giao tranh: trừ phần đầu (tên, Thành lực, ba thanh) và hàng nút dưới bàn. */
   .play-card:fullscreen .sl-sk-grid,
   .play-card--overlay .sl-sk-grid {
-    --sk-cell: max(28px, min(calc((100dvh - 22rem) / var(--sk-rows)), calc((100cqw - 2rem) / var(--sk-cols)), 104px));
+    --sk-cell: max(28px, min(calc((100dvh - 6rem) / var(--sk-rows)), calc((100cqw - 2rem) / var(--sk-cols)), 104px));
   }
 }
 
-/* Viễn Chinh vừa một màn từ 1280px (Shan 13/12/2026): thẻ sa bàn cao bằng phần còn lại của khung; sa bàn 5:3 co theo
-   ô chứa (container query) để vừa cả bề ngang lẫn chiều cao cột trái. */
+/* Viễn Chinh vừa một màn từ 1280px (Shan 13/12/2026): thẻ sa bàn cao bằng phần còn lại của khung. */
 @media ((min-width: 1280px) or ((min-width: 1024px) and (min-height: 500px) and (orientation: landscape))), (orientation: landscape) and (max-height: 499px) and (min-width: 640px) {
   .exp-play:not(:fullscreen):not(.play-card--overlay) { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
   .exp-play:not(:fullscreen):not(.play-card--overlay) > .play-card-body { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
-  .exp-play:not(:fullscreen):not(.play-card--overlay) .exp-sand-box { container-type: size; }
-  .exp-play:not(:fullscreen):not(.play-card--overlay) .exp-sand { display: block; margin-inline: auto; width: min(100cqw, 100cqh * 5 / 3); }
 }
 
 /* Khai Lộ vừa một màn từ 1280px (Shan 13/12/2026): thẻ chơi cao bằng phần còn lại của khung, ba cột cao bằng nhau và
@@ -2178,19 +2273,21 @@ html {
   .sl-fit .sl-play {
     flex: 1 1 0;
     min-height: 0;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: "board question" "board side";
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 31%, 420px);
+    grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
   }
+  /* Giao tranh: cột phải hẹp lại, bàn 12 cột được thêm bề ngang (Shan 24/12/2026: bàn ghép ba nhỏ quá). */
+  .sl-fit .sl-play:has(.sl-sk-grid) { grid-template-columns: minmax(0, 1fr) clamp(280px, 27%, 400px); gap: 1rem; }
   .sl-fit .sl-board { min-height: 0; container-type: size; }
   .sl-fit .sl-map { max-width: none; width: min(100cqw - 2.5rem, (100cqh - 2.5rem) * var(--sl-ratio)); }
   .sl-fit .sl-side { min-height: 0; }
   .sl-fit .sl-sk-grid {
-    --sk-cell: max(24px, min(calc((100cqh - 18rem) / var(--sk-rows)), calc((100cqw - 2rem) / var(--sk-cols)), 72px));
-  }  /* Khi phóng to, các luật phóng to cũ (20/11) đặt chiều cao theo nội dung: ghi đè để sảnh và màn chơi co vừa màn hình. */
+    --sk-cell: max(24px, min(calc((100cqh - 1.5rem) / var(--sk-rows)), calc((100cqw - 1.5rem) / var(--sk-cols)), 104px));
+  }
+  /* Khi phóng to, các luật phóng to cũ (20/11) đặt chiều cao theo nội dung: ghi đè để sảnh và màn chơi co vừa màn hình. */
   .sl-fit:is(:fullscreen, .play-card--overlay) .sl-picker { flex: 1 1 0; justify-content: flex-start; }
-  .sl-fit:is(:fullscreen, .play-card--overlay) .sl-play { flex: 1 1 0; grid-template-rows: auto minmax(0, 1fr); }
+  .sl-fit:is(:fullscreen, .play-card--overlay) .sl-play { flex: 1 1 0; grid-template-rows: minmax(0, 1fr); }
   .sl-fit:is(:fullscreen, .play-card--overlay) .sl-board { container-type: size; }
   .sl-fit:is(:fullscreen, .play-card--overlay) .sl-map { width: min(100cqw - 2.5rem, (100cqh - 2.5rem) * var(--sl-ratio)); }
 }
@@ -2276,9 +2373,12 @@ html {
 .dtk-pricebar { grid-area: price; position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; background: rgb(0 0 0 / 0.08); }
 /* Chữ in cùng bộ chữ của game (Shan 23/12/2026: số giá dùng chữ hệ thống trông lạc). Nằm trên mặt ô, song song với làn; làn dọc (w, e) xoay để đọc từ dưới lên. */
 .dtk-flat { max-width: 100%; max-height: 100%; overflow-wrap: anywhere; text-align: center; font-weight: 700; line-height: 1.05; }
-.dtk-label > .dtk-flat { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: max(11px, calc(var(--cell) * 0.145)); font-weight: 650; line-height: 1.02; letter-spacing: -0.01em; }
+/* Tên ô đúng một dòng, chữ ép hẹp 80% để hiện được nhiều hơn, dài thì "…": bấm ô là có thẻ mô tả ghi đủ (Shan 24/12/2026). */
+.dtk-label { position: relative; }
+.dtk-label > .dtk-flat { position: absolute; inset: 0 -12.5%; display: block; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: scaleX(0.8); font-size: max(11px, calc(var(--cell) * 0.17)); font-weight: 650; line-height: 1.5; letter-spacing: -0.02em; }
 .dtk-pricebar > .dtk-flat { max-width: none; white-space: nowrap; font-size: max(12px, calc(var(--cell) * 0.2)); font-variant-numeric: lining-nums tabular-nums; }
 .dtk-iso [data-side="w"] .dtk-flat, .dtk-iso [data-side="e"] .dtk-flat { writing-mode: vertical-rl; transform: rotate(180deg); }
+.dtk-iso :is([data-side="w"], [data-side="e"]) .dtk-label > .dtk-flat { inset: -12.5% 0; max-height: none; transform: rotate(180deg) scaleY(0.8); }
 /* Giá ô trống đậm màu mực trên dải giấy sẫm hơn để dễ đọc (Shan 14/12/2026). */
 .dtk-iso .dtk-pricebar { background: rgb(120 84 44 / 0.22); }
 .dtk-iso .dtk-pricebar > .dtk-word { font-size: max(10px, calc(var(--cell) * 0.17)) !important; }
@@ -2325,17 +2425,25 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .dtk-lights--fest .dtk-lantern, .dtk-pole--fest .dtk-pole__lamp, .dtk-iso .dtk-board > button.dtk-fest, .dtk-board > button.dtk-fest-flat, .dtk-opening__seat { animation: none; }
 }
-/* Bàn nhỏ (chưa phóng to): tên nằm nghiêng dưới chừng 10px không đọc được nên bỏ dải tên, nhường chỗ cho giá in to hơn
-   (Shan 13/12 và 23/12/2026); tên xem khi rê chuột hoặc bấm ô. */
+/* Bàn nhỏ (máy tính bảng, máy tính chưa phóng to): dải tên và dải giá dày hơn để chữ đọc được (Shan 24/12/2026: hiện tên ô). */
 @container (max-width: 900px) {
+  .dtk-iso .dtk-board > button[data-side="s"]:has(> .dtk-plot) { grid-template: "strip" 6% "plot" 1fr "label" 21% "price" 23% / 1fr; }
+  .dtk-iso .dtk-board > button[data-side="n"]:has(> .dtk-plot) { grid-template: "plot" 1fr "label" 21% "price" 23% "strip" 6% / 1fr; }
+  .dtk-iso .dtk-board > button[data-side="e"]:has(> .dtk-plot) { grid-template: "strip plot label price" 1fr / 6% 1fr 21% 23%; }
+  .dtk-iso .dtk-board > button[data-side="w"]:has(> .dtk-plot) { grid-template: "plot label price strip" 1fr / 1fr 21% 23% 6%; }
+  .dtk-iso .dtk-pricebar { gap: 0; }
+  .dtk-iso .dtk-pricebar > .dtk-flat { font-size: max(12px, calc(var(--cell) * 0.25)); }
+  .dtk-iso .dtk-pricebar > .dtk-flat.dtk-mult { font-size: max(9px, calc(var(--cell) * 0.17)) !important; }
+}
+/* Bàn trên điện thoại: chữ nằm nghiêng dưới chừng 10px không đọc được nên bỏ dải tên, nhường chỗ cho giá in to hơn (Shan 13/12 và
+   23/12/2026); tên xem ở thẻ ô khi bấm. */
+@container (max-width: 500px) {
   .dtk-iso .dtk-label { display: none; }
   .dtk-iso .dtk-board > button[data-side="s"]:has(> .dtk-plot) { grid-template: "strip" 6% "plot" 1fr "price" 28% / 1fr; }
   .dtk-iso .dtk-board > button[data-side="n"]:has(> .dtk-plot) { grid-template: "plot" 1fr "price" 28% "strip" 6% / 1fr; }
   .dtk-iso .dtk-board > button[data-side="e"]:has(> .dtk-plot) { grid-template: "strip plot price" 1fr / 6% 1fr 28%; }
   .dtk-iso .dtk-board > button[data-side="w"]:has(> .dtk-plot) { grid-template: "plot price strip" 1fr / 1fr 28% 6%; }
-  .dtk-iso .dtk-pricebar { gap: 0; }
   .dtk-iso .dtk-pricebar > .dtk-flat { font-size: max(12px, calc(var(--cell) * 0.27)); }
-  .dtk-iso .dtk-pricebar > .dtk-flat.dtk-mult { font-size: max(9px, calc(var(--cell) * 0.17)) !important; }
 }
 .dtk-rent { padding: 0.08em 0.35em; border-radius: 0.3em; background: rgb(28 17 10 / 0.86); color: rgb(255 246 222); font-weight: 800; letter-spacing: 0.02em; }
 /* Bảng thứ tự đi đầu ván: từng nhà hiện lần lượt. */
@@ -2577,14 +2685,14 @@ html {
   :is(.battle-live, .battle-boot) .battle-shell { height: calc(100dvh - var(--game-header-h) - 1.5rem); }
   .battle-live .play-card:not(:fullscreen):not(.play-card--overlay) .battle-board { width: min(100cqw, calc((100cqh - 16px) * var(--board-ratio) + 16px)); }
 }
-/* Điện thoại cầm dọc màn thấp (iPhone trong trình duyệt, cao dưới 740px): hàng nút Đầu hàng nhập vào hàng thanh giờ, tranh
-   tướng thấp lại, để hàng kỹ năng không nằm dưới mép màn (Shan 23/12/2026). */
+/* Điện thoại cầm dọc màn thấp (iPhone trong trình duyệt, cao dưới 740px): hàng nút Đầu hàng nhập vào hàng thanh giờ; thẻ
+   tướng xếp ngang, chân dung vuông bên trái, hiệu ứng và các thanh bên phải (Shan 23/12/2026: tranh kéo ngang bị cắt trán, cằm). */
 @media (max-width: 639.98px) and (max-height: 739.98px) and (orientation: portrait) {
   .battle-header--live { display: none; }
   .battle-clock-tools:not([aria-hidden]) { display: flex; flex: none; }
-  .battle-live .battle-face { aspect-ratio: auto; height: 2.75rem; max-width: none; }
-  .battle-live .battle-face img { object-position: 50% 20%; }
-  .battle-live .battle-wave { flex-wrap: nowrap; padding-block: 0.125rem; overflow: hidden; white-space: nowrap; }
+  .battle-live .phone-face { display: grid; grid-template-columns: 3rem minmax(0, 1fr); column-gap: 0.375rem; row-gap: 0.1875rem; align-content: center; }
+  .battle-live .battle-face { grid-row: 1 / span 4; width: 3rem; margin: 0; }
+  .battle-live .phone-face-icons { position: static; grid-column: 2; width: auto; height: 1.25rem; justify-content: flex-start; overflow: hidden; translate: none; }
 }
 /* Thẻ tướng gọn khi xoay ngang và trên máy tính bảng cầm dọc: tranh bên trái, tên và các thanh bên phải. */
 @media (min-width: 640px) and (orientation: landscape) and (max-height: 499px), (min-width: 640px) and (max-width: 1023.98px) and (orientation: portrait) {
@@ -2621,10 +2729,68 @@ html {
   .battle-live .battle-center > .battle-board-box { grid-area: 3 / 1 / 6 / 2; display: flex; align-items: center; justify-content: center; min-height: 0; container-type: size; }
   .battle-live .battle-center > .battle-skills { grid-area: 3 / 2 / 4 / 3; align-self: center; grid-template-columns: repeat(2, 2.875rem); }
   .battle-live .battle-center > .battle-skills > button { height: 2.875rem; }
-  .battle-live .battle-center > .battle-aim-slot { grid-area: 4 / 2 / 5 / 3; }
   .battle-live .battle-center > button { grid-area: 5 / 2 / 6 / 3; }
   .battle-live .battle-board { margin: 0; width: min(100cqw, calc((100cqh - 14px) * var(--board-ratio) + 14px)); max-width: none; }
-  .battle-live .battle-wave { flex-wrap: nowrap; padding-block: 0.125rem; overflow: hidden; white-space: nowrap; }
   .battle-live .fighter-effects { grid-column: 1 / -1; height: 1rem; margin-top: 2px; }
   .battle-live .fighter-effects > * { width: 1rem; height: 1rem; }
 }
+
+/* Lời mời xoay máy cho máy tính bảng cầm dọc (RotateInvite): phủ kín cửa sổ, hình máy tự xoay sang ngang. */
+.rotate-invite {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle at 50% 40%, var(--wood-hi), var(--wood-lo) 70%);
+}
+.rotate-invite[open] { display: grid; place-items: center; }
+.rotate-invite__device { transform-box: fill-box; transform-origin: center; transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .rotate-invite__device { animation: rotate-invite 2.8s ease-in-out infinite; }
+}
+@keyframes rotate-invite {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 100% { transform: rotate(90deg); }
+}
+
+/* Vùng chơi nằm ngang trên điện thoại (LandscapePlay): phủ kín cửa sổ. Cầm dọc (`data-upright`) thì cả vùng quay 90° quanh góc
+   trên trái rồi dời sang phải đúng bề ngang màn; hộp thoại ở lớp trên cùng không quay theo nên phải quay riêng. */
+html:has(.land-play) { overflow: hidden; }
+.land-play {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--frame-gold) 12%, transparent), transparent 65%), linear-gradient(180deg, var(--wood), var(--wood-lo));
+  padding: max(0.375rem, env(safe-area-inset-top)) max(0.375rem, env(safe-area-inset-right)) max(0.375rem, env(safe-area-inset-bottom)) max(0.375rem, env(safe-area-inset-left));
+}
+.land-play[data-upright] {
+  inset: 0 auto auto 0;
+  width: 100dvh;
+  height: 100vw;
+  transform-origin: 0 0;
+  transform: translateX(100vw) rotate(90deg);
+  /* Quay theo chiều kim đồng hồ: mép trên của máy (tai thỏ) thành mép trái của vùng chơi. */
+  padding: 0.375rem max(0.375rem, env(safe-area-inset-bottom)) 0.375rem max(0.375rem, env(safe-area-inset-top));
+}
+.land-play[data-upright] dialog {
+  inset: 50dvh auto auto 50vw;
+  width: min(34rem, calc(100dvh - 2rem));
+  max-width: none;
+  max-height: calc(100vw - 1rem);
+  margin: 0;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+.land-play[data-upright] dialog > section { max-height: calc(100vw - 1rem); }
+
+/* Điền Trang Ký nằm ngang trên điện thoại: bàn nghiêng giữa màn, thẻ nhà gọn ở bốn góc trống quanh hình thoi, nút phụ dưới thẻ
+   góc trái, bảng lệnh ở giữa và không cao tới các thẻ, nên không gì chồng lên nhau. */
+.land-play .dtk-wide { flex: 1 1 0; min-height: 0; min-width: 0; }
+.land-play .dtk-iso { width: min((100cqw - 1rem) / 1.52, (100cqh - 0.5rem) / 0.9); transform: translateY(-0.6rem) rotateX(var(--dtk-tilt)) rotateZ(45deg); }
+.land-play .dtk-iso-panel { width: auto; max-width: min(25rem, 62cqw); max-height: calc(100cqh - 7.5rem); translate: 0 -0.4rem; padding: 0.5rem 0.75rem; }
+.land-play .dtk-iso-stage .dtk-omen { width: min(11rem, 26%); }

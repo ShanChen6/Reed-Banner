@@ -37,7 +37,6 @@ interface Props {
   /** Từ 1280px: sảnh chờ hai cột vừa khung (Shan 13/12/2026). */
   readonly fit: boolean;
   readonly phone: boolean;
-  readonly onMoves: (n: number) => void;
 }
 
 function positionOf(size: BoardSize, mode: Mode, moves: readonly number[]): Position {
@@ -46,7 +45,7 @@ function positionOf(size: BoardSize, mode: Mode, moves: readonly number[]): Posi
   return pos;
 }
 
-export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
+export function OnlinePlay({ kind, fit, phone }: Props) {
   const s = useOnlineMatch(kind);
   const { play: playSound } = useAudio();
   const view = s.view;
@@ -74,7 +73,6 @@ export function OnlinePlay({ kind, fit, phone, onMoves }: Props) {
   useMatchMusic("vay_thanh_ky", view?.status === "playing" && !result);
   const canMove = !!view && s.myTurn && pending === null && !s.busy && !result;
 
-  useEffect(() => onMoves(moves.length), [moves.length, onMoves]);
   const viewId = view?.id ?? null;
   // Server ghi thêm nước (của mình hay đối thủ): tiếng của nước cuối; hết ván thì `go.win`/`go.lose` (đếm điểm có `go.score` trước). Lần đầu nạp ván chỉ ghi nhớ.
   const heard = useRef<{ id: string | null; n: number; over: boolean } | null>(null);

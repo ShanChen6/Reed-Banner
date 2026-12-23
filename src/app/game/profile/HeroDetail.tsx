@@ -4,7 +4,7 @@
 // ba thẻ Tổng quan / Kỹ năng / Chi tiết. Mọi số lấy từ @/core (profileTeam, gearStats…); ở đây không có công thức
 // riêng. Bấm ô trang bị mở GearPicker cho đúng ô đó.
 
-import { ArrowLeftIcon } from "@/components/ui";
+import { ArrowLeftIcon, ArrowRightIcon, Button, UsersIcon } from "@/components/ui";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import StatRadar from "./StatRadar";
 import { useState } from "react";
@@ -54,7 +54,8 @@ import { stageBackdropUrl } from "../art/portrait-data";
 import { SkillIcon } from "../art/skills";
 import { ELEMENT_NAME, gearText, PROFESSION_NAME, skillLevelTable, SLOT_NAME, TIER_CLASS } from "../battle/labels";
 import { HoverCard } from "@/components/game-ui";
-import SkillDetails, { ActiveSkillCard } from "../battle/SkillDetails";
+import { PassiveIcon } from "../art/passives";
+import SkillDetails, { ActiveSkillCard, fighterPassives, PassiveCard, passiveDef } from "../battle/SkillDetails";
 import { heroSummary } from "./heroTraits";
 import { PlusGlyph, TeamGlyph } from "./glyphs";
 import { nameOf } from "./roster";
@@ -98,6 +99,8 @@ export default function HeroDetail({
   openSlot,
   onOpenSlot,
   onBack,
+  onPick,
+  onStep,
   heroOpener,
 }: {
   profile: Profile;
@@ -109,6 +112,9 @@ export default function HeroDetail({
   onOpenSlot: (slot: GearSlot) => void;
   /** Điện thoại: quay lại danh sách. */
   onBack?: () => void;
+  /** Máy tính bảng không có cột danh sách: mở bảng chọn tướng, và sang tướng trước, sau. */
+  onPick?: () => void;
+  onStep?: (by: 1 | -1) => void;
   /** Hàm sang tướng khác (bấm tên trong Quan hệ); null nếu chưa có tướng đó. */
   heroOpener?: (id: string) => (() => void) | null;
 }) {
@@ -143,6 +149,12 @@ export default function HeroDetail({
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--frame-line-soft)] pb-3">
+        {onStep && (
+          <div className="flex gap-1.5">
+            <Button variant="secondary" size="icon" aria-label="Tướng trước" onClick={() => onStep(-1)}><ArrowLeftIcon className="size-5" /></Button>
+            <Button variant="secondary" size="icon" aria-label="Tướng sau" onClick={() => onStep(1)}><ArrowRightIcon className="size-5" /></Button>
+          </div>
+        )}
         <h2 className="barracks-title mr-1 min-w-0 font-serif text-2xl font-bold break-words sm:text-[1.7rem]">{name}</h2>
         <span className="barracks-pill">Cấp {progress.level}</span>
         {/* Hệ và nghề của thủ lĩnh đổi ngay ở dòng tên (Shan 23/12/2026); tướng khác thì cố định. */}
@@ -165,15 +177,16 @@ export default function HeroDetail({
             </span>
           </>
         )}
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <TeamControl profile={profile} id={id} busy={busy} onAction={onAction} />
+          {onPick && <Button variant="secondary" aria-haspopup="dialog" onClick={onPick}><UsersIcon className="size-5" /> Đổi tướng</Button>}
         </div>
       </div>
 
       <div className="mt-3 flex flex-col xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-4">
       {/* Tranh và 9 ô: khung cao cố định nên đổi nhân vật không làm nhảy bố cục; từ 1280px cao bằng cột. */}
       <div
-        className="barracks-stage relative grid h-[clamp(18rem,42vh,26rem)] xl:h-full xl:min-h-[24rem] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
+        className="barracks-stage relative grid overflow-hidden h-[clamp(18rem,42vh,26rem)] xl:h-full xl:min-h-[24rem] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
         style={{
           ["--stage-tint" as string]: `${ELEMENT_COLOR[fighter.element]}66`,
           ...(stageArt
@@ -197,7 +210,8 @@ export default function HeroDetail({
               id={id}
               element={fighter.element}
               profession={fighter.profession}
-              className="barracks-art absolute inset-0 m-auto size-full object-contain object-bottom drop-shadow-[0_8px_14px_color-mix(in_srgb,var(--black)_80%,transparent)]"
+              figure
+              className="barracks-art drop-shadow-[0_8px_14px_color-mix(in_srgb,var(--black)_80%,transparent)]"
               fallbackClassName="relative mb-4 size-40 drop-shadow-[0_6px_10px_color-mix(in_srgb,var(--black)_80%,transparent)] sm:size-48"
             />
           </div>
@@ -232,12 +246,12 @@ export default function HeroDetail({
         id="hero-sub-panel"
         role="tabpanel"
         aria-labelledby={`hero-sub-${sub}`}
-        className="barracks-scroll mt-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:pr-1"
+        className="barracks-scroll ui-scroll-col mt-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto"
       >
         {sub === "overview" && (
           <Overview profile={profile} id={id} fighter={fighter} bare={bare} busy={busy} onAction={onAction} />
         )}
-        {sub === "skills" && <Skills profile={profile} id={id} fighter={fighter} busy={busy} onAction={onAction} />}
+        {sub === "skills" && <Skills profile={profile} id={id} fighter={fighter} busy={busy} onAction={onAction} pickOne={!!onPick} />}
         {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} heroOpener={heroOpener} />}
       </div>
       </div>
@@ -258,21 +272,22 @@ function TeamControl({
   onAction: (a: ProfileAction) => Promise<string | null>;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Ba trạng thái (chủ tướng, đang trong đội, thêm vào đội) cùng một cỡ viên nhãn nên đổi tướng không xê dịch hàng.
   if (id === MAIN_ID)
     return (
-      <span className="barracks-pill is-gold tab-land:hidden!">
+      <span className="barracks-pill is-team is-gold tab-land:hidden!">
         <TeamGlyph className="size-4" /> Chủ tướng, luôn ra trận
       </span>
     );
   if (profile.team.includes(id))
     return (
-      <span className="barracks-pill is-gold">
+      <span className="barracks-pill is-team is-gold">
         <TeamGlyph className="size-4" /> Đang trong đội hình
       </span>
     );
   if (open !== id)
     return (
-      <button type="button" disabled={busy} onClick={() => setOpen(id)} className="barracks-btn is-action flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-3 text-[15px] disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => setOpen(id)} className="barracks-pill is-team is-add disabled:opacity-50">
         <PlusGlyph className="size-4" /> Thêm vào đội hình
       </button>
     );
@@ -430,7 +445,7 @@ export function XpBooks({ profile, id, busy, onAction }: { profile: Profile; id:
     <div className="barracks-inset flex flex-wrap items-center gap-2 rounded-lg px-2.5 py-2 text-sm">
       <ItemIcon id="xpBook" className="size-8 shrink-0" />
       <span className="min-w-0 flex-1">
-        Sách kinh nghiệm: <b className="tabular-nums text-title-on-wood">{have}</b> cuốn, mỗi cuốn +{XP_BOOK_XP}
+        Sách kinh nghiệm: <b className="tabular-nums text-title-on-wood">{have}</b>, mỗi cuốn +{XP_BOOK_XP}
       </span>
       {have > 0 ? (
         packs.map((n) => (
@@ -488,7 +503,7 @@ function Overview({
       {/* Đồ, bộ và cộng hưởng xem ở thẻ hiện khi rê vào ô trang bị; ở đây nói tướng này là người thế nào và chiêu làm nên họ. */}
       {apt && <p className="font-serif text-[15px] leading-relaxed text-title-on-wood italic">{heroSummary(apt)}</p>}
       {signature && (
-        <section aria-label="Chiêu làm nên tên tuổi">
+        <section aria-label="Chiêu làm nên tên tuổi" className="tab-land:[@media(max-height:799px)]:hidden">
           {/* Màn máy tính thấp chỉ còn chỗ cho một dòng: tên chiêu, phần mô tả đọc ở tab Kỹ năng. */}
           <p className="hidden items-center gap-2 text-sm xl:[@media(max-height:879px)]:flex">
             <SkillIcon def={signature} className="size-6 shrink-0" />
@@ -510,15 +525,68 @@ function Skills({
   fighter,
   busy,
   onAction,
+  pickOne,
 }: {
   profile: Profile;
   id: string;
   fighter: FighterConfig;
   busy: boolean;
   onAction: (a: ProfileAction) => Promise<string | null>;
+  /** Máy tính bảng: hàng biểu tượng mười chiêu, chỉ mở một thẻ chiêu nên không phải cuộn (Shan 24/12/2026). */
+  pickOne: boolean;
 }) {
   const p = progressOf(profile, id);
   const defs = characterSkills(fighter.profession, fighter.element, id);
+  const passive = fighter.comboPassive ?? PROFESSION_COMBO[fighter.profession];
+  const [picked, setPicked] = useState(0);
+  const scaled = defs.map((d) => scaleSkill(d, p.skillLevels[mainSlotKey(d.slot!)] ?? 1));
+  const upgrade = (def: SkillDef) => {
+    const slot = def.slot!;
+    const unlock = MAIN_SLOT_UNLOCK[slot]!;
+    const locked = p.level < unlock;
+    return {
+      dim: locked,
+      node: (
+        <SkillUpgrade
+          def={def}
+          level={p.skillLevels[mainSlotKey(slot)] ?? 1}
+          unlock={locked ? unlock : null}
+          disabled={busy}
+          points={p.skillPoints}
+          onUp={() => void onAction({ type: "upgrade", character: id, key: mainSlotKey(slot) })}
+        />
+      ),
+    };
+  };
+  if (pickOne) {
+    const passives = fighterPassives(fighter, passive);
+    const active = picked < defs.length ? defs[picked]! : null;
+    const up = active && upgrade(active);
+    const cell = (at: number, name: string, dim: boolean, icon: React.ReactNode) => (
+      <li key={at}>
+        <button type="button" aria-pressed={picked === at} aria-label={name} title={name} onClick={() => setPicked(at)}
+          className={`flex min-h-11 w-full flex-col items-center gap-0.5 rounded-lg border p-1 ${picked === at ? "border-frame-gold-hi bg-wood-hi" : "border-frame-line-soft bg-wood-inset"} ${dim ? "opacity-60" : ""}`}>
+          {icon}
+          <span className="w-full truncate text-center text-caption leading-tight">{name}</span>
+        </button>
+      </li>
+    );
+    return (
+      <div className="flex flex-col gap-2 text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption text-[var(--on-wood-soft)]">Sáu chiêu chủ động, {passives.length} bị động</span>
+          <span className="barracks-pill">Điểm kỹ năng: {p.skillPoints}</span>
+        </div>
+        <ul aria-label="Kỹ năng" className="grid grid-cols-5 gap-1.5">
+          {defs.map((d, i) => cell(i, d.name, p.level < MAIN_SLOT_UNLOCK[d.slot!]!, <SkillIcon def={d} className="size-10" />))}
+          {passives.map(({ passive: x }, i) => cell(defs.length + i, passiveDef(x).name, false, <PassiveIcon id={x.id} name={passiveDef(x).name} className="size-10" />))}
+        </ul>
+        <ul aria-live="polite">
+          {active ? <ActiveSkillCard def={scaled[picked]!} extra={up!.node} dim={up!.dim} /> : <PassiveCard passive={passives[picked - defs.length]!.passive} />}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p className="flex flex-wrap items-center justify-between gap-2">
@@ -531,27 +599,9 @@ function Skills({
       <SkillDetails
         flat
         fighter={fighter}
-        passive={fighter.comboPassive ?? PROFESSION_COMBO[fighter.profession]}
-        skills={defs.map((d) => scaleSkill(d, p.skillLevels[mainSlotKey(d.slot!)] ?? 1))}
-        extra={(scaled) => {
-          const def = defs.find((d) => d.id === scaled.id)!;
-          const slot = def.slot!;
-          const unlock = MAIN_SLOT_UNLOCK[slot]!;
-          const locked = p.level < unlock;
-          return {
-            dim: locked,
-            node: (
-              <SkillUpgrade
-                def={def}
-                level={p.skillLevels[mainSlotKey(slot)] ?? 1}
-                unlock={locked ? unlock : null}
-                disabled={busy}
-                points={p.skillPoints}
-                onUp={() => void onAction({ type: "upgrade", character: id, key: mainSlotKey(slot) })}
-              />
-            ),
-          };
-        }}
+        passive={passive}
+        skills={scaled}
+        extra={(s) => upgrade(defs.find((d) => d.id === s.id)!)}
       />
     </div>
   );

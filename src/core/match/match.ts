@@ -112,6 +112,8 @@ export interface ArenaOpponent {
   readonly owner: string | null;
   readonly name: string;
   readonly rating: number;
+  /** Trận quá số trận có vàng trong ngày: vẫn tính điểm hạng, kinh nghiệm và món rơi, không có vàng. */
+  readonly noGold?: true;
 }
 
 export interface MatchConfig {

@@ -176,6 +176,18 @@ export function XIcon(props: IconProps) {
   return <Icon {...props}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></Icon>;
 }
 
+/** Lucide `gift`: thẻ Ban thưởng, Phân bậc. */
+export function GiftIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 7v14" />
+      <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+      <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+      <rect x="3" y="7" width="18" height="4" rx="1" />
+    </Icon>
+  );
+}
+
 /** Lucide `trophy`: bảng công trạng, xếp hạng. */
 export function TrophyIcon(props: IconProps) {
   return (
@@ -284,6 +296,16 @@ export function FlipIcon(props: IconProps) {
       <path d="M7 20V4" />
       <path d="m21 8-4-4-4 4" />
       <path d="M17 4v16" />
+    </Icon>
+  );
+}
+
+/** Lucide `house`: về màn chính. */
+export function HomeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+      <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </Icon>
   );
 }

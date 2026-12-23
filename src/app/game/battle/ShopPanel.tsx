@@ -4,6 +4,7 @@ import { Button, ChoiceChip } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
+import { useListMemory } from "@/lib/listMemory";
 
 // Cửa hàng nhân vật kèm và chọn đội 3vs3 của Chơi thử và Chơi online. Luật nằm trong @/core (applyProfileAction);
 // ở đây chỉ hiển thị và gửi thao tác, giống ProgressPanel.
@@ -23,9 +24,7 @@ import {
   storyNodeById,
   warlordUnlockMission,
   WARLORD_COMPANIONS,
-  type Element,
   type FighterConfig,
-  type Profession,
   type Profile,
   type ProfileAction,
 } from "@/core";
@@ -36,7 +35,7 @@ import { ELEMENT_NAME, PROFESSION_NAME } from "./labels";
 import { PROFILE_ERROR } from "./ProgressPanel";
 import { SceneLink } from "../SceneContext";
 import HeroGrid from "../arena/HeroGrid";
-import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
+import { filterHeroes, HeroFilterRow, useHeroFilter } from "../arena/HeroFilterBar";
 
 function CompanionCard({
   c,
@@ -116,9 +115,6 @@ function CompanionCard({
 /** Số thẻ mỗi trang của danh sách bán: 4 hàng ở màn rộng (3 cột), tránh phải cuộn dài. */
 export const SHOP_PAGE_SIZE = 12;
 
-type ShopGroup = "all" | "regular" | "warlord" | "hero";
-const GROUP_NAME: Record<ShopGroup, string> = { all: "Tất cả", regular: "Tướng thường", warlord: "Sứ quân", hero: "Tướng lịch sử" };
-
 const cardImages = (card: React.ReactElement<{ c: FighterConfig }>) => [portraitUrl(card.props.c.id) ?? []].flat();
 
 /** Lưới thẻ có phân trang. */
@@ -127,10 +123,11 @@ function PagedGrid({ items, label, className, fit = false }: { items: readonly R
   const fitting = useMediaQuery(DESKTOP_FIT_QUERY) && fit;
   const { areaRef, pageSize } = useFitPageSize(fitting, SHOP_PAGE_SIZE);
   const paged = usePagedItems(items, pageSize, 0, cardImages);
+  useListMemory(fit ? "shop" : "", items.length, pageSize);
   return (
     <>
       <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
-        <ul {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 tab-land:grid-cols-2 landscape-short:grid-cols-2", className)}>{paged.pageItems}</ul>
+        <ul data-list={fit ? "shop" : undefined} {...paged.listProps} style={fitting ? undefined : paged.listProps.style} className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 tab-land:grid-cols-2 landscape-short:grid-cols-2", className)}>{paged.pageItems}</ul>
       </div>
       <PageControls paged={paged} always={fitting} label={`Phân trang ${label}`} className="mt-2" />
     </>
@@ -158,11 +155,7 @@ export default function ShopPanel({
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [profFilter, setProfFilter] = useState<Profession | "all">("all");
-  const [elemFilter, setElemFilter] = useState<Element | "all">("all");
-  const [shownGroup, setShownGroup] = useState<ShopGroup>("all");
-  const shown = (c: FighterConfig) =>
-    (profFilter === "all" || c.profession === profFilter) && (elemFilter === "all" || c.element === elemFilter);
+  const [filter, setFilter] = useHeroFilter();
 
   const commit = (a: ProfileAction) => {
     setBusy(true);
@@ -190,14 +183,18 @@ export default function ShopPanel({
 
   const owned = ALL_COMPANIONS.filter((c) => ownsCompanion(profile, c.id));
   // Cửa Hàng (sellOnly) hiện cả tướng đã có, đứng sau tướng còn tuyển được; sảnh Giao Tranh chỉ hiện tướng chưa có.
-  const listed = (c: FighterConfig) => (sellOnly || !ownsCompanion(profile, c.id)) && shown(c);
+  const listed = (c: FighterConfig) => sellOnly || !ownsCompanion(profile, c.id);
+  const fits = (list: readonly FighterConfig[]) => filterHeroes(list.filter(listed), filter.query, filter.element, filter.profession);
   const ownedLast = (list: FighterConfig[]) =>
     sellOnly ? [...list].sort((a, b) => Number(ownsCompanion(profile, a.id)) - Number(ownsCompanion(profile, b.id))) : list;
-  const forSale = ownedLast(ALL_COMPANIONS.filter((c) => shopPrice(c.id) !== undefined && !isWarlord(c.id) && listed(c)));
-  const warlordsLeft = ownedLast(WARLORD_COMPANIONS.map((w) => w.fighter).filter(listed));
-  const heroesLeft = ownedLast(HERO_COMPANIONS.filter(listed));
-  const groups: { id: ShopGroup; title: string; label: string; note?: string; items: FighterConfig[] }[] = [
-    ...(sellOnly ? [{ id: "all" as const, title: "Mọi tướng", label: "mọi tướng", items: ownedLast([...forSale, ...warlordsLeft, ...heroesLeft]) }] : []),
+  const forSale = ownedLast(fits(ALL_COMPANIONS.filter((c) => shopPrice(c.id) !== undefined && !isWarlord(c.id))));
+  const warlordsLeft = ownedLast(fits(WARLORD_COMPANIONS.map((w) => w.fighter)));
+  const heroesLeft = ownedLast(fits(HERO_COMPANIONS));
+  // Cửa Hàng gộp mọi tướng vào một lưới, lọc bằng tên, nghề, hệ như mọi màn (Shan 24/12/2026: "Mọi nghề", "Mọi hệ" thay cho ô
+  // nhóm tướng). Danh sách "Tướng quân chưa có" chia theo nguồn.
+  const groups: { id: string; title: string; label: string; note?: string; items: FighterConfig[] }[] = sellOnly ? [
+    { id: "all", title: "Mọi tướng", label: "mọi tướng", items: ownedLast([...forSale, ...warlordsLeft, ...heroesLeft]) },
+  ] : [
     { id: "regular", title: "Cửa hàng tướng thường", label: "tướng thường", items: forSale },
     {
       id: "warlord",
@@ -206,7 +203,7 @@ export default function ShopPanel({
       note: "Mở bán khi đánh bại ở Bình Loạn. Khi tuyển về, sứ quân dùng 3 chiêu nghề + 2 chiêu hệ + chiêu riêng ô 4 mở cấp 10. Khi làm đối thủ ở Bình Loạn, họ giữ bộ hệ của màn và luôn có chiêu riêng; bộ chiêu có thể khác.",
       items: warlordsLeft,
     },
-    { id: "hero", title: "Tướng lịch sử (gia nhập qua Bình Loạn)", label: "tướng lịch sử", note: sellOnly ? "Không bán: gia nhập đội khi qua mốc Bình Loạn." : undefined, items: heroesLeft },
+    { id: "hero", title: "Tướng lịch sử (gia nhập qua Bình Loạn)", label: "tướng lịch sử", items: heroesLeft },
   ];
   const card = (c: FighterConfig) => (
     <CompanionCard
@@ -251,29 +248,15 @@ export default function ShopPanel({
       />
       </>)}
       {!compact && (<>
-      <div className={cn("mt-3 flex flex-wrap items-center gap-2", sellOnly && "ui-filter-sticky")}>
-        {sellOnly && (
-          <div role="group" aria-label="Nhóm tướng" className="flex flex-wrap gap-2 max-sm:fade-x max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto sm:mr-auto">
-            {groups.map((g) => (
-              <ChoiceChip key={g.id} selected={shownGroup === g.id} onClick={() => setShownGroup(g.id)} className="shrink-0 whitespace-nowrap text-sm">
-                {GROUP_NAME[g.id]} <span className="tabular-nums opacity-70">({g.items.length})</span>
-              </ChoiceChip>
-            ))}
-          </div>
-        )}
-        {/* Máy tính bảng: chữ "Lọc:" luôn đi cùng hai ô chọn, không đứng một mình cuối hàng trên (Shan 23/12/2026). */}
-        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-        <span className="font-semibold text-on-wood-soft">{sellOnly ? "Lọc:" : "Lọc tướng quân chưa có:"}</span>
-        <ProfessionDropdown showLabel value={profFilter === "all" ? null : profFilter} onChange={(p) => setProfFilter(p ?? "all")} />
-        <ElementDropdown showLabel alignEnd value={elemFilter === "all" ? null : elemFilter} onChange={(e) => setElemFilter(e ?? "all")} />
-        </div>
-      </div>
-      {(sellOnly ? groups.filter((g) => g.id === shownGroup) : groups.filter((g) => g.items.length > 0)).map((g) => (
+      {/* Hàng lọc chung với mọi màn chọn tướng (Shan chọn 23/12/2026). */}
+      {!sellOnly && <p className="mt-3 mb-2 font-semibold text-on-wood-soft">Tướng quân chưa có</p>}
+      <HeroFilterRow className={cn(sellOnly && "ui-filter-sticky mt-2")} filter={filter} onChange={setFilter} />
+      {groups.filter((g) => sellOnly || g.items.length > 0).map((g) => (
         <div key={g.id} className={cn(sellOnly && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>
           {!sellOnly && <h3 className="ui-title-on-wood mt-4 mb-1 text-base">{g.title}</h3>}
-          {g.note && <p className={cn("mb-2 text-caption text-on-wood-soft", sellOnly && "mt-3")}>{g.note}</p>}
+          {g.note && <p className="mb-2 text-caption text-on-wood-soft">{g.note}</p>}
           {g.items.length > 0 ? (
-            <PagedGrid key={`${g.id}-${profFilter}-${elemFilter}`} label={g.label} items={g.items.map(card)} className={sellOnly && !g.note ? "mt-3" : undefined} fit={sellOnly} />
+            <PagedGrid key={`${g.id}-${filter.profession}-${filter.element}-${filter.query}`} label={g.label} items={g.items.map(card)} className={sellOnly ? "mt-3" : undefined} fit={sellOnly} />
           ) : (
             <p className="mt-4 text-caption text-on-wood-soft">{sellOnly ? "Không có tướng nào theo bộ lọc này." : "Không còn tướng nào để tuyển theo bộ lọc này."}</p>
           )}

@@ -104,7 +104,7 @@ export function CommandCard({ state }: { state: PuzzleState }) {
       <span aria-hidden className="pointer-events-none absolute inset-1 rounded-lg border border-frame-bronze/70" />
       <FrameCorners size="size-6" cornerClass="text-wood/70" />
       <div className="relative flex items-center gap-4">
-        <div className="relative w-[6.5rem] shrink-0 2xl:w-28">
+        <div className="relative w-[6.5rem] shrink-0 2xl:w-28 tab-land:w-20 fit-short:w-16">
           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh lệnh bài tĩnh làm khung chân dung */}
           <img src="/art/formation/lenh-bai.webp" alt="" aria-hidden draggable={false} className="block h-auto w-full drop-shadow-[0_4px_6px_rgb(0_0_0/0.45)]" />
           <div className="absolute top-[46.6%] left-[25.3%] aspect-square w-[50.2%]">

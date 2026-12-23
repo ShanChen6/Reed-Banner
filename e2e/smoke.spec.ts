@@ -195,11 +195,14 @@ test("Viễn Chinh: sa bàn có tranh riêng, chia đạo quân có lọc và t�
   await page.getByRole("button", { name: "Tự chia theo cấp" }).click();
   await expect(page.getByText(/Đạo Chính, 3\/3/)).toBeVisible();
   await expect(page.getByText(/Biệt Đạo, 3\/3/)).toBeVisible();
-  // Máy tính (từ 1280px) hàng chip lọc nằm trong hộp Lọc tướng (13/12/2026).
-  await page.getByRole("button", { name: "Lọc tướng" }).click();
-  await page.getByRole("group", { name: "Lọc theo đạo quân" }).getByRole("button", { name: "Biệt Đạo" }).click();
-  await page.keyboard.press("Escape");
-  await expect(page.getByText("3/5 tướng khớp bộ lọc")).toBeVisible();
+  // Bấm ô mở bảng chọn lớn; bấm tướng đang trong đạo thì rút ra, bảng ở lại để chọn người thay (Shan 24/12/2026).
+  await page.getByRole("button", { name: "Đổi Hà Vân" }).click();
+  const picker = page.getByRole("dialog", { name: /^Chọn tướng cho Đạo/ });
+  await picker.getByRole("button").filter({ hasText: "Hà Vân" }).first().click();
+  await expect(picker).toBeVisible();
+  await picker.getByRole("button").filter({ hasText: "Hà Vân" }).first().click();
+  await expect(picker).toBeHidden();
+  await expect(page.getByText(/Biệt Đạo, 3\/3/)).toBeVisible();
   expectClean(problems);
 });
 
@@ -227,10 +230,8 @@ test.describe("tài khoản đã đăng nhập", () => {
   test("Cửa Hàng: tướng đã có vẫn hiện mờ; trang bị và vật phẩm là lưới ô, bấm ô mở hộp có nút Mua", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/shop");
-    // Quầy Tướng: lọc "Tất cả" đứng đầu và được chọn sẵn; tướng đã có đứng sau, ghi "Đã sở hữu".
-    const groups = page.getByRole("group", { name: "Nhóm tướng" }).getByRole("button");
-    await expect(groups.first()).toHaveText(/^Tất cả/);
-    await expect(groups.first()).toHaveAttribute("aria-pressed", "true");
+    // Quầy Tướng: lọc bằng nghề và hệ; tướng đã có đứng sau, ghi "Đã sở hữu".
+    await expect(page.getByRole("group", { name: "Bộ lọc tướng" })).toBeVisible();
     const quay = page.getByRole("tablist", { name: "Quầy hàng" });
     await quay.getByRole("tab", { name: /Trang bị/ }).click();
     const gear = page.getByRole("list", { name: "Trang bị bày bán" }).getByRole("button");
@@ -300,7 +301,6 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(page.getByRole("heading", { name: "Công trạng mùa này" })).toBeVisible();
     // Bậc Trấn Ải: tài khoản mới chưa vượt đợt nào nên bậc Đồng còn khóa.
     await expect((await tierLadder(page, "Bậc Trấn Ải")).getByRole("button", { name: "Bậc Đồng: chưa đạt mốc" })).toHaveText("Còn 1 đợt");
-    if (isPhone()) await page.keyboard.press("Escape");
     await page.getByRole("tab", { name: "Trấn thủ" }).click();
     if (isPhone()) await page.getByTestId("phone-team-strip").click();
     await page.getByRole("button", { name: "Tự chọn đội mạnh" }).click();
@@ -342,15 +342,18 @@ test.describe("tài khoản đã đăng nhập", () => {
     await page.getByRole("tab", { name: "Công trạng" }).click();
     await expect(page.getByRole("heading", { name: "Bảng hôm nay" })).toBeVisible();
     await expect((await tierLadder(page, "Bậc Nhật Lệnh")).getByRole("button", { name: "Bậc Đồng: chưa đạt mốc" })).toHaveText("Còn 1 ngày");
-    if (isPhone()) await page.keyboard.press("Escape");
     expectClean(problems);
   });
 
-  test("Ban Thưởng: một trang gom dải bậc của mọi chế độ xếp hạng, nhận một lần rồi khóa", async ({ page }) => {
+  test("Công Trạng, thẻ Ban thưởng: gom dải bậc của mọi chế độ xếp hạng, nhận một lần rồi khóa", async ({ page }) => {
     const problems = watchProblems(page);
+    // Đường dẫn cũ của màn Ban Thưởng mở đúng thẻ (Shan 23/12/2026 gộp vào Công Trạng).
+    await page.goto("/game/tier-rewards");
+    await expect(page).toHaveURL(/\/game\/leaderboard\?tab=rewards$/);
     await page.goto("/game");
-    await page.getByRole("link", { name: "Ban Thưởng" }).first().click();
-    await expect(page).toHaveURL(/\/game\/tier-rewards$/);
+    await expect(page.getByRole("link", { name: "Ban Thưởng", exact: true })).toHaveCount(0);
+    await page.getByRole("link", { name: "Công Trạng", exact: true }).first().click();
+    await page.getByRole("tab", { name: /^Ban thưởng/ }).click();
     for (const mode of ["Quần Hùng", "Quần Hùng – Thư Hùng", "Trấn Ải", "Trận Đồ", "Nhật Lệnh", "Tháp Thiên Mệnh", "Tầm Tướng Ký"])
       await expect(page.getByRole("region", { name: `Bậc ${mode}`, exact: true })).toBeVisible();
     // Chưa vào Quần Hùng thì dải khóa; Thư Hùng nhận Đồng rồi khóa.
@@ -444,9 +447,11 @@ test.describe("tài khoản đã đăng nhập", () => {
     const problems = watchProblems(page);
     await page.goto("/game/combos");
     const grid = page.getByRole("group", { name: "Chọn tướng phối hợp" });
-    // Điện thoại: lưới chọn nằm trong bảng trượt, bấm ô tướng mới mở.
+    // Bấm ô tướng mở lưới chọn: bảng trượt trên điện thoại, bảng lớn ở màn rộng (Shan 24/12/2026). Bảng lớn ở lại và nhảy sang ô
+    // trống kế tiếp tới khi đủ ba người.
     const openSlot = async (slot: number) => {
-      if (isPhone()) await page.getByRole("button", { name: `Ô tướng ${slot}`, exact: true }).click();
+      if (isPhone() || slot === 1) await page.getByRole("button", { name: `Ô tướng ${slot}`, exact: true }).click();
+      else await expect(page.getByRole("dialog", { name: `Chọn tướng ${slot}` })).toBeVisible();
     };
     // Lưới luôn có đủ mọi tướng (nhiều trang): tìm theo tên rồi chọn.
     const choose = async (name: string) => {
@@ -471,11 +476,13 @@ test.describe("tài khoản đã đăng nhập", () => {
     await choose("Mai Thanh");
     await expect(page.getByRole("table", { name: /Số liên kết theo người phát tín hiệu/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Chuỗi phản ứng" })).toBeVisible();
-    await expect(page.locator("summary").filter({ hasText: "liên kết" }).first()).toBeVisible();
+    // Màn rộng: chuỗi và cặp là hai thẻ chia trang.
+    if (!isPhone()) await page.getByRole("tab", { name: /^Theo cặp/ }).click();
+    await expect(isPhone() ? page.locator("summary").filter({ hasText: "liên kết" }).first() : page.getByRole("list", { name: "Danh sách liên kết" })).toBeVisible();
     expectClean(problems);
   });
 
-  test("Quần Hùng: Phá Doanh, Thư Hùng, Công trạng cùng một hàng thẻ, đối thủ chỉ tên và đội hình, 1vs1 chọn nghề hệ bằng chip", async ({ page }) => {
+  test("Quần Hùng: Phá Doanh, Thư Hùng, Công trạng cùng một hàng thẻ, đối thủ chỉ tên và đội hình, 1vs1 chọn nghề hệ bằng ô thả", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/arena");
     await playMode(page);
@@ -490,10 +497,11 @@ test.describe("tài khoản đã đăng nhập", () => {
       await page.getByRole("button", { name: "Xong" }).click();
     } else {
       await expect(page.getByRole("heading", { name: "Đội ra trận" })).toBeVisible();
-      // Ô đội ra trận là thẻ tranh, bấm để bỏ; ô trống mở hộp chọn tướng (13/12/2026).
-      await page.getByRole("button", { name: "Bỏ Hà Vân khỏi đội ra trận" }).click();
-      await page.getByRole("button", { name: "Chọn tướng" }).click();
-      await expect(page.getByRole("dialog", { name: /Chọn tướng ra trận/ })).toBeVisible();
+      // Ô đội ra trận là thẻ tranh, bấm mở bảng chọn lớn; bấm tướng đang trong đội thì rút ra (24/12/2026).
+      await page.getByRole("button", { name: "Đổi Hà Vân" }).click();
+      const picker = page.getByRole("dialog", { name: /Chọn tướng ra trận/ });
+      await picker.getByRole("button").filter({ hasText: "Hà Vân" }).first().click();
+      await expect(picker).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("button", { name: "Đánh" }).first()).toBeDisabled();
       await page.getByRole("button", { name: "Theo Doanh Trại", exact: true }).click();
@@ -503,7 +511,7 @@ test.describe("tài khoản đã đăng nhập", () => {
     // Hai cột như Trận Đồ (Shan 14/12/2026): bậc bên trái đổi Phá Doanh/Thư Hùng, bảng mùa bên phải theo cách đấu.
     await expect(page.getByRole("heading", { name: "Công trạng mùa Phá Doanh" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Bậc hạng Quần Hùng" })).toBeVisible();
-    const arenaTiers = await tierLadder(page, "Bậc hạng Quần Hùng");
+    const arenaTiers = await tierSheet(page, "Bậc hạng Quần Hùng");
     await arenaTiers.getByRole("button", { name: "Nhận thưởng bậc Đồng" }).click();
     await expect(page.getByText(/Đã nhận 50 vàng thưởng bậc Đồng và .* Lương phẩm hệ .* \(đã vào kho đồ\)\./)).toBeVisible();
     // Nhận một lần rồi nút khóa; bậc chưa đạt cũng khóa.
@@ -513,20 +521,16 @@ test.describe("tài khoản đã đăng nhập", () => {
     // Thư Hùng: một dải chung 1vs1 và 3vs3, nhận Đồng rồi khóa.
     await page.getByRole("tablist", { name: "Cách đấu" }).getByRole("tab", { name: "Thư Hùng" }).click();
     await expect(page.getByRole("heading", { name: "Công trạng mùa Thư Hùng" })).toBeVisible();
-    const pvpTiers = await tierLadder(page, "Bậc hạng Thư Hùng");
+    const pvpTiers = await tierSheet(page, "Bậc hạng Thư Hùng");
     await pvpTiers.getByRole("button", { name: "Nhận thưởng bậc Đồng" }).click();
     await expect(pvpTiers.getByRole("button", { name: "Bậc Đồng: đã nhận thưởng" })).toBeDisabled();
     if (isPhone()) await page.keyboard.press("Escape");
     await page.getByRole("tablist", { name: "Màn chế độ" }).getByRole("tab", { name: "Thư Hùng" }).click();
-    // Điện thoại: hệ và nghề là ô thả xuống (Shan 16/12/2026).
-    if (isPhone()) {
-      // Điện thoại: ba hàng gọn, hệ và nghề trong bảng trượt của hàng 1vs1.
-      await page.getByRole("button", { name: /^1vs1/ }).click();
-      await page.getByRole("button", { name: /^Hệ của Đinh Bộ Lĩnh/ }).click();
-      await page.getByRole("option", { name: "Lôi" }).click();
-    }
-    else await page.getByRole("group", { name: "Hệ của Đinh Bộ Lĩnh" }).getByRole("button", { name: "Lôi" }).click();
-    await expect((isPhone() ? page.getByRole("dialog") : page).getByText("Tướng sĩ, Lôi")).toBeVisible();
+    // Hệ và nghề là ô thả xuống ở mọi cỡ màn (Shan 24/12/2026); điện thoại để trong bảng trượt của hàng 1vs1.
+    if (isPhone()) await page.getByRole("button", { name: /^1vs1/ }).click();
+    await page.getByRole("button", { name: /^Hệ của Đinh Bộ Lĩnh/ }).click();
+    await page.getByRole("option", { name: "Lôi" }).click();
+    await expect(page.getByRole("button", { name: "Hệ của Đinh Bộ Lĩnh: Lôi" })).toBeVisible();
     expectClean(problems);
   });
 
@@ -542,7 +546,7 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(page.getByRole("button", { name: "Chơi", exact: true }).first()).toBeVisible();
     await page.getByRole("tab", { name: /Chiến tích/ }).click();
     await expect(page.getByText(/Bộ sưu tập địa danh/)).toBeVisible();
-    await expect((await tierLadder(page, "Bậc Trận Đồ")).getByRole("button", { name: "Bậc Đồng: chưa đạt mốc" })).toHaveText("Còn 1 ván");
+    await expect((await tierSheet(page, "Bậc Trận Đồ")).getByRole("button", { name: "Bậc Đồng: chưa đạt mốc" })).toHaveText("Còn 1 ván");
     if (isPhone()) await page.keyboard.press("Escape");
     // Bảng luôn đủ 10 hạng (ô trống khi chưa có người, điện thoại ẩn ô trống); thưởng cuối kỳ nằm cùng hàng hạng và điểm.
     if (!isPhone()) await expect(page.getByRole("list", { name: /^Hạng 4 tới/ }).first()).toBeVisible();
@@ -571,10 +575,16 @@ test.describe("tài khoản đã đăng nhập", () => {
   });
 });
 
-/** Dải bậc thưởng: máy tính hiện thẳng; điện thoại là nút mở bảng trượt đủ các bậc (Shan 16/12/2026). */
-async function tierLadder(page: Page, name: string) {
+/** Dải bậc thưởng ở Quần Hùng, Trận Đồ: máy tính hiện thẳng; điện thoại là nút mở bảng trượt đủ các bậc (Shan 16/12/2026). */
+async function tierSheet(page: Page, name: string) {
   const region = page.getByRole("region", { name });
   if (!isPhone()) return region;
   await region.getByRole("button", { name: new RegExp(`^${name}: xem cả`) }).click();
   return page.getByRole("dialog", { name });
+}
+
+/** Dải bậc thưởng ở chế độ xếp hạng tuần: máy tính nằm trong thẻ Công trạng; điện thoại là thẻ Phân bậc riêng (Shan 23/12/2026). */
+async function tierLadder(page: Page, name: string) {
+  if (isPhone()) await page.getByRole("tab", { name: "Phân bậc" }).click();
+  return page.getByRole("region", { name });
 }

@@ -19,8 +19,8 @@ import {
 } from "@/core";
 import { BottomSheet, ModeBanner, ModeScreen, OrnateFrame, SectionTitle } from "@/components/game-ui";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { buttonVariants } from "@/components/ui";
-import { PageControls, usePagedItems } from "@/components/ui/Pagination";
+import { buttonVariants, Tabs } from "@/components/ui";
+import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { cn } from "@/lib/cn";
 import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { PassiveIcon } from "../art/passives";
@@ -28,6 +28,7 @@ import { Portrait } from "../art/portraits";
 import { SkillIcon } from "../art/skills";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import HeroGrid from "../arena/HeroGrid";
+import { HeroPickDialog, HeroSlot } from "../arena/TeamSlots";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import { SIGNAL_NAME, type PassiveRef } from "../battle/SkillDetails";
 import { fighterOf } from "../profile/HeroDetail";
@@ -44,9 +45,10 @@ export default function CombosScreen() {
   const { profile, loadError } = useProfile();
   const [picks, setPicks] = useState<readonly (string | null)[]>([null, null, null]);
   const [slot, setSlot] = useState<0 | 1 | 2>(0);
-  // Điện thoại: lưới chọn tướng là bảng trượt mở khi bấm ô, để phần liên kết nằm ngay dưới ba ô (21/11/2026).
+  // Bấm ô tướng mới mở lưới chọn: điện thoại là bảng trượt (21/11/2026), màn rộng là bảng lớn (24/12/2026).
   const phone = useMediaQuery(PHONE_QUERY);
   const [sheet, setSheet] = useState(false);
+  const [view, setView] = useState<"chain" | "pair">("chain");
   /** Hệ, nghề Đinh Bộ Lĩnh dùng để tính trên trang; mặc định theo hồ sơ. */
   const [build, setBuild] = useState<{ element: Element; profession: Profession } | null>(null);
   const leader = build ?? (profile ? { element: profile.element, profession: profile.profession } : null);
@@ -101,20 +103,11 @@ export default function CombosScreen() {
     });
     const empty = [0, 1, 2].find((i) => i !== slot && picks[i] === null);
     if (empty !== undefined) setSlot(empty as 0 | 1 | 2);
-    setSheet(false);
+    // Màn rộng: còn ô trống thì bảng ở lại để chọn tiếp, đủ ba người mới đóng.
+    if (phone || empty === undefined) setSheet(false);
   };
-  const where = phone ? "trong bảng chọn" : "ở lưới bên dưới";
-  const picker = (
-    <HeroGrid
-      label="Chọn tướng phối hợp"
-      items={candidates}
-      selected={picks[slot] ?? null}
-      onSelect={pick}
-      pageSize={15}
-      fit
-    />
-  );
-  const pickerHint = "Tướng có nhiều liên kết với đội đang chọn xếp lên trước. Đinh Bộ Lĩnh hiện ở mọi bộ lọc; bấm ông khi đang lọc hệ, nghề thì ông mang đúng hệ, nghề đó.";
+  const picker = { label: "Chọn tướng phối hợp", items: candidates, onSelect: pick, remember: "combos" } as const;
+  const pickerHint = "Tướng có nhiều liên kết với đội đang chọn xếp lên trước.";
   // Chọn nhanh ba tướng ngẫu nhiên trong mọi tướng.
   const randomTeam = () => {
     const pool = [MAIN_ID, ...PLAYABLE_COMPANIONS.map((c) => c.id)];
@@ -125,6 +118,19 @@ export default function CombosScreen() {
     }
     setPicks([chosen[0] ?? null, chosen[1] ?? null, chosen[2] ?? null]);
   };
+
+  const teamActions = (
+    <div className="flex gap-2">
+      <button type="button" onClick={randomTeam} className={buttonVariants({ variant: "secondary", size: "sm" })}>Ngẫu nhiên</button>
+      <button type="button" onClick={() => { setPicks([null, null, null]); setSlot(0); }} className={buttonVariants({ variant: "ghost", size: "sm" })}>Xóa đội</button>
+    </div>
+  );
+  const leaderBuild = (now: { element: Element; profession: Profession }) => (
+    <>
+      <ElementDropdown label="Hệ của Đinh Bộ Lĩnh" allLabel={null} showLabel uiSize="sm" value={now.element} onChange={(element) => element && setBuild({ ...now, element })} />
+      <ProfessionDropdown label="Nghề của Đinh Bộ Lĩnh" allLabel={null} showLabel uiSize="sm" alignEnd={phone} professions={LEADER_PROFESSIONS} value={now.profession} onChange={(profession) => profession && setBuild({ ...now, profession })} />
+    </>
+  );
 
   return (
     <ModeScreen label="Hợp Kích" card fit="scroll">
@@ -141,24 +147,22 @@ export default function CombosScreen() {
       />
 
       <div data-slot="mode-fit-body" className="flex *:shrink-0 min-w-0 flex-col gap-4 sm:gap-5">
+      {phone && (
       <section aria-label="Đội phối hợp" className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-on-wood-soft">Bấm một ô rồi chọn tướng {where}. Đội 3vs3 không bắt buộc có Đinh Bộ Lĩnh.</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={randomTeam} className={buttonVariants({ variant: "secondary", size: "sm" })}>Ngẫu nhiên</button>
-            <button type="button" onClick={() => { setPicks([null, null, null]); setSlot(0); }} className={buttonVariants({ variant: "ghost", size: "sm" })}>Xóa đội</button>
-          </div>
+          <p className="text-sm text-on-wood-soft">Bấm một ô rồi chọn tướng trong bảng chọn. Đội 3vs3 không bắt buộc có Đinh Bộ Lĩnh.</p>
+          {teamActions}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3">
           {picks.map((id, i) => {
             const m = id ? team.find((t) => t.id === id) : undefined;
             const active = slot === i;
             return (
-              <div key={i} className={cn("ui-frame-inset relative flex items-center gap-2 rounded-lg p-3 xl:p-2", active && "ring-2 ring-frame-gold")}>
-                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); if (phone) setSheet(true); }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left xl:min-h-[4.25rem]">
+              <div key={i} className={cn("ui-frame-inset relative flex items-center gap-2 rounded-lg p-3", active && "ring-2 ring-frame-gold")}>
+                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); setSheet(true); }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left">
                   {m ? (
                     <>
-                      <Portrait id={m.id} element={m.fighter.element} profession={m.fighter.profession} className="size-14 shrink-0 xl:size-12" />
+                      <Portrait id={m.id} element={m.fighter.element} profession={m.fighter.profession} className="size-14 shrink-0" />
                       <span className="min-w-0">
                         <span className="block truncate font-serif font-bold text-title-on-wood">{m.name}</span>
                         {id === MAIN_ID ? (
@@ -175,15 +179,14 @@ export default function CombosScreen() {
                       </span>
                     </>
                   ) : (
-                    <span className="w-full text-center text-on-wood-soft">{active && !phone ? `Tướng ${i + 1}: chọn ở lưới bên dưới` : `Tướng ${i + 1}: bấm để chọn`}</span>
+                    <span className="w-full text-center text-on-wood-soft">{`Tướng ${i + 1}: bấm để chọn`}</span>
                   )}
                 </button>
                 {/* Dòng hệ, nghề của Đinh Bộ Lĩnh chính là hai ô chọn (Shan 23/12/2026: ô chọn đứng riêng bên phải vừa thô vừa lặp chữ),
                     chỉ để tính trên trang này. */}
                 {id === MAIN_ID && leader && (
-                  <div className="absolute bottom-3 left-[5rem] flex gap-1.5 xl:bottom-2.5 xl:left-[4.25rem]">
-                    <ElementDropdown label="Hệ của Đinh Bộ Lĩnh" allLabel={null} showLabel uiSize="sm" value={leader.element} onChange={(element) => element && setBuild({ ...leader, element })} />
-                    <ProfessionDropdown label="Nghề của Đinh Bộ Lĩnh" allLabel={null} showLabel uiSize="sm" alignEnd={i !== 0 || phone} professions={LEADER_PROFESSIONS} value={leader.profession} onChange={(profession) => profession && setBuild({ ...leader, profession })} />
+                  <div className="absolute bottom-3 left-[5rem] flex gap-1.5">
+                    {leaderBuild(leader)}
                   </div>
                 )}
               </div>
@@ -191,22 +194,45 @@ export default function CombosScreen() {
           })}
         </div>
       </section>
+      )}
 
-      {/* Một cột (21/11/2026): chọn tướng ở trên, liên kết ở dưới; hai cột cũ lệch chiều cao khi danh sách liên kết dài. */}
-      {/* Từ 1280px hai cột cao bằng phần còn lại của khung: chọn tướng (trang tự vừa khung) | liên kết (cuộn riêng). */}
-      <div className="flex flex-col gap-4 xl:grid xl:min-h-[28rem] xl:flex-1 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)]">
+      {/* Hai cột cao bằng khung: đội ba ô tranh | liên kết (cuộn riêng). Bấm ô mở bảng chọn tướng lớn như hai Tháp, Trấn Ải
+          (Shan 24/12/2026: lưới chọn đứng dưới ba ô chỉ còn chỗ cho một hàng tướng). Điện thoại: ba ô ở trên, bảng chọn trượt. */}
+      <div className="flex flex-col gap-4 xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:grid-rows-[minmax(0,1fr)]">
         {phone ? (
           <BottomSheet open={sheet} onClose={() => setSheet(false)} title={`Chọn tướng ${slot + 1}`}>
             <p className="mb-3 text-caption text-on-wood-soft">{pickerHint}</p>
-            {picker}
+            <HeroGrid {...picker} selected={picks[slot] ?? null} pageSize={15} />
           </BottomSheet>
         ) : (
           <OrnateFrame className="flex flex-col gap-3 xl:min-h-0">
-            {/* Từ 1280px bỏ dòng giải thích (vẫn ở title) để lưới còn chỗ cho ít nhất hai hàng tướng. */}
-            <SectionTitle description={<span className="xl:hidden">{pickerHint}</span>}>
-              <span title={pickerHint}>Chọn tướng {slot + 1}</span>
-            </SectionTitle>
-            {picker}
+            <SectionTitle description="Đội 3vs3 không bắt buộc có Đinh Bộ Lĩnh." action={teamActions}>Đội phối hợp</SectionTitle>
+            <ul aria-label="Đội phối hợp" className="ui-lineup grid grid-cols-3 gap-2 xl:max-h-[20rem] xl:min-h-0 xl:flex-1">
+              {picks.map((id, i) => {
+                const m = id ? team.find((t) => t.id === id) : undefined;
+                return (
+                  <li key={i}>
+                    <HeroSlot label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} empty={`Tướng ${i + 1}`}
+                      hero={m ? { id: m.id, name: m.name, element: m.fighter.element, profession: m.fighter.profession } : null}
+                      meta={m && PROFESSION_NAME[m.fighter.profession]}
+                      onClick={() => { setSlot(i as 0 | 1 | 2); setSheet(true); }} />
+                  </li>
+                );
+              })}
+            </ul>
+            {/* Hệ, nghề của Đinh Bộ Lĩnh chỉ để tính trên trang này, không đổi hồ sơ. */}
+            {leader && picks.includes(MAIN_ID) && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-title-on-wood">Đinh Bộ Lĩnh</span>
+                {leaderBuild(leader)}
+              </div>
+            )}
+            {team.length >= 2 && (
+              <div className="ui-frame-inset min-w-0 p-2 xl:mt-auto">
+                <PairMatrix team={team} links={links} />
+              </div>
+            )}
+            <HeroPickDialog open={sheet} title={`Chọn tướng ${slot + 1}`} onClose={() => setSheet(false)} {...picker} selected={picks[slot] ?? null} note={", tướng có nhiều liên kết với đội đang chọn xếp lên trước"} />
           </OrnateFrame>
         )}
 
@@ -215,19 +241,22 @@ export default function CombosScreen() {
           <SectionTitle description="Chiêu phát tín hiệu khi có tác dụng thực (phá giáp, khống chế, hồi máu…); bị động của đồng đội bắt tín hiệu để truy kích.">
             Liên kết trong đội
           </SectionTitle>
-          <div className="ui-scroll-fade flex flex-col gap-3 xl:-mr-2 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain xl:pr-2">
+          {/* Màn rộng: chuỗi và cặp là hai thẻ, mỗi thẻ chia trang theo chỗ có nên không phải cuộn (Shan 24/12/2026). */}
+          {!phone && team.length >= 2 && (
+            <Tabs<"chain" | "pair"> label="Liên kết trong đội" size="sm" fullWidth value={view} onChange={setView}
+              items={[{ value: "chain", label: "Chuỗi phản ứng" }, { value: "pair", label: `Theo cặp (${cross.length})` }]} />
+          )}
+          <div className="ui-scroll-fade ui-scroll-col flex flex-col gap-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:overscroll-contain">
           {team.length < 2 ? (
             <p className="text-sm text-on-wood-soft">Chọn ít nhất một đồng đội để xem liên kết.</p>
+          ) : !phone ? (
+            view === "chain" ? <ChainList key={team.map((m) => m.id).join()} team={team} chains={chains} fit /> : <LinkPages key={team.map((m) => m.id).join()} team={team} links={cross} />
           ) : (
             <>
-              <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-1">
-                <div className="ui-frame-inset min-w-0 p-2">
-                  <PairMatrix team={team} links={links} />
-                </div>
-                <div className="min-w-0">
-                  <ChainList key={team.map((m) => m.id).join()} team={team} chains={chains} />
-                </div>
+              <div className="ui-frame-inset min-w-0 p-2">
+                <PairMatrix team={team} links={links} />
               </div>
+              <ChainList key={team.map((m) => m.id).join()} team={team} chains={chains} />
               <h3 className="font-serif text-lg font-bold text-title-on-wood">Liên kết theo cặp</h3>
               <PairGroups team={team} links={cross} />
               {links.length > cross.length && (
@@ -238,10 +267,10 @@ export default function CombosScreen() {
               )}
             </>
           )}
-          <p className="text-caption text-on-wood-soft">
+          {(phone || team.length < 2) && <p className="text-caption text-on-wood-soft">
             Đây là ước lượng theo danh mục chiêu; trong trận cần tác dụng thực mới phát tín hiệu. Đổi đội ra trận ở{" "}
             <SceneLink scene="PROFILE" className="ui-link text-frame-gold underline underline-offset-2">Doanh Trại</SceneLink>.
-          </p>
+          </p>}
           </div>
         </OrnateFrame>
       </div>
@@ -319,19 +348,33 @@ function PairGroups({ team, links }: { team: readonly ComboMember[]; links: read
   );
 }
 
-function LinkList({ team, links }: { team: readonly ComboMember[]; links: readonly ComboLink[] }) {
+/** Màn rộng: mọi liên kết chéo trong một danh sách, xếp theo cặp, chia trang theo chỗ có. */
+function LinkPages({ team, links }: { team: readonly ComboMember[]; links: readonly ComboLink[] }) {
+  const sorted = useMemo(() => [...links].sort((a, b) => a.from - b.from || a.to - b.to), [links]);
+  const { areaRef, pageSize } = useFitPageSize(true, 4);
+  const paged = usePagedItems(sorted, pageSize);
+  if (links.length === 0) return <p className="text-sm text-on-wood-soft">Đội này chưa có liên kết chéo. Thử tướng đứng đầu bảng chọn.</p>;
   return (
-    <ul className="flex flex-col gap-2" aria-label="Danh sách liên kết">
+    <>
+      <div ref={areaRef} className="xl:min-h-0 xl:flex-1 xl:overflow-hidden"><LinkList team={team} links={paged.pageItems} brief /></div>
+      <PageControls paged={paged} label="Trang liên kết" always />
+    </>
+  );
+}
+
+function LinkList({ team, links, brief = false }: { team: readonly ComboMember[]; links: readonly ComboLink[]; /** Mỗi dòng cao bằng nhau: lời giải thích tối đa hai dòng, đủ câu ở title. */ brief?: boolean }) {
+  return (
+    <ul className="grid gap-2" aria-label="Danh sách liên kết">
       {links.map((l, k) => (
         <li key={k} className="flex items-start gap-2 rounded-lg border border-frame-line-soft bg-wood-inset p-2 text-sm">
           <SkillIcon def={l.skill} className="size-9 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="leading-snug">
+            <p className={cn("leading-snug", brief && "truncate")}>
               <span className="font-semibold text-title-on-wood">{team[l.from]!.name}</span>, {l.skill.name}
               <span className="mx-1 text-frame-gold" aria-label="mở">→</span>
               <span className="font-semibold text-title-on-wood">{team[l.to]!.name}</span>, {passiveName(l.passive)}
             </p>
-            <p className="text-caption text-on-wood-soft">
+            <p className={cn("text-caption text-on-wood-soft", brief && "line-clamp-2 min-h-[2lh]")} title={brief ? passiveText(l.passive) : undefined}>
               {l.signals.map((s) => SIGNAL_NAME[s]).join(", ")}, {passiveText(l.passive)}
             </p>
           </div>
@@ -349,11 +392,12 @@ function LinkList({ team, links }: { team: readonly ComboMember[]; links: readon
  */
 const CHAIN_PAGE = 3;
 
-function ChainList({ team, chains }: { team: readonly ComboMember[]; chains: readonly ComboChain[] }) {
+function ChainList({ team, chains, fit = false }: { team: readonly ComboMember[]; chains: readonly ComboChain[]; fit?: boolean }) {
   const groups = useMemo(() => groupChains(chains), [chains]);
-  const paged = usePagedItems(groups, CHAIN_PAGE);
+  const { areaRef, pageSize } = useFitPageSize(fit, CHAIN_PAGE);
+  const paged = usePagedItems(groups, pageSize);
   return (
-    <section aria-labelledby="hk-chains" className="flex flex-col gap-2">
+    <section aria-labelledby="hk-chains" className={cn("flex flex-col gap-2", fit && "xl:min-h-0 xl:flex-1")}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h3 id="hk-chains" className="font-serif text-lg font-bold text-title-on-wood">Chuỗi phản ứng</h3>
         {groups.length > 0 && (
@@ -366,7 +410,8 @@ function ChainList({ team, chains }: { team: readonly ComboMember[]; chains: rea
         <p className="text-sm text-on-wood-soft">Đội này chưa nối được chuỗi từ ba bước trở lên.</p>
       ) : (
         <>
-          <ol {...paged.listProps} className="flex flex-col gap-2">
+          <div ref={fit ? areaRef : undefined} className={cn("contents", fit && "xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden")}>
+          <ol {...paged.listProps} style={fit ? undefined : paged.listProps.style} className="grid gap-2">
             {paged.pageItems.map((g) => {
               const total = g.openers.reduce((n, o) => n + o.skills.length, 0);
               return (
@@ -393,7 +438,8 @@ function ChainList({ team, chains }: { team: readonly ComboMember[]; chains: rea
               );
             })}
           </ol>
-          <PageControls paged={paged} label="Trang chuỗi phản ứng" />
+          </div>
+          <PageControls paged={paged} label="Trang chuỗi phản ứng" always={fit} />
         </>
       )}
     </section>

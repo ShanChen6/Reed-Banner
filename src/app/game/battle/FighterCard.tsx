@@ -312,7 +312,7 @@ function PhoneFace({ fighter, leader, rage, rageTurns, combo }: {
   const shown = icons.length > 3 ? icons.slice(0, 2) : icons;
   const more = icons.length - shown.length;
   return (
-    <div className="flex flex-col gap-1 sm:hidden">
+    <div className="phone-face relative flex flex-col gap-1 sm:hidden">
       <div className="battle-face relative mx-auto aspect-square w-full max-w-[4.75rem] overflow-hidden rounded-lg border-2 bg-black/40"
         style={{ borderColor: ELEMENT_COLOR[fighter.element] }}>
         {photo ? (
@@ -322,13 +322,12 @@ function PhoneFace({ fighter, leader, rage, rageTurns, combo }: {
           <Portrait id={fighter.id} element={fighter.element} profession={fighter.profession} className="size-full" />
         )}
         {leader && <LeaderFlag className="absolute bottom-0.5 left-0.5 size-4 drop-shadow" />}
-        {icons.length > 0 && (
-          <span className="absolute inset-x-0.5 top-0.5 flex items-start justify-end gap-0.5">
-            {shown}
-            {more > 0 && <span className="rounded-full bg-black/70 px-1 text-caption leading-5 font-bold">+{more}</span>}
-          </span>
-        )}
       </div>
+      {/* Hiệu ứng chồng ở góc trên avatar; điện thoại thấp thì nằm cạnh avatar, trên các thanh (`.phone-face` trong globals.css). */}
+      <span className="phone-face-icons absolute top-1 left-1/2 flex w-full max-w-[4.25rem] -translate-x-1/2 items-start justify-end gap-0.5">
+        {shown}
+        {more > 0 && <span className="rounded-full bg-black/70 px-1 text-caption leading-5 font-bold">+{more}</span>}
+      </span>
       <span className="sr-only">{fighter.name}, máu {Math.round(fighter.hp)}/{fighter.maxHp}</span>
       <div className="relative h-1.5 overflow-hidden rounded-full bg-black/40" title={`Máu ${Math.round(fighter.hp)}/${fighter.maxHp}`}>
         <div className={`h-full ${fighter.structure ? "bg-frame-bronze" : "bg-stat-hp"} transition-[width] duration-300`} style={{ width: hpPct }} />

@@ -9,6 +9,8 @@ export interface BoardEntry {
   readonly updatedAt: number;
   /** Tên tài khoản đã đăng nhập; khách là null. */
   readonly name: string | null;
+  /** Chân dung tướng chọn làm ảnh đại diện; chưa chọn thì bỏ trống. */
+  readonly avatar?: string | null;
 }
 
 export interface LeaderboardStore {
@@ -109,7 +111,7 @@ export async function boardView(
     top: top.map((e, i) => ({
       rank: i + 1,
       // Khách chưa đăng nhập không có tên: hiện 4 ký tự cuối của id để phân biệt.
-      name: e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`,
+      name: e.name ?? `Lữ khách ${e.ownerId.slice(-4)}`, avatar: e.avatar ?? null,
       mine: e.ownerId === ownerId,
       score: e.score,
     })),

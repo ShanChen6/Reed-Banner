@@ -4,7 +4,8 @@
 // Boss trấn cổng đánh bằng match-3 một chiều. Chơi ngay trên máy, ván dở lưu ở trình duyệt.
 // Luật ở src/core/su-lo, thiết kế ở docs/02-game-modes/su-lo/gdd.md.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { destroyCells, STANDARD_WEIGHTS, swap as boardSwap, type Pos } from "@/core/board";
 import { createRng } from "@/core/rng";
@@ -286,6 +287,7 @@ function QuestionCard({
   title,
   seconds,
   onAnswer,
+  aside,
 }: {
   q: SlQuestion;
   hidden: readonly number[];
@@ -293,7 +295,10 @@ function QuestionCard({
   title: string;
   seconds: number | null;
   onAnswer: (a: number | readonly number[] | null) => void;
+  /** Nút cạnh tên câu hỏi khi câu nằm sẵn trong khung cột phải: không vẽ thêm khung, chữ và nút gọn lại cho vừa cột. */
+  aside?: ReactNode;
 }) {
+  const bare = aside !== undefined;
   const [left, setLeft] = useState(seconds);
   const [order, setOrder] = useState<number[]>([]);
   const [match, setMatch] = useState<(number | null)[]>(() => q.options.map(() => null));
@@ -316,22 +321,23 @@ function QuestionCard({
 
   const single = typeof q.answer === "number";
   return (
-    <section className="ui-frame flex w-full flex-1 flex-col gap-3 p-4" aria-label="Câu hỏi" aria-live="polite">
+    <section className={cn("flex w-full flex-1 flex-col", bare ? "gap-2.5" : "ui-frame gap-3 p-4")} aria-label="Câu hỏi" aria-live="polite">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="ui-title-on-wood font-bold">{title}</h2>
+        <h2 className="ui-title-on-wood mr-auto font-bold">{title}</h2>
         {left !== null && (
           <span className={`tabular-nums font-bold ${left <= 5 ? "text-lacquer-hi" : "text-title-on-wood"}`} aria-label={`Còn ${left} giây`}>
             {left}s
           </span>
         )}
+        {aside}
       </div>
-      {q.passage && <blockquote className="ui-frame-inset border-l-4 border-frame-gold p-3 text-[15px] italic">{q.passage}</blockquote>}
-      <p className="text-[17px] font-semibold">{q.prompt}</p>
+      {q.passage && <blockquote className={cn("ui-frame-inset border-l-4 border-frame-gold italic", bare ? "px-3 py-2 text-sm leading-snug" : "p-3 text-[15px]")}>{q.passage}</blockquote>}
+      <p className={cn("font-semibold", bare ? "text-base leading-snug" : "text-[17px]")}>{q.prompt}</p>
       {single && (
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className={cn("grid", bare ? "gap-1.5" : "gap-2 sm:grid-cols-2")}>
           {q.options.map((o, i) =>
             hidden.includes(i) ? null : (
-              <Button key={i} variant="secondary" className="justify-start text-left" onClick={() => onAnswer(i)}>
+              <Button key={i} variant="secondary" className={cn("justify-start text-left whitespace-normal", bare && "px-3 py-1.5 text-[15px] leading-snug")} onClick={() => onAnswer(i)}>
                 {o}
               </Button>
             ),
@@ -341,11 +347,11 @@ function QuestionCard({
       {q.kind === "order" && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-on-wood-soft">Chạm lần lượt từ sớm tới muộn. Chạm lại để bỏ.</p>
-          <div className="flex flex-wrap gap-2">
+          <div className={bare ? "grid gap-1.5" : "flex flex-wrap gap-2"}>
             {q.options.map((o, i) => {
               const at = order.indexOf(i);
               return (
-                <ChoiceChip key={i} size="md" selected={at >= 0} onClick={() => setOrder(at >= 0 ? order.slice(0, at) : [...order, i])}>
+                <ChoiceChip key={i} size="md" selected={at >= 0} className={bare ? "justify-start text-left" : undefined} onClick={() => setOrder(at >= 0 ? order.slice(0, at) : [...order, i])}>
                   {at >= 0 ? `${at + 1}. ` : ""}
                   {o}
                 </ChoiceChip>
@@ -360,10 +366,10 @@ function QuestionCard({
       {q.kind === "match" && (
         <div className="flex flex-col gap-2">
           {q.options.map((o, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-36 font-semibold">{o}</span>
+            <div key={i} className={bare ? "grid auto-cols-fr grid-flow-col gap-1.5" : "flex flex-wrap items-center gap-2"}>
+              <span className={cn("font-semibold", bare ? "row-start-1 text-[15px] whitespace-nowrap" : "min-w-36")}>{o}</span>
               {(q.matchWith ?? []).map((m, j) => (
-                <ChoiceChip key={j} size="sm" selected={match[i] === j} onClick={() => setMatch(match.map((x, k) => (k === i ? j : x === j ? null : x)))}>
+                <ChoiceChip key={j} size="sm" selected={match[i] === j} className={bare ? "row-start-2 min-w-0 justify-center px-1 leading-tight" : undefined} onClick={() => setMatch(match.map((x, k) => (k === i ? j : x === j ? null : x)))}>
                   {m}
                 </ChoiceChip>
               ))}
@@ -381,7 +387,11 @@ function QuestionCard({
 
 // ── Giao tranh ──
 
-function Skirmish({ s, act }: { s: SlState; act: (a: SlAction) => boolean }) {
+/**
+ * Giao tranh ở cổng. Màn rộng tách hai phần (`children` đặt chỗ): bàn cờ một mình chiếm cột trái, thông tin và lệnh sang cột phải
+ * (Shan 24/12/2026: thông tin tướng giữ cổng đứng trên bàn làm bàn nhỏ). Điện thoại không truyền `children`, xếp dọc.
+ */
+function Skirmish({ s, act, children }: { s: SlState; act: (a: SlAction) => boolean; children?: (board: ReactNode, info: ReactNode) => ReactNode }) {
   const sk = s.skirmish!;
   const boss = SL_BOSSES[s.era];
   const [sel, setSel] = useState<Pos | null>(null);
@@ -449,9 +459,8 @@ function Skirmish({ s, act }: { s: SlState; act: (a: SlAction) => boolean }) {
     </div>
   );
 
-  return (
-    <section className="sl-skirmish flex w-full flex-col items-center gap-3" aria-label="Giao tranh">
-      <div className="ui-frame flex w-full flex-col gap-2 p-3">
+  const info = (
+      <div className={cn("flex w-full flex-col gap-2", !children && "ui-frame p-3")}>
         <h2 className="ui-title-on-wood font-bold">{boss.name}</h2>
         <p className="text-sm">{boss.phases[phase]}</p>
         <p className="text-sm italic text-on-wood-soft">“{boss.lines[phase]}” (lời game)</p>
@@ -469,6 +478,8 @@ function Skirmish({ s, act }: { s: SlState; act: (a: SlAction) => boolean }) {
           {meter("Kế sách", sk.energy, SK_ENERGY_MAX, "var(--stat-energy)")}
         </div>
       </div>
+  );
+  const grid = (
       <div className="ui-frame-inset w-fit p-1 sm:p-2">
         <div
           role="grid"
@@ -504,7 +515,9 @@ function Skirmish({ s, act }: { s: SlState; act: (a: SlAction) => boolean }) {
           })}
         </div>
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
+  );
+  const commands = (
+      <div className={cn("flex flex-wrap gap-2", children ? "flex-col" : "justify-center")}>
         <Button variant={stratagem ? "primary" : "secondary"} disabled={locked || sk.energy < SK_ENERGY_MAX} aria-pressed={stratagem} onClick={() => setStratagem((v) => !v)}>
           {stratagem ? "Chọn hàng để phá" : "Kế sách: phá một hàng"}
         </Button>
@@ -512,6 +525,13 @@ function Skirmish({ s, act }: { s: SlState; act: (a: SlAction) => boolean }) {
           Rút quân
         </Button>
       </div>
+  );
+  if (children) return children(grid, <>{info}{commands}</>);
+  return (
+    <section className="sl-skirmish flex w-full flex-col items-center gap-3" aria-label="Giao tranh">
+      {info}
+      {grid}
+      {commands}
     </section>
   );
 }
@@ -582,12 +602,12 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
         </OrnateFrame>
   );
   const advisorFrame = (
-        <OrnateFrame aria-labelledby="sl-pick-advisors" className="flex flex-col gap-3 xl:flex-1">
+        <OrnateFrame aria-labelledby="sl-pick-advisors" className="flex flex-col gap-3 xl:flex-1 tab-land:gap-2">
           <h2 id="sl-pick-advisors" className="ui-title-on-wood text-lg font-bold">
             Hai tướng đi cùng <span className="text-sm font-normal text-on-wood-soft">– đã chọn {setup.advisors.length}/2<span className="fit-short:hidden">, dùng cho trợ giúp Hỏi tướng</span></span>
           </h2>
           {/* Shan 13/12/2026: chọn tướng bằng chân dung tròn cho gọn; tên đọc ở nhãn, khi rê chuột và ở dòng tóm tắt. */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2" role="group" aria-label="Tướng đi cùng">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2 tab-land:grid-cols-6 tab-land:gap-1" role="group" aria-label="Tướng đi cùng">
             {SL_ADVISORS.map((a) => {
               const on = setup.advisors.includes(a.id);
               const hero = companionById(a.id);
@@ -601,7 +621,7 @@ function MazePicker({ setup, best, onChange, onStart }: { setup: Setup; best: Be
                   onClick={() => toggleAdvisor(a.id)}
                   className={`relative grid place-items-center rounded-full p-0.5 transition ${on ? "ring-2 ring-frame-gold-hi" : "opacity-75 hover:opacity-100"}`}
                 >
-                  <Portrait id={a.id} element={hero?.element ?? "hoa"} profession={hero?.profession ?? "tuongSi"} className="size-12" />
+                  <Portrait id={a.id} element={hero?.element ?? "hoa"} profession={hero?.profession ?? "tuongSi"} className="size-12 tab-land:size-11" />
                   {on && (
                     <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-frame-gold-hi text-ink">
                       <CheckIcon className="size-3.5" />
@@ -804,28 +824,16 @@ export default function SuLoScreen() {
     setFastPick(false);
   };
 
+  const surrenderButton = <SurrenderButton consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />;
+
   const playing = game !== null && game.phase !== "won";
 
-  const questionSlot = playing && !(phone && !stepHidden) && (!game.skirmish || game.question) && (
-    // Chỗ câu hỏi giữ sẵn suốt ván để câu hỏi hiện ra không đẩy bố cục.
-    <div className="sl-question flex min-h-60 w-full flex-col xl:min-h-0" data-testid="question-slot">
-      {q && game.question ? (
-        <QuestionCard
-          key={`${game.question.id}:${game.question.chainLeft}:${game.asked.length}`}
-          q={q}
-          hidden={game.question.hidden}
-          hint={game.question.hint}
-          title={questionTitle}
-          seconds={cfg.questionSeconds}
-          onAnswer={onAnswer}
-        />
-      ) : (
-        <p className="ui-frame-inset flex flex-1 landscape-short:hidden items-center justify-center p-4 text-center text-sm text-on-wood-soft">
-          Câu hỏi của ô bạn dừng chân sẽ hiện ở đây.
-        </p>
-      )}
-    </div>
-  );
+  const questionKey = game?.question ? `${game.question.id}:${game.question.chainLeft}:${game.asked.length}` : null;
+  /** Trợ giúp dùng khi đang trả lời; Hỏi tướng tách theo hai người đi cùng, chung số lượt. */
+  const aids = game ? [
+    ...SL_AIDS.filter((a) => a !== "hoaToc" && a !== "hoiTuong").map((aid) => ({ key: aid as string, aid, advisor: undefined, name: SL_AID_NAME[aid], use: () => void askAid(aid) })),
+    ...game.advisors.map((id) => ({ key: id, aid: "hoiTuong" as SlAid, advisor: id, name: SL_ADVISORS.find((x) => x.id === id)?.name ?? id, use: () => void askAid("hoiTuong", { advisor: id }) })),
+  ].map((a) => ({ ...a, left: game.aids[a.aid], ready: game.phase === "question" && game.aids[a.aid] > 0 })) : [];
 
   const statusBlock = playing && (
     <>
@@ -847,7 +855,7 @@ export default function SuLoScreen() {
         {game.doubleRoll ? "Đổ hai xúc xắc" : "Đổ xúc xắc"}
       </Button>
       <Button variant="secondary" disabled={game.aids.hoaToc <= 0} aria-pressed={fastPick} onClick={() => setFastPick((v) => !v)}
-        aria-label={size === "md" ? `Hỏa tốc, còn ${game.aids.hoaToc}` : undefined} className={size === "md" ? "min-h-11 shrink-0 whitespace-nowrap" : undefined}>
+        aria-label={size === "md" ? `Hỏa tốc, còn ${game.aids.hoaToc}` : undefined} className={size === "md" ? "min-h-11 shrink-0 whitespace-nowrap" : "px-2 whitespace-nowrap"}>
         <SuLoAidIcon aid="hoaToc" className="size-5" />
         {size === "md" ? game.aids.hoaToc : `Hỏa tốc (${game.aids.hoaToc})`}
       </Button>
@@ -864,35 +872,71 @@ export default function SuLoScreen() {
   );
   const aidButtons = playing && (
     <>
-      {SL_AIDS.filter((a) => a !== "hoaToc" && a !== "hoiTuong").map((a) => (
-        <Button key={a} size="sm" variant="secondary" title={SL_AID_NAME[a]} disabled={game.phase !== "question" || game.aids[a] <= 0} onClick={() => askAid(a)}>
-          <SuLoAidIcon aid={a} className="size-4" />
-          <span className="xl:sr-only">{SL_AID_NAME[a]}</span> ({game.aids[a]})
-        </Button>
-      ))}
-      {game.advisors.map((id) => (
-        <Button
-          key={id}
-          size="sm"
-          variant="secondary"
-          disabled={game.phase !== "question" || game.aids.hoiTuong <= 0}
-          onClick={() => askAid("hoiTuong", { advisor: id })}
-        >
-          <SuLoAidIcon aid="hoiTuong" className="size-4" />
-          Hỏi {SL_ADVISORS.find((x) => x.id === id)?.name} ({game.aids.hoiTuong})
+      {aids.map((a) => (
+        <Button key={a.key} size="sm" variant="secondary" disabled={!a.ready} onClick={a.use}>
+          <SuLoAidIcon aid={a.aid} className="size-4" />
+          {a.advisor ? `Hỏi ${a.name}` : a.name} ({a.left})
         </Button>
       ))}
     </>
   );
 
+  // Cột phải của màn rộng là một khung thay phiên (Shan chọn 24/12/2026): đang có câu hỏi thì câu hỏi chiếm chỗ, đang giao tranh thì
+  // là thông tin tướng giữ cổng, còn lại là lượt đi. Trợ giúp gọn thành một hàng ô ở đáy khung nên cột không phải cuộn.
+  const layout = (board: ReactNode, info?: ReactNode) => playing && (
+    <div className="sl-play grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:gap-6"
+      style={{ "--sl-ratio": game.skirmish ? 1 : game.maze.cols / game.maze.rows } as React.CSSProperties}>
+      <OrnateFrame aria-label="Vùng chơi" flush className={cn("sl-board flex min-w-0 flex-col items-center justify-center gap-4 p-2", !game.skirmish && "sm:p-5")}>
+        {board}
+      </OrnateFrame>
+      <OrnateFrame as="aside" aria-label="Bảng điều khiển" className="sl-side flex min-w-0 flex-col gap-3 sm:p-4">
+        {!q && (
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="ui-title-on-wood text-lg font-bold">Lượt {game.turns + (game.phase === "roll" ? 1 : 0)}</h2>
+            {surrenderButton}
+          </div>
+        )}
+        <div className="ui-scroll-fade ui-scroll-col flex min-h-52 flex-1 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto">
+          {q && game.question ? (
+            <QuestionCard aside={surrenderButton} key={questionKey!} q={q} hidden={game.question.hidden} hint={game.question.hint} title={questionTitle}
+              seconds={cfg.questionSeconds} onAnswer={onAnswer} />
+          ) : (
+            <>
+              {info}
+              {!(game.skirmish && game.event.kind === "start" && !message) && statusBlock}
+              {game.phase === "roll" && <div className="flex flex-wrap gap-2 [&>*]:flex-1">{rollButtons("lg")}</div>}
+              {fastRow}
+            </>
+          )}
+        </div>
+        {!(game.skirmish && !q) && <section aria-label="Trợ giúp" className="flex flex-col gap-1.5 border-t border-frame-line-soft pt-2.5">
+          <h3 className="flex items-baseline justify-between gap-2 text-sm font-semibold text-title-on-wood">
+            Trợ giúp <span className="text-caption font-normal text-on-wood-soft">đã dùng {game.aidsUsed}/{SL_AID_USE_MAX}</span>
+          </h3>
+          <div className="grid auto-cols-fr grid-flow-col gap-1.5">
+            {aids.map((a) => (
+              <button key={a.key} type="button" disabled={!a.ready} onClick={a.use} title={a.advisor ? `Hỏi ${a.name}` : a.name}
+                aria-label={`${a.advisor ? `Hỏi ${a.name}` : a.name}, còn ${a.left}`}
+                className="ui-frame-inset relative flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-1 pt-1.5 pb-1 transition enabled:hover:border-frame-gold-hi disabled:cursor-not-allowed disabled:opacity-55">
+                {a.advisor ? <Portrait id={a.advisor} element={companionById(a.advisor)?.element ?? "hoa"} profession={companionById(a.advisor)?.profession ?? "tuongSi"} className="size-8" />
+                  : <SuLoAidIcon aid={a.aid} className="size-8" />}
+                <span className="w-full truncate text-center text-caption leading-tight">{a.advisor ? a.name.split(" ").slice(1).join(" ") : a.name}</span>
+                <span aria-hidden className="absolute top-0.5 right-1 text-caption font-bold tabular-nums text-frame-gold">{a.left}</span>
+              </button>
+            ))}
+          </div>
+        </section>}
+      </OrnateFrame>
+    </div>
+  );
+
   // Điện thoại (Shan 16/12/2026 chọn "bàn cờ đầy màn, thanh hành động đáy"): bàn chiếm phần trên, thanh đáy có Đổ xúc
   // xắc, Hỏa tốc, Trợ giúp; dừng ô có câu thì câu hỏi bật lên bảng trượt. Không phải cuộn lên xuống để hành động.
-  const questionKey = game?.question ? `${game.question.id}:${game.question.chainLeft}:${game.asked.length}` : null;
   const questionOpen = phone && playing && !stepHidden && q !== undefined && game.question !== null && questionHiddenFor !== questionKey;
   const phoneStep = phone && playing && !stepHidden && (
     <StepScreen title="Sử Lộ" subtitle={`Lượt ${game.turns + (game.phase === "roll" ? 1 : 0)}, ${SL_ERA_NAME[game.era]}, ${LEVEL_NAME[game.level]}`}
       onBack={() => setStepHidden(true)} backLabel="Thu nhỏ màn chơi"
-      aside={<SurrenderButton consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />}
+      aside={surrenderButton}
       footer={
         <div className="flex w-full flex-col gap-2">
           {fastRow}
@@ -953,40 +997,7 @@ export default function SuLoScreen() {
             <Button type="button" onClick={() => setStepHidden(false)} className="mb-3 min-h-11 w-full sm:hidden">Mở màn chơi toàn phần</Button>
           )}
           {playing && !(phone && !stepHidden) && (
-            <div
-              className="sl-play grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:gap-6"
-              style={{ "--sl-ratio": game.skirmish ? 1 : game.maze.cols / game.maze.rows } as React.CSSProperties}
-            >
-              <OrnateFrame aria-label="Vùng chơi" flush className="sl-board flex min-w-0 flex-col items-center justify-center gap-4 p-2 sm:p-5">
-                {game.skirmish ? <Skirmish s={game} act={act} /> : <MazeBoard s={game} onMove={(to) => act({ type: "move", to })} />}
-              </OrnateFrame>
-
-              {questionSlot}
-
-              <aside className="sl-side flex flex-col gap-4 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-3 xl:gap-3 xl:overflow-y-auto" aria-label="Bảng điều khiển">
-                <section className="ui-frame flex flex-col gap-3 p-4" aria-label="Lượt đi">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="ui-title-on-wood font-bold">Lượt {game.turns + (game.phase === "roll" ? 1 : 0)}</h2>
-                    {/* Từ 640px: Đầu hàng lên cạnh tên lượt, bỏ một khung riêng. */}
-                    <SurrenderButton className="max-sm:hidden" consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />
-                  </div>
-                  {statusBlock}
-                  {game.phase === "roll" && <div className="flex flex-wrap gap-2">{rollButtons("lg")}</div>}
-                  {fastRow}
-                </section>
-
-                <section className="ui-frame flex flex-col gap-2 p-4 xl:flex-1" aria-label="Trợ giúp">
-                  <h2 className="ui-title-on-wood font-bold">
-                    Trợ giúp <span className="text-caption font-normal text-on-wood-soft">– đã dùng {game.aidsUsed}/{SL_AID_USE_MAX}</span>
-                  </h2>
-                  <div className="flex flex-wrap gap-2">{aidButtons}</div>
-                </section>
-
-                <section className="ui-frame flex p-4 sm:hidden" aria-label="Đầu hàng">
-                  <SurrenderButton consequence="Ván dở sẽ mất, bạn quay về màn chọn mê cung." onConfirm={surrender} />
-                </section>
-              </aside>
-            </div>
+            game.skirmish ? <Skirmish s={game} act={act}>{layout}</Skirmish> : layout(<MazeBoard s={game} onMove={(to) => act({ type: "move", to })} />)
           )}
 
           {game?.phase === "won" && (

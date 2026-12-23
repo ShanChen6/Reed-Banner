@@ -66,7 +66,7 @@ export function StepScreen({ title, subtitle, onBack, backLabel = "Quay lại", 
           <ArrowLeftIcon className="size-6" />
         </button>
         <div className="min-w-0 flex-1 py-1.5">
-          <h1 id={`${id}-title`} className="ui-title-on-wood truncate font-serif text-lg leading-tight font-bold uppercase tracking-wide">{title}</h1>
+          <h1 id={`${id}-title`} className="ui-title-on-wood truncate font-serif text-lg leading-snug font-bold uppercase tracking-wide">{title}</h1>
           {subtitle && <p className="truncate text-caption text-on-wood-soft">{subtitle}</p>}
         </div>
         {aside && <div className="flex shrink-0 items-center gap-1">{aside}</div>}

@@ -73,6 +73,8 @@ export interface ModeBannerProps {
   /** Vị trí tranh (object-position), mặc định giữa. */
   readonly artPosition?: string;
   readonly stats?: readonly ModeStat[];
+  /** false: điện thoại không hiện dải chỉ số trên cùng, vì chỉ số đã có trong màn (Shan 23/12/2026: nhường chỗ cho bàn chơi). */
+  readonly phoneStats?: boolean;
   /** Nút/điều khiển bên phải banner. */
   readonly actions?: ReactNode;
   readonly children?: ReactNode;
@@ -92,7 +94,7 @@ export interface ModeBannerProps {
 }
 
 export function ModeBanner(props: ModeBannerProps) {
-  const { title, showTitle, kicker, description, art, artPosition, stats, actions, children, className, compact, tagline, fit } = props;
+  const { title, showTitle, kicker, description, art, artPosition, stats, phoneStats = true, actions, children, className, compact, tagline, fit } = props;
   if (fit)
     return (
       <>
@@ -142,7 +144,7 @@ export function ModeBanner(props: ModeBannerProps) {
   return (
     <>
     <h1 className="sr-only sm:hidden">{title}</h1>
-    {stats?.length ? phoneStrip : null}
+    {phoneStats && stats?.length ? phoneStrip : null}
     <OrnateFrame level="hero" flush className={cn(art && "min-h-36 sm:min-h-44 max-xl:sm:min-h-28", "max-sm:hidden", className)}>
       {art && (
         <>

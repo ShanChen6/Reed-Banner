@@ -5,6 +5,7 @@ import type {
   DestinyLeaderboardSubmission,
 } from "../destinyLeaderboard";
 import { accounts, destinyLeaderboardScores } from "./schema";
+import { gameAvatar } from "./gameAvatar";
 import type { Db } from "./store";
 import { destinyCycleById } from "../destinyCycle";
 
@@ -51,6 +52,7 @@ export class DrizzleDestinyLeaderboardStore implements DestinyLeaderboardStore {
       completedAt: destinyLeaderboardScores.completedAt,
       eventId: destinyLeaderboardScores.eventId,
       name: accounts.name,
+      avatar: gameAvatar,
     }).from(destinyLeaderboardScores)
       .leftJoin(accounts, eq(accounts.id, destinyLeaderboardScores.ownerId))
       .where(eq(destinyLeaderboardScores.cycleId, cycleId))
@@ -77,6 +79,7 @@ export class DrizzleDestinyLeaderboardStore implements DestinyLeaderboardStore {
       completedAt: destinyLeaderboardScores.completedAt,
       eventId: destinyLeaderboardScores.eventId,
       name: accounts.name,
+      avatar: gameAvatar,
     }).from(destinyLeaderboardScores)
       .leftJoin(accounts, eq(accounts.id, destinyLeaderboardScores.ownerId)).where(and(
       eq(destinyLeaderboardScores.cycleId, cycleId),

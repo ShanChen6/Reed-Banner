@@ -5,39 +5,22 @@
 // chỉ còn lời nhắc. Ẩn được, chỉ nhớ trong lần mở trang.
 
 import { XIcon } from "@/components/ui";
+import { canLockLandscape, goLandscape } from "@/lib/landscape";
 import { useState, useSyncExternalStore } from "react";
 
-type OrientationLock = { lock?: (o: "landscape") => Promise<void> };
-
 const noop = () => () => {};
-
-function lockSupported() {
-  const o = screen.orientation as unknown as OrientationLock | undefined;
-  return (
-    typeof o?.lock === "function" &&
-    typeof document.documentElement.requestFullscreen === "function"
-  );
-}
 
 export default function RotateHint() {
   const [closed, setClosed] = useState(false);
   // Chỉ biết sau khi chạy ở trình duyệt; server render coi như không khóa được.
-  const canLock = useSyncExternalStore(noop, lockSupported, () => false);
+  const canLock = useSyncExternalStore(noop, canLockLandscape, () => false);
   const [failed, setFailed] = useState(false);
 
   if (closed) return null;
 
   const rotate = async () => {
-    try {
-      if (!document.fullscreenElement)
-        await document.documentElement.requestFullscreen();
-      await (screen.orientation as unknown as OrientationLock).lock!(
-        "landscape",
-      );
-      setClosed(true);
-    } catch {
-      setFailed(true);
-    }
+    if ((await goLandscape()).locked) setClosed(true);
+    else setFailed(true);
   };
 
   return (

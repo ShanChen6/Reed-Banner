@@ -220,6 +220,7 @@ export default function TradeScreen() {
         artPosition="center 70%"
         kicker={view.speed > 1 ? `Mùa từ ${view.season}, chạy thử nhanh ×${view.speed}` : `Mùa từ ${view.season}`}
         description={MODE_TEXT.TRADE}
+        phoneStats={false}
         stats={[
           { label: "Kim tiền", value: money(p.money) },
           { label: "Lộ phiếu", value: p.nextPassAt ? `${p.passesLeft}/${TRADE_PASS_MAX} · +1 sau ${clock(p.nextPassAt - serverNow)}` : `${p.passesLeft}/${TRADE_PASS_MAX}` },
@@ -303,6 +304,7 @@ export default function TradeScreen() {
               ) : side === "caravan" ? (
                 <CaravanPanel
                   view={view}
+                  now={serverNow}
                   busy={busy}
                   onClaim={() => {
                     const gold = TRADE_DAILY_MILESTONES.slice(p.dayClaimed, p.dayReached).reduce((s, m) => s + m.gold, 0);
@@ -562,12 +564,26 @@ function DailyMilestones({ view, busy, onClaim }: { view: TradeView; busy: boole
 }
 
 /** Thẻ Đoàn hàng: cấp, khoang, hàng đang chở, nâng cấp. */
-function CaravanPanel({ view, busy, onClaim, onUpgrade }: { view: TradeView; busy: boolean; onClaim: () => void; onUpgrade: (track: UpgradeTrack) => void }) {
+function CaravanPanel({ view, now, busy, onClaim, onUpgrade }: { view: TradeView; now: number; busy: boolean; onClaim: () => void; onUpgrade: (track: UpgradeTrack) => void }) {
   const p = view.player;
   const ids = (Object.keys(p.cargo) as TradeItemId[]).filter((id) => (p.cargo[id] ?? 0) > 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-caption text-on-wood-soft max-sm:hidden">Thuyền hay xe ngựa chỉ là cách đi, sức chở như nhau. Hai đường nâng cấp riêng: Sức chứa thêm ô khoang, Tốc độ đi nhanh hơn; làm lại từ đầu mỗi mùa.</p>
+      {/* Điện thoại (Shan 23/12/2026): kim tiền, lộ phiếu và lãi mùa nằm ở đây thay cho dải chỉ số trên cùng màn. */}
+      <dl className="grid grid-cols-3 gap-2 text-center sm:hidden">
+        {[
+          ["Kim tiền", money(p.money)],
+          ["Lộ phiếu", `${p.passesLeft}/${TRADE_PASS_MAX}`],
+          ["Lãi mùa", `${p.score >= 0 ? "+" : ""}${money(p.score)}`],
+        ].map(([k, v]) => (
+          <div key={k} className="ui-frame-inset flex flex-col gap-0.5 px-2 py-1.5">
+            <dt className="text-caption text-on-wood-soft">{k}</dt>
+            <dd className="font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {p.nextPassAt ? <p className="text-caption text-on-wood-soft sm:hidden">Thêm một lộ phiếu sau {clock(p.nextPassAt - now)}.</p> : null}
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[
           ["Khoang", `${p.weight}/${p.capacity}`],
@@ -581,7 +597,7 @@ function CaravanPanel({ view, busy, onClaim, onUpgrade }: { view: TradeView; bus
           </div>
         ))}
       </dl>
-      <div className="ui-scroll-fade flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+      <div className="ui-scroll-fade ui-scroll-col flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
         <h3 className="text-caption font-semibold text-on-wood-soft">Hàng đang chở</h3>
         {ids.length === 0 ? (
           <p className="text-sm text-on-wood-soft">Khoang trống.</p>
@@ -703,9 +719,9 @@ function Market(props: {
         </div>
       ) : (
         <>
-          {/* Điện thoại xoay ngang: Mua/Bán và cách xếp chung một hàng (cuộn ngang nếu chật) để còn chỗ cho thẻ hàng. */}
-          <div className="flex flex-wrap items-center justify-between gap-2 landscape-short:flex-nowrap landscape-short:overflow-x-auto">
-            <div className="min-w-0 max-sm:flex-1 landscape-short:shrink-0">
+          {/* Mọi máy: Mua/Bán và ô thả cách xếp chung một hàng, chừa chỗ cho thẻ hàng (Shan 24/12/2026: chỉ thấy 4 món mỗi trang). */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 max-sm:flex-1">
             <Tabs<"buy" | "sell">
               label="Mua hay bán"
               size="sm"
@@ -720,17 +736,9 @@ function Market(props: {
               ]}
             />
             </div>
-            {/* Điện thoại: cách xếp là ô thả xuống cùng hàng Mua/Bán cho gọn (Shan 16/12/2026). */}
-            <Select uiSize="sm" aria-label="Xếp thẻ hàng" className="sm:hidden" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            <Select uiSize="sm" aria-label="Xếp thẻ hàng" className="w-auto shrink-0" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
               {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </Select>
-            <div className="flex flex-wrap gap-1 max-sm:hidden landscape-short:shrink-0 landscape-short:flex-nowrap" role="group" aria-label="Xếp thẻ hàng">
-              {SORTS.map((s) => (
-                <ChoiceChip key={s.value} size="sm" selected={sort === s.value} onClick={() => setSort(s.value)}>
-                  {s.label}
-                </ChoiceChip>
-              ))}
-            </div>
           </div>
           {sorted.length === 0 ? (
             <p className="my-auto py-4 text-center text-sm text-on-wood-soft">{tab === "buy" ? "Phiên này chợ chưa bày hàng." : "Khoang chưa có hàng để bán."}</p>
@@ -793,7 +801,7 @@ const goodsImages = (id: TradeItemId) => [`/art/trade/goods/${id}.webp`];
 function GoodsIcon({ id, count, small = false }: { id: TradeItemId; count: number | null; small?: boolean }) {
   const it = tradeItem(id);
   return (
-    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-wood-lo ${small ? "size-7 border" : "size-11 border-2 sm:size-14"} ${TIER_FRAME[it.tier]}`}>
+    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-wood-lo ${small ? "size-7 border" : "size-11 border-2 sm:size-14 tab-land:size-11"} ${TIER_FRAME[it.tier]}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng tĩnh 160px, dùng lại ở mọi thẻ */}
       <img src={`/art/trade/goods/${id}.webp`} alt="" className="size-full object-contain p-0.5" draggable={false} decoding="sync" />
       {count !== null && <span className="absolute bottom-0 left-0 rounded-tr-control bg-wood/90 px-1 text-[11px] leading-tight text-on-wood tabular-nums">{count}</span>}
@@ -897,7 +905,7 @@ function Meetings({ view, busy, run }: { view: TradeView; busy: boolean; run: (a
   const [composing, setComposing] = useState<OtherCaravan | null>(null);
   const p = view.player;
   return (
-    <div className="ui-scroll-fade flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pr-1">
+    <div className="ui-scroll-fade ui-scroll-col flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain">
       <p className="text-caption text-on-wood-soft">
         Đoàn đi cùng chặng (chiều nào cũng được) trùng giờ từ 20 giây là gặp nhau. Không cần cùng vào game, hai bên đồng ý mới đổi. Mỗi chuyến chỉ giao thương một lần; lời ngỏ tự hủy khi một bên xuất hành chặng mới.
       </p>

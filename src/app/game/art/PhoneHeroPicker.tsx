@@ -6,12 +6,10 @@
 
 import type { ReactNode } from "react";
 import type { Element, Profession } from "@/core";
-import { Button } from "@/components/ui";
-import { LockIcon, SlidersIcon } from "@/components/ui/icons";
+import { LockIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import { ElementIcon, ProfessionIcon } from "./icons";
-import { ElementDropdown, ProfessionDropdown } from "./KindDropdown";
 import { Portrait } from "./portraits";
 
 /** Hệ và nghề bằng hai icon; tên đầy đủ đọc qua chữ ẩn. */
@@ -23,40 +21,6 @@ export function PhoneBuildIcons({ element, profession, className }: { element: E
       <ProfessionIcon profession={profession} className="size-4 shrink-0" />
       <span className="sr-only">{text}</span>
     </span>
-  );
-}
-
-/**
- * Bộ lọc tướng trên điện thoại (Shan 16/12/2026 chọn "hai dropdown icon cạnh nhau"): dropdown hệ, dropdown nghề (khi màn
- * có lọc nghề), nút tìm tên/lọc thêm nếu có.
- */
-export function PhoneElementFilter({ element, onElement, profession, onProfession, moreCount = 0, onMore, moreLabel = "Tìm tên, lọc thêm" }: {
-  element: Element | null;
-  onElement: (next: Element | null) => void;
-  profession?: Profession | null;
-  /** Bỏ trống thì không có dropdown nghề. */
-  onProfession?: (next: Profession | null) => void;
-  moreCount?: number;
-  /** Bỏ trống thì không có nút lọc thêm. */
-  onMore?: () => void;
-  moreLabel?: string;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <ElementDropdown value={element} onChange={onElement} showLabel className="min-w-0 flex-1" />
-      {onProfession && <ProfessionDropdown value={profession ?? null} onChange={onProfession} showLabel alignEnd={!onMore} className="min-w-0 flex-1" />}
-      {onMore && (
-      <Button variant="secondary" type="button" className="relative min-h-11 min-w-11 shrink-0 px-0" aria-haspopup="dialog"
-        aria-label={`${moreLabel}${moreCount > 0 ? `, đang lọc ${moreCount}` : ""}`} title={moreLabel} onClick={onMore}>
-        <SlidersIcon className="size-5" />
-        {moreCount > 0 && (
-          <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-lacquer text-caption font-bold leading-none text-title-on-wood">
-            {moreCount}
-          </span>
-        )}
-      </Button>
-      )}
-    </div>
   );
 }
 

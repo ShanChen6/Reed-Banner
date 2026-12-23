@@ -1,10 +1,11 @@
 "use client";
 
+import { filterHeroes, HeroFilterRow, useHeroFilter } from "../arena/HeroFilterBar";
+import { HeroPickDialog, HeroSlot } from "../arena/TeamSlots";
 import { ModeBanner, ModeScreen, OrnateFrame, SectionTitle, StepScreen } from "@/components/game-ui";
-import { Alert, Button, ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
-import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
-import { DESKTOP_FIT_QUERY, PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
-import { ShieldIcon, TrophyIcon } from "@/components/ui/icons";
+import { Alert, Button, ChoiceChip, buttonVariants } from "@/components/ui";
+import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
+import { GiftIcon, ShieldIcon, TrophyIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 // Trấn Ải: chọn đội phòng thủ và doanh trại trước khi bắt đầu lượt chơi mới; có lượt chơi đang dở (hồ sơ trỏ tới
@@ -12,25 +13,20 @@ import { cn } from "@/lib/cn";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  MAIN_ID,
   newSurvivalRun,
   ownsCompanion,
   profileTeam,
   progressOf,
   SURVIVAL_RESERVE_HEAL,
   survivalWave,
-  ELEMENTS,
-  type Element,
-  type FighterConfig,
   type MatchView,
   type GearItem,
   SURVIVAL_TIERS,
   type SurvivalAction,
   type Profile,
 } from "@/core";
-import { ElementIcon, ProfessionIcon } from "../art/icons";
 import { Portrait } from "../art/portraits";
-import { DIFFICULTY_NAME, ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
+import { DIFFICULTY_NAME } from "../battle/labels";
 import {
   actOnline,
   createOnline,
@@ -41,7 +37,6 @@ import {
 } from "../battle/online";
 import RankRewardsPanel from "../rankRewards/RankRewardsPanel";
 import { BoardColumns, SeasonBoardPanel } from "../leaderboard/boards";
-import { HERO_PICK_GRID, heroArtUrls, HeroPickCard } from "../art/HeroPickCard";
 import { SceneLink, useScene } from "../SceneContext";
 import {
   EMPTY_SURVIVAL_SLOTS,
@@ -56,13 +51,11 @@ import {
 } from "./roster-selection";
 import { GuideSheetButton, ModeGuideTabs } from "../ModeGuide";
 import { SceneSkeleton } from "../SceneSkeleton";
-import { PhoneElementFilter, PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
+import { PhoneHeroGrid, PhoneHeroTile, PhoneTeamStrip } from "../art/PhoneHeroPicker";
 import SurvivalBreakScreen from "./SurvivalBreakScreen";
 import { TierLadder } from "../leaderboard/RankBoard";
 import { SURVIVAL_LADDER, tierClaimNote, tierErrorNote, tierRewards } from "../arena/tiers";
 import { useAudio } from "../audio/AudioProvider";
-
-const heroImages = (h: { readonly id: string }) => heroArtUrls(h.id);
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -77,8 +70,6 @@ const SELECTION_ERROR: Record<
 };
 
 const SLOTS_KEY = "coLau.survival.slots";
-
-type ElementFilter = Element | "all";
 
 /** Lượt chơi đang dở theo hồ sơ: id trận và view server; null là không có. */
 interface OpenRun {
@@ -114,7 +105,7 @@ export default function SurvivalScreen() {
   const [tierNote, setTierNote] = useState<string | null>(null);
   const [slots, setSlots] = useState<SurvivalSlots>(EMPTY_SURVIVAL_SLOTS);
   const [focus, setFocus] = useState<number | null>(null);
-  const [filter, setFilter] = useState<ElementFilter>("all");
+  const [filter, setFilter] = useHeroFilter();
   const [openRun, setOpenRun] = useState<OpenRun | null>(null);
   /** Không đọc được trận đang dở (mạng): không cho mở lượt mới để khỏi chồng lượt. */
   const [runError, setRunError] = useState(false);
@@ -171,13 +162,11 @@ export default function SurvivalScreen() {
   }, [ownedIds, profile]);
   const fighterById = useMemo(() => new Map(ownedFighters.map((entry) => [entry.id, entry])), [ownedFighters]);
   const shown = useMemo(
-    () => (filter === "all" ? ownedFighters : ownedFighters.filter(({ fighter }) => fighter.element === filter)),
+    () => ownedFighters.filter(({ fighter }) => filterHeroes([fighter], filter.query, filter.element, filter.profession).length > 0),
     [filter, ownedFighters],
   );
-  const fit = useMediaQuery(DESKTOP_FIT_QUERY);
-  // Từ 1280px danh sách tướng chia trang theo chiều cao cột (không cuộn).
-  const { areaRef, pageSize } = useFitPageSize(fit, 12);
-  const paged = usePagedItems(shown, pageSize, 0, heroImages);
+  /** Bảng chọn tướng lớn đang mở (ô đích là `focus`). */
+  const [picking, setPicking] = useState(false);
   // Điện thoại (Shan 16/12/2026, "nội dung chính + dải đội"): màn đầu là Lượt chơi mới và dải đội; bấm dải mở màn chọn
   // đội toàn phần (StepScreen).
   const phone = useMediaQuery(PHONE_QUERY);
@@ -292,55 +281,13 @@ export default function SurvivalScreen() {
   };
 
   const slotCard = (index: number) => {
-    const id = slots[index] ?? "";
-    const entry = fighterById.get(id);
-    const isTarget = target === index;
+    const entry = fighterById.get(slots[index] ?? "");
     return (
-      <div
-        key={index}
-        className={cn(
-          "relative min-w-0 rounded-lg border bg-wood-inset p-2 transition-colors",
-          isTarget ? "border-frame-gold ring-1 ring-frame-gold/60" : "border-frame-line-soft",
-        )}
-      >
-        <button
-          type="button"
-          aria-pressed={focus === index}
-          aria-label={`${SURVIVAL_SLOT_LABEL[index]}: ${entry ? entry.fighter.name : "trống"}. Bấm để chọn ô này rồi chọn tướng bên dưới.`}
-          disabled={busy}
-          onClick={() => setFocus(focus === index ? null : index)}
-          className="block w-full text-left"
-        >
-          {/* Nhãn ô một dòng (cắt bớt nếu chật) và ô trống cao bằng ô có tướng, để chọn tướng không đẩy thẻ (Shan 14/12/2026). */}
-          <span className={cn("mb-1 block truncate pr-7 text-kicker", index < 2 ? "text-frame-gold" : "text-on-wood-soft")}>
-            {SURVIVAL_SLOT_LABEL[index]}
-            {isTarget && <span className="ml-1 normal-case text-jade">– đang chọn</span>}
-          </span>
-          {entry ? (
-            <FighterSummary fighter={entry.fighter} level={entry.level} />
-          ) : (
-            <span className="mb-1 flex h-11 items-center gap-2 text-caption text-on-wood-soft">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full border border-dashed border-frame-gold/40">+</span>
-              {index < 2 ? "Chọn tướng ra trận" : "Không bắt buộc"}
-            </span>
-          )}
-        </button>
-        {entry && (
-          <button
-            type="button"
-            aria-label={`Bỏ ${entry.fighter.name} khỏi ${SURVIVAL_SLOT_LABEL[index]}`}
-            disabled={busy}
-            onClick={() => {
-              const next = [...slots] as [string, string, string, string];
-              next[index] = "";
-              changeSlots(next, index);
-            }}
-            className="absolute right-1 top-1 grid size-8 place-items-center rounded-lg text-on-wood-soft hover:bg-black/40 hover:text-on-wood pointer-coarse:size-11"
-          >
-            <XIcon />
-          </button>
-        )}
-      </div>
+      <li key={index}>
+        <HeroSlot hero={entry?.fighter ?? null} meta={entry && `Cấp ${entry.level}`} empty={SURVIVAL_SLOT_LABEL[index]}
+          label={entry ? `${SURVIVAL_SLOT_LABEL[index]}: đổi ${entry.fighter.name}` : `Chọn tướng vào ô ${SURVIVAL_SLOT_LABEL[index]}`}
+          disabled={busy} onClick={() => { setFocus(index); setPicking(true); }} />
+      </li>
     );
   };
 
@@ -371,11 +318,10 @@ export default function SurvivalScreen() {
     </Button>
   );
   const nextTier = SURVIVAL_LADDER.find((t) => t.min > profile.survival.best) ?? null;
-  // Ba cột vừa khung từ 1280px (Shan chọn 12/12/2026, như Tháp Thiên Mệnh): Đội phòng thủ | Chọn tướng | Lượt mới.
-  // Điện thoại chia bước: bước 1 hai cột đầu, bước 2 dải đội + Lượt mới.
-  const colClass = "ui-scroll-fade flex min-w-0 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto fit-short:gap-2";
+  // Hai cột vừa khung: Đội phòng thủ | Lượt mới. Điện thoại: dải đội + Lượt mới, chọn đội ở màn riêng.
+  const colClass = "ui-scroll-fade ui-scroll-col flex min-w-0 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto fit-short:gap-2";
   const newRunPanel = !openRun && (
-    <div data-phone-fit={phone || undefined} className="grid gap-4 lg:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,0.75fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
+    <div data-phone-fit={phone || undefined} className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3.5">
       {(
       <OrnateFrame className={cn(colClass, "max-sm:hidden")}>
         <SectionTitle description="Hai phó tướng ra trận, tối đa hai dự bị."
@@ -398,79 +344,33 @@ export default function SurvivalScreen() {
         </div>}>
           Đội phòng thủ
         </SectionTitle>
-        <div className="grid gap-2">
-          <div className="min-w-0 rounded-lg border border-frame-gold/50 bg-wood-inset p-2">
-            <span className="mb-1 block text-kicker text-frame-gold">Thủ lĩnh, cố định</span>
-            <FighterSummary fighter={leader} level={profile.main.level} />
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2 tab-land:grid-cols-1">
-            {slotCard(0)}
-            {slotCard(1)}
-          </div>
+        {/* Năm ô tranh; bấm ô mở bảng chọn tướng lớn (Shan chọn 24/12/2026, bỏ cột Chọn tướng). */}
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)] tab-land:grid-cols-1! tab-land:grid-rows-[repeat(2,minmax(0,1fr))]!">
+          <section aria-labelledby="survival-active" className="flex min-w-0 flex-col gap-2 xl:min-h-0">
+            <h3 id="survival-active" className="ui-title-on-wood text-base">Ra trận</h3>
+            <ul className="ui-lineup grid grid-cols-3 gap-2 xl:min-h-0 xl:flex-1">
+              <li>
+                <HeroSlot leader label="Đinh Bộ Lĩnh, thủ lĩnh" hero={leader} meta="Thủ lĩnh" />
+              </li>
+              {slotCard(0)}
+              {slotCard(1)}
+            </ul>
+          </section>
+          <section aria-labelledby="survival-reserve" className="flex min-w-0 flex-col gap-2 xl:min-h-0">
+            <h3 id="survival-reserve" className="ui-title-on-wood text-base">Dự bị</h3>
+            <ul className="ui-lineup grid grid-cols-2 gap-2 tab-land:grid-cols-3 xl:min-h-0 xl:flex-1">
+              {slotCard(2)}
+              {slotCard(3)}
+            </ul>
+          </section>
         </div>
-        <div>
-          <h3 className="font-bold text-title">Dự bị</h3>
-          <p className="mb-2 text-caption text-on-wood-soft fit-short:hidden">
-            Hồi {pct(SURVIVAL_RESERVE_HEAL)} máu mỗi lần nghỉ, thay người khi đồng đội gục.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2 tab-land:grid-cols-1">
-            {slotCard(2)}
-            {slotCard(3)}
-          </div>
-        </div>
-      </OrnateFrame>
-      )}
-
-      {(
-      <OrnateFrame aria-labelledby="survival-roster-title" className={cn(colClass, "max-sm:hidden")}>
-        <SectionTitle id="survival-roster-title">Chọn tướng ({ownedFighters.length})</SectionTitle>
-        <p className="text-caption text-on-wood-soft" role="status">
-          {target !== null
-            ? `Bấm tướng để đặt vào ô ${SURVIVAL_SLOT_LABEL[target]}. Bấm tướng đã chọn để rút ra.`
-            : "Đội đã đủ. Bấm một ô bên trái để thay người."}
+        <p className="text-caption text-on-wood-soft">
+          Dự bị hồi {pct(SURVIVAL_RESERVE_HEAL)} máu mỗi lần nghỉ, thay người khi đồng đội gục.
         </p>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo hệ">
-          <ChoiceChip selected={filter === "all"} onClick={() => setFilter("all")}>Tất cả</ChoiceChip>
-          {ELEMENTS.map((element) => (
-            <ChoiceChip key={element} selected={filter === element} onClick={() => setFilter(element)}
-              aria-label={`Hệ ${ELEMENT_NAME[element]}`} title={ELEMENT_NAME[element]} className="min-w-11 px-2">
-              <ElementIcon element={element} className="size-5" />
-            </ChoiceChip>
-          ))}
-        </div>
-        {shown.length === 0 ? (
-          <p className="py-4 text-center text-sm text-on-wood-soft">Chưa có tướng hệ này.</p>
-        ) : (
-          <div ref={fit ? areaRef : undefined} className="contents xl:block xl:min-h-0 xl:flex-1 xl:overflow-hidden">
-          <div {...paged.listProps} style={fit ? undefined : paged.listProps.style} className={HERO_PICK_GRID}>
-            {paged.pageItems.map(({ fighter, level }) => {
-              const at = slots.indexOf(fighter.id);
-              return (
-                <HeroPickCard
-                  key={fighter.id}
-                  id={fighter.id}
-                  name={fighter.name}
-                  element={fighter.element}
-                  profession={fighter.profession}
-                  level={level}
-                  selected={at >= 0}
-                  disabled={busy || (at < 0 && target === null)}
-                  note={at >= 0 ? SURVIVAL_SLOT_LABEL[at] : undefined}
-                  onClick={() => {
-                    const r = toggleSurvivalSlot(slots, fighter.id, focus);
-                    changeSlots(r.slots, r.focus);
-                  }}
-                />
-              );
-            })}
-          </div>
-          </div>
-        )}
-        <PageControls paged={paged} always={fit} label="Phân trang tướng" />
       </OrnateFrame>
       )}
 
-      <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 xl:col-span-1 xl:min-h-0">
+      <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
         {(
           <div className="sm:hidden"><PhoneTeamStrip label="Đội phòng thủ" slots={5} onOpen={() => setTeamOpen(true)} disabled={busy}
             members={[leader.id, ...slots].flatMap((id) => {
@@ -515,6 +415,7 @@ export default function SurvivalScreen() {
   const pickHero = (id: string) => {
     const r = toggleSurvivalSlot(slots, id, focus);
     changeSlots(r.slots, r.focus);
+    if (r.slots.every(Boolean)) setPicking(false);
   };
   const teamStep = phone && teamOpen && !openRun && (
     <StepScreen title="Trấn Ải" subtitle="Chọn đội phòng thủ" onBack={() => setTeamOpen(false)} backLabel="Về lượt chơi mới"
@@ -541,7 +442,7 @@ export default function SurvivalScreen() {
               );
             })}
           </ul>
-          <PhoneElementFilter element={filter === "all" ? null : filter} onElement={(e) => setFilter(e ?? "all")} />
+          <HeroFilterRow filter={filter} onChange={setFilter} />
         </>
       }
       footer={
@@ -559,7 +460,7 @@ export default function SurvivalScreen() {
         </>
       }>
       <p className="mb-2 text-caption text-on-wood-soft" role="status">{shown.length} tướng, bấm tướng đã chọn để rút ra</p>
-      <PhoneHeroGrid label="Tướng có thể chọn" empty={shown.length === 0 && "Chưa có tướng hệ này."}>
+      <PhoneHeroGrid label="Tướng có thể chọn" empty={shown.length === 0 && "Không có tướng khớp bộ lọc."}>
         {shown.map(({ fighter, level }) => {
           const at = slots.indexOf(fighter.id);
           return (
@@ -572,6 +473,22 @@ export default function SurvivalScreen() {
     </StepScreen>
   );
 
+  const tierPanel = (
+    <OrnateFrame className="flex flex-col gap-2">
+      <h3 className="font-bold text-frame-gold">Bậc Trấn Ải – kỷ lục {profile.survival.best} đợt</h3>
+      <TierLadder
+        tiers={SURVIVAL_LADDER}
+        score={profile.survival.best}
+        unit="đợt"
+        label="Bậc Trấn Ải"
+        rewards={tierRewards((id) => (profile.survivalTiers ?? []).includes(id), SURVIVAL_TIERS)}
+        onClaim={(i) => void claimTier(SURVIVAL_TIERS[i]!.id)}
+        busy={busy}
+        phoneSheet={false}
+      />
+      {tierNote && <p role="status" className="text-sm text-jade">{tierNote}</p>}
+    </OrnateFrame>
+  );
   return (
     <ModeScreen card fit="scroll" label="Trấn Ải">
       <ModeBanner fit
@@ -585,11 +502,6 @@ export default function SurvivalScreen() {
             ? { label: "Lượt đang dở", value: `Đã vượt ${openRun.view.survival!.cleared} đợt` }
             : { label: "Đinh Bộ Lĩnh", value: `Cấp ${profile.main.level}` },
         ]}
-        actions={
-          <SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary", className: "min-h-11" })}>
-            Doanh Trại
-          </SceneLink>
-        }
       />
       <ModeGuideTabs fit
         scene="SURVIVAL"
@@ -603,25 +515,7 @@ export default function SurvivalScreen() {
             content: (
               // Hai cột chạm đáy khung (Shan chọn 12/12/2026): trái thang bậc, phải thưởng hạng và bảng mùa.
               <BoardColumns
-                left={
-                <OrnateFrame className="flex flex-col gap-2">
-                  <h3 className="font-bold text-frame-gold">Bậc Trấn Ải – kỷ lục {profile.survival.best} đợt</h3>
-                  <TierLadder
-                    tiers={SURVIVAL_LADDER}
-                    score={profile.survival.best}
-                    unit="đợt"
-                    label="Bậc Trấn Ải"
-                    rewards={tierRewards((id) => (profile.survivalTiers ?? []).includes(id), SURVIVAL_TIERS)}
-                    onClaim={(i) => void claimTier(SURVIVAL_TIERS[i]!.id)}
-                    busy={busy}
-                  />
-                  {tierNote && <p role="status" className="text-sm text-jade">{tierNote}</p>}
-                  <p className="text-caption text-on-wood-soft">
-                    Bậc theo kỷ lục số đợt vượt trong một lượt chơi. Lần đầu đạt mỗi bậc nhận vàng và một món trang bị hệ của Đinh Bộ
-                    Lĩnh, mỗi bậc một lần.
-                  </p>
-                </OrnateFrame>
-                }
+                left={!phone && tierPanel}
                 right={
                   <>
                     <RankRewardsPanel mode="survival" />
@@ -631,6 +525,8 @@ export default function SurvivalScreen() {
               />
             ),
           },
+          // Điện thoại: phân bậc là thẻ riêng, như Tháp Thiên Mệnh (Shan 23/12/2026).
+          ...(phone ? [{ value: "tiers", label: "Phân bậc", icon: GiftIcon, content: tierPanel }] : []),
         ]}
       >
         {notice && (
@@ -646,6 +542,16 @@ export default function SurvivalScreen() {
         {runPanel}
         {newRunPanel}
         {teamStep}
+        {!phone && !openRun && (
+          <HeroPickDialog open={picking} title={`Đội phòng thủ (${slots.filter(Boolean).length}/4)`} onClose={() => { setPicking(false); setFocus(null); }}
+            label="Tướng" disabled={busy} isSelected={(id) => slots.includes(id)} onSelect={pickHero}
+            items={ownedFighters.map(({ fighter, level }) => {
+              const at = slots.indexOf(fighter.id);
+              return { id: fighter.id, name: fighter.name, element: fighter.element, profession: fighter.profession, level, note: at >= 0 ? SURVIVAL_SLOT_LABEL[at] : undefined };
+            })}
+            note={target !== null && `, bấm tướng để đặt vào ô ${SURVIVAL_SLOT_LABEL[target]}, bấm lại để rút ra`}
+            footer={<SceneLink scene="PROFILE" className={buttonVariants({ variant: "secondary" })}>Doanh Trại</SceneLink>} />
+        )}
       </ModeGuideTabs>
     </ModeScreen>
   );
@@ -687,38 +593,5 @@ function OpenRunPanel({ run, busy, onResume }: { run: OpenRun; busy: boolean; on
         Vào lại đợt {survival.wave}
       </Button>
     </OrnateFrame>
-  );
-}
-
-function FighterSummary({
-  fighter,
-  level,
-}: {
-  fighter: FighterConfig;
-  level: number;
-}) {
-  // Gọn hai dòng (12/12/2026, cột Đội phòng thủ vừa khung): hệ nghề bằng icon, tên hệ nghề đọc ở title và trình đọc màn hình.
-  // Shan 13/12/2026: bỏ dòng máu, công, thủ (còn ở title); cấp xuống dòng icon để tên không bị cắt.
-  return (
-    <div className="mb-1 flex min-w-0 items-center gap-2"
-      title={`${ELEMENT_NAME[fighter.element]}, ${PROFESSION_NAME[fighter.profession]}, ${fighter.maxHp} máu, ${fighter.atk} công, ${fighter.def} thủ`}>
-      <Portrait
-        id={fighter.id}
-        element={fighter.element}
-        profession={fighter.profession}
-        className="size-11 shrink-0"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-on-wood">
-          {fighter.id === MAIN_ID ? "Đinh Bộ Lĩnh" : fighter.name}
-        </p>
-        <p className="flex min-w-0 items-center gap-1 text-caption text-on-wood-soft">
-          <ElementIcon element={fighter.element} className="size-3.5 shrink-0" />
-          <ProfessionIcon profession={fighter.profession} className="size-3.5 shrink-0" />
-          <span className="sr-only">{ELEMENT_NAME[fighter.element]}, {PROFESSION_NAME[fighter.profession]},</span>
-          cấp {level}
-        </p>
-      </div>
-    </div>
   );
 }
