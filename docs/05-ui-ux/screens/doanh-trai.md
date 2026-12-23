@@ -19,6 +19,7 @@ Kỹ năng nâng theo từng nhân vật nên nằm trong chi tiết tướng s�
 ## 2. Tướng sĩ
 
 - Desktop (từ 1024px): vùng trái khoảng 38% (tìm, Bộ lọc, sắp xếp, nhãn lọc xóa được, "n / tổng tướng sĩ", lưới thẻ cuộn riêng), vùng phải khoảng 62% (chi tiết cuộn riêng). Khung cao theo màn hình, tối thiểu 34rem nên màn thấp vẫn cuộn trang được.
+- Máy tính bảng xoay ngang (Shan 24/12/2026: cột danh sách ít tướng, nhiều trang): bỏ cột danh sách, thay bằng nút **Đổi tướng** mở hộp chọn lớn và hai mũi tên sang tướng trước, tướng sau; tranh tướng lớn lên, thẻ Kỹ năng hiện đủ bốn kỹ năng (`PICK_IN_DIALOG`, biến thể `hero-dialog:`).
 - Lưới chia trang (Shan 18/11/2026, thay nút "Hiện thêm tướng"). Từ 1024px danh sách không cuộn: số tướng mỗi trang tính theo chỗ trống, luôn đủ hàng, nút trang đứng yên ở đáy (`useFitPageSize`, Shan 23/12/2026); hẹp hơn thì mỗi trang 15 tướng. Trang trước/Trang sau và "Trang x/y" dưới lưới. Đổi tướng đang chọn, lọc hoặc sắp xếp thì mở trang có tướng đang chọn (không có thì trang đầu).
 - Thẻ: chân dung, tên (tối đa 2 dòng), cấp, hệ, dấu cờ khi đang trong đội. Thẻ đang chọn viền vàng; lưới dùng mũi tên, Home, End.
 - Tìm theo tên không dấu, không phân biệt hoa thường. Lọc theo hệ, nghề, trong/ngoài đội. Sắp xếp: đội hình trước, cấp giảm/tăng, tên. Không có lực chiến hay phẩm chất vì game chưa có các thuộc tính đó.
