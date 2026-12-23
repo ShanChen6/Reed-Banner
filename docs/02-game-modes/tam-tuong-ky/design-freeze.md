@@ -1,6 +1,6 @@
 # 14 — Tầm Tướng Ký — Design Freeze (LT-00)
 
-> Cập nhật: 03/11/2026
+> Cập nhật: 23/12/2026
 > Trạng thái: **FROZEN** — Shan chốt mục 3.1 và duyệt mục 3.2 ngày 03/11/2026; thêm A-22, A-23 và duyệt L5-1…L5-7 ngày 04/11/2026. Số liệu ở mục 3.2 là **điểm xuất phát**: LT-05 được chỉnh trong khoảng đã ghi bằng mô phỏng; đổi luật phải qua quyết định mới.
 
 File này là **nguồn chính cho luật Tầm Tướng Ký** (trước đây gọi “Liệt Truyện — Tầm Tướng Ký”). Nó thay toàn bộ đề xuất Liệt Truyện ngày 27/10/2026 (GDD, công thức, kiến trúc, UI/art, QA); các đề xuất đó đã xóa ngày 12/11/2026.
@@ -17,6 +17,7 @@ File này là **nguồn chính cho luật Tầm Tướng Ký** (trước đây g
 - **Chế độ Thường:** 1 phiếu mở một lượt 15–20 lần ghép (chốt khi cân bằng). Nguyên liệu không mất. Phiếu kiếm từ thưởng các chế độ khác, phát ít. Có gợi ý.
 - **Chế độ Hạng tuần:** số tướng đề cử **cố định**, danh sách **xoay vòng theo tuần**. Khởi đầu từ 7 nguyên tố; mỗi lần ghép tiêu nguyên liệu, **ghép sai cũng mất, không hoàn lại**. Nguyên liệu thêm kiếm từ thưởng hạng các chế độ và mua ở cửa hàng (có giới hạn mỗi tuần). Không gợi ý. Có thưởng.
 - **Độ khó:** số lần ghép tối thiểu theo bậc **lịch sử > đặc biệt > thường**.
+- **Vai trò ghép bằng vật mang hệ (Shan chốt 23/12/2026):** tri thức nghề + vật bậc 1 của hệ (Kim: Sắt rèn, Mộc: Tre, Thủy: Giọt sương, Hỏa: Than củi, Thổ: Lũy đất, Lôi: Giông tố, Phong: Mây trời; `ELEMENT_CARRIER`), không phải nguyên tố thô. Trước đó biết một cặp là suy ra được sáu hệ còn lại. Mỗi tướng thêm 1 lần ghép và 1 đơn vị nguyên tố ở Đoạt tướng; ID giữ nguyên nên thứ đã tìm được không mất.
 - **Gợi ý:** chỉ chế độ Thường, không lộ đủ công thức, không tự mở. Shan nghiêng về **2 lượt miễn phí mỗi ngày**; Claude đồng ý (P-8).
 - **Thành tựu:** mở **đủ một bộ** tướng (ví dụ đủ tướng hệ Hỏa) thưởng vàng + huy hiệu; mở một tướng lẻ không có thành tựu.
 - **Phải đăng nhập**, khách không chơi thử.
@@ -101,7 +102,7 @@ Shan duyệt toàn bộ ngày 03/11/2026; riêng P-5 Shan đổi thành số c�
 | P-2 | Nếu catalog có cả `A>B` và `B>A` thì hai kết quả **phải khác nhau** (lỗi `mirrorSameResult`). Không bắt buộc cặp nào cũng có công thức |
 | P-3 | Tướng là điểm cuối, không làm nguyên liệu; mỗi tướng đúng **một** công thức cuối; node trung gian có thể có nhiều công thức |
 | P-4 | `minCombines(node)` = số lần ghép ít nhất từ starter, mỗi nguyên liệu trung gian tính riêng (vì ở Hạng nguyên liệu bị tiêu). `starterCost(node)` = số đơn vị nguyên tố tiêu hết |
-| P-5 | Số lần ghép tối thiểu `minCombines` **cố định theo bậc** (Shan chốt 03/11/2026, thay khung 5–7 / 7–9 / 9–12 cùng ngày): **thường 7**, **đặc biệt 9**, **lịch sử 12**. Mỗi tướng phải đúng số của bậc mình (lỗi `tierCombines`); thứ tự lịch sử > đặc biệt > thường vì thế luôn đúng |
+| P-5 | Số lần ghép tối thiểu `minCombines` **cố định theo bậc** (Shan chốt 23/12/2026, trước đó 7 / 9 / 12): **thường 8**, **đặc biệt 10**, **lịch sử 13**. Mỗi tướng phải đúng số của bậc mình (lỗi `tierCombines`); thứ tự lịch sử > đặc biệt > thường vì thế luôn đúng |
 | P-6 | Engine deterministic: không RNG, không `Date.now`, không gọi mạng |
 | P-7 | Mọi node đạt được từ 7 starter; không vòng phụ thuộc; không công thức ra chính nguyên liệu hoặc ra starter; mỗi pack dùng cả 7 starter (cảnh báo); công thức cuối không là “hệ của tướng + tri thức theo nghề của tướng” (cảnh báo) |
 
@@ -252,7 +253,7 @@ LT-01 (validator), LT-02 (engine), LT-04 (Thường), LT-06 (Hạng) phải có 
 21. **Given** tướng làm nguyên liệu, **then** lỗi `heroAsInput`.
 22. **Given** tướng có 0 hoặc ≥ 2 công thức cuối, **then** lỗi `heroRecipeCount`.
 23. **Given** `characterId` không có trong roster, **then** lỗi `unknownCharacter`; thiếu chân dung thì cảnh báo.
-24. **Given** một tướng có `minCombines` khác số của bậc mình (thường 7, đặc biệt 9, lịch sử 12), **then** lỗi `tierCombines`.
+24. **Given** một tướng có `minCombines` khác số của bậc mình (thường 8, đặc biệt 10, lịch sử 13), **then** lỗi `tierCombines`.
 25. **Given** catalog hợp lệ, **then** thứ tự số lần ghép lịch sử > đặc biệt > thường luôn đúng (hệ quả của dòng 24).
 26. **Given** tướng lịch sử không có mã nguồn trong sổ nguồn, **then** lỗi `missingHistorySource`.
 27. **Given** công thức cuối “hệ của tướng + tri thức nghề của tướng”, hoặc pack không dùng một starter, **then** cảnh báo `elementPlusProfession` / `unusedStarter`.

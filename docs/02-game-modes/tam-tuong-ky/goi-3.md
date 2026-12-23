@@ -1,16 +1,16 @@
 # 22 — Tầm Tướng Ký: Gói 3 (tướng thường)
 
-> Cập nhật: 04/11/2026
+> Cập nhật: 23/12/2026
 > Trạng thái: **IMPLEMENTED** — Shan duyệt công thức, lời dẫn và thành tựu ngày 04/11/2026; code trên `develop` (PR #262, `PACK_3.status` là `published`); Shan bật cùng ngày (cờ `TAM_TUONG_KY_ENABLED`).
 
 Shan (04/11/2026): **đưa mọi tướng vào Tầm Tướng Ký**. Gói 1 + Gói 2 đã có 21 tướng (lịch sử, sứ quân, đặc biệt); Gói 3 thêm **56 tướng thường** còn lại (8 nghề × 7 hệ, mỗi tổ hợp đúng một người, kể cả Xạ thủ, Sát thủ). Sau Gói 3, sổ có đủ **77 tướng**, tức mọi nhân vật chơi được trong game cùng Đinh Bộ Lĩnh (test).
 
 ## 1. Cách dựng công thức
 
-Theo [Design Freeze](design-freeze.md): bậc thường đúng **7 lần ghép** (P-5), không dựa vào art (A-22).
+Theo [Design Freeze](design-freeze.md): bậc thường đúng **8 lần ghép** (P-5), không dựa vào art (A-22).
 
 - **Công thức cuối = vai trò sơ học + tuyệt chiêu.**
-  - Vai trò sơ học, ví dụ “Tướng sĩ hệ Kim” = Võ nghệ sơ học + Kim: 3 lần ghép, khớp nghề/hệ roster (`roleMismatch`).
+  - Vai trò sơ học, ví dụ “Tướng sĩ hệ Kim” = Võ nghệ sơ học + Sắt rèn (vật mang hệ Kim, Shan chốt 23/12/2026): 4 lần ghép, khớp nghề/hệ roster (`roleMismatch`).
   - Tuyệt chiêu: 3 lần ghép, lấy tên tuyệt chiêu riêng của tướng làm dấu danh tính.
 - Tri thức sơ học (2 lần ghép) rẻ hơn tri thức nghề của Gói 1 (4–5 lần), nên tướng thường dễ hơn tướng đặc biệt và lịch sử, đúng thứ tự lịch sử > đặc biệt > thường.
 - Tuyệt chiêu ghép từ hai yếu tố cơ bản gợi tới tên chiêu, ví dụ “Băng Hà Phong Tỏa” = Giọt sương + Núi, “Hỏa Thiêu Kho Lương” = Than củi + Lúa.
@@ -100,7 +100,7 @@ Theo [Design Freeze](design-freeze.md): bậc thường đúng **7 lần ghép**
 
 ## 4. Kết quả kiểm
 
-`validatePack(PACK_1_2_3)`: **0 lỗi, 0 cảnh báo**, 278 node, 271 công thức, 77 tướng, không ngõ cụt. 56 tướng thường đều 7 lần ghép, 8 đơn vị nguyên tố ở chế độ Hạng; đủ chân dung. Test: `tests/core/tam-tuong-ky/pack-3.test.ts` (9).
+`validatePack(PACK_1_2_3)`: **0 lỗi, 0 cảnh báo**, 278 node, 282 công thức, 77 tướng, không ngõ cụt. 56 tướng thường đều 8 lần ghép, 9 đơn vị nguyên tố ở chế độ Hạng; đủ chân dung. Test: `tests/core/tam-tuong-ky/pack-3.test.ts` (10).
 
 ## 5. Shan duyệt
 

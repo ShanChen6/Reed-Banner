@@ -61,12 +61,12 @@ describe("slice-1", () => {
     assert.deepEqual(starters.map((n) => n.element), [...ELEMENTS]);
   });
 
-  it("số lần ghép đúng theo bậc: thường 7, đặc biệt 9, lịch sử 12", () => {
-    assert.deepEqual(TIER_COMBINES, { thuong: 7, dacBiet: 9, lichSu: 12 });
+  it("số lần ghép đúng theo bậc: thường 8, đặc biệt 10, lịch sử 13", () => {
+    assert.deepEqual(TIER_COMBINES, { thuong: 8, dacBiet: 10, lichSu: 13 });
     const m = computeMetrics(SLICE_PACK);
-    assert.deepEqual(m.get("hero.minhNguyet"), { minCombines: 9, starterCost: 10 });
-    assert.deepEqual(m.get("hero.leHoan"), { minCombines: 12, starterCost: 13 });
-    assert.deepEqual(m.get("hero.nguyenBac"), { minCombines: 12, starterCost: 13 });
+    assert.deepEqual(m.get("hero.minhNguyet"), { minCombines: 10, starterCost: 11 });
+    assert.deepEqual(m.get("hero.leHoan"), { minCombines: 13, starterCost: 14 });
+    assert.deepEqual(m.get("hero.nguyenBac"), { minCombines: 13, starterCost: 14 });
   });
 
   it("mọi node ghép được từ starter", () => {
