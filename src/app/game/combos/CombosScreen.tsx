@@ -153,29 +153,36 @@ export default function CombosScreen() {
             const m = id ? team.find((t) => t.id === id) : undefined;
             const active = slot === i;
             return (
-              <div key={i} className={cn("ui-frame-inset flex items-center gap-2 rounded-lg p-3 xl:p-2", active && "ring-2 ring-frame-gold")}>
-                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); if (phone) setSheet(true); }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left xl:min-h-12">
+              <div key={i} className={cn("ui-frame-inset relative flex items-center gap-2 rounded-lg p-3 xl:p-2", active && "ring-2 ring-frame-gold")}>
+                <button type="button" aria-pressed={active} aria-label={`Ô tướng ${i + 1}${m ? `: ${m.name}` : ""}`} onClick={() => { setSlot(i as 0 | 1 | 2); if (phone) setSheet(true); }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left xl:min-h-[4.25rem]">
                   {m ? (
                     <>
                       <Portrait id={m.id} element={m.fighter.element} profession={m.fighter.profession} className="size-14 shrink-0 xl:size-12" />
                       <span className="min-w-0">
                         <span className="block truncate font-serif font-bold text-title-on-wood">{m.name}</span>
-                        <span className="flex items-center gap-1 text-caption text-on-wood-soft">
-                          <ElementIcon element={m.fighter.element} className="size-4" /> {ELEMENT_NAME[m.fighter.element]}, <ProfessionIcon profession={m.fighter.profession} className="size-4" /> {PROFESSION_NAME[m.fighter.profession]}
-                        </span>
-                        <span className="block text-caption text-frame-gold">{active ? "Đang chọn ô này" : "Bấm để đổi"}</span>
+                        {id === MAIN_ID ? (
+                          // Chỗ của hai ô chọn hệ, nghề đặt đè lên ngay dưới tên (nút không lồng trong nút).
+                          <span aria-hidden className="mt-1 block h-9 pointer-coarse:h-11" />
+                        ) : (
+                          <>
+                            <span className="flex items-center gap-1 text-caption text-on-wood-soft">
+                              <ElementIcon element={m.fighter.element} className="size-4" /> {ELEMENT_NAME[m.fighter.element]}, <ProfessionIcon profession={m.fighter.profession} className="size-4" /> {PROFESSION_NAME[m.fighter.profession]}
+                            </span>
+                            <span className="block text-caption text-frame-gold">{active ? "Đang chọn ô này" : "Bấm để đổi"}</span>
+                          </>
+                        )}
                       </span>
                     </>
                   ) : (
                     <span className="w-full text-center text-on-wood-soft">{active && !phone ? `Tướng ${i + 1}: chọn ở lưới bên dưới` : `Tướng ${i + 1}: bấm để chọn`}</span>
                   )}
                 </button>
-                {/* Hệ, nghề Đinh Bộ Lĩnh đổi ngay ở ô của ông (Shan 23/12/2026), chỉ để tính trên trang này. Hai ô icon đứng cạnh tên,
-                    tên hệ nghề đã có ở dòng phụ, để ô không cao lên khi chọn ông. */}
+                {/* Dòng hệ, nghề của Đinh Bộ Lĩnh chính là hai ô chọn (Shan 23/12/2026: ô chọn đứng riêng bên phải vừa thô vừa lặp chữ),
+                    chỉ để tính trên trang này. */}
                 {id === MAIN_ID && leader && (
-                  <div className="flex shrink-0 gap-2">
-                    <ElementDropdown label="Hệ của Đinh Bộ Lĩnh" allLabel={null} value={leader.element} onChange={(element) => element && setBuild({ ...leader, element })} />
-                    <ProfessionDropdown label="Nghề của Đinh Bộ Lĩnh" allLabel={null} alignEnd={i !== 0 || phone} professions={LEADER_PROFESSIONS} value={leader.profession} onChange={(profession) => profession && setBuild({ ...leader, profession })} />
+                  <div className="absolute bottom-3 left-[5rem] flex gap-1.5 xl:bottom-2.5 xl:left-[4.25rem]">
+                    <ElementDropdown label="Hệ của Đinh Bộ Lĩnh" allLabel={null} showLabel uiSize="sm" value={leader.element} onChange={(element) => element && setBuild({ ...leader, element })} />
+                    <ProfessionDropdown label="Nghề của Đinh Bộ Lĩnh" allLabel={null} showLabel uiSize="sm" alignEnd={i !== 0 || phone} professions={LEADER_PROFESSIONS} value={leader.profession} onChange={(profession) => profession && setBuild({ ...leader, profession })} />
                   </div>
                 )}
               </div>

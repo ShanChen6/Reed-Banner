@@ -3,19 +3,23 @@
 // Thẻ chú giải nổi: rê chuột, dùng bàn phím hoặc chạm vào biểu tượng thì hiện thẻ mô tả ngay cạnh, rời đi là ẩn. Dùng cho
 // hàng biểu tượng kỹ năng ở sảnh trận để không phải bày sẵn mười thẻ mô tả bên dưới (Shan 23/12/2026).
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
 const GAP = 8;
 const EDGE = 8;
 
-export function HoverCard({ label, content, children, className }: {
+export function HoverCard({ label, content, children, className, onActivate, buttonProps }: {
   /** Tên đọc cho trình đọc màn hình (tên kỹ năng). */
   readonly label: string;
   readonly content: ReactNode;
   readonly children: ReactNode;
   readonly className?: string;
+  /** Biểu tượng cũng là nút (ô trang bị mở bảng chọn đồ): bấm thì chạy việc này, thẻ chỉ hiện khi rê chuột hoặc dùng bàn phím. */
+  readonly onActivate?: () => void;
+  /** Thuộc tính thêm cho nút, ví dụ `aria-haspopup`. */
+  readonly buttonProps?: Pick<ComponentProps<"button">, "aria-haspopup" | "aria-pressed">;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -56,10 +60,16 @@ export function HoverCard({ label, content, children, className }: {
 
   return (
     <>
-      <button ref={trigger} type="button" aria-label={label} aria-describedby={host ? id : undefined} className={cn("cursor-help", className)}
+      <button ref={trigger} type="button" aria-label={label} aria-describedby={host ? id : undefined} className={cn(onActivate ? "cursor-pointer" : "cursor-help", className)} {...buttonProps}
         onPointerEnter={(e) => e.pointerType === "mouse" && open()}
         onPointerLeave={(e) => e.pointerType === "mouse" && close()}
-        onClick={(e) => ((e.nativeEvent as PointerEvent).pointerType === "mouse" || !host ? open() : close())}
+        onClick={(e) => {
+          if (onActivate) {
+            close();
+            onActivate();
+          } else if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || !host) open();
+          else close();
+        }}
         onFocus={(e) => e.currentTarget.matches(":focus-visible") && open()}
         onBlur={close}>
         {children}
