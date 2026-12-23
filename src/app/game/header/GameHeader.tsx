@@ -9,12 +9,13 @@ import type { ShellAccount } from "../GameShell";
 import { SCENE_TITLE, type Scene } from "../scene";
 import { SceneLink } from "../SceneContext";
 import HeaderAccountMenu from "./HeaderAccountMenu";
-import HeaderGold from "./HeaderGold";
+import HeaderGold, { useHeaderGold } from "./HeaderGold";
 import { HeaderOrnament } from "./HeaderOrnament";
 
 // Cửa sổ cực thấp (điện thoại xoay ngang, bàn phím ảo đang mở): thanh gọn còn 48px và không dính đỉnh, cuộn xuống là
 // nhường hết chỗ cho phần chơi (docs/05-ui-ux/design-system/theme.md, mục "Điện thoại").
 export default function GameHeader({ scene, account }: { scene: Scene; account: ShellAccount | null }) {
+  const gold = useHeaderGold(scene);
   return (
     <header className="game-header sticky top-0 z-40 h-14 md:h-16 xl:h-[68px] [@media(max-height:500px)]:relative [@media(max-height:500px)]:h-12">
       <HeaderBackdrop />
@@ -24,9 +25,9 @@ export default function GameHeader({ scene, account }: { scene: Scene; account: 
         {scene === "MENU" ? <span /> : <HomeButton />}
         <SceneTitle title={SCENE_TITLE[scene]} />
         <div className="flex min-w-0 items-center justify-end gap-1.5 md:gap-3">
-          <HeaderGold scene={scene} />
-          <span aria-hidden className="hidden h-7 w-px shrink-0 bg-[var(--frame-bronze)]/60 md:block" />
-          <HeaderAccountMenu scene={scene} account={account} />
+          <HeaderGold text={gold} />
+          <span aria-hidden className="hidden h-7 w-px shrink-0 bg-[var(--frame-bronze)]/60 min-[80rem]:block" />
+          <HeaderAccountMenu scene={scene} account={account} gold={gold} />
         </div>
       </div>
     </header>

@@ -705,7 +705,7 @@ function Market(props: {
         <>
           {/* Điện thoại xoay ngang: Mua/Bán và cách xếp chung một hàng (cuộn ngang nếu chật) để còn chỗ cho thẻ hàng. */}
           <div className="flex flex-wrap items-center justify-between gap-2 landscape-short:flex-nowrap landscape-short:overflow-x-auto">
-            <div className="min-w-0 max-sm:flex-1">
+            <div className="min-w-0 max-sm:flex-1 landscape-short:shrink-0">
             <Tabs<"buy" | "sell">
               label="Mua hay bán"
               size="sm"

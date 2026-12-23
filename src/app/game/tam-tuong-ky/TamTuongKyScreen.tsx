@@ -5,7 +5,7 @@
 // Chế độ Hạng là LT-06. Luật: docs/02-game-modes/tam-tuong-ky/design-freeze.md.
 // Giao diện: docs/05-ui-ux/screens/tam-tuong-ky.md.
 
-import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, } from "@/components/game-ui";
+import { BottomSheet, FrameDialog, ModeBanner, ModeScreen, SkeletonText } from "@/components/game-ui";
 import { ChoiceChip, buttonVariants, XIcon } from "@/components/ui";
 import { PageControls, useFitPageSize, usePagedItems } from "@/components/ui/Pagination";
 import { LoopRow } from "@/components/ui/LoopRow";
@@ -276,7 +276,7 @@ function TtkShell({ banner, playTabs, children }: { banner: Partial<React.Compon
 /** Chờ dữ liệu hoặc lỗi tải. */
 function TtkLoading({ error, label, playTabs }: { error: string | null; label: string; playTabs?: ModePlayTabs }) {
   return (
-    <TtkShell banner={{}} playTabs={playTabs}>
+    <TtkShell banner={error ? {} : { stats: [{ label: "Phiếu", value: <SkeletonText className="w-10" /> }] }} playTabs={playTabs}>
       {error ? <p role="alert" className="py-24 text-center">{error}</p> : <SceneSkeleton scene="TAM_TUONG_KY" label={label} chrome={false} />}
     </TtkShell>
   );

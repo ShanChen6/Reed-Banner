@@ -150,4 +150,52 @@ test.describe("máy tính bảng", () => {
     await expect(name).toBeVisible();
     expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), "tên tướng bị cắt").toBeLessThanOrEqual(1);
   });
+
+  test("1024×698: vàng nằm trong menu tài khoản, header không đè chữ", async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width: 1024, height: 698 });
+    await page.goto("/game/destiny");
+    const header = page.locator("header.game-header");
+    await expect(header.locator(".game-header-gold")).toBeHidden();
+    await expectApart(header.locator(".game-header-title"), header.locator(".game-header-account"), "bảng tên màn đè nút tài khoản");
+    await header.locator(".game-header-account").click();
+    await expect(header.getByText(/^[\d.]+ vàng$/)).toBeVisible();
+  });
 });
+
+/** Khung chờ khớp màn thật ở từng cỡ (Shan 23/12/2026): giữ API lại để chụp lúc chờ, rồi so vị trí với lúc đã tải. */
+for (const { width, height, slug } of [
+  { width: 390, height: 844, slug: "arena" },
+  { width: 844, height: 390, slug: "arena" },
+  { width: 768, height: 1024, slug: "arena" },
+  { width: 1024, height: 698, slug: "arena" },
+  { width: 390, height: 844, slug: "shop" },
+  { width: 844, height: 390, slug: "shop" },
+  { width: 768, height: 1024, slug: "shop" },
+  { width: 1024, height: 698, slug: "shop" },
+]) {
+  test(`${width}×${height}: khung chờ ${slug} khớp màn thật`, async ({ page }) => {
+    await registerAccount(page);
+    await page.setViewportSize({ width, height });
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/api/**", async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(`/game/${slug}`);
+    /** Mép trái và mép trên của khung chơi đầu tiên (bỏ banner). */
+    const firstPanel = () => page.evaluate(() => {
+      const frames = [...document.querySelectorAll('[data-slot="mode-card"] :is(.ui-frame, .ui-frame-inset):not(.ui-frame--hero, .ui-frame--hero *, dl *, [data-slot="mode-banner-phone"] *)')];
+      const box = frames.map((el) => el.getBoundingClientRect()).find((b) => b.width > 60 && b.height > 40);
+      return box ? { x: box.x, y: box.y } : null;
+    });
+    await expect(page.locator(".ui-skeleton").filter({ visible: true }).first()).toBeVisible();
+    const waiting = (await firstPanel())!;
+    release();
+    await expect(page.locator(".ui-skeleton").filter({ visible: true })).toHaveCount(0);
+    const ready = (await firstPanel())!;
+    expect(Math.abs(ready.x - waiting.x), "mép trái khung chơi").toBeLessThanOrEqual(12);
+    expect(Math.abs(ready.y - waiting.y), "mép trên khung chơi").toBeLessThanOrEqual(24);
+  });
+}
