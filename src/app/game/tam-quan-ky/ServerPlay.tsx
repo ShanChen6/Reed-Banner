@@ -50,7 +50,8 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
   const [level, setLevel] = useState<Level>("medium");
   const [clock, setClock] = useState<number>(15);
   const [roomKind, setRoomKind] = useState<RoomKind>("public");
-  const [flipped, setFlipped] = useState(false);
+  /** Đã bấm Xoay sa bàn so với hướng mặc định (quân mình ở dưới). */
+  const [turned, setTurned] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [unit, setUnit] = useState<Move["unit"]>("stack");
   const [choice, setChoice] = useState<Move[] | null>(null);
@@ -79,6 +80,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
   }, [last, pending, result, positions, replayed.atEnd, replayed.at]);
   const rival = rivalById(view?.rival ?? rivalId);
   const you = view?.you ?? RED;
+  const flipped = (you === BLUE) !== turned;
   const online = (view?.mode ?? (kind === "online" ? "online" : "ai")) === "online";
   const waiting = view?.status === "waiting";
   useMatchMusic("tam_quan_ky", view?.status === "playing" && !result);
@@ -98,11 +100,11 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
     heardMoves.current = moves.length;
   }, [view, moves, positions, result, you, playSound]);
 
-  // Xoay sa bàn về phía mình khi vào ván.
+  // Vào ván mới hoặc vừa bốc quân: sa bàn về lại hướng mặc định.
   const viewId = view?.id ?? null;
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- đặt hướng sa bàn một lần cho mỗi ván mới
-    setFlipped(you === BLUE);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- đặt lại một lần cho mỗi ván mới
+    setTurned(false);
     setDismissed(false);
   }, [viewId, you]);
 
@@ -366,7 +368,7 @@ export function ServerPlay({ kind, mapPicker, onMap, map, rivalId, onRival, phon
             {selectedStack && <SelectedPanel stack={selectedStack} unit={unit} onUnit={(u) => { setUnit(u); setChoice(null); }} />}
             {s.error && <p role="alert" className="text-caption font-semibold text-[var(--lacquer-hi)]">{SERVER_ERROR[s.error] ?? SERVER_ERROR.network}</p>}
             <div className="flex flex-wrap gap-2 max-sm:order-first" role="toolbar" aria-label="Thao tác">
-              <Button variant="secondary" size="icon" title="Xoay sa bàn" aria-label="Xoay sa bàn" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped}><FlipIcon className="size-5" /></Button>
+              <Button variant="secondary" size="icon" title="Xoay sa bàn" aria-label="Xoay sa bàn" onClick={() => setTurned((t) => !t)} aria-pressed={flipped}><FlipIcon className="size-5" /></Button>
               {!result && (
                 <SurrenderButton iconOnly size="icon" consequence={online ? "Ván này tính là thua, người kia thắng." : `Ván này tính là thua, ${rival.name} thắng, không có vàng.`} onConfirm={() => void s.resign()} />
               )}
