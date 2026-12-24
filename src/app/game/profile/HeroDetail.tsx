@@ -9,8 +9,9 @@ import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import StatRadar from "./StatRadar";
 import CompareDialog from "./CompareDialog";
 import { StatExplained, StatList } from "./stats";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
+  bestGearChanges,
   characterSkills,
   equippedItems,
   getGearSet,
@@ -51,7 +52,7 @@ import { ElementIcon, ELEMENT_COLOR, ProfessionIcon } from "../art/icons";
 import { ProfileArt } from "../art/ProfileArt";
 import { stageBackdropUrl } from "../art/portrait-data";
 import { SkillIcon } from "../art/skills";
-import { ELEMENT_NAME, gearText, PROFESSION_NAME, skillLevelTable, SLOT_NAME, TIER_CLASS } from "../battle/labels";
+import { ELEMENT_NAME, gearSetEffectText, gearText, PROFESSION_NAME, skillLevelTable, SLOT_NAME, TIER_CLASS } from "../battle/labels";
 import { FrameDialog, HoverCard } from "@/components/game-ui";
 import { PassiveIcon } from "../art/passives";
 import SkillDetails, { ActiveSkillCard, fighterPassives, PassiveCard, passiveDef } from "../battle/SkillDetails";
@@ -119,6 +120,7 @@ export default function HeroDetail({
   const progress = progressOf(profile, id);
   const worn = equippedItems(loadoutOf(profile, id), fighter.profession);
   const name = nameOf(id);
+  const better = useMemo(() => bestGearChanges(profile, id).length > 0, [profile, id]);
 
   const slot = (s: GearSlot) => (
     <GearSlotButton
@@ -180,7 +182,7 @@ export default function HeroDetail({
       <div className="mt-3 flex flex-col xl:grid xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-4">
       {/* Tranh và 9 ô: khung cao cố định nên đổi nhân vật không làm nhảy bố cục; từ 1280px cao bằng cột. */}
       <div
-        className="barracks-stage relative grid overflow-hidden h-[clamp(18rem,42vh,26rem)] xl:h-full xl:min-h-[24rem] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
+        className="barracks-stage relative grid overflow-hidden h-[clamp(18rem,42vh,26rem)] xl:h-full xl:min-h-[20rem] grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 sm:gap-3 sm:p-3"
         style={{
           ["--stage-tint" as string]: `${ELEMENT_COLOR[fighter.element]}66`,
           ...(stageArt
@@ -210,6 +212,14 @@ export default function HeroDetail({
             />
           </div>
           <div className="relative z-10">{slot("vuKhi")}</div>
+          <button
+            type="button"
+            disabled={busy || !better}
+            onClick={() => void onAction({ type: "equipBest", character: id })}
+            className="barracks-btn relative z-10 min-h-9 pointer-coarse:min-h-11 rounded-lg px-3 text-sm disabled:opacity-60"
+          >
+            {better ? "Mặc đồ tốt nhất" : "Đang mặc tốt nhất"}
+          </button>
         </div>
         <div className="z-10 flex flex-col justify-between" aria-label="Ô trang bị bên phải">
           {RIGHT_SLOTS.map(slot)}
@@ -318,10 +328,10 @@ function TeamControl({
 }
 
 /** Một mốc thưởng (6 hoặc 9 món): sáng khi đã đủ món. */
-function BonusLine({ need, have, bonus }: { need: 6 | 9; have: number; bonus: StatBonus }) {
+function BonusLine({ need, have, bonus, effect }: { need: 6 | 9; have: number; bonus: StatBonus; effect?: string | null }) {
   const on = have >= need;
   const text = (Object.entries(bonus) as [GearStat, number][]).map(([s, v]) => `${STAT_NAME[s]} +${pct(v)}`).join(", ");
-  return <li className={on ? "font-semibold text-success" : "text-on-wood-soft"}>{on ? "✓ " : ""}{need} món: {text}</li>;
+  return <li className={on ? "font-semibold text-success" : "text-on-wood-soft"}>{on ? "✓ " : ""}{need} món: {text}{effect ? `; ${effect}` : ""}</li>;
 }
 
 /** Thẻ hiện khi rê vào ô trang bị: món, chỉ số cộng thêm, bộ và cộng hưởng đang có mấy món (Shan 23/12/2026, chuyển từ Tổng quan sang). */
@@ -340,7 +350,7 @@ function GearBrief({ slot, item, worn, wearer }: { slot: GearSlot; item: GearIte
       {set && (
         <div className="border-t border-frame-line-soft pt-1.5">
           <p className="flex items-center gap-1.5 font-semibold text-title-on-wood"><SetEmblem set={set.id} className="size-5 shrink-0" /> Bộ {set.name}, đang mặc {sameSet}/9</p>
-          <ul><BonusLine need={6} have={sameSet} bonus={set.six} /><BonusLine need={9} have={sameSet} bonus={set.nine} /></ul>
+          <ul><BonusLine need={6} have={sameSet} bonus={set.six} effect={gearSetEffectText(set.id, 6)} /><BonusLine need={9} have={sameSet} bonus={set.nine} effect={gearSetEffectText(set.id, 9)} /></ul>
         </div>
       )}
       <div className="border-t border-frame-line-soft pt-1.5">

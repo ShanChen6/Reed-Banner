@@ -4,6 +4,7 @@ import type { ComboPassiveId, ComboOpportunity, ShieldGrant, ComboState } from "
 import type { Board, SpawnWeights } from "../board";
 import type { Effect } from "./effects";
 import type { Element } from "./elements";
+import type { GearSetPower } from "./gearSetEffects";
 import type { SpiritExperiment, Profession } from "./rules";
 
 /**
@@ -40,6 +41,8 @@ export interface FighterConfig {
   readonly def: number;
   /** Chỉ số riêng; bỏ trống (tùy tướng AI, công trình, trận lưu trước 24/12/2026) là không có. */
   readonly extras?: Partial<ExtraStats>;
+  /** Bộ trang bị đang đạt mốc 6 hoặc 9 món, có hiệu ứng trong trận (gearSetEffects.ts); bỏ trống là không có. */
+  readonly gearSet?: GearSetPower;
   /** Kỹ năng chủ động mang vào trận (id trong SKILLS). */
   readonly comboPassive?: ComboPassiveId;
   readonly skills?: readonly string[];
@@ -61,6 +64,8 @@ export interface Fighter extends FighterConfig {
   hp: number;
   /** Bộ đếm theo trận của nội tại đặc biệt (id nội tại → số lần đã dùng). */
   chaseCounters?: Record<string, number>;
+  /** Bộ đếm theo trận của hiệu ứng bộ: Đồng Cổ đếm số lượt ra tay, Hoa Lư đánh dấu đã dùng Khiên giữ thành. */
+  gearSetCount?: number;
   energy: number;
   /** Tinh thần chiến đấu, 0..SPIRIT_MAX; giảm khi trận kéo dài. */
   spirit: number;

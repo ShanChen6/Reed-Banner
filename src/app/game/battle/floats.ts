@@ -1,18 +1,20 @@
-import type { BattleEvent } from "@/core";
+import { getGearSet, type BattleEvent } from "@/core";
 import { FLOAT_STAGGER_MS, type Float } from "./FighterCard";
 import { EFFECT_NAME } from "./labels";
 
 /** Một số bay lên trong bao lâu (ms), khớp hoạt ảnh `.float-num`. */
 const FLOAT_MS = 1100;
 
-/** Số máu, khiên, hồi và chữ Kháng bay lên từ thẻ nhân vật cho một nhóm sự kiện; số cùng thẻ nối đuôi nhau theo `order`. */
+/** Số máu, khiên, hồi, chữ Kháng và tên bộ trang bị vừa kích hoạt bay lên từ thẻ nhân vật cho một nhóm sự kiện; số cùng thẻ nối đuôi nhau theo `order`. */
 export function floatsFor(events: readonly BattleEvent[], nextId: () => number): Float[] {
   const order = new Map<string, number>();
   return events.flatMap((e): Float[] => {
-    if (e.type !== "damage" && e.type !== "heal" && e.type !== "resist") return [];
+    if (e.type !== "damage" && e.type !== "heal" && e.type !== "resist" && e.type !== "gearSet") return [];
     const items: [string, Float["tone"]][] = [];
     if (e.type === "resist") {
       items.push([`Kháng ${EFFECT_NAME[e.effect]}`, "resist"]);
+    } else if (e.type === "gearSet") {
+      items.push([`Bộ ${getGearSet(e.set)?.name ?? e.set}`, "resist"]);
     } else if (e.type === "heal") {
       if (e.amount > 0) items.push([`+${e.amount}`, "heal"]);
     } else {

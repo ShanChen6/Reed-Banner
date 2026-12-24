@@ -1,5 +1,6 @@
 export * from "./battle";
 export * from "./effects";
+export * from "./gearSetEffects";
 export * from "./elements";
 export * from "./rules";
 export * from "./skills";

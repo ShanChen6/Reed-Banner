@@ -10,6 +10,7 @@ import {
   STARTER_COMPANIONS,
 } from "../roster";
 import { warlordUnlockMission } from "../campaign/recruits";
+import { equipBest } from "./bestGear";
 import {
   buyGear,
   enhanceItem,
@@ -424,6 +425,8 @@ export type ProfileAction =
       readonly character: string;
       readonly item: string;
     }
+  /** Tự mặc đồ tốt nhất trong kho cho nhân vật; không lấy đồ của người khác. */
+  | { readonly type: "equipBest"; readonly character: string }
   /** Ghép 3 món; `main` là vị trí món chính (lấy bộ của món này). */
   | {
       readonly type: "merge";
@@ -685,6 +688,7 @@ export function applyProfileAction(
     return buyCompanion(profile, action.character);
   if (action.type === "equip")
     return equipItem(profile, action.character, action.item);
+  if (action.type === "equipBest") return equipBest(profile, action.character);
   if (action.type === "unequip")
     return unequipItem(profile, action.character, action.item);
   if (action.type === "merge")
@@ -800,6 +804,7 @@ export function parseProfileAction(x: unknown): ProfileAction | null {
   ) {
     return { type: a.type, character: a.character, item: a.item };
   }
+  if (a.type === "equipBest") return { type: "equipBest", character: a.character };
   if (a.type === "buyCompanion")
     return { type: "buyCompanion", character: a.character };
   if (a.type === "upgrade" && typeof a.key === "string") {

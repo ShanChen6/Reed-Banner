@@ -5,6 +5,7 @@ import {
   ENERGY_MAX,
   ELEMENTS,
   EXTRA_STATS,
+  isGearSetEffectId,
   isLeaderProfession,
   normalizeProfession,
   type BattleState,
@@ -68,6 +69,10 @@ export function parseFighterConfig(value: unknown): FighterConfig | null {
       }))
   )
     return null;
+  // Lượt lưu trước hiệu ứng bộ (24/12/2026) không có trường này: chạy như cũ.
+  const gearSet = value.gearSet;
+  if (gearSet !== undefined && (!isRecord(gearSet) || !isGearSetEffectId(gearSet.id) || (gearSet.pieces !== 6 && gearSet.pieces !== 9)))
+    return null;
   if (
     value.skills !== undefined &&
     (!Array.isArray(value.skills) ||
@@ -108,6 +113,7 @@ export function legacyFighterConfig(fighter: Fighter): FighterConfig | null {
     atk: fighter.atk,
     def: fighter.def,
     ...(fighter.extras ? { extras: fighter.extras } : {}),
+    ...(fighter.gearSet ? { gearSet: fighter.gearSet } : {}),
     ...(fighter.comboPassive ? { comboPassive: fighter.comboPassive } : {}),
     ...(fighter.skills ? { skills: fighter.skills } : {}),
     ...(fighter.skillLevels ? { skillLevels: fighter.skillLevels } : {}),
@@ -155,6 +161,8 @@ export function sameFighterConfig(a: FighterConfig, b: FighterConfig): boolean {
     a.atk === b.atk &&
     a.def === b.def &&
     EXTRA_STATS.every((stat) => (a.extras?.[stat] ?? 0) === (b.extras?.[stat] ?? 0)) &&
+    a.gearSet?.id === b.gearSet?.id &&
+    a.gearSet?.pieces === b.gearSet?.pieces &&
     a.comboPassive === b.comboPassive &&
     JSON.stringify(a.skills ?? []) === JSON.stringify(b.skills ?? []) &&
     JSON.stringify(a.skillLevels ?? {}) === JSON.stringify(b.skillLevels ?? {}) &&
