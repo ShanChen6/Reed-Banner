@@ -9,11 +9,11 @@ import { XIcon } from "@/components/ui";
 import { useEffect, useRef, useState } from "react";
 import { itemStat, SLOT_STAT, wearerOf, type GearItem, type GearSlot, type Profile, type ProfileAction } from "@/core";
 import { GearIcon } from "../art/gear";
-import { gearText, PROFESSION_NAME, SLOT_NAME, TIER_CLASS } from "../battle/labels";
+import { gearText, PROFESSION_NAME, SLOT_NAME, STAT_NAME, TIER_CLASS } from "../battle/labels";
 import { gearComparison } from "../battle/GearPanel";
 import { SceneLink } from "../SceneContext";
-import { fighterOf, slotItem, STAT_NAME } from "./HeroDetail";
-import { nameOf } from "./roster";
+import { slotItem } from "./HeroDetail";
+import { fighterOf, nameOf } from "./roster";
 
 /** Món trong kho đặt được vào ô này cho nhân vật này, món tốt trước, món chưa ai dùng trước. */
 export function candidatesFor(profile: Profile, id: string, slot: GearSlot): { usable: GearItem[]; otherProfession: number } {

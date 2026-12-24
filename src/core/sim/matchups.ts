@@ -30,13 +30,15 @@ const team = (fighters: readonly FighterConfig[]): SideConfig => ({
 export interface SimGear {
   readonly tier: Tier;
   readonly sets: readonly [string | null, string | null];
+  /** Cấp cường hóa của mọi món ở phe 0 và phe 1; bỏ trống là +0. */
+  readonly enhance?: readonly [number, number];
 }
 
-function gearUp(side: SideConfig, set: string | null, tier: Tier): SideConfig {
+function gearUp(side: SideConfig, set: string | null, tier: Tier, enhance = 0): SideConfig {
   return {
     ...side,
     fighters: side.fighters.map((f) =>
-      withGear(f, presetLoadout(f.element, f.profession, tier, set)),
+      withGear(f, presetLoadout(f.element, f.profession, tier, set, enhance)),
     ),
   };
 }
@@ -82,8 +84,8 @@ export function buildMatchups(
   }
   if (gear)
     pairs = pairs.map(([a, b]) => [
-      gearUp(a, gear.sets[0], gear.tier),
-      gearUp(b, gear.sets[1], gear.tier),
+      gearUp(a, gear.sets[0], gear.tier, gear.enhance?.[0]),
+      gearUp(b, gear.sets[1], gear.tier, gear.enhance?.[1]),
     ]);
   return Array.from({ length: count }, (_, i) => ({
     sides: pairs[i % pairs.length]!,

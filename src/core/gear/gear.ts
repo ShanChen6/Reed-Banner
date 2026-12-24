@@ -2,6 +2,7 @@
 // Xem docs/04-equipment/trang-bi.md. Số liệu là điểm xuất phát, chờ mô phỏng cân bằng.
 
 import { elementRelation, type Element } from "../battle/elements";
+import { isGearSetEffectId, type GearSetPower } from "../battle/gearSetEffects";
 import type { Profession } from "../battle/rules";
 import type { FighterConfig } from "../battle/state";
 
@@ -88,21 +89,42 @@ export interface GearItem {
 }
 
 /**
- * Cường hóa trang bị (docs/04-equipment/cuong-hoa-todo.md): cấp +0..+5, thành công 100%, mỗi cấp +4% chỉ số riêng của món.
- * Lên cấp +n+1 tốn n+1 Đá Cường Hóa và 50 × (n+1) × phẩm vàng. Số liệu là điểm xuất phát, chờ Shan duyệt.
+ * Cường hóa trang bị (docs/04-equipment/cuong-hoa-todo.md): cấp +0..+10, thành công 100%, mỗi cấp +4% chỉ số riêng của món,
+ * chạm mốc +5 và +10 thì cộng thêm một khoản lớn (Shan 24/12/2026). Lên cấp +n+1 tốn n+1 Đá Cường Hóa và 20 × (n+1) × phẩm vàng.
  */
-export const ENHANCE_MAX = 5;
+export const ENHANCE_MAX = 10;
 export const ENHANCE_BONUS = 0.04;
-export function enhanceCost(item: Pick<GearItem, "tier" | "enhance">): { readonly stones: number; readonly gold: number } | null {
-  const level = item.enhance ?? 0;
-  if (level >= ENHANCE_MAX) return null;
-  return { stones: level + 1, gold: 50 * (level + 1) * item.tier };
+/** Vàng cho mỗi viên đá và mỗi bậc phẩm; giảm từ 50 khi trần lên +10 để một bộ đủ mốc vẫn vừa sức (24/12/2026). */
+const ENHANCE_GOLD = 20;
+/** Khoản cộng thêm khi chạm mốc, dồn với mốc trước. */
+export const ENHANCE_MILESTONES: readonly { readonly level: number; readonly bonus: number }[] = [
+  { level: 5, bonus: 0.1 },
+  { level: 10, bonus: 0.2 },
+];
+/** Phần Đá Cường Hóa trả lại khi món đã cường hóa bị dùng làm nguyên liệu ghép. */
+export const MERGE_STONE_REFUND = 0.5;
+
+/** Tổng tỉ lệ cộng vào chỉ số riêng của món ở một cấp cường hóa: +5 là 30%, +10 là 70%. */
+export function enhanceBonus(level: number): number {
+  return ENHANCE_MILESTONES.reduce((sum, m) => (level >= m.level ? sum + m.bonus : sum), ENHANCE_BONUS * level);
+}
+
+/** Giá cường hóa từ cấp hiện tại tới `to`. */
+export function enhanceCostTo(item: Pick<GearItem, "tier" | "enhance">, to: number): { readonly stones: number; readonly gold: number } {
+  let stones = 0;
+  for (let level = (item.enhance ?? 0) + 1; level <= to; level++) stones += level;
+  return { stones, gold: ENHANCE_GOLD * stones * item.tier };
+}
+
+/** Đá trả lại khi ghép: một nửa số đá đã dùng cho mỗi món phụ, làm tròn lên. Món chính giữ nguyên cấp nên không trả. */
+export function mergeStoneRefund(materials: readonly Pick<GearItem, "enhance">[]): number {
+  return materials.reduce((sum, it) => sum + Math.ceil(enhanceCostTo({ tier: 1 }, it.enhance ?? 0).stones * MERGE_STONE_REFUND), 0);
 }
 
 /** Chỉ số chính một món cộng cho người mặc, đã làm tròn (kể cả cấp cường hóa). */
 export function itemStat(item: GearItem, wearer: Element): number {
   const stat = SLOT_STAT[item.slot];
-  return Math.round(STAT_BASE[stat] * TIER_INFO[item.tier].multiplier * gearElementMultiplier(item.element, wearer) * (1 + ENHANCE_BONUS * (item.enhance ?? 0)));
+  return Math.round(STAT_BASE[stat] * TIER_INFO[item.tier].multiplier * gearElementMultiplier(item.element, wearer) * (1 + enhanceBonus(item.enhance ?? 0)));
 }
 
 export type StatBonus = Partial<Record<GearStat, number>>;
@@ -119,7 +141,7 @@ export interface GearSetDef extends SetBonus {
   readonly name: string;
 }
 
-/** Bộ trang bị khởi đầu. Điểm xuất phát; hiệu ứng bộ hiện chỉ cộng chỉ số. */
+/** Bộ trang bị khởi đầu: phần cộng chỉ số. Hiệu ứng trong trận của từng bộ ở battle/gearSetEffects.ts. */
 export const GEAR_SETS: readonly GearSetDef[] = [
   { id: "coLau", name: "Cờ Lau", six: { atk: 0.04, maxHp: 0.03 }, nine: { atk: 0.04, maxHp: 0.03 } },
   { id: "hoaLu", name: "Hoa Lư", six: { def: 0.12, maxHp: 0.04 }, nine: { def: 0.12, maxHp: 0.04 } },
@@ -262,7 +284,14 @@ export function gearStats(loadout: Loadout, element: Element, profession: Profes
 export function withGear(config: FighterConfig, loadout: Loadout): FighterConfig {
   const g = gearStats(loadout, config.element, config.profession);
   const total = (stat: GearStat) => Math.round((config[stat] + g.flat[stat]) * (1 + g.percent[stat]));
-  return { ...config, maxHp: total("maxHp"), atk: total("atk"), def: total("def") };
+  const gearSet = activeGearSet(g.bonuses);
+  return { ...config, maxHp: total("maxHp"), atk: total("atk"), def: total("def"), ...(gearSet ? { gearSet } : {}) };
+}
+
+/** Bộ đang đạt mốc và có hiệu ứng trong trận; chín ô nên nhiều nhất một bộ. */
+export function activeGearSet(bonuses: readonly ActiveBonus[]): GearSetPower | null {
+  const top = bonuses.filter((b) => b.kind === "set").at(-1);
+  return top && isGearSetEffectId(top.id) ? { id: top.id, pieces: top.level } : null;
 }
 
 export type MergeError = "needThree" | "duplicate" | "maxTier" | "tierMismatch" | "elementMismatch" | "slotMismatch" | "professionMismatch";
@@ -294,7 +323,7 @@ export function mergeItems(
  * Bộ đồ mẫu đủ 9 món cùng bậc và nguyên tố, dùng cho mô phỏng và /demo. `set` null thì xoay vòng 3 bộ
  * để không bộ nào đạt mốc 6 món (chỉ còn cộng hưởng nguyên tố).
  */
-export function presetLoadout(element: Element, profession: Profession, tier: Tier, set: string | null): Loadout {
+export function presetLoadout(element: Element, profession: Profession, tier: Tier, set: string | null, enhance = 0): Loadout {
   let loadout = EMPTY_LOADOUT;
   GEAR_SLOTS.forEach((slot, i) => {
     const item: GearItem = {
@@ -304,6 +333,7 @@ export function presetLoadout(element: Element, profession: Profession, tier: Ti
       tier,
       set: set ?? GEAR_SETS[i % GEAR_SETS.length]!.id,
       ...(slot === "vuKhi" ? { profession } : {}),
+      ...(enhance > 0 ? { enhance } : {}),
     };
     const r = equip(loadout, item);
     if (r.ok) loadout = r.loadout;

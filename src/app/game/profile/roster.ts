@@ -7,8 +7,10 @@ import {
   companionById,
   MAIN_ID,
   ownsCompanion,
+  profileTeam,
   progressOf,
   type Element,
+  type FighterConfig,
   type Profession,
   type Profile,
 } from "@/core";
@@ -30,6 +32,12 @@ export interface RosterEntry {
 export const MAIN_NAME = "Đinh Bộ Lĩnh";
 
 export const nameOf = (id: string) => (id === MAIN_ID ? MAIN_NAME : (companionById(id)?.name ?? id));
+
+/** Cấu hình vào trận của một nhân vật theo hồ sơ, có hoặc không tính trang bị. */
+export function fighterOf(profile: Profile, id: string, withGear = true): FighterConfig {
+  const p = withGear ? profile : { ...profile, loadouts: {} };
+  return id === MAIN_ID ? profileTeam(p)[0]! : profileTeam(p, [id])[1]!;
+}
 
 /** Id các nhân vật đã có: chủ tướng trước, rồi nhân vật kèm theo thứ tự roster. */
 export function ownedIds(profile: Profile): string[] {

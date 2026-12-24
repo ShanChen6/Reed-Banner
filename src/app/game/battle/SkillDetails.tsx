@@ -44,7 +44,7 @@ export function passiveSource(p: PassiveRef): "ally" | "self" | "any" {
   return d.alliesOnly ? "ally" : d.selfSource ? "self" : "any";
 }
 
-const SOURCE_NAME = { ally: "đồng đội", self: "bản thân", any: "phe mình" } as const;
+export const SOURCE_NAME = { ally: "đồng đội", self: "bản thân", any: "phe mình" } as const;
 
 /**
  * Loại bị động theo đúng tác dụng, đặt tên một quy tắc cho mọi nghề và hệ (Shan 19/11/2026: bỏ "Nghề 1/2, Hệ 1/2"):
@@ -68,10 +68,10 @@ function Tag({ children, strong = false }: { children: React.ReactNode; strong?:
 }
 
 /** Thẻ một kỹ năng chủ động: tác dụng và các tín hiệu phối hợp chiêu phát ra (bị động nào bắt được xem ở trang Hợp Kích). */
-export function ActiveSkillCard({ def, extra, dim = false }: { def: SkillDef; extra?: React.ReactNode; dim?: boolean }) {
+export function ActiveSkillCard({ def }: { def: SkillDef }) {
   const emits = skillComboOpeners(def);
   return (
-    <li className={`flex gap-3 rounded-lg border border-frame-line-soft bg-wood-inset p-2.5 ${dim ? "opacity-60" : ""}`}>
+    <li className="flex gap-3 rounded-lg border border-frame-line-soft bg-wood-inset p-2.5">
       <SkillIcon def={def} className="size-11 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-1.5">
@@ -92,16 +92,18 @@ export function ActiveSkillCard({ def, extra, dim = false }: { def: SkillDef; ex
             ))}
           </p>
         )}
-        {extra}
       </div>
     </li>
   );
 }
 
+/** Bị động tự chạy cuối lượt, không chờ tín hiệu. */
+export const passiveAtTurnEnd = (p: PassiveRef) => p.kind === "chase" && "turnEnd" in CHASE_PASSIVES[p.id];
+
 /** Thẻ một bị động, cùng khuôn với thẻ chủ động: nhãn vị trí, tín hiệu kích hoạt, ai phát tín hiệu, tác dụng. */
 export function PassiveCard({ passive }: { passive: PassiveRef }) {
   const d = passiveDef(passive);
-  const turnEnd = passive.kind === "chase" && "turnEnd" in CHASE_PASSIVES[passive.id];
+  const turnEnd = passiveAtTurnEnd(passive);
   return (
     <li className="flex gap-3 rounded-lg border border-frame-line-soft bg-wood-inset p-2.5">
       <PassiveIcon id={passive.id} name={d.name} className="size-11 shrink-0" />
@@ -149,33 +151,23 @@ export default function SkillDetails({
   passive,
   fighter,
   open = false,
-  flat = false,
-  extra,
 }: {
   skills: readonly SkillDef[];
   passive?: ComboPassiveId;
   fighter?: Pick<FighterConfig, "profession" | "element" | "chasePassives" | "special" | "comboPassive">;
   /** Mở sẵn; sảnh trận để thu gọn. */
   open?: boolean;
-  /** Hiện thẳng, không khung thu gọn (thẻ Kỹ năng ở Doanh Trại). */
-  flat?: boolean;
-  /** Nội dung thêm dưới mỗi thẻ chủ động (cấp kỹ năng và nút nâng ở Doanh Trại); `dim` làm mờ thẻ chưa mở. */
-  extra?: (def: SkillDef) => { readonly node: React.ReactNode; readonly dim?: boolean } | null;
 }) {
   const fusion = fighter ? isFusion(fighter) : false;
   const passives = fighter ? fighterPassives(fighter, passive) : passive ? [{ passive: { kind: "combo", id: passive } as const }] : [];
   // Cùng nền gỗ tối với cả màn (Shan 14/12/2026 bỏ nền giấy dó ở sảnh Giao Tranh vì lệch màu).
   const box = "col-span-full w-full rounded-lg border border-current/15 p-3 text-sm";
-  // Doanh Trại xếp một cột từ trên xuống cho dễ đọc (Shan 23/12/2026); chỗ thu gọn vẫn hai cột.
-  const list = flat ? "grid gap-2" : "grid gap-2 xl:grid-cols-2";
+  const list = "grid gap-2 xl:grid-cols-2";
   const body = (
     <>
       <h4 className="mt-3 mb-1.5 text-caption font-semibold tracking-[0.12em] uppercase opacity-80">Chủ động</h4>
       <ul className={list}>
-        {skills.map((s) => {
-          const x = extra?.(s);
-          return <ActiveSkillCard key={s.id} def={s} extra={x?.node} dim={x?.dim} />;
-        })}
+        {skills.map((s) => <ActiveSkillCard key={s.id} def={s} />)}
       </ul>
       <h4 className="mt-4 mb-1.5 text-caption font-semibold tracking-[0.12em] uppercase opacity-80">{fusion ? "Nội tại dung hợp" : "Bị động"}</h4>
       <ul className={list}>
@@ -195,7 +187,6 @@ export default function SkillDetails({
       </div>
     </>
   );
-  if (flat) return <div className={box.replace("col-span-full ", "")}>{body}</div>;
   return (
     <details className={box} open={open}>
       <summary className="cursor-pointer font-semibold pointer-coarse:py-3.5">

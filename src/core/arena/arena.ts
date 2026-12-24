@@ -21,6 +21,7 @@ import {
   isDualTowerV1,
   progressOf,
   receiveDrop,
+  type CharacterProgress,
   type Profile,
 } from "../progress";
 import { companionById } from "../roster/roster";
@@ -61,17 +62,30 @@ export const arenaDay = vnDay;
  */
 export const ARENA_GEAR_CAP = { atk: 0.3, maxHp: 0.3, def: 1 } as const;
 
-/** Chỉ số trong Quần Hùng: không thấp hơn chỉ số gốc của cấp, phần cộng từ trang bị không quá trần. */
+/** Chỉ số trong Quần Hùng: không thấp hơn chỉ số gốc của cấp, phần cộng từ trang bị không quá trần, không có hiệu ứng bộ. */
 export function capArenaGear(config: FighterConfig, base: FighterConfig): FighterConfig {
   const clamp = (stat: keyof typeof ARENA_GEAR_CAP) =>
     Math.max(base[stat], Math.min(config[stat], Math.round(base[stat] * (1 + ARENA_GEAR_CAP[stat]))));
-  return { ...config, maxHp: clamp("maxHp"), atk: clamp("atk"), def: clamp("def") };
+  const capped = { ...config, maxHp: clamp("maxHp"), atk: clamp("atk"), def: clamp("def") };
+  delete (capped as { gearSet?: unknown }).gearSet;
+  return capped;
 }
 
-/** Đội ra trận Quần Hùng của một hồ sơ: như đội thường, trang bị theo trần ARENA_GEAR_CAP. */
+/** Hồ sơ không còn phần chỉ số của đột phá; điểm kỹ năng đã nhận vẫn giữ. */
+function withoutBreakthrough(profile: Profile): Profile {
+  const plain = (p: CharacterProgress): CharacterProgress => ({ ...p, breakthrough: 0 });
+  return {
+    ...profile,
+    main: plain(profile.main),
+    companions: Object.fromEntries(Object.entries(profile.companions).map(([id, p]) => [id, plain(p)])),
+  };
+}
+
+/** Đội ra trận Quần Hùng của một hồ sơ: chỉ số theo cấp (không tính đột phá), trang bị theo trần ARENA_GEAR_CAP. */
 export function arenaTeam(profile: Profile, companionIds: readonly string[]): FighterConfig[] {
-  const geared = profileTeam(profile, companionIds);
-  const bare = profileTeam({ ...profile, loadouts: {} }, companionIds);
+  const plain = withoutBreakthrough(profile);
+  const geared = profileTeam(plain, companionIds);
+  const bare = profileTeam({ ...plain, loadouts: {} }, companionIds);
   return geared.map((f, i) => capArenaGear(f, bare[i] ?? f));
 }
 

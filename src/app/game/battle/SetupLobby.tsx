@@ -17,7 +17,6 @@ import {
   getGearSet,
   PASSIVES,
   PROFESSIONS,
-  SKILLS,
   TIERS,
   type Difficulty,
   type Element,
@@ -32,6 +31,7 @@ import { CounterStar, type CounterFoe } from "../art/CounterStar";
 import { ElementIcon, LeaderFlag, ProfessionIcon } from "../art/icons";
 import { stageBackdropUrl } from "../art/portrait-data";
 import { Portrait } from "../art/portraits";
+import FighterBrief from "./FighterBrief";
 import { ActiveSkillCard, fighterPassives, PassiveCard, passiveDef } from "./SkillDetails";
 import { PassiveIcon } from "../art/passives";
 import { SkillIcon } from "../art/skills";
@@ -58,40 +58,6 @@ function Row({ title, hint, className, children }: { title: string; hint?: strin
         {hint && <span className="block text-caption font-normal text-on-wood-soft">{hint}</span>}
       </h3>
       <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-/** Thông tin nhanh một tướng trong thế trận: chỉ số vào trận, sáu chiêu và bốn bị động (Shan 23/12/2026: xem được phó tướng trước khi đánh). */
-function FighterBrief({ fighter: f }: { fighter: Fighter }) {
-  const skills = (f.skills ?? []).map((id) => SKILLS[id]).filter((d) => d !== undefined);
-  return (
-    <div className="flex w-[min(24rem,calc(100vw-2.5rem))] flex-col gap-2 p-2 text-left">
-      <div className="flex items-center gap-3">
-        <Portrait id={f.id} element={f.element} profession={f.profession} level={f.level} className="size-12 shrink-0" />
-        <div className="min-w-0">
-          <p className="truncate font-serif text-base font-bold text-title-on-wood">{f.name}</p>
-          <p className="flex items-center gap-1 text-caption text-on-wood-soft">
-            {f.level !== undefined && <>Cấp {f.level},</>} <ProfessionIcon profession={f.profession} className="size-4" /> {PROFESSION_NAME[f.profession]}, <ElementIcon element={f.element} className="size-4" /> {ELEMENT_NAME[f.element]}
-          </p>
-        </div>
-      </div>
-      <dl className="grid grid-cols-3 gap-1.5 text-center">
-        {([["Máu", f.maxHp], ["Công", f.atk], ["Thủ", f.def]] as const).map(([label, value]) => (
-          <div key={label} className="rounded-lg bg-wood-inset px-2 py-1">
-            <dt className="text-caption text-on-wood-soft">{label}</dt>
-            <dd className="font-bold tabular-nums">{Math.round(value)}</dd>
-          </div>
-        ))}
-      </dl>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-frame-line-soft pt-2">
-        {skills.map((def) => (
-          <li key={def.id} className="flex min-w-0 items-center gap-1.5"><SkillIcon def={def} className="size-7 shrink-0" /><span className="truncate">{def.name}</span></li>
-        ))}
-        {fighterPassives(f, f.comboPassive).map(({ passive }) => (
-          <li key={passive.id} className="flex min-w-0 items-center gap-1.5 text-on-wood-soft"><PassiveIcon id={passive.id} name={passiveDef(passive).name} className="size-7 shrink-0" /><span className="truncate">{passiveDef(passive).name}</span></li>
-        ))}
-      </ul>
     </div>
   );
 }

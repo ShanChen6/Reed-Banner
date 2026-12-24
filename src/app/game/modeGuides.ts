@@ -18,7 +18,7 @@ import type { TileKind } from "@/core/board/tiles";
 import { ELEMENT_NAME, TILE_NAME } from "./battle/labels";
 import { DT_ITEM_INFO } from "./do-tham/items";
 import { KL_TOOL_HINT, KL_TOOL_NAME } from "./khai-lo/tools";
-import { EXPEDITION_REST_HEAL, EXPEDITION_SCOUT_SIGHT } from "@/core";
+import { EXPEDITION_REST_HEAL, EXPEDITION_SCOUT_SIGHT, SKILL_LEVEL_BONUS, SKILL_MAX_LEVEL, SKILL_MAX_LEVEL_DISCOUNT } from "@/core";
 import { DEFEAT_RATIO, ENCOUNTERS_PER_DAY, TOLL_RATIO, TRADE_CAPACITY_LEVELS, TRADE_CAPACITY_MAX, TRADE_DAILY_MILESTONES, TRADE_LEG_MINUTES, TRADE_PASS_MAX, TRADE_SPEED_MAX, TRADE_PASS_RECHARGE_MINUTES, TRADE_START_MONEY } from "@/core/trade";
 import type { PieceType } from "@/core/tam-quan-ky";
 import { TTK_BUNDLE_UNITS, TTK_SHOP_PRICE, TTK_SHOP_PRICE_MAX, TTK_SHOP_STEP } from "@/core/tam-tuong-ky";
@@ -395,6 +395,9 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Mục tiêu mỗi trận khác nhau và ghi rõ ở màn chuẩn bị: có trận phải hạ hết đối thủ, có trận chỉ cần trụ đủ số lượt, có trận trùm chỉ cần đẩy xuống mức máu ghi sẵn, trận công thành đánh qua nhiều giai đoạn.",
       "Trận nhiều giai đoạn giữ giai đoạn đã qua: thua ở giai đoạn sau thì đánh lại từ giai đoạn ấy, máu trùm đã mất không hồi lại.",
       "Lương mang từ trận này sang trận sau, từ 20 đến 100 và bắt đầu ở 60. Ở màn chuẩn bị trận, 3 vàng đổi được 1 lương.",
+      "Mỗi tướng có chỉ số riêng, kể cả hai người cùng nghề. Vào Doanh Trại, bấm Giải nghĩa để biết từng chỉ số làm gì, bấm So sánh để đặt hai tướng cạnh nhau.",
+      `Lên cấp thì nhận điểm kỹ năng để nâng chiêu ở Doanh Trại. Mỗi cấp chiêu tăng ${Math.round(SKILL_LEVEL_BONUS * 100)}% sát thương, hồi máu và hiệu ứng, cấp ${SKILL_MAX_LEVEL} giảm thêm ${Math.round(SKILL_MAX_LEVEL_DISCOUNT * 100)}% năng lượng. Điểm nâng theo ô chiêu nên đổi hệ, đổi nghề cho chủ tướng vẫn giữ nguyên.`,
+      "Tướng đủ cấp 30 vẫn nhận kinh nghiệm để đột phá năm bậc ở Doanh Trại. Mỗi bậc tăng Máu, Công, Thủ và cho điểm kỹ năng. Phá Doanh không tính phần chỉ số này.",
       "Nhiệm vụ sự kiện và ngoại giao không trừ lương, không tính lượt.",
       "Mỗi đoạn lời kể có nhãn nguồn: sử ghi, dựng lại, còn tranh cãi hoặc hư cấu. Cảnh game sáng tác đều ghi rõ là hư cấu.",
       "Bình Loạn không có bảng công trạng, bạn chơi theo nhịp của mình.",

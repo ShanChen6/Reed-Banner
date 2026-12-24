@@ -28,17 +28,7 @@ Từ 22/10/2026 mọi nhân vật chơi được dùng **3 kỹ năng nghề + 2
 - **Nâng kỹ năng:** khóa theo ô `o1`–`o6`, giá điểm như nhân vật chính ([Tiến trình](../01-gameplay/tien-trinh-kinh-te.md#11-số-liệu-điểm-xuất-phát-19102026)). Mỗi cấp kỹ năng +10% hệ số chính, cấp 5 giảm 10% năng lượng.
 - Bộ nghề mới ở ô 1/3/4; không mua nhánh. Bộ nghề cũ chỉ dùng cho tùy tướng AI chiến dịch (mục 7).
 - **Kỹ năng bị động** theo hệ chỉ có tác dụng khi nhân vật làm thủ lĩnh. Thủ lĩnh phe người chơi luôn là Đinh Bộ Lĩnh, nên với người chơi bị động của nhân vật kèm không dùng tới; đội AI lấy người vị trí 1 làm thủ lĩnh.
-- **Chỉ số gốc theo nghề**, +3% mỗi cấp trên 1:
-
-| Nghề | Máu | ATK | DEF |
-|---|---|---|---|
-| ⚔️ Tướng sĩ | 500 | 55 | 10 |
-| ☯️ Pháp sư | 450 | 55 | 8 |
-| 🍙 Binh lính | 575 | 45 | 14 |
-| ❤️ Y sư | 475 | 45 | 10 |
-| 💰 Mưu sĩ | 475 | 50 | 10 |
-| 📖 Quân sư | 475 | 50 | 10 |
-
+- **Chỉ số:** mỗi tướng có Máu, Công, Thủ gốc và chỉ số riêng của mình, Máu, Công, Thủ +3% mỗi cấp trên 1. Bảng đầy đủ: [Chỉ số nhân vật](chi-so-nhan-vat.md).
 - **Ba nhóm nhân vật kèm:**
 
 | Nhóm | Số người | Có được | Ô 5 |

@@ -53,6 +53,7 @@ Bản đồ duy nhất dẫn vào tài liệu. Mỗi khái niệm có **một** 
 | ★ [Nhân vật tổng hợp](03-characters/nhan-vat-tong-hop.md) | DRAFT: nhân vật đặc biệt hai nghề/hai hệ; phòng thủ và đòn thường theo hệ chính, hệ phụ chỉ mở rộng chiêu; giá cao, cách nhận đặc biệt, icon tổng hợp |
 | ★ [Minh Nguyệt — Vạn Tượng Hành Giả](03-characters/minh-nguyet.md) | DRAFT: nữ khoảng 25 tuổi, nhân vật đặc biệt dung hợp8 nghề/7 hệ qua6 chủ động +4 nội tại; [sáu prompt](06-art/prompts/minh-nguyet.md), chưa có runtime |
 | ★ [Vũ Phong — Vân Du Tử](03-characters/vu-phong.md) | DRAFT: nam khoảng 25–30 tuổi, lãng khách có hình xăm mây/gió/giao long; dung hợp 8 nghề/7 hệ qua 6 chủ động + 4 nội tại (đảo vai so với Minh Nguyệt), hình tượng, prompt Master và rig hình động xem thử; chưa vào roster/runtime |
+| ★ [Chỉ số nhân vật](03-characters/chi-so-nhan-vat.md) | IMPLEMENTED: bảy chỉ số, cách tính, cách cân bằng và bảng số của từng tướng |
 | ★ [danh-sach-nhan-vat.md](03-characters/danh-sach-nhan-vat.md) | 61 nhân vật: tướng thường, tướng lịch sử, sứ quân |
 | ★ [thiet-ke-lai-nhan-vat.md](03-characters/thiet-ke-lai-nhan-vat.md) | APPROVED (phần chữ đã có trong mã, tranh chưa làm): thiết kế lại nhân vật phong cách cổ trang bán hiện thực; phe (nghĩa quân Hoa Lư và 12 sứ quân), tên và ngoại hiệu (đã đồng ý), vũ khí và vật dụng đặc trưng, quan hệ mở rộng được |
 | [ho-so-37-tuong-thuong.md](03-characters/ho-so-37-tuong-thuong.md) | APPROVED (đã có trong `lore.ts`): hồ sơ hư cấu 37 tướng thường (xuất thân, tính cách, ba dấu ấn, vũ khí, quan hệ, câu nói) |

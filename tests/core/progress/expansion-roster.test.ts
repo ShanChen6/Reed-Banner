@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {LEGACY_IDS,EXPANSION_COMPANIONS,EXPANSION_SHOP_COMPANIONS,ALL_COMPANIONS,companionById,buildCompanion,autoProgress,characterSkills,chasePassives,COMBO_PASSIVES,CHASE_PASSIVES,scaleSkill,newProfile,parseProfile,parseInventory,isGearItem,loadoutOf,withGear,profileTeam,applyProfileAction,NEW_PROGRESS,mainCharacter,type CharacterProgress,type GearItem} from '../../../src/core';
+import {LEGACY_IDS,EXPANSION_COMPANIONS,EXPANSION_SHOP_COMPANIONS,ALL_COMPANIONS,companionById,buildCompanion,autoProgress,characterSkills,chasePassives,COMBO_PASSIVES,CHASE_PASSIVES,scaleSkill,newProfile,parseProfile,parseInventory,isGearItem,loadoutOf,withGear,profileTeam,applyProfileAction,NEW_PROGRESS,mainCharacter,HERO_STATS,type CharacterProgress,type GearItem} from '../../../src/core';
 
 /** 14 bị động riêng của Xạ thủ/Sát thủ mở rộng (mã cũ rb0xx_…, nay theo tên). */
 const UNIQUE_PASSIVES=new Set(Object.entries(LEGACY_IDS).filter(([old,id])=>old.startsWith("rb")&&id in CHASE_PASSIVES).map(([,id])=>id));
 
-test('14 new registry entries have exact base stats, slots, P1+P2+P3+P4 and no second element chase',()=>{
+test('14 new registry entries have own base stats, slots, P1+P2+P3+P4 and no second element chase',()=>{
  assert.equal(EXPANSION_COMPANIONS.length,14);assert.equal(UNIQUE_PASSIVES.size,14);assert.equal(new Set(EXPANSION_COMPANIONS.map(f=>f.id)).size,14);
  for(const f of EXPANSION_COMPANIONS){
   assert.deepEqual(companionById(f.id),f);
   const marksman=f.profession==='xaThu';
-  assert.deepEqual([f.maxHp,f.atk,f.def],marksman?[475,55,9]:[450,58,8]);
+  assert.deepEqual([f.maxHp,f.atk,f.def,f.extras],[HERO_STATS[f.id]!.maxHp,HERO_STATS[f.id]!.atk,HERO_STATS[f.id]!.def,HERO_STATS[f.id]!.extras]);
   assert.equal(f.comboPassive,marksman?'pursuit':'resonance');assert.equal(COMBO_PASSIVES[f.comboPassive!].value,.2);
   const chase=chasePassives(f);assert.equal(chase.length,3);// Xạ thủ nhận Chờ thời khống chế, Sát thủ nhận Chờ thời phá giáp để không trùng tín hiệu với Cơ hội của nghề (19/11/2026).
   assert.equal(chase[0],marksman?'assassinPrepared':'marksmanPrepared');

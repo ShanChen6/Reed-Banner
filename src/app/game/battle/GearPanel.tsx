@@ -34,6 +34,7 @@ import {
 import { EmptySlotIcon, GearIcon, SetEmblem } from "../art/gear";
 import {
   ELEMENT_NAME,
+  gearSetEffectText,
   gearText,
   PROFESSION_NAME,
   SLOT_NAME,
@@ -68,7 +69,8 @@ export function activeBonusText(
   const stats = Object.entries(bonus.bonus)
     .map(([stat, value]) => `${stat === "maxHp" ? "Máu" : stat.toUpperCase()} +${Math.round(value * 100)}%`)
     .join(", ");
-  return `${name} ${bonus.level}: ${stats}`;
+  const effect = bonus.kind === "set" ? gearSetEffectText(bonus.id, bonus.level) : null;
+  return `${name} ${bonus.level}: ${stats}${effect ? `; ${effect}` : ""}`;
 }
 
 /** So sánh đúng kết quả trang bị sau khi thay món cùng ô, kể cả mốc bộ/cộng hưởng. */

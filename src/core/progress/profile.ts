@@ -10,6 +10,7 @@ import {
   STARTER_COMPANIONS,
 } from "../roster";
 import { warlordUnlockMission } from "../campaign/recruits";
+import { equipBest } from "./bestGear";
 import {
   buyGear,
   enhanceItem,
@@ -57,6 +58,10 @@ import { mergeCollection, parseFormationCollection, type FormationCollectionStat
 import {
   addXp,
   autoProgress,
+  BREAKTHROUGH_MAX,
+  breakThrough,
+  breakthroughTotalXp,
+  breakthroughXp,
   buildAide,
   buildCompanion,
   buildMain,
@@ -424,6 +429,8 @@ export type ProfileAction =
       readonly character: string;
       readonly item: string;
     }
+  /** Tự mặc đồ tốt nhất trong kho cho nhân vật; không lấy đồ của người khác. */
+  | { readonly type: "equipBest"; readonly character: string }
   /** Ghép 3 món; `main` là vị trí món chính (lấy bộ của món này). */
   | {
       readonly type: "merge";
@@ -442,11 +449,13 @@ export type ProfileAction =
   /** Ghi thêm địa danh Trận Đồ đã khai thông (id lạ bị bỏ qua). */
   | { readonly type: "collectPlaces"; readonly ids: readonly string[] }
   /** Cường hóa một món trong kho lên cấp kế (Đá Cường Hóa + vàng). */
-  | { readonly type: "enhance"; readonly item: string }
+  | { readonly type: "enhance"; readonly item: string; readonly to?: number }
   /** Mua vật phẩm ở Cửa Hàng: Đá Cường Hóa, sách kinh nghiệm hoặc phiếu Tầm Tướng Ký. */
   | { readonly type: "buyItem"; readonly item: ShopItemId; readonly amount: number }
   /** Dùng sách kinh nghiệm cho một tướng đã có. */
   | { readonly type: "useXpBook"; readonly character: string; readonly amount: number }
+  /** Lên một bậc đột phá cho tướng đã đạt cấp tối đa và đủ kinh nghiệm dư. */
+  | { readonly type: "breakThrough"; readonly character: string }
   /** Xóa thư thưởng tự nhận đã đọc trong Hòm thư (id theo autoRewardId). */
   | { readonly type: "deleteMail"; readonly ids: readonly string[] };
 
@@ -477,7 +486,14 @@ function buyItem(profile: Profile, item: ShopItemId, amount: number): ProfileAct
   };
 }
 
-/** Dùng `amount` sách cho một tướng; không dùng quá số cuốn cần để lên cấp tối đa. */
+/** Số sách còn cần để lên cấp kế, hoặc đủ bậc đột phá kế khi đã cấp tối đa (0: đã đủ kinh nghiệm); null khi đã đủ mọi bậc. */
+export function booksToNextGrowth(p: CharacterProgress): number | null {
+  const tier = breakthroughXp(p);
+  if (p.level >= MAX_LEVEL && !tier) return null;
+  return Math.max(0, Math.ceil((tier ? tier.need - tier.have : totalXpFor(p.level + 1) - p.xp) / XP_BOOK_XP));
+}
+
+/** Dùng `amount` sách cho một tướng; không dùng quá số cuốn cần để đủ mọi bậc đột phá. */
 function readXpBooks(profile: Profile, character: string, amount: number): ProfileActionResult {
   const n = Math.floor(amount);
   if (n <= 0 || n > ITEM_STACK_MAX) return { ok: false, error: "invalidItem" };
@@ -485,8 +501,9 @@ function readXpBooks(profile: Profile, character: string, amount: number): Profi
   const have = profile.xpBooks ?? 0;
   if (have < n) return { ok: false, error: "noBooks" };
   const p = progressOf(profile, character);
-  if (p.level >= MAX_LEVEL) return { ok: false, error: "maxLevel" };
-  const used = Math.min(n, Math.ceil(Math.max(0, totalXpFor(MAX_LEVEL) - p.xp) / XP_BOOK_XP));
+  const room = breakthroughTotalXp(BREAKTHROUGH_MAX) - p.xp;
+  if (room <= 0) return { ok: false, error: "maxLevel" };
+  const used = Math.min(n, Math.ceil(room / XP_BOOK_XP));
   const gain = addXp(p, used * XP_BOOK_XP);
   const left = have - used;
   const next: { -readonly [K in keyof Profile]: Profile[K] } = { ...withProgress(profile, character, gain.progress) };
@@ -685,6 +702,7 @@ export function applyProfileAction(
     return buyCompanion(profile, action.character);
   if (action.type === "equip")
     return equipItem(profile, action.character, action.item);
+  if (action.type === "equipBest") return equipBest(profile, action.character);
   if (action.type === "unequip")
     return unequipItem(profile, action.character, action.item);
   if (action.type === "merge")
@@ -692,9 +710,15 @@ export function applyProfileAction(
   if (action.type === "sell") return sellItem(profile, action.item);
   if (action.type === "buyGear") return buyGear(profile, action);
   if (action.type === "buyFood") return buyFood(profile, action.amount);
-  if (action.type === "enhance") return enhanceItem(profile, action.item);
+  if (action.type === "enhance") return enhanceItem(profile, action.item, action.to);
   if (action.type === "buyItem") return buyItem(profile, action.item, action.amount);
   if (action.type === "useXpBook") return readXpBooks(profile, action.character, action.amount);
+  if (action.type === "breakThrough") {
+    const { character } = action;
+    if (character !== MAIN_ID && (!companionById(character) || !ownsCompanion(profile, character))) return { ok: false, error: "notOwned" };
+    const r = breakThrough(progressOf(profile, character));
+    return r.ok ? { ok: true, profile: withProgress(profile, character, r.progress) } : r;
+  }
   // Còn lại là nâng kỹ năng: mọi nhân vật nâng theo ô.
   if (action.type !== "upgrade") return { ok: false, error: "invalidItem" };
   const isMain = action.character === MAIN_ID;
@@ -763,7 +787,10 @@ export function parseProfileAction(x: unknown): ProfileAction | null {
     return Number.isInteger(a.amount)
       ? { type: "buyFood", amount: a.amount as number }
       : null;
-  if (a.type === "enhance") return typeof a.item === "string" ? { type: "enhance", item: a.item } : null;
+  if (a.type === "enhance") {
+    if (typeof a.item !== "string" || (a.to !== undefined && !Number.isInteger(a.to))) return null;
+    return { type: "enhance", item: a.item, ...(a.to === undefined ? {} : { to: a.to as number }) };
+  }
   if (a.type === "buyItem")
     return (a.item === "stone" || a.item === "xpBook" || a.item === "ttkTicket") && Number.isInteger(a.amount) ? { type: "buyItem", item: a.item, amount: a.amount as number } : null;
   if (a.type === "useXpBook")
@@ -797,6 +824,8 @@ export function parseProfileAction(x: unknown): ProfileAction | null {
   ) {
     return { type: a.type, character: a.character, item: a.item };
   }
+  if (a.type === "equipBest") return { type: "equipBest", character: a.character };
+  if (a.type === "breakThrough") return { type: "breakThrough", character: a.character };
   if (a.type === "buyCompanion")
     return { type: "buyCompanion", character: a.character };
   if (a.type === "upgrade" && typeof a.key === "string") {

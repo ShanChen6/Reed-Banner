@@ -24,11 +24,13 @@ import {
   COMBO_PASSIVES,
   canFreeWhirl,
   cascadeMultiplier,
+  combinePierce,
   defenseMultiplier,
   elementMultiplier,
   effectiveAtk,
   effectiveDef,
   spiritHealMultiplier,
+  healPower,
   passiveOn,
   nextActor,
   findEffect,
@@ -106,7 +108,7 @@ function tileValue(ctx: Context, kind: TileKind): number {
     case "banhChung":
       return 4 * unit * (own.food < 30 ? 3 : own.food < 70 ? 1 : 0.3) * ctx.p.sustain;
     case "tim":
-      return Math.min(me.maxHp - me.hp, Math.round(me.maxHp * 0.03 * (me.profession === "ySu" ? 1.5 : 1) * spiritHealMultiplier(me.spirit, view.experimentalSpirit))) * 0.8 * ctx.p.sustain;
+      return Math.min(me.maxHp - me.hp, Math.round(me.maxHp * 0.03 * (me.profession === "ySu" ? 1.5 : 1) * healPower(me) * spiritHealMultiplier(me.spirit, view.experimentalSpirit))) * 0.8 * ctx.p.sustain;
     case "trong": {
       if (own.passives) {
         const i = own.fighters.indexOf(me);
@@ -126,7 +128,7 @@ function swordDamage({ view, me, target }: Context): number {
   const morale = MORALE_DAMAGE[moraleOf(view.sides[view.turn.side].food)];
   const own = view.sides[view.turn.side];
   const foe = view.sides[otherSide(view.turn.side)];
-  return comboMultiplier(view,{side:view.turn.side,fighter:view.turn.actor},"damage",{side:otherSide(view.turn.side),fighter:foe.fighters.indexOf(target)}) * effectiveAtk(me, view.experimentalSpirit) * morale * (passiveOn(own, me, "hoa") ? 1 + PASSIVE.hoaDamage : 1) * (passiveOn(own, me, "kim") ? 1 + PASSIVE.kimDamage : 1) * elementMultiplier(me.element, target.element) * defenseMultiplier(effectiveDef(foe, target, view.experimentalSpirit), passiveOn(own, me, "kim") ? PASSIVE.kimPierce : 0);
+  return comboMultiplier(view,{side:view.turn.side,fighter:view.turn.actor},"damage",{side:otherSide(view.turn.side),fighter:foe.fighters.indexOf(target)}) * effectiveAtk(me, view.experimentalSpirit) * morale * (passiveOn(own, me, "hoa") ? 1 + PASSIVE.hoaDamage : 1) * (passiveOn(own, me, "kim") ? 1 + PASSIVE.kimDamage : 1) * elementMultiplier(me.element, target.element) * defenseMultiplier(effectiveDef(foe, target, view.experimentalSpirit), combinePierce(passiveOn(own, me, "kim") ? PASSIVE.kimPierce : 0, me.extras?.pierce ?? 0));
 }
 
 /** fromSkill: bàn cờ đổi do kỹ năng hoặc xoay miễn phí, thu hoạch giảm như trong battle.ts. */
@@ -289,7 +291,7 @@ function scoreSkillTarget(view: AiView, def: SkillDef, p: AiWeights, selected?: 
       case "damage": {
         for (const t of hit) {
           const ownSide = view.sides[view.turn.side];
-          const pierce = 1 - (1 - (step.pierce ?? 0)) * (1 - (passiveOn(ownSide, ctx.me, "kim") ? PASSIVE.kimPierce : 0));
+          const pierce = combinePierce(step.pierce ?? 0, passiveOn(ownSide, ctx.me, "kim") ? PASSIVE.kimPierce : 0, ctx.me.extras?.pierce ?? 0);
           const defense = defenseMultiplier(effectiveDef(foe, t, view.experimentalSpirit), pierce);
           const baseRaw = Math.round(step.atk * (step.execute && t.hp / t.maxHp <= step.execute.threshold ? step.execute.multiplier : 1) * (def.target === "allEnemies" && view.sides.every(s => s.fighters.length === 1) ? 1.5 : 1) * effectiveAtk(ctx.me, view.experimentalSpirit) * MORALE_DAMAGE[moraleOf(ownSide.food)] * (passiveOn(ownSide, ctx.me, "hoa") ? 1 + PASSIVE.hoaDamage : 1) * (passiveOn(ownSide, ctx.me, "kim") ? 1 + PASSIVE.kimDamage : 1) * elementMultiplier(def.damageElement ?? ctx.me.element, t.element) * defense);
           const raw = Math.round(baseRaw * comboMultiplier(view,{side:view.turn.side,fighter:view.turn.actor},"damage",{side:otherSide(view.turn.side),fighter:foe.fighters.indexOf(t)}));
@@ -302,7 +304,7 @@ function scoreSkillTarget(view: AiView, def: SkillDef, p: AiWeights, selected?: 
         break;
       }
       case "heal":
-        for (const r of list(step.to)) score += Math.min(r.maxHp - r.hp, Math.round(Math.round(Math.round(r.maxHp * step.ratio) * comboMultiplier(view,{side:view.turn.side,fighter:view.turn.actor},"sustain")) * spiritHealMultiplier(r.spirit, view.experimentalSpirit)));
+        for (const r of list(step.to)) score += Math.min(r.maxHp - r.hp, Math.round(Math.round(Math.round(r.maxHp * step.ratio * healPower(ctx.me)) * comboMultiplier(view,{side:view.turn.side,fighter:view.turn.actor},"sustain")) * spiritHealMultiplier(r.spirit, view.experimentalSpirit)));
         break;
       case "effect": {
         for (const r of list(step.to)) {
@@ -320,7 +322,7 @@ function scoreSkillTarget(view: AiView, def: SkillDef, p: AiWeights, selected?: 
           if (step.effect === "burn" || step.effect === "poison") worth = (step.ofAtk ? ctx.me.atk * step.value : step.value) * (step.turns ?? 1);
           if (step.effect === "freeze" && hasEffect(r.effects, "freezeImmune")) worth = 0;
           if (step.effect === "shield") worth = Math.max(0, Math.round(Math.round((step.ofMaxHp ? Math.round(r.maxHp * step.value) : step.ofAtk ? Math.round(ctx.me.atk * step.value) : step.value) * comboMultiplier(view,{side:view.turn.side,fighter:view.turn.actor},"sustain")) * spiritHealMultiplier(r.spirit, view.experimentalSpirit)) - (existing?.value ?? 0)) * SHIELD_WORTH;
-          if (step.effect === "regen") worth = Math.min(r.maxHp - r.hp, Math.max(0, Math.round(Math.round(r.maxHp * step.value) * spiritHealMultiplier(r.spirit, view.experimentalSpirit)) * (step.turns ?? 1) - Math.round((existing?.value ?? 0) * spiritHealMultiplier(r.spirit, view.experimentalSpirit)) * (existing?.turns ?? 0))) * 0.7;
+          if (step.effect === "regen") worth = Math.min(r.maxHp - r.hp, Math.max(0, Math.round(Math.round(r.maxHp * step.value * healPower(ctx.me)) * spiritHealMultiplier(r.spirit, view.experimentalSpirit)) * (step.turns ?? 1) - Math.round((existing?.value ?? 0) * spiritHealMultiplier(r.spirit, view.experimentalSpirit)) * (existing?.turns ?? 0))) * 0.7;
           if (step.effect === "taunt") worth = own.fighters.filter(f => isAlive(f) && f !== r).length ? ctx.me.atk * (r.hp / r.maxHp) : 0;
           if (step.effect === "silence") {
             const enemySide = view.sides[otherSide(view.turn.side)];

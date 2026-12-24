@@ -1,6 +1,7 @@
 export * from "./profile";
 export * from "./progress";
 export * from "./inventory";
+export * from "./bestGear";
 export * from "./campaignState";
 export * from "./dualTowerState";
 export * from "./quests";

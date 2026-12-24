@@ -58,6 +58,10 @@ Mọi luật của 3vs3 áp dụng, trừ các điểm sau:
 - **Trận trùm:** dài khoảng gấp rưỡi bình thường.
 - Máu, ATK, tốc độ tụt lương và chi phí năng lượng được **tính ngược** từ thời lượng mục tiêu, rồi kiểm chứng bằng script mô phỏng (AI đấu AI hàng nghìn trận).
 
+### Chỉ số nhân vật
+
+Bảy chỉ số: Máu, Công, Thủ, Xuyên giáp, Hút máu, Sức hồi phục, Kháng khống chế (bốn chỉ số sau thêm 24/12/2026). Cách tính và bảng số của từng tướng: [Chỉ số nhân vật](../03-characters/chi-so-nhan-vat.md).
+
 ## 5. Cấu trúc một lượt
 
 > Shan chốt ngày 18/10/2026.

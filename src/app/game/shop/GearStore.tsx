@@ -26,13 +26,12 @@ import {
 import { FrameDialog } from "@/components/game-ui";
 import { Button, Select } from "@/components/ui";
 import { GearIcon, SetEmblem, gearArtSrc, tierFrameSrc } from "../art/gear";
-import { ELEMENT_NAME, PROFESSION_NAME, SLOT_NAME, TIER_CLASS, TIER_COLOR_NAME } from "../battle/labels";
+import { ELEMENT_NAME, gearSetEffectText, PROFESSION_NAME, SLOT_NAME, STAT_NAME, TIER_CLASS, TIER_COLOR_NAME } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
 import { ShopCell, ShopGrid } from "./ShopGrid";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 
 const SHOP_TIERS = Object.keys(SHOP_GEAR_PRICE).map(Number) as Tier[];
-const STAT_NAME = { atk: "Công", maxHp: "Máu", def: "Thủ" } as const;
 
 const bonusText = (b: StatBonus) =>
   Object.entries(b)
@@ -211,8 +210,8 @@ function WareDetail({
         <div className="flex items-start gap-2 rounded-lg border border-frame-gold/50 bg-frame-gold/15 p-2 text-caption text-on-wood-soft">
           <SetEmblem set={def.id} className="size-8 shrink-0" />
           <p className="min-w-0">
-            <span className="font-serif font-bold text-title-on-wood">Bộ {def.name}</span>: 6 món <span className="text-on-wood">{bonusText(def.six)}</span>, đủ 9 món thêm{" "}
-            <span className="text-on-wood">{bonusText(def.nine)}</span>.
+            <span className="font-serif font-bold text-title-on-wood">Bộ {def.name}</span>: 6 món <span className="text-on-wood">{bonusText(def.six)}; {gearSetEffectText(def.id, 6)}</span>. Đủ 9 món thêm{" "}
+            <span className="text-on-wood">{bonusText(def.nine)}; {gearSetEffectText(def.id, 9)}</span>.
           </p>
         </div>
       )}

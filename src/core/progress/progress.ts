@@ -18,7 +18,7 @@ import {
   type Profession,
   type SideIndex,
 } from "../battle";
-import { BASE_STATS, mainCharacter } from "../roster";
+import { mainCharacter } from "../roster";
 
 export const MAX_LEVEL = 30;
 
@@ -43,6 +43,18 @@ export function levelForXp(xp: number): number {
 
 /** Mỗi cấp trên 1 cộng thêm tỉ lệ này vào máu, ATK và DEF gốc. */
 export const STAT_GROWTH = 0.03;
+
+/**
+ * Đột phá: năm bậc sau cấp tối đa, trả bằng kinh nghiệm dư của chính người đó. Mỗi bậc tăng chỉ số gốc như một cấp và cho
+ * điểm kỹ năng; đủ năm bậc là đủ 36 điểm để nâng hết sáu ô (29 điểm ở cấp 30 cộng 7).
+ */
+export const BREAKTHROUGH_XP = [2000, 3000, 4000, 5000, 6000] as const;
+export const BREAKTHROUGH_POINTS = [1, 1, 1, 2, 2] as const;
+export const BREAKTHROUGH_MAX = BREAKTHROUGH_XP.length;
+/** Tổng kinh nghiệm (tính từ cấp 1) để đủ `tier` bậc đột phá. */
+export function breakthroughTotalXp(tier: number): number {
+  return totalXpFor(MAX_LEVEL) + BREAKTHROUGH_XP.slice(0, tier).reduce((a, b) => a + b, 0);
+}
 /** Điểm kỹ năng nhận mỗi lần lên cấp. */
 export const SKILL_POINTS_PER_LEVEL = 1;
 /** Điểm cần để nâng kỹ năng từ cấp i lên cấp i + 1 (chỉ số 1..4). */
@@ -69,6 +81,8 @@ export interface CharacterProgress {
   readonly skillLevels: Readonly<Record<string, number>>;
   /** Chiêu nhánh nấc 2 đã mua (chỉ tùy tướng AI). */
   readonly branches: readonly string[];
+  /** Bậc đột phá đã làm (1..BREAKTHROUGH_MAX), chỉ có sau cấp tối đa; bỏ trống là chưa đột phá. */
+  readonly breakthrough?: number;
 }
 
 export const NEW_PROGRESS: CharacterProgress = {
@@ -118,7 +132,8 @@ export type ProgressError =
   | "notEnoughPoints"
   | "locked"
   | "owned"
-  | "invalidSkill";
+  | "invalidSkill"
+  | "notEnoughXp";
 export type ProgressResult =
   | { readonly ok: true; readonly progress: CharacterProgress }
   | { readonly ok: false; readonly error: ProgressError };
@@ -185,17 +200,47 @@ export function buyBranch(
   };
 }
 
-function scaleStats(f: FighterConfig, level: number): FighterConfig {
-  // Nhân vật đặc biệt có chỉ số nền riêng, không theo bảng nghề.
-  const base = f.special ? f : BASE_STATS[f.profession];
+/** Bậc đột phá đang có của một người, 0 khi chưa tới cấp tối đa. */
+export function breakthroughOf(p: CharacterProgress): number {
+  const tier = p.breakthrough;
+  return p.level >= MAX_LEVEL && typeof tier === "number" && Number.isInteger(tier)
+    ? Math.max(0, Math.min(BREAKTHROUGH_MAX, tier))
+    : 0;
+}
+
+/** Kinh nghiệm dư đang có và cần cho bậc đột phá kế tiếp; null khi chưa tới cấp tối đa hoặc đã đủ bậc. */
+export function breakthroughXp(p: CharacterProgress): { readonly have: number; readonly need: number } | null {
+  const tier = breakthroughOf(p);
+  if (p.level < MAX_LEVEL || tier >= BREAKTHROUGH_MAX) return null;
+  return { have: Math.max(0, p.xp - breakthroughTotalXp(tier)), need: BREAKTHROUGH_XP[tier]! };
+}
+
+/** Lên một bậc đột phá. Kinh nghiệm vẫn cộng dồn, không trừ: mỗi bậc chỉ cần tổng cao hơn. */
+export function breakThrough(p: CharacterProgress): ProgressResult {
+  if (p.level < MAX_LEVEL) return { ok: false, error: "locked" };
+  const xp = breakthroughXp(p);
+  if (!xp) return { ok: false, error: "maxLevel" };
+  if (xp.have < xp.need) return { ok: false, error: "notEnoughXp" };
+  const tier = breakthroughOf(p);
+  return {
+    ok: true,
+    progress: { ...p, breakthrough: tier + 1, skillPoints: p.skillPoints + BREAKTHROUGH_POINTS[tier]! },
+  };
+}
+
+/**
+ * `f` mang chỉ số gốc cấp 1 của chính người đó; không truyền vào người đã dựng theo cấp. Mỗi bậc đột phá tính như thêm một
+ * cấp chỉ số, còn `level` vẫn là cấp thật.
+ */
+function scaleStats(f: FighterConfig, level: number, breakthrough = 0): FighterConfig {
   const lv = Math.min(MAX_LEVEL, Math.max(1, level));
-  const m = 1 + STAT_GROWTH * (lv - 1);
+  const m = 1 + STAT_GROWTH * (lv - 1 + breakthrough);
   return {
     ...f,
     level: lv,
-    maxHp: Math.round(base.maxHp * m),
-    atk: Math.round(base.atk * m),
-    def: Math.round(base.def * m),
+    maxHp: Math.round(f.maxHp * m),
+    atk: Math.round(f.atk * m),
+    def: Math.round(f.def * m),
   };
 }
 
@@ -217,7 +262,7 @@ export function buildMain(
     skills.map((s) => [s.id, p.skillLevels[mainSlotKey(s.slot!)] ?? 1]),
   );
   return {
-    ...scaleStats(mainCharacter(element, profession), p.level),
+    ...scaleStats(mainCharacter(element, profession), p.level, breakthroughOf(p)),
     skills: skills.map((s) => s.id),
     skillLevels,
   };
@@ -253,7 +298,7 @@ export function buildCompanion(
   const open = new Set(unlockedMainSlots(p.level));
   const defs = characterSkills(base.profession,base.element,base.id).filter(s=>open.has(s.slot ?? 0));
   return {
-    ...scaleStats(base,p.level),
+    ...scaleStats(base, p.level, breakthroughOf(p)),
     skills:defs.map(s=>s.id),
     skillLevels:Object.fromEntries(defs.map(s=>[s.id,p.skillLevels[mainSlotKey(s.slot!)] ?? 1])),
     id: base.id,
