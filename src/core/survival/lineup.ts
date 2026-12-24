@@ -499,6 +499,7 @@ export function applySurvivalLeaderBuild(
     atk: rebuilt.atk,
     def: rebuilt.def,
     extras: rebuilt.extras,
+    gearSet: rebuilt.gearSet,
     skills: rebuilt.skills,
     skillLevels: rebuilt.skillLevels,
     ...(rebuilt.comboPassive

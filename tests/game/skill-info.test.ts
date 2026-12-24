@@ -52,6 +52,10 @@ describe("chỉ số riêng và số sát thương của chiêu", () => {
     assert.deepEqual(extraRows({}), []);
   });
 
+  it("bộ trang bị kích hoạt thì hiện tên bộ trên thẻ", () => {
+    assert.deepEqual(floatsFor([{ type: "gearSet", side: 0, fighter: 1, set: "hoaLu" }], () => 1).map((f) => f.text), ["Bộ Hoa Lư"]);
+  });
+
   it("gạt được khống chế thì hiện chữ Kháng trên thẻ", () => {
     const event: BattleEvent = { type: "resist", side: 1, fighter: 2, effect: "freeze" };
     const floats = floatsFor([event], () => 1);

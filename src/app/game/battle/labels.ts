@@ -2,7 +2,10 @@
 
 import {
   EXTRA_STATS,
+  GEAR_SET_EFFECT,
   getGearSet,
+  isGearSetEffectId,
+  type GearSetEffectId,
   TIER_INFO,
   SKILL_SLOT_UNLOCK,
   skillSource,
@@ -160,6 +163,23 @@ export function gearText(item: GearItem): string {
 
 /** Mô tả lấy từ các bước thực thi, dùng chung ở trước trận, quản lý và trong trận. */
 const pct = (n: number) => `${Number((n * 100).toFixed(1))}%`;
+
+/** Hiệu ứng trong trận của bộ trang bị ở từng mốc (GEAR_SET_EFFECT); mốc 9 có thêm vào mốc 6. */
+const GEAR_SET_EFFECT_TEXT: Record<GearSetEffectId, Record<6 | 9, string>> = {
+  coLau: {
+    6: `đổi ô ăn nối thì nhận thêm ${GEAR_SET_EFFECT.coLauCascadeEnergy} năng lượng`,
+    9: `hạ một đối thủ thì cả đội nhận ${GEAR_SET_EFFECT.coLauKoEnergy} năng lượng`,
+  },
+  hoaLu: {
+    6: `vào trận có Khiên ${pct(GEAR_SET_EFFECT.hoaLuOpenShield)} máu tối đa`,
+    9: `lần đầu máu còn ${pct(GEAR_SET_EFFECT.hoaLuGuardBelow)} thì nhận Khiên ${pct(GEAR_SET_EFFECT.hoaLuGuardShield)} máu tối đa`,
+  },
+  dongCo: {
+    6: `cứ lượt ra tay thứ ${GEAR_SET_EFFECT.dongCoEvery} thì Công +${pct(GEAR_SET_EFFECT.dongCoAtk)} trong lượt đó`,
+    9: `Công tăng cho cả đội, kéo dài ${GEAR_SET_EFFECT.dongCoTeamTurns} lượt`,
+  },
+};
+export const gearSetEffectText = (set: string, pieces: 6 | 9): string | null => (isGearSetEffectId(set) ? GEAR_SET_EFFECT_TEXT[set][pieces] : null);
 
 /** Bốn chỉ số riêng của tướng ngoài Máu, Công, Thủ (Shan 24/12/2026). */
 export const EXTRA_NAME: Record<ExtraStat, string> = {

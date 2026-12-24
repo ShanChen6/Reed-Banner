@@ -2,6 +2,7 @@
 // Xem docs/04-equipment/trang-bi.md. Số liệu là điểm xuất phát, chờ mô phỏng cân bằng.
 
 import { elementRelation, type Element } from "../battle/elements";
+import { isGearSetEffectId, type GearSetPower } from "../battle/gearSetEffects";
 import type { Profession } from "../battle/rules";
 import type { FighterConfig } from "../battle/state";
 
@@ -140,7 +141,7 @@ export interface GearSetDef extends SetBonus {
   readonly name: string;
 }
 
-/** Bộ trang bị khởi đầu. Điểm xuất phát; hiệu ứng bộ hiện chỉ cộng chỉ số. */
+/** Bộ trang bị khởi đầu: phần cộng chỉ số. Hiệu ứng trong trận của từng bộ ở battle/gearSetEffects.ts. */
 export const GEAR_SETS: readonly GearSetDef[] = [
   { id: "coLau", name: "Cờ Lau", six: { atk: 0.04, maxHp: 0.03 }, nine: { atk: 0.04, maxHp: 0.03 } },
   { id: "hoaLu", name: "Hoa Lư", six: { def: 0.12, maxHp: 0.04 }, nine: { def: 0.12, maxHp: 0.04 } },
@@ -283,7 +284,14 @@ export function gearStats(loadout: Loadout, element: Element, profession: Profes
 export function withGear(config: FighterConfig, loadout: Loadout): FighterConfig {
   const g = gearStats(loadout, config.element, config.profession);
   const total = (stat: GearStat) => Math.round((config[stat] + g.flat[stat]) * (1 + g.percent[stat]));
-  return { ...config, maxHp: total("maxHp"), atk: total("atk"), def: total("def") };
+  const gearSet = activeGearSet(g.bonuses);
+  return { ...config, maxHp: total("maxHp"), atk: total("atk"), def: total("def"), ...(gearSet ? { gearSet } : {}) };
+}
+
+/** Bộ đang đạt mốc và có hiệu ứng trong trận; chín ô nên nhiều nhất một bộ. */
+export function activeGearSet(bonuses: readonly ActiveBonus[]): GearSetPower | null {
+  const top = bonuses.filter((b) => b.kind === "set").at(-1);
+  return top && isGearSetEffectId(top.id) ? { id: top.id, pieces: top.level } : null;
 }
 
 export type MergeError = "needThree" | "duplicate" | "maxTier" | "tierMismatch" | "elementMismatch" | "slotMismatch" | "professionMismatch";

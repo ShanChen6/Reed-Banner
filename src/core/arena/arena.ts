@@ -61,11 +61,13 @@ export const arenaDay = vnDay;
  */
 export const ARENA_GEAR_CAP = { atk: 0.3, maxHp: 0.3, def: 1 } as const;
 
-/** Chỉ số trong Quần Hùng: không thấp hơn chỉ số gốc của cấp, phần cộng từ trang bị không quá trần. */
+/** Chỉ số trong Quần Hùng: không thấp hơn chỉ số gốc của cấp, phần cộng từ trang bị không quá trần, không có hiệu ứng bộ. */
 export function capArenaGear(config: FighterConfig, base: FighterConfig): FighterConfig {
   const clamp = (stat: keyof typeof ARENA_GEAR_CAP) =>
     Math.max(base[stat], Math.min(config[stat], Math.round(base[stat] * (1 + ARENA_GEAR_CAP[stat]))));
-  return { ...config, maxHp: clamp("maxHp"), atk: clamp("atk"), def: clamp("def") };
+  const capped = { ...config, maxHp: clamp("maxHp"), atk: clamp("atk"), def: clamp("def") };
+  delete (capped as { gearSet?: unknown }).gearSet;
+  return capped;
 }
 
 /** Đội ra trận Quần Hùng của một hồ sơ: như đội thường, trang bị theo trần ARENA_GEAR_CAP. */

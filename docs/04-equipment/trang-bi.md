@@ -1,6 +1,6 @@
 # Trang bị
 
-> Cập nhật: 19/10/2026
+> Cập nhật: 24/12/2026 (hiệu ứng bộ trong trận, nút mặc đồ tốt nhất)
 > Trạng thái: **IMPLEMENTED**
 
 ## 1. Chín ô trang bị
@@ -46,7 +46,7 @@ Có hai mốc thưởng: **6 món** và **9 món**. Mốc 9 món cộng thêm v�
 - Chỉ số vào trận = (chỉ số gốc của nhân vật + cộng phẳng của các món) × (1 + tổng tỉ lệ thưởng bộ và cộng hưởng), làm tròn.
 - Vũ khí của nghề khác không tính vào số món; nhân vật chính thiếu vũ khí của nghề đang chọn thì chỉ có 8 món.
 
-**Thưởng bộ chốt theo mô phỏng** (Claude chốt theo ủy quyền của Shan, 19/10/2026), chỉ cộng chỉ số:
+**Thưởng bộ chốt theo mô phỏng** (Claude chốt theo ủy quyền của Shan, 19/10/2026), phần cộng chỉ số:
 
 | Bộ | Mốc 6 món | Mốc 9 món (thêm) |
 |---|---|---|
@@ -64,7 +64,33 @@ Có hai mốc thưởng: **6 món** và **9 món**. Mốc 9 món cộng thêm v�
 | ⚡ Lôi | ATK +3%, Máu +3% | ATK +3%, Máu +3% |
 | 🌪️ Phong | ATK +3%, DEF +5% | ATK +3%, DEF +5% |
 
+### Hiệu ứng bộ trong trận
+
+Shan chọn làm ngày 24/12/2026 (phần 3 của đợt nâng cấp); số liệu chờ Shan duyệt. Code: `src/core/battle/gearSetEffects.ts` (số), `src/core/battle/battle.ts` (cách chạy).
+
+| Bộ | Mốc 6 món | Mốc 9 món (thêm) |
+|---|---|---|
+| Cờ Lau | Đổi ô mà ăn nối từ hai bước thì người mặc nhận thêm 4 năng lượng, mỗi lần đổi ô một lần | Người mặc hạ một đối thủ thì mọi đồng đội còn sống nhận 10 năng lượng |
+| Hoa Lư | Vào trận có Khiên 7% máu tối đa, tới khi hết | Lần đầu máu xuống 40% thì nhận Khiên 10% máu tối đa |
+| Đồng Cổ | Cứ lượt ra tay thứ hai của người mặc thì Công +12% trong lượt đó | Công tăng cho mọi đồng đội còn sống, kéo dài 2 lượt |
+
+- Bộ tính theo đồ đang mặc lúc vào trận và giữ nguyên cả trận (`FighterConfig.gearSet`). Trận lưu từ trước không có trường này nên chạy như cũ. Không hiệu ứng nào tung xác suất.
+- Lượt thêm không tính là lượt ra tay của Đồng Cổ. Khiên và Công tăng theo luật chung của [Hiệu ứng](../01-gameplay/hieu-ung.md): cùng loại thì giữ mức mạnh hơn, không cộng dồn, và bị Xua tan xóa.
+- Trấn Ải: mỗi đợt mới tính như vào trận, nên Khiên của Hoa Lư và bộ đếm được đặt lại.
+- **Quần Hùng không có hiệu ứng bộ**, vì chế độ này đã đặt trần cho trang bị (`capArenaGear`).
+- Lúc kích hoạt, thẻ nhân vật hiện tên bộ; năng lượng, Khiên và Công tăng hiện như bình thường.
+
+Mô phỏng 24/12/2026: 3vs3, AI Thường, cấp 25, hai phe đủ chín món Tím cùng hệ, đối thủ không đạt mốc bộ nào, 1.000 trận mỗi ô (sai số khoảng 1,5 điểm). Số là tỉ lệ thắng của phe mặc bộ:
+
+| Bộ | 9 món, chỉ cộng chỉ số (như cũ) | 9 món, thêm hiệu ứng | 6 món, thêm hiệu ứng |
+|---|---:|---:|---:|
+| Cờ Lau | 60% | 68% | 60% |
+| Hoa Lư | 59% | 66% | 57% |
+| Đồng Cổ | 60% | 66% | 57% |
+
 ### Mô phỏng 19/10/2026
+
+Đo trước khi có hiệu ứng bộ trong trận.
 
 3vs3, AI Thường, 300 trận mỗi hệ nhân vật chính × 7 hệ. Mọi nhân vật mặc đủ 9 món cùng hệ với mình (`pnpm sim -- --gear-tier 3 --set coLau`). Số là tỉ lệ thắng trung bình của phe nhân vật chính.
 
@@ -81,7 +107,7 @@ Có hai mốc thưởng: **6 món** và **9 món**. Mốc 9 món cộng thêm v�
 - Trang bị làm trận dài thêm: đồ Cam khoảng 32 lượt mỗi phe, hơi quá mục tiêu 20–30.
 - Bị động Kim **không** mạnh lên khi DEF tăng: Kim từ 58% (không đồ) xuống 55% (đồ Lam), giảm như các hệ khác.
 
-> TODO: có hiệu ứng bộ ngoài chỉ số (ví dụ Khiên đầu trận) hay không; thêm bộ trang bị.
+> TODO: thêm bộ trang bị mới (mỗi bộ cần 16 ảnh).
 
 ## 4. Phẩm theo màu
 
@@ -134,5 +160,6 @@ Mỗi trang bị có một **phẩm**, hiển thị bằng màu khung và tên. 
 
 - Mọi món nằm trong túi đồ của hồ sơ (tối đa **200 món**, kể cả món đang mặc). Ô trang bị của từng nhân vật lưu id món; mỗi món chỉ một người mặc, mặc cho người khác thì tự tháo khỏi người cũ.
 - Món rơi sau trận vào thẳng túi đồ (server quyết định ở `/play`); túi đầy thì món rơi được bán ngay.
+- **Mặc đồ tốt nhất** (Shan chọn 24/12/2026, `src/core/progress/bestGear.ts`, thao tác `{ type: "equipBest", character }`): nút dưới tranh nhân vật ở Doanh Trại tự chọn chín món mạnh nhất cho người đó. Chỉ lấy món chưa ai dùng hoặc đang ở chính người đó. Cách so tính cả hệ, cường hóa, thưởng bộ, cộng hưởng và hiệu ứng bộ; Công nặng hơn Máu một chút, Thủ rất nhẹ, theo [bảng giá trị chỉ số](../03-characters/chi-so-nhan-vat.md#2-cách-đặt-số). Đang mặc tốt nhất rồi thì nút mờ đi.
 - **Bán** món lấy vàng: Trắng 5, Lục 15, Lam 50, Tím 150, Cam 500 (điểm xuất phát).
 - Đội Tianwu chưa mặc đồ; đồ của người chơi là lợi thế khi lên cấp.

@@ -1,3 +1,4 @@
+import { GEAR_SET_EFFECT, type GearSetEffectId } from "./gearSetEffects";
 import { CHASE_PASSIVES, validChaseCount, type ChasePassiveDef, type ChaseEvent, type ChaseAuditEvent } from "./chase";
 // Luồng trận đấu: lượt, người hành động, kỹ năng, áp kết quả bàn cờ lên hai phe.
 // Xem docs/01-gameplay/tran-dau.md, 03-tai-nguyen-cong-thuc.md, 04-hieu-ung.md, 06-nhan-vat-ky-nang.md.
@@ -165,6 +166,13 @@ export type BattleEvent =
       readonly fighter: number;
       readonly effect: EffectKind;
     }
+  /** Hiệu ứng bộ trang bị của một nhân vật vừa kích hoạt. */
+  | {
+      readonly type: "gearSet";
+      readonly side: SideIndex;
+      readonly fighter: number;
+      readonly set: GearSetEffectId;
+    }
   | {
       readonly type: "effectEnd";
       readonly side: SideIndex;
@@ -321,6 +329,7 @@ export function createBattle(config: BattleConfig): {
     winner: null,
   };
   const ctx = new Ctx(state, config.now ?? 0);
+  ctx.openGearSets();
   ctx.beginSideTurn(first);
   return { state, events: ctx.events };
 }
@@ -370,7 +379,7 @@ export function beginWave(
   ctx.emit({ type: "wave", wave: config.wave });
   own.fighters.forEach((f, i) => {
     f.effects = [];
-    delete f.comboReady;delete f.comboOpenedAt;delete f.comboShield;delete f.chaseCounters;
+    delete f.comboReady;delete f.comboOpenedAt;delete f.comboShield;delete f.chaseCounters;delete f.gearSetCount;
     f.spirit = R.SPIRIT_MAX;
     if (
       config.revive.includes(i) &&
@@ -397,6 +406,7 @@ export function beginWave(
   if(state.comboState)state.comboState={...state.comboState,sideTurns:[0,0]};
   state.turn = { ...state.turn, number: 0 };
   state.winner = null;
+  ctx.openGearSets();
   ctx.beginSideTurn(0);
   return { state, events: ctx.events };
 }
@@ -724,6 +734,38 @@ class Ctx {
     return this.state.sides[ref.side].fighters[ref.fighter]!;
   }
 
+  /** Bộ đang đạt ít nhất `pieces` món, nếu đúng là bộ `id`. */
+  private hasGearSet(f: Fighter, id: GearSetEffectId, pieces: 6 | 9): boolean {
+    return f.gearSet?.id === id && f.gearSet.pieces >= pieces;
+  }
+
+  /** Vào trận (hoặc đợt mới): Khiên của bộ Hoa Lư. */
+  openGearSets(): void {
+    for (const side of [0, 1] as const)
+      this.state.sides[side].fighters.forEach((f, i) => {
+        if (isAlive(f) && this.hasGearSet(f, "hoaLu", 6)) this.gearSetShield({ side, fighter: i }, GEAR_SET_EFFECT.hoaLuOpenShield);
+      });
+  }
+
+  private gearSetShield(ref: FighterRef, ratio: number): void {
+    this.emit({ type: "gearSet", ...ref, set: "hoaLu" });
+    this.combo.withoutTriggers(() => this.applyEffect(ref, { kind: "shield", value: Math.round(this.fighter(ref).maxHp * ratio), turns: null }));
+  }
+
+  /** Bộ Đồng Cổ: cứ hai lượt ra tay (không tính lượt thêm) thì vang trống. */
+  private beatDrum(ref: FighterRef): void {
+    const f = this.fighter(ref);
+    if (!this.hasGearSet(f, "dongCo", 6)) return;
+    f.gearSetCount = (f.gearSetCount ?? 0) + 1;
+    if (f.gearSetCount % GEAR_SET_EFFECT.dongCoEvery !== 0) return;
+    this.emit({ type: "gearSet", ...ref, set: "dongCo" });
+    const team = this.hasGearSet(f, "dongCo", 9);
+    this.combo.withoutTriggers(() => {
+      for (const i of team ? aliveIndices(this.state.sides[ref.side]) : [ref.fighter])
+        this.applyEffect({ side: ref.side, fighter: i }, { kind: "atkUp", value: GEAR_SET_EFFECT.dongCoAtk, turns: team ? GEAR_SET_EFFECT.dongCoTeamTurns : 1 });
+    });
+  }
+
   beginSideTurn(side: SideIndex): void {
     const s = this.state;
     const own = s.sides[side];
@@ -870,6 +912,7 @@ class Ctx {
       actor: s.turn.actor,
       extra,
     });
+    if (!extra) this.beatDrum({ side: s.turn.side, fighter: s.turn.actor });
   }
 
   freeWhirl(whirl: Whirl): void {
@@ -1245,6 +1288,10 @@ class Ctx {
       energy += h.amDuong * PASSIVE.loiEnergyPerTile;
     if (fromSkill) energy *= R.SKILL_BOARD_ENERGY;
     if (energy > 0) this.gainEnergy(self, Math.round(energy));
+    if (index === 1 && !fromSkill && this.hasGearSet(actor, "coLau", 6)) {
+      this.emit({ type: "gearSet", ...self, set: "coLau" });
+      this.gainEnergy(self, GEAR_SET_EFFECT.coLauCascadeEnergy);
+    }
 
     // Hồi máu; Y sư: hồi vượt máu tối đa thành Khiên tạm thời.
     if (h.tim > 0) {
@@ -1516,6 +1563,13 @@ class Ctx {
         this.emit({ type: "end", winner: s.winner });
         return lost + absorbed;
       }
+      if (attacker && attacker.side !== ref.side && isAlive(this.fighter(attacker)) && this.hasGearSet(this.fighter(attacker), "coLau", 9)) {
+        this.emit({ type: "gearSet", ...attacker, set: "coLau" });
+        for (const i of aliveIndices(s.sides[attacker.side])) this.gainEnergy({ side: attacker.side, fighter: i }, GEAR_SET_EFFECT.coLauKoEnergy);
+      }
+    } else if (lost > 0 && !f.gearSetCount && this.hasGearSet(f, "hoaLu", 9) && f.hp <= f.maxHp * GEAR_SET_EFFECT.hoaLuGuardBelow) {
+      f.gearSetCount = 1;
+      this.gearSetShield(ref, GEAR_SET_EFFECT.hoaLuGuardShield);
     }
 
     // Hút máu tính trên sát thương vừa gây, gồm phần Khiên đỡ, như hút máu của chiêu.

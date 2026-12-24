@@ -69,7 +69,7 @@ export type InventoryResult =
   | { readonly ok: true; readonly profile: Profile }
   | { readonly ok: false; readonly error: InventoryError };
 
-const isCharacter = (profile: Profile, id: string) =>
+export const isCharacter = (profile: Profile, id: string) =>
   id === "dinhBoLinh" ||
   (Object.hasOwn(profile.companions, id) && !!companionById(id));
 
@@ -103,7 +103,7 @@ export function wearerOf(profile: Profile, itemId: string): string | null {
   return null;
 }
 
-function toSaved(loadout: Loadout): SavedLoadout {
+export function toSaved(loadout: Loadout): SavedLoadout {
   const ids = <K extends string>(rec: Partial<Record<K, GearItem>>) =>
     Object.fromEntries(
       Object.entries(rec).flatMap(([k, v]) =>

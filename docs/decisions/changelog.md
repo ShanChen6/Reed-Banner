@@ -11,6 +11,10 @@
 **Cường hóa tới +10 (Shan duyệt phần 1 và chọn làm tiếp phần 2)**
 - Mốc +5 thưởng thêm 10%, mốc +10 thưởng thêm 20% chỉ số món; giá vàng mỗi cấp giảm từ 50 còn 20; ghép đồ trả lại một nửa số đá của hai món phụ ([Cường hóa trang bị](../04-equipment/cuong-hoa-todo.md)).
 
+**Hiệu ứng bộ trang bị trong trận và nút mặc đồ tốt nhất (phần 3)**
+- Ba bộ Cờ Lau, Hoa Lư, Đồng Cổ có hiệu ứng trong trận ở mốc 6 và 9 món; Quần Hùng không áp dụng ([Trang bị](../04-equipment/trang-bi.md#hiệu-ứng-bộ-trong-trận)).
+- Doanh Trại có nút tự mặc chín món mạnh nhất, không lấy đồ của người khác.
+
 **Máy tính bảng chỉ chơi màn ngang (Shan: "chỉ hỗ trợ hiển thị ngang")**
 - Cầm dọc thì mời xoay máy; điện thoại vẫn cầm dọc. 17 sảnh vừa một màn ở cỡ iPad mini, Surface Pro 10 và iPad Pro 13 ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
 
