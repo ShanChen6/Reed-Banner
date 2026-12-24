@@ -58,13 +58,14 @@ import { mergeCollection, parseFormationCollection, type FormationCollectionStat
 import {
   addXp,
   autoProgress,
+  BREAKTHROUGH_MAX,
+  breakThrough,
+  breakthroughTotalXp,
   buildAide,
   buildCompanion,
   buildMain,
   mainSlotKey,
-  MAX_LEVEL,
   NEW_PROGRESS,
-  totalXpFor,
   UPGRADE_COST,
   BRANCH_COST,
   upgradeSkill,
@@ -450,6 +451,8 @@ export type ProfileAction =
   | { readonly type: "buyItem"; readonly item: ShopItemId; readonly amount: number }
   /** Dùng sách kinh nghiệm cho một tướng đã có. */
   | { readonly type: "useXpBook"; readonly character: string; readonly amount: number }
+  /** Lên một bậc đột phá cho tướng đã đạt cấp tối đa và đủ kinh nghiệm dư. */
+  | { readonly type: "breakThrough"; readonly character: string }
   /** Xóa thư thưởng tự nhận đã đọc trong Hòm thư (id theo autoRewardId). */
   | { readonly type: "deleteMail"; readonly ids: readonly string[] };
 
@@ -480,7 +483,7 @@ function buyItem(profile: Profile, item: ShopItemId, amount: number): ProfileAct
   };
 }
 
-/** Dùng `amount` sách cho một tướng; không dùng quá số cuốn cần để lên cấp tối đa. */
+/** Dùng `amount` sách cho một tướng; không dùng quá số cuốn cần để đủ mọi bậc đột phá. */
 function readXpBooks(profile: Profile, character: string, amount: number): ProfileActionResult {
   const n = Math.floor(amount);
   if (n <= 0 || n > ITEM_STACK_MAX) return { ok: false, error: "invalidItem" };
@@ -488,8 +491,9 @@ function readXpBooks(profile: Profile, character: string, amount: number): Profi
   const have = profile.xpBooks ?? 0;
   if (have < n) return { ok: false, error: "noBooks" };
   const p = progressOf(profile, character);
-  if (p.level >= MAX_LEVEL) return { ok: false, error: "maxLevel" };
-  const used = Math.min(n, Math.ceil(Math.max(0, totalXpFor(MAX_LEVEL) - p.xp) / XP_BOOK_XP));
+  const room = breakthroughTotalXp(BREAKTHROUGH_MAX) - p.xp;
+  if (room <= 0) return { ok: false, error: "maxLevel" };
+  const used = Math.min(n, Math.ceil(room / XP_BOOK_XP));
   const gain = addXp(p, used * XP_BOOK_XP);
   const left = have - used;
   const next: { -readonly [K in keyof Profile]: Profile[K] } = { ...withProgress(profile, character, gain.progress) };
@@ -699,6 +703,12 @@ export function applyProfileAction(
   if (action.type === "enhance") return enhanceItem(profile, action.item, action.to);
   if (action.type === "buyItem") return buyItem(profile, action.item, action.amount);
   if (action.type === "useXpBook") return readXpBooks(profile, action.character, action.amount);
+  if (action.type === "breakThrough") {
+    const { character } = action;
+    if (character !== MAIN_ID && (!companionById(character) || !ownsCompanion(profile, character))) return { ok: false, error: "notOwned" };
+    const r = breakThrough(progressOf(profile, character));
+    return r.ok ? { ok: true, profile: withProgress(profile, character, r.progress) } : r;
+  }
   // Còn lại là nâng kỹ năng: mọi nhân vật nâng theo ô.
   if (action.type !== "upgrade") return { ok: false, error: "invalidItem" };
   const isMain = action.character === MAIN_ID;
@@ -805,6 +815,7 @@ export function parseProfileAction(x: unknown): ProfileAction | null {
     return { type: a.type, character: a.character, item: a.item };
   }
   if (a.type === "equipBest") return { type: "equipBest", character: a.character };
+  if (a.type === "breakThrough") return { type: "breakThrough", character: a.character };
   if (a.type === "buyCompanion")
     return { type: "buyCompanion", character: a.character };
   if (a.type === "upgrade" && typeof a.key === "string") {

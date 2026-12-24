@@ -15,6 +15,9 @@
 - Ba bộ Cờ Lau, Hoa Lư, Đồng Cổ có hiệu ứng trong trận ở mốc 6 và 9 món; Quần Hùng không áp dụng ([Trang bị](../04-equipment/trang-bi.md#hiệu-ứng-bộ-trong-trận)).
 - Doanh Trại có nút tự mặc chín món mạnh nhất, không lấy đồ của người khác.
 
+**Đột phá năm bậc sau cấp 30 (phần 4)**
+- Kinh nghiệm dư sau cấp 30 đổi được năm bậc đột phá, mỗi bậc thêm chỉ số bằng một cấp và điểm kỹ năng; đủ năm bậc thì nâng hết được sáu ô. Sách kinh nghiệm dùng được sau cấp 30. Phá Doanh không tính phần chỉ số này ([Tiến trình mục 1.2](../01-gameplay/tien-trinh-kinh-te.md#12-đột-phá-sau-cấp-30-24122026)).
+
 **Máy tính bảng chỉ chơi màn ngang (Shan: "chỉ hỗ trợ hiển thị ngang")**
 - Cầm dọc thì mời xoay máy; điện thoại vẫn cầm dọc. 17 sảnh vừa một màn ở cỡ iPad mini, Surface Pro 10 và iPad Pro 13 ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
 

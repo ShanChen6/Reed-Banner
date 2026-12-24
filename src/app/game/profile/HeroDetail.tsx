@@ -12,6 +12,11 @@ import { StatExplained, StatList } from "./stats";
 import { useMemo, useState } from "react";
 import {
   bestGearChanges,
+  BREAKTHROUGH_MAX,
+  BREAKTHROUGH_POINTS,
+  breakthroughOf,
+  breakthroughTotalXp,
+  breakthroughXp,
   characterSkills,
   equippedItems,
   getGearSet,
@@ -23,6 +28,7 @@ import {
   MAX_LEVEL,
   PROFESSION_COMBO,
   progressOf,
+  withProgress,
   scaleSkill,
   SKILL_LEVEL_BONUS,
   SKILL_MAX_LEVEL,
@@ -152,7 +158,8 @@ export default function HeroDetail({
           </div>
         )}
         <h2 className="barracks-title mr-1 min-w-0 font-serif text-2xl font-bold break-words sm:text-[1.7rem]">{name}</h2>
-        <span className="barracks-pill">Cấp {progress.level}</span>
+        {/* Điện thoại và máy tính bảng thì hàng tên chật: bậc đột phá xem ở thanh kinh nghiệm. */}
+        <span className="barracks-pill"><span>Cấp {progress.level}{breakthroughOf(progress) > 0 && <span className="max-xl:hidden tab-land:hidden">, đột phá {breakthroughOf(progress)}</span>}</span></span>
         {/* Hệ và nghề của thủ lĩnh đổi ngay ở dòng tên (Shan 23/12/2026); tướng khác thì cố định. */}
         {id === MAIN_ID ? (
           <>
@@ -165,11 +172,11 @@ export default function HeroDetail({
           <>
             <span className="barracks-pill">
               <ElementIcon element={fighter.element} className="size-4" />{" "}
-              <span className="max-sm:sr-only">{ELEMENT_NAME[fighter.element]}</span>
+              <span className="max-sm:sr-only tab-land:max-[1199px]:sr-only">{ELEMENT_NAME[fighter.element]}</span>
             </span>
             <span className="barracks-pill">
               <ProfessionIcon profession={fighter.profession} className="size-4" />{" "}
-              <span className="max-sm:sr-only">{PROFESSION_NAME[fighter.profession]}</span>
+              <span className="max-sm:sr-only tab-land:max-[1199px]:sr-only">{PROFESSION_NAME[fighter.profession]}</span>
             </span>
           </>
         )}
@@ -292,13 +299,13 @@ function TeamControl({
   if (profile.team.includes(id))
     return (
       <span className="barracks-pill is-team is-gold">
-        <TeamGlyph className="size-4" /> Đang trong đội hình
+        <TeamGlyph className="size-4" /> <span>Đang trong đội<span className="tab-land:hidden"> hình</span></span>
       </span>
     );
   if (open !== id)
     return (
       <button type="button" disabled={busy} onClick={() => setOpen(id)} className="barracks-pill is-team is-add disabled:opacity-50">
-        <PlusGlyph className="size-4" /> Thêm vào đội hình
+        <PlusGlyph className="size-4" /> <span>Thêm vào đội<span className="tab-land:hidden"> hình</span></span>
       </button>
     );
   // Đội 3vs3 luôn đủ 2 nhân vật kèm, nên thêm người là thay một người đang ra trận.
@@ -425,40 +432,92 @@ function Meter({ label, value, max, text }: { label: string; value: number; max:
 }
 
 /**
- * Dùng sách kinh nghiệm (mua ở Cửa Hàng) cho tướng đang xem: một cuốn, đủ để lên cấp kế, hoặc mười cuốn. Server không
- * tiêu quá số cuốn cần để tới cấp tối đa.
+ * Nút dùng sách kinh nghiệm cho một tướng: một cuốn, đủ để lên cấp kế (hoặc đủ bậc đột phá kế), hoặc mười cuốn; hết sách thì
+ * dẫn sang Cửa Hàng. Server không tiêu quá số cuốn cần để đủ mọi bậc đột phá.
  */
-export function XpBooks({ profile, id, busy, onAction }: { profile: Profile; id: string; busy: boolean; onAction: (a: ProfileAction) => Promise<string | null> }) {
+function BookButtons({ profile, id, busy, onAction, short }: {
+  profile: Profile;
+  id: string;
+  busy: boolean;
+  onAction: (a: ProfileAction) => Promise<string | null>;
+  /** Hàng đã ghi rõ bậc kế thì nút chỉ ghi số cuốn, để vừa một hàng. */
+  short?: boolean;
+}) {
   const { play: playSound } = useAudio();
   const have = profile.xpBooks ?? 0;
   const p = progressOf(profile, id);
-  if (p.level >= MAX_LEVEL) return null;
-  const toNext = Math.max(1, Math.ceil((totalXpFor(p.level + 1) - p.xp) / XP_BOOK_XP));
+  const maxed = p.level >= MAX_LEVEL;
+  // Bậc đột phá đầu tiên mà kinh nghiệm chưa đủ (có thể đã đủ vài bậc nhưng chưa bấm).
+  let tier = 1;
+  while (tier < BREAKTHROUGH_MAX && p.xp >= breakthroughTotalXp(tier)) tier++;
+  const target = maxed ? breakthroughTotalXp(tier) : totalXpFor(p.level + 1);
+  const toNext = Math.max(1, Math.ceil((target - p.xp) / XP_BOOK_XP));
   // Đủ sách để lên cấp kế và server nhận lệnh: `ui.levelup`.
   const spendBooks = async (n: number) => {
-    if ((await onAction({ type: "useXpBook", character: id, amount: n })) === null && n >= toNext) playSound("ui.levelup");
+    if ((await onAction({ type: "useXpBook", character: id, amount: n })) === null && n >= toNext && !maxed) playSound("ui.levelup");
   };
-  const packs = [...new Set([1, toNext, 10])].filter((n) => n <= Math.max(have, 1)).sort((a, b) => a - b);
+  if (have <= 0) return <SceneLink scene="SHOP" className="barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 leading-9 whitespace-nowrap">{maxed ? "Mua sách" : "Mua ở Cửa Hàng"}</SceneLink>;
+  const packs = [...new Set(maxed ? [1, toNext] : [1, toNext, 10])].filter((n) => n <= have).sort((a, b) => a - b);
+  return packs.map((n) => (
+    <button
+      key={n}
+      type="button"
+      disabled={busy}
+      onClick={() => void spendBooks(n)}
+      className="barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 whitespace-nowrap disabled:opacity-45"
+    >
+      {n !== toNext || n === 1 ? `Dùng ${n}` : short ? `Dùng đủ ${n}` : `Dùng ${n} (${maxed ? `đủ bậc ${tier}` : `lên cấp ${p.level + 1}`})`}
+    </button>
+  ));
+}
+
+/** Ô dùng sách kinh nghiệm (mua ở Cửa Hàng) cho một tướng. */
+export function XpBooks(props: { profile: Profile; id: string; busy: boolean; onAction: (a: ProfileAction) => Promise<string | null> }) {
   return (
     <div className="barracks-inset flex flex-wrap items-center gap-2 rounded-lg px-2.5 py-2 text-sm">
       <ItemIcon id="xpBook" className="size-8 shrink-0" />
-      <span className="min-w-0 flex-1">
-        Sách kinh nghiệm: <b className="tabular-nums text-title-on-wood">{have}</b>, mỗi cuốn +{XP_BOOK_XP}
+      <span className="min-w-36 flex-1">
+        Sách kinh nghiệm: <b className="tabular-nums text-title-on-wood">{props.profile.xpBooks ?? 0}</b>, mỗi cuốn +{XP_BOOK_XP}
       </span>
-      {have > 0 ? (
-        packs.map((n) => (
-          <button
-            key={n}
-            type="button"
-            disabled={busy || n > have}
-            onClick={() => void spendBooks(n)}
-            className="barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 whitespace-nowrap disabled:opacity-45"
-          >
-            {n === toNext && n !== 1 ? `Dùng ${n} (lên cấp ${p.level + 1})` : `Dùng ${n}`}
-          </button>
-        ))
+      <BookButtons {...props} />
+    </div>
+  );
+}
+
+/**
+ * Bậc đột phá kế tiếp của tướng đã đạt cấp tối đa: chỉ số và điểm kỹ năng sẽ nhận. Đủ kinh nghiệm dư thì có nút đột phá, chưa
+ * đủ thì chỗ đó là nút dùng sách, nên cao bằng ô sách của tướng dưới cấp tối đa.
+ */
+function Breakthrough({ profile, id, bare, busy, onAction }: { profile: Profile; id: string; bare: FighterConfig; busy: boolean; onAction: (a: ProfileAction) => Promise<string | null> }) {
+  const { play: playSound } = useAudio();
+  const p = progressOf(profile, id);
+  const xp = breakthroughXp(p);
+  if (!xp) return null;
+  const tier = breakthroughOf(p);
+  const next = fighterOf(withProgress(profile, id, { ...p, breakthrough: tier + 1 }), id, false);
+  const gains = (["maxHp", "atk", "def"] as const).filter((stat) => next[stat] > bare[stat]).map((stat) => `${STAT_NAME[stat]} +${next[stat] - bare[stat]}`);
+  const ready = xp.have >= xp.need;
+  return (
+    <div className="barracks-inset flex flex-wrap items-center justify-end gap-2 rounded-lg px-2.5 py-2 text-sm">
+      <span className={`min-w-36 flex-1 ${ready ? "" : "max-sm:basis-full"}`}>
+        <b className="text-title-on-wood">Bậc {tier + 1}:</b> {gains.join(", ")}, {BREAKTHROUGH_POINTS[tier]} điểm kỹ năng
+      </span>
+      {ready ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void onAction({ type: "breakThrough", character: id }).then((e) => { if (e === null) playSound("ui.levelup"); })}
+          className="barracks-btn is-action min-h-9 pointer-coarse:min-h-11 rounded-lg px-4 whitespace-nowrap disabled:opacity-45"
+        >
+          Đột phá
+        </button>
       ) : (
-        <SceneLink scene="SHOP" className="barracks-btn min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 leading-9">Mua ở Cửa Hàng</SceneLink>
+        <>
+          <span className="flex items-center gap-1 tabular-nums" title="Sách kinh nghiệm">
+            <ItemIcon id="xpBook" className="size-7 shrink-0" /> <span className="sr-only">Sách kinh nghiệm:</span> {profile.xpBooks ?? 0}
+          </span>
+          <BookButtons profile={profile} id={id} busy={busy} onAction={onAction} short />
+        </>
       )}
     </div>
   );
@@ -484,15 +543,22 @@ function Overview({
 }) {
   const p = progressOf(profile, id);
   const maxed = p.level >= MAX_LEVEL;
-  const xpMax = maxed ? 1 : xpToNext(p.level);
-  const xpNow = maxed ? 1 : p.xp - totalXpFor(p.level);
+  const tierXp = breakthroughXp(p);
+  const done = maxed && !tierXp;
+  const xpMax = tierXp?.need ?? (maxed ? 1 : xpToNext(p.level));
+  const xpNow = tierXp ? Math.min(tierXp.have, tierXp.need) : maxed ? 1 : p.xp - totalXpFor(p.level);
   const base = id === MAIN_ID ? mainCharacter(fighter.element, fighter.profession) : companionById(id);
   const apt = base ? aptitudesOf(base) : null;
   const signature = characterSkills(fighter.profession, fighter.element, id).find((d) => d.slot === 4);
   return (
     <div className="flex flex-col gap-3 tab-land:gap-2">
-      <Meter label="Kinh nghiệm" value={xpNow} max={xpMax} text={maxed ? "Cấp tối đa" : `${xpNow} / ${xpMax}`} />
-      <XpBooks profile={profile} id={id} busy={busy} onAction={onAction} />
+      <Meter
+        label={maxed ? `Đột phá ${breakthroughOf(p)}/${BREAKTHROUGH_MAX}` : "Kinh nghiệm"}
+        value={xpNow}
+        max={xpMax}
+        text={done ? "Tối đa" : `${xpNow} / ${xpMax}`}
+      />
+      {maxed ? <Breakthrough profile={profile} id={id} bare={bare} busy={busy} onAction={onAction} /> : <XpBooks profile={profile} id={id} busy={busy} onAction={onAction} />}
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(9.75rem,auto)]">
         <StatRadar fighter={fighter}>
           <div className="mt-1 flex justify-center gap-2">
@@ -507,11 +573,11 @@ function Overview({
       {signature && (
         <section aria-label="Chiêu làm nên tên tuổi" className="tab-land:[@media(max-height:799px)]:hidden">
           {/* Màn máy tính thấp chỉ còn chỗ cho một dòng: tên chiêu, phần mô tả đọc ở tab Kỹ năng. */}
-          <p className={`hidden items-center gap-2 text-sm ${maxed ? "xl:[@media(max-height:879px)]:flex" : "xl:[@media(max-height:929px)]:flex"}`}>
+          <p className={`hidden items-center gap-2 text-sm ${done ? "xl:[@media(max-height:879px)]:flex" : "xl:[@media(max-height:929px)]:flex"}`}>
             <SkillIcon def={signature} className="size-6 shrink-0" />
             <span className="min-w-0">Chiêu làm nên tên tuổi: <b className="font-serif text-title-on-wood">{signature.name}</b></span>
           </p>
-          <div className={maxed ? "xl:[@media(max-height:879px)]:hidden" : "xl:[@media(max-height:929px)]:hidden"}>
+          <div className={done ? "xl:[@media(max-height:879px)]:hidden" : "xl:[@media(max-height:929px)]:hidden"}>
             <h3 className="mb-1.5 text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Chiêu làm nên tên tuổi</h3>
             <ul className="text-sm"><ActiveSkillCard def={signature} atk={fighter.atk} dim={p.level < MAIN_SLOT_UNLOCK[4]!} /></ul>
           </div>
@@ -594,7 +660,7 @@ function Skills({
       <p className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[var(--on-wood-soft)]">
           Mỗi cấp kỹ năng tăng {Math.round(SKILL_LEVEL_BONUS * 100)}% sát thương, hồi máu và hiệu ứng của chiêu; cấp {SKILL_MAX_LEVEL} giảm thêm{" "}
-          {Math.round(SKILL_MAX_LEVEL_DISCOUNT * 100)}% năng lượng. Nâng theo ô (đổi nghề, hệ vẫn giữ); lên cấp tướng nhận 1 điểm. Số trong ngoặc là sát thương trước khi trừ Thủ của đối thủ.
+          {Math.round(SKILL_MAX_LEVEL_DISCOUNT * 100)}% năng lượng. Nâng theo ô (đổi nghề, hệ vẫn giữ); lên cấp hoặc đột phá thì nhận thêm điểm. Số trong ngoặc là sát thương trước khi trừ Thủ của đối thủ.
         </span>
         <span className="barracks-pill">Điểm kỹ năng: {p.skillPoints}</span>
       </p>

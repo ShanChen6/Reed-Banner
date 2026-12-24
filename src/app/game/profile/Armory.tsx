@@ -13,7 +13,8 @@ import {
   GEAR_SLOTS,
   itemStat,
   MAIN_ID,
-  MAX_LEVEL,
+  BREAKTHROUGH_MAX,
+  breakthroughTotalXp,
   mergeCost,
   mergeStoneRefund,
   progressOf,
@@ -473,8 +474,8 @@ function GoodPanel({
               ))}
             </Select>
           </label>
-          {progressOf(profile, reader).level >= MAX_LEVEL ? (
-            <p className="text-sm text-[var(--on-wood-soft)]">{nameOf(reader)} đã đạt cấp tối đa.</p>
+          {progressOf(profile, reader).xp >= breakthroughTotalXp(BREAKTHROUGH_MAX) ? (
+            <p className="text-sm text-[var(--on-wood-soft)]">{nameOf(reader)} đã đủ kinh nghiệm cho mọi bậc đột phá.</p>
           ) : (
             <XpBooks profile={profile} id={reader} busy={busy} onAction={onAction} />
           )}

@@ -58,7 +58,7 @@ Chạy lại: `pnpm sim -- --roster`, `pnpm sim -- --mission west`, `pnpm sim --
 
 ## 4. Bảng chỉ số cấp 1
 
-Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tests/core/battle/hero-stats.test.ts` kiểm bảng này khớp với code.
+Máu, Công, Thủ tăng 3% mỗi cấp trên 1 và mỗi bậc [đột phá](../01-gameplay/tien-trinh-kinh-te.md#12-đột-phá-sau-cấp-30-24122026). Ô trống là không có. `tests/core/battle/hero-stats.test.ts` kiểm bảng này khớp với code.
 
 ### Đinh Bộ Lĩnh và tùy tướng của sứ quân, theo nghề
 

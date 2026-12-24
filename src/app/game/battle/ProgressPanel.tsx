@@ -39,6 +39,7 @@ export const PROFILE_ERROR: Record<
   notEnoughStones: "Không đủ Đá Cường Hóa. Mua thêm ở Cửa Hàng hoặc leo tháp.",
   maxEnhance: "Món này đã cường hóa tối đa.",
   stackFull: "Đã giữ tối đa món loại này.",
+  notEnoughXp: "Chưa đủ kinh nghiệm để đột phá.",
   noBooks: "Không đủ sách kinh nghiệm. Mua thêm ở Cửa Hàng.",
   notEnoughPoints: "Không đủ điểm kỹ năng",
   locked: "Chưa mở khóa",
