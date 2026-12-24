@@ -252,6 +252,25 @@ test.describe("tài khoản đã đăng nhập", () => {
     expectClean(problems);
   });
 
+  test("Doanh Trại: bảy chỉ số, hộp Giải nghĩa và So sánh hai tướng", async ({ page }) => {
+    await page.goto("/game/profile");
+    // Điện thoại hiện danh sách trước, chạm thẻ mới mở chi tiết.
+    const compare = page.getByRole("button", { name: "So sánh", exact: true });
+    const list = page.locator(".ui-pick-card").first();
+    await expect(compare.or(list).first()).toBeVisible();
+    if (!(await compare.isVisible())) await list.click();
+    await page.getByRole("button", { name: "Giải nghĩa", exact: true }).click();
+    const explain = page.getByRole("dialog", { name: /^Chỉ số của/ });
+    for (const name of ["Máu", "Công", "Thủ", "Xuyên thủ", "Hút máu", "Sức hồi phục", "Kháng khống chế"])
+      await expect(explain.getByText(name, { exact: true })).toBeVisible();
+    await explain.getByRole("button", { name: "Đóng" }).click();
+    await compare.click();
+    const dialog = page.getByRole("dialog", { name: "So sánh tướng" });
+    await expect(dialog.getByRole("row")).toHaveCount(8);
+    await dialog.getByRole("button", { name: "Gốc cấp 1" }).click();
+    await expect(dialog.getByText("Cấp 1", { exact: false }).first()).toBeVisible();
+  });
+
   test("Giao Tranh online tạo được trận trên máy chủ", async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto("/game/play");

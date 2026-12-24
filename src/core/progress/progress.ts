@@ -18,7 +18,7 @@ import {
   type Profession,
   type SideIndex,
 } from "../battle";
-import { BASE_STATS, mainCharacter } from "../roster";
+import { mainCharacter } from "../roster";
 
 export const MAX_LEVEL = 30;
 
@@ -185,17 +185,16 @@ export function buyBranch(
   };
 }
 
+/** `f` mang chỉ số gốc cấp 1 của chính người đó; không truyền vào người đã dựng theo cấp. */
 function scaleStats(f: FighterConfig, level: number): FighterConfig {
-  // Nhân vật đặc biệt có chỉ số nền riêng, không theo bảng nghề.
-  const base = f.special ? f : BASE_STATS[f.profession];
   const lv = Math.min(MAX_LEVEL, Math.max(1, level));
   const m = 1 + STAT_GROWTH * (lv - 1);
   return {
     ...f,
     level: lv,
-    maxHp: Math.round(base.maxHp * m),
-    atk: Math.round(base.atk * m),
-    def: Math.round(base.def * m),
+    maxHp: Math.round(f.maxHp * m),
+    atk: Math.round(f.atk * m),
+    def: Math.round(f.def * m),
   };
 }
 

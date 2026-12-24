@@ -395,6 +395,7 @@ export const MODE_GUIDES: Readonly<Record<GuideScene, ModeGuide>> = {
       "Mục tiêu mỗi trận khác nhau và ghi rõ ở màn chuẩn bị: có trận phải hạ hết đối thủ, có trận chỉ cần trụ đủ số lượt, có trận trùm chỉ cần đẩy xuống mức máu ghi sẵn, trận công thành đánh qua nhiều giai đoạn.",
       "Trận nhiều giai đoạn giữ giai đoạn đã qua: thua ở giai đoạn sau thì đánh lại từ giai đoạn ấy, máu trùm đã mất không hồi lại.",
       "Lương mang từ trận này sang trận sau, từ 20 đến 100 và bắt đầu ở 60. Ở màn chuẩn bị trận, 3 vàng đổi được 1 lương.",
+      "Mỗi tướng có chỉ số riêng, kể cả hai người cùng nghề. Vào Doanh Trại, bấm Giải nghĩa để biết từng chỉ số làm gì, bấm So sánh để đặt hai tướng cạnh nhau.",
       "Nhiệm vụ sự kiện và ngoại giao không trừ lương, không tính lượt.",
       "Mỗi đoạn lời kể có nhãn nguồn: sử ghi, dựng lại, còn tranh cãi hoặc hư cấu. Cảnh game sáng tác đều ghi rõ là hư cấu.",
       "Bình Loạn không có bảng công trạng, bạn chơi theo nhịp của mình.",

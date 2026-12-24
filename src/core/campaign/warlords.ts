@@ -5,7 +5,7 @@
 // Thoại là lời game sáng tác cho trận Đánh trùm (chỉ 6 sứ quân bị đánh dẹp dùng, raids.ts), không phải lời nhân vật
 // lịch sử.
 
-import { BASE_STATS, companionById } from "../roster";
+import { companionById, PROFESSION_STATS } from "../roster";
 import {
   professionSkills,
   signatureOf,
@@ -413,7 +413,7 @@ export function encounterFighter(
     name: foe.name,
     element: foe.element,
     profession: foe.profession,
-    ...BASE_STATS[foe.profession],
+    ...PROFESSION_STATS[foe.profession],
     skills: professionSkills(foe.profession).map((s) => s.id),
   };
   return leveledFoe(base, level);

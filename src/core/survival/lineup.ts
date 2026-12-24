@@ -498,6 +498,7 @@ export function applySurvivalLeaderBuild(
     maxHp: rebuilt.maxHp,
     atk: rebuilt.atk,
     def: rebuilt.def,
+    extras: rebuilt.extras,
     skills: rebuilt.skills,
     skillLevels: rebuilt.skillLevels,
     ...(rebuilt.comboPassive

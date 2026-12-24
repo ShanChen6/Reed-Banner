@@ -158,6 +158,13 @@ export type BattleEvent =
       readonly fighter: number;
       readonly effect: EffectKind;
     }
+  /** Kháng khống chế gạt được Đóng băng hoặc Câm lặng. */
+  | {
+      readonly type: "resist";
+      readonly side: SideIndex;
+      readonly fighter: number;
+      readonly effect: EffectKind;
+    }
   | {
       readonly type: "effectEnd";
       readonly side: SideIndex;
@@ -639,9 +646,18 @@ function anyPassiveOn(side: Side, element: Fighter["element"]): boolean {
   return passiveOn(side, side.fighters[side.leader]!, element);
 }
 
-/** Gộp hai tỉ lệ xuyên giáp: phần DEF còn lại nhân với nhau. */
-function combinePierce(a: number, b: number): number {
-  return 1 - (1 - a) * (1 - b);
+/** Các nguồn xuyên thủ nhân dồn, không cộng thẳng: 20% và 25% là 40%. */
+export function combinePierce(...parts: readonly number[]): number {
+  return 1 - parts.reduce((left, p) => left * (1 - p), 1);
+}
+
+/** Hệ số của mọi lượng máu do người này hồi cho mình và đồng đội (Sức hồi phục). */
+export function healPower(healer: Pick<Fighter, "extras">): number {
+  return 1 + (healer.extras?.healing ?? 0);
+}
+
+function healedBy(healer: Pick<Fighter, "extras">, amount: number): number {
+  return Math.round(amount * healPower(healer));
 }
 
 export function effectiveAtk(f: Fighter, experiment?: R.SpiritExperiment): number {
@@ -680,8 +696,8 @@ class Ctx {
   ) { this.combo = new ComboEngine(state, e => this.emit(e.type==='combo'?{...e,turn:state.turn.number}:e), (p,source,target) => {
       const caster=this.fighter(source);const receiver=this.fighter(target);
       switch(p.effect){
-        case 'damage': this.damage(target,Math.round(p.value*effectiveAtk(caster,state.experimentalSpirit)*R.MORALE_DAMAGE[R.moraleOf(state.sides[source.side].food)]*elementMultiplier(p.element ?? caster.element,receiver.element)*R.defenseMultiplier(effectiveDef(state.sides[target.side],receiver,state.experimentalSpirit),0)),"skill",source);break;
-        case 'heal':this.heal(target,Math.round(receiver.maxHp*p.value),false,true);break;
+        case 'damage': this.damage(target,Math.round(p.value*effectiveAtk(caster,state.experimentalSpirit)*R.MORALE_DAMAGE[R.moraleOf(state.sides[source.side].food)]*elementMultiplier(p.element ?? caster.element,receiver.element)*R.defenseMultiplier(effectiveDef(state.sides[target.side],receiver,state.experimentalSpirit),caster.extras?.pierce ?? 0)),"skill",source);break;
+        case 'heal':this.heal(target,healedBy(caster,receiver.maxHp*p.value),false,true);break;
         case 'shield':this.applyEffect(target,{kind:'shield',value:Math.round(receiver.maxHp*p.value),turns:p.shieldTurns === undefined ? 2 : p.shieldTurns});break;
         case 'armor':this.applyEffect(target,{kind:'defDown',value:p.value,turns:1});break;
         case 'drain':this.gainEnergy(target,-p.value);break;
@@ -840,7 +856,7 @@ class Ctx {
       const used = f.chaseCounters?.[id] ?? 0;
       if (used >= p.turnEnd.quota || f.hp >= f.maxHp || f.hp / f.maxHp > p.turnEnd.hpBelow) continue;
       const before = f.hp;
-      this.combo.withoutTriggers(() => this.heal(ref, Math.round(f.maxHp * p.value)));
+      this.combo.withoutTriggers(() => this.heal(ref, healedBy(f, f.maxHp * p.value)));
       if (f.hp > before) f.chaseCounters = { ...f.chaseCounters, [id]: used + 1 };
     }
   }
@@ -928,6 +944,7 @@ class Ctx {
             const pierce = combinePierce(
               step.pierce ?? 0,
               kim ? PASSIVE.kimPierce : 0,
+              caster.extras?.pierce ?? 0,
             );
             const amount = Math.round(
               step.atk *
@@ -952,7 +969,7 @@ class Ctx {
             );
             hpDamage ||= target.hp < hpBefore;
             if (step.lifesteal && dealt > 0)
-              this.heal(self, Math.round(dealt * step.lifesteal));
+              this.heal(self, healedBy(caster, dealt * step.lifesteal));
             if (
               thuy &&
               isAlive(target) &&
@@ -1001,7 +1018,7 @@ class Ctx {
             if (step.effect === "taunt" && isDuel(s)) continue;
             if (step.chance !== undefined && !this.roll(step.chance)) continue;
             const value = step.ofMaxHp
-              ? Math.round(f.maxHp * step.value)
+              ? step.effect === "regen" ? healedBy(caster, f.maxHp * step.value) : Math.round(f.maxHp * step.value)
               : step.ofAtk
                 ? Math.max(1, Math.round(caster.atk * step.value))
                 : step.value;
@@ -1015,7 +1032,7 @@ class Ctx {
           break;
         case "heal":
           for (const r of recipients(step.to))
-            this.heal(r, Math.round(this.fighter(r).maxHp * step.ratio), false, true);
+            this.heal(r, healedBy(caster, this.fighter(r).maxHp * step.ratio), false, true);
           break;
         case "cleanse":
           for (const r of recipients(step.to)) this.strip(r, NEGATIVE_EFFECTS);
@@ -1105,7 +1122,7 @@ class Ctx {
         case "moc":
           this.applyEffect(r, {
             kind: "regen",
-            value: Math.round(f.maxHp * MARK.regenMaxHp),
+            value: healedBy(caster, f.maxHp * MARK.regenMaxHp),
             turns: enhanced ? MARK.regenTurnsEnhanced : 1,
           });
           break;
@@ -1146,6 +1163,16 @@ class Ctx {
     return this.withBoardRng((rng) => rng.next() < chance);
   }
 
+  /** Kháng khống chế: gạt được thì hiệu ứng không bám. Đang miễn băng thì không cần thử, người không có chỉ số thì không tốn luồng ngẫu nhiên. */
+  private resists(ref: FighterRef, effect: "freeze" | "silence"): boolean {
+    const f = this.fighter(ref);
+    const tenacity = f.extras?.tenacity ?? 0;
+    if (tenacity <= 0 || (effect === "freeze" && findEffect(f.effects, "freezeImmune"))) return false;
+    if (!this.roll(tenacity)) return false;
+    this.emit({ type: "resist", ...ref, effect });
+    return true;
+  }
+
   private applyEffect(ref: FighterRef, effect: Effect, alreadyScaled = false): void {
     // Công trình chỉ bị Phá giáp; mọi hiệu ứng khác (khiên, khống chế, độc, thiêu…) không bám.
     if (this.fighter(ref).structure && effect.kind !== "defDown") return;
@@ -1161,6 +1188,7 @@ class Ctx {
       if (value <= 0) return;
       effect = { ...effect, value };
     }
+    if ((effect.kind === "freeze" || effect.kind === "silence") && this.resists(ref, effect.kind)) return;
     const priorEffect = findEffect(this.fighter(ref).effects, effect.kind);
     const changed = !priorEffect || effect.value > priorEffect.value || (effect.turns ?? Infinity) > (priorEffect.turns ?? Infinity);
     if (addEffect(this.fighter(ref).effects, effect)) {
@@ -1221,9 +1249,7 @@ class Ctx {
     // Hồi máu; Y sư: hồi vượt máu tối đa thành Khiên tạm thời.
     if (h.tim > 0) {
       const ySu = intrinsicProfession(actor) === "ySu";
-      const amount = Math.round(
-        actor.maxHp * R.HEAL_PER_TILE_RATIO * h.tim * (ySu ? R.HEAL_Y_SU : 1),
-      );
+      const amount = healedBy(actor, actor.maxHp * R.HEAL_PER_TILE_RATIO * h.tim * (ySu ? R.HEAL_Y_SU : 1));
       this.heal(self, amount, ySu);
     }
     for (let k = 0; k < count("tim", "weak"); k++) {
@@ -1233,14 +1259,14 @@ class Ctx {
       );
       this.heal(
         { side: sideIdx, fighter: lowest },
-        Math.round(own.fighters[lowest]!.maxHp * R.HEAL_TIM_BAC_RATIO),
+        healedBy(actor, own.fighters[lowest]!.maxHp * R.HEAL_TIM_BAC_RATIO),
       );
     }
     for (let k = 0; k < count("tim", "strong"); k++) {
       for (const i of aliveIndices(own)) {
         this.heal(
           { side: sideIdx, fighter: i },
-          Math.round(own.fighters[i]!.maxHp * R.HEAL_TIM_VANG_RATIO),
+          healedBy(actor, own.fighters[i]!.maxHp * R.HEAL_TIM_VANG_RATIO),
         );
       }
     }
@@ -1280,7 +1306,7 @@ class Ctx {
         intrinsicProfession(actor) === "tuongSi" && bigSword ? R.TUONG_SI_BONUS : 1;
       const kimOn = passiveOn(own, actor, "kim");
       const hoa = (passiveOn(own, actor, "hoa") ? 1 + PASSIVE.hoaDamage : 1) * (kimOn ? 1 + PASSIVE.kimDamage : 1);
-      const pierce = kimOn ? PASSIVE.kimPierce : 0;
+      const pierce = combinePierce(kimOn ? PASSIVE.kimPierce : 0, actor.extras?.pierce ?? 0);
       const amount = Math.round(
         effectiveAtk(actor, s.experimentalSpirit) *
           units *
@@ -1395,7 +1421,7 @@ class Ctx {
             { side, fighter: i },
             {
               kind: "regen",
-              value: Math.round(f.maxHp * PASSIVE.mocTeamRegen),
+              value: healedBy(leader, f.maxHp * PASSIVE.mocTeamRegen),
               turns,
             },
           );
@@ -1490,6 +1516,13 @@ class Ctx {
         this.emit({ type: "end", winner: s.winner });
         return lost + absorbed;
       }
+    }
+
+    // Hút máu tính trên sát thương vừa gây, gồm phần Khiên đỡ, như hút máu của chiêu.
+    if (attacker && attacker.side !== ref.side && (source === "skill" || source === "sword")) {
+      const striker = this.fighter(attacker);
+      const drained = (lost + absorbed) * (striker.extras?.lifesteal ?? 0);
+      if (drained > 0) this.heal(attacker, healedBy(striker, drained));
     }
 
     const reflect = findEffect(f.effects, "reflect");

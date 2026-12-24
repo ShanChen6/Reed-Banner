@@ -34,9 +34,9 @@ import { BAG_ITEMS } from "../items/catalog";
 import { gearArtSrc, GearIcon, GearActionIcon } from "../art/gear";
 import { gearText, PROFESSION_NAME, SLOT_NAME, TIER_CLASS } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
-import { fighterOf, STAT_NAME, XpBooks } from "./HeroDetail";
+import { STAT_NAME, XpBooks } from "./HeroDetail";
 import { ShopGlyph } from "./glyphs";
-import { nameOf, ownedIds } from "./roster";
+import { fighterOf, nameOf, ownedIds } from "./roster";
 
 type Shelf = "all" | "weapon" | "armor" | "jewelry";
 const SHELVES: readonly { id: Shelf; name: string; slots: readonly GearSlot[] }[] = [

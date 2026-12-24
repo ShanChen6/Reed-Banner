@@ -1,6 +1,7 @@
 // Nhãn tiếng Việt cho màn chơi. Hình vẽ nằm trong ./art.
 
 import {
+  EXTRA_STATS,
   getGearSet,
   TIER_INFO,
   SKILL_SLOT_UNLOCK,
@@ -23,6 +24,8 @@ import {
   type BattleError,
   type Difficulty,
   type EffectKind,
+  type ExtraStat,
+  type FighterConfig,
   type Element,
   type GearItem,
   type GearSlot,
@@ -158,6 +161,24 @@ export function gearText(item: GearItem): string {
 /** Mô tả lấy từ các bước thực thi, dùng chung ở trước trận, quản lý và trong trận. */
 const pct = (n: number) => `${Number((n * 100).toFixed(1))}%`;
 
+/** Bốn chỉ số riêng của tướng ngoài Máu, Công, Thủ (Shan 24/12/2026). */
+export const EXTRA_NAME: Record<ExtraStat, string> = {
+  pierce: "Xuyên thủ",
+  lifesteal: "Hút máu",
+  healing: "Sức hồi phục",
+  tenacity: "Kháng khống chế",
+};
+
+/** Các chỉ số riêng tướng này có, theo thứ tự cố định; không có thì danh sách trống. */
+export function extraRows(f: Pick<FighterConfig, "extras">): { readonly id: ExtraStat; readonly name: string; readonly text: string }[] {
+  return EXTRA_STATS.filter((id) => (f.extras?.[id] ?? 0) > 0).map((id) => ({ id, name: EXTRA_NAME[id], text: extraText(id, f) }));
+}
+
+export function extraText(id: ExtraStat, f: Pick<FighterConfig, "extras">): string {
+  const v = f.extras?.[id] ?? 0;
+  return `${id === "healing" && v > 0 ? "+" : ""}${pct(v)}`;
+}
+
 export const SKILL_TARGET_NAME: Record<SkillDef["target"], string> = { enemy: "địch đơn", ally: "đồng minh đơn", self: "bản thân", team: "cả đội", allEnemies: "mọi địch" };
 
 /** Nguồn kỹ năng: nghề, hệ hay tuyệt chiêu/chiêu riêng của nhân vật. */
@@ -171,19 +192,23 @@ export function skillSourceName(def: SkillDef): string {
   return def.profession ? `Nghề ${PROFESSION_NAME[def.profession]}` : def.element ? `Hệ ${ELEMENT_NAME[def.element]}` : "Kỹ năng";
 }
 
-/** Từng bước tác dụng của kỹ năng, theo đúng thứ tự core chạy. */
-export function skillStepTexts(def: SkillDef): string[] {
+/**
+ * Từng bước tác dụng của kỹ năng, theo đúng thứ tự core chạy. Có `atk` (Công của người mang chiêu) thì ghi luôn số sát
+ * thương, chưa trừ Thủ và chưa tính khắc hệ của đối thủ.
+ */
+export function skillStepTexts(def: SkillDef, atk?: number): string[] {
+  const hit = (ratio: number) => (atk === undefined ? "" : ` (${Math.round(ratio * atk)})`);
   const to = { targets: "mục tiêu", self: "bản thân", team: "cả đội", enemies: "mọi địch" };
   return def.steps.map(s => {
     switch (s.type) {
-      case "damage": return `${pct(s.atk)} Công${s.pierce ? `, bỏ ${pct(s.pierce)} Thủ` : ""}${s.pierceShield ? ", xuyên Khiên" : ""}${s.lifesteal ? `, hút máu ${pct(s.lifesteal)}` : ""}${s.execute ? `, ×${s.execute.multiplier} khi địch ≤${pct(s.execute.threshold)} máu` : ""}`;
+      case "damage": return `${pct(s.atk)} Công${hit(s.atk)}${s.pierce ? `, bỏ ${pct(s.pierce)} Thủ` : ""}${s.pierceShield ? ", xuyên Khiên" : ""}${s.lifesteal ? `, hút máu ${pct(s.lifesteal)}` : ""}${s.execute ? `, ×${s.execute.multiplier} khi địch ≤${pct(s.execute.threshold)} máu` : ""}`;
       case "heal": return `Hồi ${pct(s.ratio)} máu ${to[s.to]}`;
       case "cleanse": return `Thanh tẩy ${to[s.to]}`;
       case "dispel": return "Xua tan hiệu ứng có lợi mục tiêu";
       case "energy": return `${s.amount >= 0 ? "+" : ""}${s.amount} năng lượng ${to[s.to]}${s.requiresHpDamage ? ", nếu gây mất máu thật" : ""}`;
       case "enemyFood": return `${s.amount} lương địch`;
       case "mark": return `Dấu ấn nguyên tố${s.enhanced ? " cường hóa" : ""}${s.guaranteed ? " chắc chắn" : ""}`;
-      case "effect": return `${EFFECT_NAME[s.effect]} ${s.value ? pct(s.value) : ""}${s.ofMaxHp ? " máu tối đa" : s.ofAtk ? " Công" : ""} ${to[s.to]}${s.turns === null ? " đến khi hết" : ` ${s.turns} lượt`}${s.chance === undefined ? "" : `, xác suất ${pct(s.chance)}`}`;
+      case "effect": return `${EFFECT_NAME[s.effect]} ${s.value ? pct(s.value) : ""}${s.ofMaxHp ? " máu tối đa" : s.ofAtk ? ` Công${hit(s.value)}` : ""} ${to[s.to]}${s.turns === null ? " đến khi hết" : ` ${s.turns} lượt`}${s.chance === undefined ? "" : `, xác suất ${pct(s.chance)}`}`;
       case "transform": return `Biến ${s.count} ô thường ngẫu nhiên thành ${TILE_NAME[s.kind]}`;
       case "destroy": return `Phá ${"random" in s.area ? `${s.area.random} ô ngẫu nhiên` : "square" in s.area ? `vùng ${s.area.square}×${s.area.square}` : "columns" in s.area ? `${s.area.columns} cột` : JSON.stringify(s.area)}`;
       case "whirl": return `${s.auto ? "Tự xoay" : "Chọn tâm xoay"} lốc xoáy ±1${s.turns > 1 ? `..${s.turns}` : ""} nấc`;

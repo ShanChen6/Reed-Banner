@@ -19,6 +19,7 @@ import {
   type Fighter,
 } from "@/core";
 import {
+  extraRows,
   passiveText,
 } from "./labels";
 
@@ -137,7 +138,7 @@ export function FighterCard({
   useEffect(() => {
     const el = ref.current;
     if (lastFloat === undefined || !el || prefersReducedMotion()) return;
-    const hit = floats.some((f) => f.tone !== "heal");
+    const hit = floats.some((f) => f.tone === "damage" || f.tone === "shield");
     el.animate(
       hit
         ? [
@@ -161,6 +162,7 @@ export function FighterCard({
   // Nội tại chỉ nằm trong tooltip; thẻ chỉ hiện buff/debuff.
   const cardTitle = [
     `Công ${fighter.atk}, Thủ ${fighter.def}, máu tối đa ${fighter.maxHp}`,
+    extraRows(fighter).map((r) => `${r.name} ${r.text}`).join(", "),
     fusionSummary(fighter),
     isFusion(fighter)
       ? `Nội tại: ${fusionPassiveLines(fighter).map((l) => l.name).join(", ")}`
@@ -355,7 +357,7 @@ export interface Float {
   readonly side: number;
   readonly fighter: number;
   readonly text: string;
-  readonly tone: "damage" | "shield" | "heal";
+  readonly tone: "damage" | "shield" | "heal" | "resist";
   /** Thứ tự trong cùng thẻ, để các số nối đuôi nhau thay vì chồng lên nhau. */
   readonly order: number;
 }
@@ -366,6 +368,7 @@ export const FLOAT_TONE: Record<Float["tone"], string> = {
   damage: "text-stat-hp",
   shield: "text-stat-shield",
   heal: "text-stat-spirit",
+  resist: "text-frame-gold-hi",
 };
 
 export const prefersReducedMotion = () =>

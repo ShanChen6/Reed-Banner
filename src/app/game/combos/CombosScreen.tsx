@@ -31,7 +31,7 @@ import HeroGrid from "../arena/HeroGrid";
 import { HeroPickDialog, HeroSlot } from "../arena/TeamSlots";
 import { ELEMENT_NAME, PROFESSION_NAME } from "../battle/labels";
 import { SIGNAL_NAME, type PassiveRef } from "../battle/SkillDetails";
-import { fighterOf } from "../profile/HeroDetail";
+import { fighterOf } from "../profile/roster";
 import { ownedIds } from "../profile/roster";
 import { useProfile } from "../profile/useProfile";
 import { SceneLink } from "../SceneContext";

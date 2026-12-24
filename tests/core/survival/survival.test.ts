@@ -13,6 +13,8 @@ import {
   createSurvivalRoster,
   coordinateSurvivalRoundTransition,
   deserializeSurvivalRun,
+  HERO_STATS,
+  PROFESSION_STATS,
   downedFightersAfterWave,
   recoverSurvivalRoster,
   FOOD_MAX,
@@ -810,6 +812,11 @@ describe("sinh tồn", () => {
       rebuilt.value.battle,
     );
     assert.ok(reloaded.ok);
+    // Đổi nghề thì chỉ số riêng theo nghề mới, và còn nguyên sau khi lưu rồi đọc lại.
+    const newProfession = rebuilt.value.battle.sides[0].fighters[0]!.profession;
+    assert.deepEqual(rebuilt.value.battle.sides[0].fighters[0]!.extras, PROFESSION_STATS[newProfession].extras);
+    assert.deepEqual(reloaded.run.roster.entries[MAIN_ID]!.snapshot.config.extras, PROFESSION_STATS[newProfession].extras);
+    assert.deepEqual(reloaded.run.roster.entries["haVan"]!.snapshot.config.extras, HERO_STATS.haVan!.extras);
     assert.deepEqual(
       applySurvivalLeaderBuild(reloaded.run, rebuilt.value.battle),
       { ok: true, value: { run: reloaded.run, battle: rebuilt.value.battle } },
