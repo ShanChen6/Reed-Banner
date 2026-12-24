@@ -153,7 +153,7 @@ export default function Barracks({
         {/* Một khung chung cho cả thanh tab và nội dung (như Cửa hàng, Nhiệm vụ); các khung con là ô lõm. */}
         {/* Vừa một màn hình (12/12/2026, theo mẫu Cửa Hàng): từ 1280px khung cao bằng cửa sổ, nội dung thẻ tự chia chỗ; dưới 1280px thanh thẻ dính đỉnh. */}
         <OrnateFrame level="raised" className="flex flex-col gap-3 p-4 sm:p-6 xl:h-[var(--mode-fit-h)] xl:min-h-0">
-          <StickyTabBar active={tab} className="flex flex-wrap items-center gap-2">
+          <StickyTabBar active={tab} className={`flex flex-wrap items-center gap-2 ${tab === "heroes" && mobileDetail ? "max-lg:hidden" : ""}`}>
             <div
               className="ui-tabs-named flex min-w-0 flex-[1_1_22rem] gap-1.5 max-sm:basis-full sm:max-w-[34rem] md:grid md:grid-cols-3"
               role="tablist"
@@ -239,7 +239,7 @@ export default function Barracks({
                 <section
                   ref={detailTop}
                   aria-label="Chi tiết tướng quân"
-                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-[calc(var(--game-header-h)+var(--sticky-tabs-h,4rem)+0.5rem)] rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto xl:flex xl:flex-col xl:overflow-hidden ${mobileDetail ? "block" : "hidden"}`}
+                  className={`barracks-panel barracks-scroll min-h-0 scroll-mt-[calc(var(--game-header-h)+var(--sticky-tabs-h,4rem)+0.5rem)] rounded-lg p-3 sm:p-4 lg:block lg:overflow-y-auto xl:flex xl:flex-col xl:overflow-hidden max-lg:border-0! max-lg:bg-transparent! max-lg:p-0! ${mobileDetail ? "block" : "hidden"}`}
                 >
                   {selected ? (
                     <HeroDetail

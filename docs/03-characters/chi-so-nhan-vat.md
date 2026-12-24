@@ -12,7 +12,7 @@ Nguồn chính cho Máu, Công, Thủ gốc và bốn chỉ số riêng của m�
 | Máu | Hết thì gục | Có |
 | Công | Nhân với hệ số của kiếm và chiêu | Có |
 | Thủ | Giảm sát thương nhận vào: nhận `100 / (100 + Thủ)` | Có |
-| Xuyên thủ | Đòn kiếm, chiêu, truy kích bỏ qua phần Thủ này của mục tiêu; nhân dồn với phần xuyên của chiêu và hệ Kim (20% và 25% là 40%) | Không |
+| Xuyên giáp | Đòn kiếm, chiêu, truy kích bỏ qua phần Thủ này của mục tiêu; nhân dồn với phần xuyên của chiêu và hệ Kim (20% và 25% là 40%) | Không |
 | Hút máu | Hồi cho mình theo sát thương kiếm và chiêu vừa gây lên đối thủ, tính cả phần Khiên đỡ | Không |
 | Sức hồi phục | Mọi lượng máu người này hồi cho mình và đồng đội tăng thêm phần này: ô tim, chiêu, truy kích, Hồi phục mỗi lượt, hút máu. Không tăng Khiên | Không |
 | Kháng khống chế | Xác suất gạt Đóng băng hoặc Câm lặng; gạt được thì thẻ hiện chữ "Kháng" | Không |
@@ -29,12 +29,12 @@ Nguồn chính cho Máu, Công, Thủ gốc và bốn chỉ số riêng của m�
 |---|---:|
 | 10% Công | 12% |
 | 10% Thủ | 1% |
-| 20% Xuyên thủ | 5% |
+| 20% Xuyên giáp | 5% |
 | 10% Hút máu | 9% |
 | 20% Sức hồi phục | 5% |
 | 40% Kháng khống chế | 2% |
 
-- Giới hạn: Xuyên thủ 40%, Hút máu 15%, Sức hồi phục 50%, Kháng khống chế 60%.
+- Giới hạn: Xuyên giáp 40%, Hút máu 15%, Sức hồi phục 50%, Kháng khống chế 60%.
 
 ## 3. Kết quả mô phỏng
 
@@ -58,11 +58,11 @@ Chạy lại: `pnpm sim -- --roster`, `pnpm sim -- --mission west`, `pnpm sim --
 
 ## 4. Bảng chỉ số cấp 1
 
-Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tests/core/battle/hero-stats.test.ts` kiểm bảng này khớp với code.
+Máu, Công, Thủ tăng 3% mỗi cấp trên 1 và mỗi bậc [đột phá](../01-gameplay/tien-trinh-kinh-te.md#12-đột-phá-sau-cấp-30-24122026). Ô trống là không có. `tests/core/battle/hero-stats.test.ts` kiểm bảng này khớp với code.
 
 ### Đinh Bộ Lĩnh và tùy tướng của sứ quân, theo nghề
 
-| Nghề | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Nghề | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Tướng sĩ | theo lựa chọn | 500 | 55 | 10 | 15% | 4% | | 30% |
 | Pháp sư | theo lựa chọn | 450 | 55 | 8 | 30% | | | 15% |
@@ -75,7 +75,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Tướng sĩ
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Trần Cương | Kim | 515 | 53 | 12 | 30% | | | 25% |
 | Lý Liệt | Hỏa | 440 | 59 | 9 | 10% | 8% | | |
@@ -91,7 +91,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Pháp sư
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Hà Vân | Hỏa | 390 | 57 | 7 | 20% | | | |
 | Vi Lam | Thủy | 485 | 53 | 9 | | | +20% | 30% |
@@ -106,7 +106,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Binh lính
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Lê Thạch | Thổ | 675 | 44 | 18 | | | | 45% |
 | Hoàng Mộc | Mộc | 595 | 44 | 13 | | | +30% | 15% |
@@ -121,7 +121,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Y sư
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Mai Thanh | Thủy | 540 | 46 | 10 | | | +50% | 20% |
 | Lục Diệp | Mộc | 500 | 45 | 9 | | | +50% | |
@@ -135,7 +135,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Mưu sĩ
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Tô Kim | Kim | 445 | 50 | 11 | 30% | | | 20% |
 | Ninh Hỏa | Hỏa | 425 | 52 | 9 | | 12% | | |
@@ -150,7 +150,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Quân sư
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Phùng Phong | Phong | 500 | 50 | 10 | | 8% | | 35% |
 | Tạ Thạch | Thổ | 535 | 48 | 14 | | | | 40% |
@@ -165,7 +165,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Xạ thủ
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Đoàn Cự | Kim | 550 | 56 | 11 | 40% | | | |
 | Quản Hiên | Mộc | 465 | 54 | 9 | | 6% | +30% | |
@@ -177,7 +177,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Sát thủ
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Phan Quyên | Kim | 475 | 58 | 9 | 35% | | | |
 | Nông Sâm | Mộc | 400 | 58 | 8 | | 15% | +15% | |
@@ -189,7 +189,7 @@ Máu, Công, Thủ tăng 3% mỗi cấp trên 1. Ô trống là không có. `tes
 
 ### Nhân vật đặc biệt
 
-| Tướng | Hệ | Máu | Công | Thủ | Xuyên thủ | Hút máu | Sức hồi phục | Kháng khống chế |
+| Tướng | Hệ | Máu | Công | Thủ | Xuyên giáp | Hút máu | Sức hồi phục | Kháng khống chế |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Minh Nguyệt | Kim | 535 | 50 | 11 | | | +20% | 35% |
 | Trần Vũ Phong | Phong | 480 | 52 | 9 | | 8% | | 40% |

@@ -656,7 +656,7 @@ function anyPassiveOn(side: Side, element: Fighter["element"]): boolean {
   return passiveOn(side, side.fighters[side.leader]!, element);
 }
 
-/** Các nguồn xuyên thủ nhân dồn, không cộng thẳng: 20% và 25% là 40%. */
+/** Các nguồn xuyên giáp nhân dồn, không cộng thẳng: 20% và 25% là 40%. */
 export function combinePierce(...parts: readonly number[]): number {
   return 1 - parts.reduce((left, p) => left * (1 - p), 1);
 }

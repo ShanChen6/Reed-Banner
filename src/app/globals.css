@@ -1294,6 +1294,13 @@
   border-color: var(--frame-gold-hi);
   color: var(--ink-strong);
 }
+/* Điện thoại: thẻ con là chữ gạch chân, không phải nút khối, để khác với thẻ của màn (Shan 24/12/2026). */
+@media (max-width: 1023.98px) {
+  .barracks .barracks-subtabs { gap: 0; border-bottom: 1px solid var(--frame-line-soft); }
+  .barracks .barracks-subtabs .barracks-tab,
+  .barracks .barracks-subtabs .barracks-tab.is-on { margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--on-wood-soft); }
+  .barracks .barracks-subtabs .barracks-tab.is-on { border-bottom-color: var(--frame-gold-hi); color: var(--frame-gold-pale); }
+}
 .barracks .barracks-chip {
   background: var(--ink-strong);
   border: 1px solid var(--tone-8f3324);
@@ -1327,6 +1334,11 @@
 @media (pointer: coarse) {
   .barracks .barracks-pill.is-team {
     min-height: 2.75rem;
+  }
+}
+@media (max-width: 1023.98px) {
+  .barracks .barracks-pill.is-team {
+    min-width: 0;
   }
 }
 .barracks .barracks-pill.is-add {

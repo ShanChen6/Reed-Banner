@@ -26,13 +26,12 @@ import {
 import { FrameDialog } from "@/components/game-ui";
 import { Button, Select } from "@/components/ui";
 import { GearIcon, SetEmblem, gearArtSrc, tierFrameSrc } from "../art/gear";
-import { ELEMENT_NAME, gearSetEffectText, PROFESSION_NAME, SLOT_NAME, TIER_CLASS, TIER_COLOR_NAME } from "../battle/labels";
+import { ELEMENT_NAME, gearSetEffectText, PROFESSION_NAME, SLOT_NAME, STAT_NAME, TIER_CLASS, TIER_COLOR_NAME } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
 import { ShopCell, ShopGrid } from "./ShopGrid";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 
 const SHOP_TIERS = Object.keys(SHOP_GEAR_PRICE).map(Number) as Tier[];
-const STAT_NAME = { atk: "Công", maxHp: "Máu", def: "Thủ" } as const;
 
 const bonusText = (b: StatBonus) =>
   Object.entries(b)

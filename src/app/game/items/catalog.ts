@@ -57,7 +57,7 @@ export const ITEMS: readonly ItemDef[] = [
     id: "xpBook",
     name: "Sách kinh nghiệm",
     unit: "cuốn",
-    text: `Mỗi cuốn +${XP_BOOK_XP} kinh nghiệm cho một tướng quân; lên cấp vẫn nhận điểm kỹ năng như thường.`,
+    text: `Mỗi cuốn +${XP_BOOK_XP} kinh nghiệm cho một tướng quân; đủ cấp 30 thì dùng để đột phá.`,
     use: "Thẻ Tổng quan của tướng ở Doanh Trại.",
     price: SHOP_ITEM_PRICE.xpBook,
     have: (p) => p.xpBooks ?? 0,

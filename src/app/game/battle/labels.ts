@@ -6,6 +6,7 @@ import {
   getGearSet,
   isGearSetEffectId,
   type GearSetEffectId,
+  type GearStat,
   TIER_INFO,
   SKILL_SLOT_UNLOCK,
   skillSource,
@@ -181,9 +182,12 @@ const GEAR_SET_EFFECT_TEXT: Record<GearSetEffectId, Record<6 | 9, string>> = {
 };
 export const gearSetEffectText = (set: string, pieces: 6 | 9): string | null => (isGearSetEffectId(set) ? GEAR_SET_EFFECT_TEXT[set][pieces] : null);
 
+/** Ba chỉ số chính, cũng là ba chỉ số trang bị cộng thêm. */
+export const STAT_NAME: Record<GearStat, string> = { maxHp: "Máu", atk: "Công", def: "Thủ" };
+
 /** Bốn chỉ số riêng của tướng ngoài Máu, Công, Thủ (Shan 24/12/2026). */
 export const EXTRA_NAME: Record<ExtraStat, string> = {
-  pierce: "Xuyên thủ",
+  pierce: "Xuyên giáp",
   lifesteal: "Hút máu",
   healing: "Sức hồi phục",
   tenacity: "Kháng khống chế",

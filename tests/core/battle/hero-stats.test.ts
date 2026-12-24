@@ -29,7 +29,7 @@ function cast(s: BattleState, skill: string, target = 0) {
 const hit = (events: readonly BattleEvent[]) => events.find((e) => e.type === "damage" && e.side === 1) as Extract<BattleEvent, { type: "damage" }>;
 
 describe("bốn chỉ số riêng trong trận", () => {
-  it("Xuyên thủ bỏ qua một phần Thủ của mục tiêu và nhân dồn với phần xuyên khác", () => {
+  it("Xuyên giáp bỏ qua một phần Thủ của mục tiêu và nhân dồn với phần xuyên khác", () => {
     const plain = hit(cast(setup(undefined, "role_tramKich"), "role_tramKich").events).amount;
     const pierced = hit(cast(setup({ pierce: 0.5 }, "role_tramKich"), "role_tramKich").events).amount;
     assert.ok(Math.abs(pierced / plain - defenseMultiplier(100, 0.5) / defenseMultiplier(100)) < 0.02, `${plain} -> ${pierced}`);

@@ -48,7 +48,7 @@ describe("chỉ số riêng và số sát thương của chiêu", () => {
   });
 
   it("chỉ liệt kê chỉ số riêng tướng thật sự có", () => {
-    assert.deepEqual(extraRows({ extras: { healing: 0.25, pierce: 0.1, lifesteal: 0 } }).map((r) => `${r.name} ${r.text}`), ["Xuyên thủ 10%", "Sức hồi phục +25%"]);
+    assert.deepEqual(extraRows({ extras: { healing: 0.25, pierce: 0.1, lifesteal: 0 } }).map((r) => `${r.name} ${r.text}`), ["Xuyên giáp 10%", "Sức hồi phục +25%"]);
     assert.deepEqual(extraRows({}), []);
   });
 
