@@ -1,7 +1,7 @@
 # 23 — Tầm Tướng Ký: cân bằng nguyên tố và cảnh báo cặp đã thử
 
 > Cập nhật: 06/11/2026
-> Trạng thái: **APPROVED** — Shan duyệt 11 cặp ghép mới ([mục 1](#1-cân-bằng-nguyên-tố)) và lời cảnh báo ([mục 2](#2-cảnh-báo-cặp-đã-thử)) ngày 04/11/2026; có code, chờ merge vào `develop`. Bật cùng cờ `TAM_TUONG_KY_ENABLED` khi deploy.
+> Trạng thái: **IMPLEMENTED** — Shan duyệt 11 cặp ghép mới ([mục 1](#1-cân-bằng-nguyên-tố)) và lời cảnh báo ([mục 2](#2-cảnh-báo-cặp-đã-thử)) ngày 04/11/2026; có trên `develop`, bật cùng cờ `TAM_TUONG_KY_ENABLED`.
 
 Shan (04/11/2026), xem trên bản đang chạy:
 

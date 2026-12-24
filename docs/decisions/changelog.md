@@ -4,6 +4,10 @@
 
 ## 24/12/2026
 
+**Dọn tài liệu (Shan yêu cầu, nhánh `update-docs`)**
+- Xóa nghiệm thu Campaign V2 và Tầm Tướng Ký, báo cáo nghiệm thu nghề Xạ thủ/Sát thủ, hai kiểm kê 07/11 (UI, Bình Loạn), lộ trình UI cũ và hồ sơ chat dựng hình; danh sách ở [MOVED.md](../MOVED.md#đã-xóa).
+- Đổi nhãn sang **IMPLEMENTED** cho tài liệu đã có code trên `develop`: Tầm Tướng Ký (engine, server, Hạng tuần, Gói 1, cân bằng và cảnh báo, màn chơi), màn Trận Đồ, Khai Lộ, Cửa Biển của Viễn Chinh.
+
 **Mỗi tướng một bộ chỉ số (Shan: không thêm chế độ mới, nâng cấp cái đang có; chọn "Phần 1 trước, rồi lần lượt")**
 - 76 tướng có Máu, Công, Thủ riêng thay cho số chung theo nghề; thêm bốn chỉ số Xuyên giáp, Hút máu, Sức hồi phục, Kháng khống chế ([bảng và cách cân](../03-characters/chi-so-nhan-vat.md)). Số liệu chờ Shan duyệt.
 - Doanh Trại hiện đủ bảy chỉ số, có Giải nghĩa và So sánh hai tướng; thẻ chiêu ghi số sát thương; Cửa Hàng xem được chỉ số trước khi mua ([Doanh Trại](../05-ui-ux/screens/doanh-trai.md)).

@@ -1,7 +1,7 @@
 # 16 — Tầm Tướng Ký: engine ghép LT-02
 
 > Cập nhật: 03/11/2026
-> Trạng thái: **APPROVED** — engine thuần đã có code (`src/core/tam-tuong-ky/engine.ts`, `hints.ts`) theo luật [Design Freeze](design-freeze.md#4-luật-chơi); chưa nối vào server, UI hay dữ liệu lưu.
+> Trạng thái: **IMPLEMENTED** — engine thuần (`src/core/tam-tuong-ky/engine.ts`, `hints.ts`) theo luật [Design Freeze](design-freeze.md#4-luật-chơi), đã nối vào server và màn chơi.
 
 File này ghi API và phạm vi của engine; luật nằm ở Design Freeze, nội dung công thức ở [Gói 1](goi-1.md), [Gói 2](goi-2.md), [Gói 3](goi-3.md) và code `src/core/tam-tuong-ky/catalog.ts`.
 

@@ -1,7 +1,7 @@
 # 24 — Khai Lộ: giải đố xóa khối ô ngọc
 
 > Cập nhật: 20/11/2026 (cân bằng lại độ khó, đạo cụ, thưởng; tối ưu bố cục máy tính/điện thoại)
-> Trạng thái: **DRAFT** — Shan duyệt ý tưởng và chốt tên **Khai Lộ** ngày 05/11/2026; có bản chơi thử offline (không thưởng, không xếp hạng) với hai chế độ Thường và Cấp tốc, quân là 7 nguyên tố. Ngày 20/11/2026 Shan duyệt bộ số cân bằng lại ở [mục 4](#4-số-liệu-bản-đầu); cùng ngày chốt bàn 10 × 12 và tim đỡ quân sót (chế độ Thường). Ngày 21/11/2026 mỗi màn chỉ còn 3 hệ, tim ban đầu giảm còn 15, Cấp tốc đổi sang hết bàn là qua màn (giờ thay tim).
+> Trạng thái: **IMPLEMENTED** — Shan duyệt ý tưởng và chốt tên **Khai Lộ** ngày 05/11/2026; có bản chơi thử offline (không thưởng, không xếp hạng) với hai chế độ Thường và Cấp tốc, quân là 7 nguyên tố. Ngày 20/11/2026 Shan duyệt bộ số cân bằng lại ở [mục 4](#4-số-liệu-bản-đầu); cùng ngày chốt bàn 10 × 12 và tim đỡ quân sót (chế độ Thường). Ngày 21/11/2026 mỗi màn chỉ còn 3 hệ, tim ban đầu giảm còn 15, Cấp tốc đổi sang hết bàn là qua màn (giờ thay tim).
 
 ## 1. Định vị
 
