@@ -11,12 +11,13 @@ import {
 import {
   EMPTY_LOADOUT,
   ENHANCE_MAX,
-  enhanceCost,
+  enhanceCostTo,
   equip,
   GEAR_SLOTS,
   getGearSet,
   mergeCost,
   mergeItems,
+  mergeStoneRefund,
   TIERS,
   unequip,
   type GearError,
@@ -230,21 +231,28 @@ export function mergeGear(
     profile: {
       ...rest,
       gold: rest.gold - cost,
+      stones: rest.stones + mergeStoneRefund((items as GearItem[]).filter((_, i) => i !== main)),
       bag: [...rest.bag, r.item],
       nextItemId: rest.nextItemId + 1,
     },
   };
 }
 
-/** Cường hóa một món trong kho lên cấp kế: trừ Đá Cường Hóa và vàng (enhanceCost); món đang mặc vẫn ở nguyên chỗ. */
-export function enhanceItem(profile: Profile, itemId: string): InventoryResult {
+/**
+ * Cường hóa một món trong kho lên cấp kế, hoặc thẳng tới cấp `to`: trừ Đá Cường Hóa và vàng của mọi cấp ở giữa, thiếu thì
+ * không lên cấp nào. Món đang mặc vẫn ở nguyên chỗ.
+ */
+export function enhanceItem(profile: Profile, itemId: string, to?: number): InventoryResult {
   const item = profile.bag.find((it) => it.id === itemId);
   if (!item) return { ok: false, error: "invalidItem" };
-  const cost = enhanceCost(item);
-  if (!cost) return { ok: false, error: "maxEnhance" };
+  const level = item.enhance ?? 0;
+  if (level >= ENHANCE_MAX) return { ok: false, error: "maxEnhance" };
+  const target = to ?? level + 1;
+  if (!Number.isInteger(target) || target <= level || target > ENHANCE_MAX) return { ok: false, error: "invalidItem" };
+  const cost = enhanceCostTo(item, target);
   if (profile.stones < cost.stones) return { ok: false, error: "notEnoughStones" };
   if (profile.gold < cost.gold) return { ok: false, error: "notEnoughGold" };
-  const next: GearItem = { ...item, enhance: (item.enhance ?? 0) + 1 };
+  const next: GearItem = { ...item, enhance: target };
   return {
     ok: true,
     profile: {

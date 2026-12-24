@@ -2,6 +2,7 @@
 // Chạy: pnpm sim -- --mode 3v3 --battles 200 --difficulty normal --seed 1 [--element kim] [--json]
 // Trang bị: --gear-tier 3 mặc đủ 9 món cùng hệ cho mọi nhân vật; --set coLau / --foe-set hoaLu chọn bộ
 // của phe 0 / phe 1 (bỏ trống thì không bộ nào đạt mốc, chỉ còn cộng hưởng).
+// Cường hóa: --enhance 10 / --foe-enhance 5 đặt cấp cường hóa cho mọi món của phe 0 / phe 1 (cần --gear-tier).
 // Tiến trình: --level 10 dựng mọi nhân vật ở cấp 10 (kỹ năng mở theo cấp, điểm kỹ năng tiêu đều).
 // Đánh trùm: --raid 1|2|3 [--boss kieuCongHan | all] đánh sứ quân ở bậc đó với luật sân nhà, đội người chơi ở cấp
 // gợi ý của bậc (hoặc --level), --team heroes|default; --sweep 0..6 thử người chơi hơn đối thủ 0 tới 6 cấp.
@@ -60,6 +61,8 @@ const { values } = parseArgs({
     "gear-tier": { type: "string" },
     set: { type: "string" },
     "foe-set": { type: "string" },
+    enhance: { type: "string", default: "0" },
+    "foe-enhance": { type: "string", default: "0" },
     level: { type: "string" },
     boss: { type: "string" },
     mission: { type: "string" },
@@ -82,7 +85,7 @@ const element = (values.element ?? "moc") as Element;
 const maxTurns = values["max-turns"] ? Number(values["max-turns"]) : undefined;
 
 const gear: SimGear | undefined = values["gear-tier"]
-  ? { tier: Number(values["gear-tier"]) as Tier, sets: [values.set ?? null, values["foe-set"] ?? null] }
+  ? { tier: Number(values["gear-tier"]) as Tier, sets: [values.set ?? null, values["foe-set"] ?? null], enhance: [Number(values.enhance), Number(values["foe-enhance"])] }
   : undefined;
 const level = values.level ? Number(values.level) : undefined;
 const levelLabel = level === undefined ? "" : ` · cấp ${level}`;
