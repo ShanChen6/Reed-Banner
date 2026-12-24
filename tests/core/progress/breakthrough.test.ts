@@ -14,7 +14,6 @@ import {
   breakthroughTotalXp,
   breakthroughXp,
   buildMain,
-  growthPlans,
   mainCharacter,
   MAX_LEVEL,
   newProfile,
@@ -122,29 +121,21 @@ describe("đột phá trên hồ sơ", () => {
   });
 });
 
-describe("chọn số sách để nâng", () => {
-  it("mỗi mức lên thêm ít nhất một cấp, dùng ít sách nhất và không vượt số đang có", () => {
-    const start = autoProgress(1, null);
-    const plans = growthPlans(start, 10);
-    assert.equal(nextGrowth(start)!.books, plans[0]!.books);
-    let level = 1;
-    for (const { books, progress } of plans) {
-      assert.ok(books <= 10 && progress.level > level);
-      assert.ok(addXp(start, (books - 1) * XP_BOOK_XP).progress.level < progress.level);
+describe("số sách cho bước nâng kế tiếp", () => {
+  it("dưới cấp 30: ít sách nhất để lên cấp, phần thừa giữ lại", () => {
+    for (const level of [1, 7, 29]) {
+      const start = autoProgress(level, null);
+      const { books, progress } = nextGrowth(start)!;
+      assert.ok(progress.level > level);
+      assert.equal(addXp(start, (books - 1) * XP_BOOK_XP).progress.level, level);
       assert.deepEqual(progress, addXp(start, books * XP_BOOK_XP).progress);
-      level = progress.level;
     }
-    assert.equal(level, addXp(start, 10 * XP_BOOK_XP).progress.level);
-    assert.deepEqual(growthPlans(start, 0), []);
   });
 
-  it("dừng ở cấp tối đa; sau đó là từng bậc đột phá, đủ kinh nghiệm thì không cần sách", () => {
-    assert.equal(growthPlans(autoProgress(28, null), 999).at(-1)!.progress.level, MAX_LEVEL);
-    assert.equal(breakthroughOf(growthPlans(autoProgress(28, null), 999).at(-1)!.progress), 0);
-    const need = Math.ceil(BREAKTHROUGH_XP[0] / XP_BOOK_XP);
-    assert.deepEqual(growthPlans(maxed, need - 1), []);
-    assert.deepEqual(growthPlans(maxed, 999).map((x) => [x.books, breakthroughOf(x.progress)]), [[need, 1]]);
-    assert.deepEqual(growthPlans(withXp(BREAKTHROUGH_XP[0]), 0).map((x) => x.books), [0]);
+  it("từ cấp 30: đủ một bậc đột phá; đủ kinh nghiệm thì không cần sách, đủ bậc thì hết", () => {
+    const next = nextGrowth(maxed)!;
+    assert.deepEqual([next.books, breakthroughOf(next.progress)], [Math.ceil(BREAKTHROUGH_XP[0] / XP_BOOK_XP), 1]);
+    assert.equal(nextGrowth(withXp(BREAKTHROUGH_XP[0]))!.books, 0);
     assert.equal(nextGrowth({ ...withXp(99_999), breakthrough: BREAKTHROUGH_MAX }), null);
   });
 });
