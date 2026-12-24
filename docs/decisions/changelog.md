@@ -294,14 +294,14 @@
 - Shan cho đổi 28 mã dạng `rb0xx_…` (14 tuyệt chiêu ô 4, 14 bị động riêng của RB-062..075) sang tên chiêu/bị động, ví dụ `rb070_ultimate` → `docAnhTiemCham`, `rb070_passive` → `lamAnhTiepNhip`; ảnh trong `public/art/skills/`, `public/art/passives/` đổi tên theo. Không đổi chỉ số hay hiệu ứng. Dữ liệu lưu trước ngày đổi (trận đang chơi, đội phòng thủ và đối thủ Đấu trường, hồ sơ) được chuyển sang mã mới khi server đọc; bảng đổi ở `src/core/battle/legacy-ids.ts`.
 
 **Bản 2 UI/UX: danh sách việc (DRAFT, chưa triển khai)**
-- Shan đưa danh sách sau khi chơi: Khai Lộ thêm khung thẻ; Trận Đồ dùng banner riêng cho từng bậc ở Chơi thường, thẻ cao bằng nhau, thêm tab Bảng xếp hạng và tách thưởng hạng thành tab riêng (Shan chọn tách), Bộ sưu tập địa danh có thể vào Thành tựu; bảng xếp hạng làm cả hai: trong từng chế độ và trang thành tích theo mùa; Tháp Thiên Mệnh có chân dung như Tháp Thí Luyện. Xem [lộ trình UI mục 9](../05-ui-ux/implementation/roadmap.md#9-bản-2-sửa-lỗi-và-chỉnh-uiux-06112026).
+- Shan đưa danh sách sau khi chơi: Khai Lộ thêm khung thẻ; Trận Đồ dùng banner riêng cho từng bậc ở Chơi thường, thẻ cao bằng nhau, thêm tab Bảng xếp hạng và tách thưởng hạng thành tab riêng (Shan chọn tách), Bộ sưu tập địa danh có thể vào Thành tựu; bảng xếp hạng làm cả hai: trong từng chế độ và trang thành tích theo mùa; Tháp Thiên Mệnh có chân dung như Tháp Thí Luyện. Xem lộ trình UI mục 9.
 - Shan chốt thêm: tách bảng xếp hạng thành trang Công Trạng (thành tích theo mùa, thay "Xếp hạng" ở Trang chủ) và bảng mùa hiện tại trong từng chế độ, không liên kết sang nhau; tab thưởng Trận Đồ tên Ban thưởng; Nhật Lệnh, Bình Loạn không làm bảng xếp hạng; Claude đặt mốc bộ sưu tập 5/15/30 = 200/500/1000 vàng, bấm địa danh để xem lại tranh.
 - Shan chốt: trang tên Công Trạng; thẻ bậc Trận Đồ ở cả tab Xếp hạng và Chơi thường dùng ảnh thumbnail cố định, bỏ ô che lộ dần.
 
 ## 05/11/2026
 
 **Đồng bộ UI/UX toàn game: quy tắc chung (APPROVED)**
-- Shan duyệt đề xuất sau kiểm kê 20 màn: nút chính sơn mài đỏ viền vàng (bỏ nút vàng/cam), đang chọn là giấy dó chữ mực, giấy dó chỉ cho nội dung đọc dài, Cửa Hàng thành trang thường, khách vẫn xem được banner/luật/thưởng của chế độ cần đăng nhập, bỏ emoji. Làm theo từng PR nhỏ. Xem [theme.md](../05-ui-ux/design-system/theme.md#quy-tắc-chung-đồng-bộ-ui-05112026) và [lộ trình](../05-ui-ux/implementation/roadmap.md#4-đồng-bộ-ui-toàn-game-05112026).
+- Shan duyệt đề xuất sau kiểm kê 20 màn: nút chính sơn mài đỏ viền vàng (bỏ nút vàng/cam), đang chọn là giấy dó chữ mực, giấy dó chỉ cho nội dung đọc dài, Cửa Hàng thành trang thường, khách vẫn xem được banner/luật/thưởng của chế độ cần đăng nhập, bỏ emoji. Làm theo từng PR nhỏ. Xem [theme.md](../05-ui-ux/design-system/theme.md#quy-tắc-chung-đồng-bộ-ui-05112026) và lộ trình.
 
 **Viễn Chinh: nhiệm vụ cho mọi sa bàn, hạ sức địch Cửa Biển**
 - Shan cho thêm nhiệm vụ cho các sa bàn và hạ sức địch Cửa Biển. Nhiệm vụ không bắt buộc, ghép từ hộ tống và chặn viện binh: Ải Bắc giải cứu tù binh (Kho Ngựa Thồ → Bản Na), Thượng Du đưa dân lên Đèo Ngang, Ngã Ba Sông rút dân (Làng Ruộng Chiêm → Trại Bờ Đông hoặc Kho Thóc đã giữ), Kinh Thành chặn viện binh, Quần Đảo chặn thuyền viện ở Lũy Cầu Dài (mới). Thắng kèm xong nhiệm vụ thì vàng ×1,3. Shan cho giảm nhẹ: truy binh 2 địch ×1,0, 5 lượt; hạn Ải Bắc 13 → 14, Thượng Du 19 → 20, Ngã Ba Sông 10 → 12 ngày. Shan chốt sàn 30% thắng: Bậc III Ải Bắc, Thượng Du, Ngã Ba Sông địch ×0,97 / ×0,9 / ×0,95, ô khác giữ nguyên. Cửa Biển địch ×0,87: Bậc I 50 → 85%. Xem [GDD mục 4.3](../02-game-modes/expedition/01-vien-chinh-gdd.md#43-nhiệm-vụ-từng-sa-bàn-shan-yêu-cầu-05112026) và [mục 5.3](../02-game-modes/expedition/01-vien-chinh-gdd.md#53-nhiệm-vụ-và-sức-địch-cửa-biển-05112026-lần-8).
@@ -352,7 +352,7 @@
 - Duyệt 8 tri thức sơ học, 56 công thức tuyệt chiêu, 56 lời dẫn và 9 thành tựu (3 500 vàng) của [Gói 3](../02-game-modes/tam-tuong-ky/goi-3.md) (**DRAFT → APPROVED**); `PACK_3` đặt `published`. Ra mắt cùng cờ `TAM_TUONG_KY_ENABLED` khi merge vào `develop` và deploy.
 
 **Tầm Tướng Ký: Gói 3 — mọi tướng vào sổ (DRAFT, có code)**
-- Shan: gộp các cờ Tầm Tướng Ký còn **một biến** `TAM_TUONG_KY_ENABLED`, mở chế độ Thường, Hạng tuần và mọi gói `published`. `TAM_TUONG_KY_RANKED_ENABLED`, `TAM_TUONG_KY_PACK2_ENABLED`, `TAM_TUONG_KY_PACK3_ENABLED` không còn tác dụng; `/api/health` liệt kê chúng ở `obsolete` nếu còn đặt. Gói 3 ra mắt khi đổi `PACK_3.status` sang `published`. Sửa P-28 ở [Design Freeze](../02-game-modes/tam-tuong-ky/design-freeze.md). Xem [nghiệm thu LT-07](../02-game-modes/tam-tuong-ky/nghiem-thu.md#3-bật-và-rút-lại).
+- Shan: gộp các cờ Tầm Tướng Ký còn **một biến** `TAM_TUONG_KY_ENABLED`, mở chế độ Thường, Hạng tuần và mọi gói `published`. `TAM_TUONG_KY_RANKED_ENABLED`, `TAM_TUONG_KY_PACK2_ENABLED`, `TAM_TUONG_KY_PACK3_ENABLED` không còn tác dụng; `/api/health` liệt kê chúng ở `obsolete` nếu còn đặt. Gói 3 ra mắt khi đổi `PACK_3.status` sang `published`. Sửa P-28 ở [Design Freeze](../02-game-modes/tam-tuong-ky/design-freeze.md). Xem nghiệm thu LT-07.
 - Shan: đưa mọi tướng vào Tầm Tướng Ký. [Gói 3](../02-game-modes/tam-tuong-ky/goi-3.md) thêm 56 tướng thường (8 nghề × 7 hệ), 7 lần ghép: vai trò sơ học + tuyệt chiêu riêng. Sổ ba gói 77 tướng, validator sạch. Xoay vòng Hạng thêm bước bảo đảm tuần nào cũng có tướng đặc biệt; đề cử Gói 1, Gói 1 + 2 không đổi. Thành tựu đề xuất 9 bộ (3 500 vàng), chờ duyệt.
 
 **Tầm Tướng Ký: Gói 2 đã bật**
@@ -373,11 +373,11 @@
 - Trang Xếp hạng thêm tab Tầm Tướng Ký (bảng tuần, khi cờ Hạng bật), API `GET /api/tam-tuong-ky/board`. Trang Nhiệm vụ ghi rõ thưởng nào kèm phiếu và số phiếu hiện có, chỉ cho người đã vào chế độ khi cờ bật ([giao diện](../05-ui-ux/screens/tam-tuong-ky.md)).
 
 **Tầm Tướng Ký: cờ đọc dễ dãi hơn, kiểm cờ ở `/api/health`**
-- Shan báo bản deploy chưa thấy chế độ Hạng. Code trên `develop` đúng; nghi biến `TAM_TUONG_KY_RANKED_ENABLED` có giá trị khác đúng chữ `true` hoặc chưa deploy lại. Hai cờ Tầm Tướng Ký giờ chấp nhận `true` không phân biệt hoa thường, bỏ khoảng trắng/xuống dòng (cờ chế độ khác giữ nguyên). `/api/health` thêm `features` (trạng thái cờ, biến đặt sai, cờ Hạng bị bỏ qua vì thiếu cờ chế độ). Xem [nghiệm thu LT-07](../02-game-modes/tam-tuong-ky/nghiem-thu.md#3-bật-và-rút-lại).
+- Shan báo bản deploy chưa thấy chế độ Hạng. Code trên `develop` đúng; nghi biến `TAM_TUONG_KY_RANKED_ENABLED` có giá trị khác đúng chữ `true` hoặc chưa deploy lại. Hai cờ Tầm Tướng Ký giờ chấp nhận `true` không phân biệt hoa thường, bỏ khoảng trắng/xuống dòng (cờ chế độ khác giữ nguyên). `/api/health` thêm `features` (trạng thái cờ, biến đặt sai, cờ Hạng bị bỏ qua vì thiếu cờ chế độ). Xem nghiệm thu LT-07.
 
 **Tầm Tướng Ký: LT-07 nghiệm thu, sẵn sàng bật theo cờ**
 - Gói 1 đặt `published` (Shan đã duyệt nội dung); phát hành chỉ còn do cờ `TAM_TUONG_KY_ENABLED` / `TAM_TUONG_KY_RANKED_ENABLED`. Trang Nhiệm vụ ẩn thành tựu `ttk.*` khi cờ tắt.
-- Kiểm: toàn bộ test, typecheck, lint, docs, `next build`; chạy bản production với cờ tắt và bật (Home, màn, API, Nhiệm vụ, thưởng hạng, 6 màn khác, luồng Thường và Hạng, điện thoại). Thêm Tầm Tướng Ký vào [bảng chế độ](../02-game-modes/README.md#1-tổng-quan) và [ai chơi được chế độ nào](../02-game-modes/README.md#61-ai-chơi-được-chế-độ-nào-shan-01112026). Xem [nghiệm thu LT-07](../02-game-modes/tam-tuong-ky/nghiem-thu.md).
+- Kiểm: toàn bộ test, typecheck, lint, docs, `next build`; chạy bản production với cờ tắt và bật (Home, màn, API, Nhiệm vụ, thưởng hạng, 6 màn khác, luồng Thường và Hạng, điện thoại). Thêm Tầm Tướng Ký vào [bảng chế độ](../02-game-modes/README.md#1-tổng-quan) và [ai chơi được chế độ nào](../02-game-modes/README.md#61-ai-chơi-được-chế-độ-nào-shan-01112026). Xem nghiệm thu LT-07.
 
 **Tầm Tướng Ký: Shan duyệt L5-1…L5-7; LT-06 chế độ Hạng tuần (DRAFT, có code)**
 - Duyệt: 15 lần ghép mỗi phiếu; bó nguyên tố **tự chọn** (7 đơn vị dùng cho hệ nào cũng được); **7 tướng đề cử** mỗi tuần; dấu “còn công thức chưa tìm”; gợi ý nhắm tướng; 69 công thức và 12 lời dẫn Gói 1; ô đề cử kèm điểm. Design Freeze P-8, P-9, P-11, P-17 sửa theo; [Gói 1](../02-game-modes/tam-tuong-ky/goi-1.md) **DRAFT → APPROVED**.
@@ -506,7 +506,7 @@
 - Nguồn [dinh-bo-linh-xa-thu-sat-thu.md](../03-characters/dinh-bo-linh-xa-thu-sat-thu.md): 56 tổ hợp, dùng lại chiêu nghề/chỉ số/bị động của đồng hành, đề xuất 14 tuyệt chiêu ô 4 mới (Vạn tiễn, Tuyệt mệnh × 7 hệ). Chưa sửa code; nhân vật chính vẫn sáu nghề.
 
 **Xạ thủ và Sát thủ vào trận (Shan quyết định)**
-- `NEW_PROFESSIONS_ENABLED=true`: 14 đồng hành RB-062..075 có trong roster, shop 1.500 vàng, dùng được trong đội và các mode; Đinh Bộ Lĩnh vẫn sáu nghề cũ. Icon vẽ tay xạ thủ/sát thủ thay SVG tạm. Các khoảng trống nghiệm thu còn lại ghi ở [báo cáo PROF](../reports/professions-2026-10-30/README.md).
+- `NEW_PROFESSIONS_ENABLED=true`: 14 đồng hành RB-062..075 có trong roster, shop 1.500 vàng, dùng được trong đội và các mode; Đinh Bộ Lĩnh vẫn sáu nghề cũ. Icon vẽ tay xạ thủ/sát thủ thay SVG tạm. Các khoảng trống nghiệm thu còn lại ghi ở báo cáo PROF.
 
 **Nhân vật tổng hợp — hướng thiết kế (Shan thống nhất)**
 - Nhân vật đặc biệt mang hai nghề/hai hệ: phòng thủ và đòn đánh thường theo hệ chính, giá cao hơn nhiều, nhận bằng cách đặc biệt, dùng icon tổng hợp nghề/hệ.

@@ -51,8 +51,6 @@
   - trùm Chương IV–V 54–74%;
   - M20 30% trong một lượt (khoảng 4.7 trận);
   - M21 18% (khoảng 5.5 trận), vì server giữ phase đã qua.
-- Kiểm thử E2E M01 → M24 và hồi quy các chế độ: `docs/02-game-modes/campaign/regression-report.md`. Nghiệm thu phát hành:
-  `docs/02-game-modes/campaign/final-acceptance.md`.
 
 <a id="21-đánh-trùm-claude-đặt-20102026-chuyển-sang-campaign-v2-ở-camp-0804"></a>
 

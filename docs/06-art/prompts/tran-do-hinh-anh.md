@@ -343,7 +343,7 @@ Hand-painted game icon of a short stone and earth fortress wall with crenellated
 
 ## 5. Thumbnail thẻ bậc (bản 2, 06/11/2026)
 
-Shan chốt 06/11/2026: thẻ bậc ở cả tab Xếp hạng và Chơi thường dùng ảnh cố định thay cho ô che lộ dần ([lộ trình UI, V2-02](../../05-ui-ux/implementation/roadmap.md#v2-02--trận-đồ-ảnh-thumbnail-cố-định-cho-từng-bậc)). Bộ đủ **7 ảnh**: 4 bậc Chơi thường (Hướng dẫn, Thường, Khó, Đại trận) và 3 bậc Xếp hạng (Thường, Khó, Đại trận; Hướng dẫn không có xếp hạng). Nếu chỉ làm 4 ảnh thì bản Xếp hạng dùng lại ảnh Chơi thường cùng bậc.
+Shan chốt 06/11/2026: thẻ bậc ở cả tab Xếp hạng và Chơi thường dùng ảnh cố định thay cho ô che lộ dần. Bộ đủ **7 ảnh**: 4 bậc Chơi thường (Hướng dẫn, Thường, Khó, Đại trận) và 3 bậc Xếp hạng (Thường, Khó, Đại trận; Hướng dẫn không có xếp hạng). Nếu chỉ làm 4 ảnh thì bản Xếp hạng dùng lại ảnh Chơi thường cùng bậc.
 
 **Ý tưởng chung:** cả bộ là **sa bàn** (bàn cát bày quân lệnh), lớn dần theo bậc: bàn tập 3×3 → lều chỉ huy → phòng nghị sự thành lũy → sa bàn cả nước. Bản Xếp hạng giữ đúng khung cảnh của bậc đó nhưng chuyển sang đêm hoặc hoàng hôn, có đuốc, cờ son và vàng thưởng, để nhìn là biết thẻ thi đấu. Quân lệnh là thẻ gỗ trơn khắc hoa văn, **không vẽ mặt người** (tránh trùng chân dung quân trong ván).
 

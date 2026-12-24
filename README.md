@@ -6,7 +6,7 @@ Mini game thuộc ShanVerse.
 
 **Trạng thái:** đã có lõi trận, server và tài khoản, tiến trình, Campaign V2 (6 chương, 24 nhiệm vụ), Đánh trùm, leo tháp, Song Tháp, sinh tồn, thử thách ngày, nhiệm vụ và đấu trường. Xem [Lộ trình](docs/09-roadmap/lo-trinh.md).
 
-**Campaign V2:** 6 chương, 24 nhiệm vụ M01–M24 (965–968). Lời kể mang nhãn nguồn theo [sổ nguồn](docs/02-game-modes/campaign/history-sources.md). Thưởng lần đầu chỉ có vàng, Campaign không phát Đá Cường Hóa. Chi tiết ở [Chế độ chơi](docs/02-game-modes/README.md#2-chiến-dịch) và [nghiệm thu](docs/02-game-modes/campaign/final-acceptance.md).
+**Campaign V2:** 6 chương, 24 nhiệm vụ M01–M24 (965–968). Lời kể mang nhãn nguồn theo [sổ nguồn](docs/02-game-modes/campaign/history-sources.md). Thưởng lần đầu chỉ có vàng, Campaign không phát Đá Cường Hóa. Chi tiết ở [Chế độ chơi](docs/02-game-modes/README.md#2-chiến-dịch).
 
 ## Phát triển
 

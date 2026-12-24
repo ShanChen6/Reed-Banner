@@ -1,6 +1,6 @@
 # Tài liệu Cờ Lau (Reed Banner)
 
-> Cập nhật: 14/11/2026
+> Cập nhật: 24/12/2026
 > Trạng thái: **REFERENCE** — bản đồ tài liệu.
 
 Bản đồ duy nhất dẫn vào tài liệu. Mỗi khái niệm có **một** nguồn chính (đánh dấu ★); file khác chỉ link tới đó. Tìm đường dẫn cũ (trước 27/10/2026) ở [MOVED.md](MOVED.md).
@@ -30,11 +30,11 @@ Bản đồ duy nhất dẫn vào tài liệu. Mỗi khái niệm có **một** 
 | File | Nội dung |
 |---|---|
 | ★ [README.md](02-game-modes/README.md) | Tổng hợp mọi chế độ đang chạy; link sang nguồn chính của từng chế độ |
-| ★ [campaign/](02-game-modes/campaign/design-freeze.md) | Campaign V2: [design freeze](02-game-modes/campaign/design-freeze.md), [mission matrix](02-game-modes/campaign/mission-matrix.md), [sổ nguồn sử](02-game-modes/campaign/history-sources.md), [contract](02-game-modes/campaign/contracts.md), [nghiệm thu](02-game-modes/campaign/final-acceptance.md) |
+| ★ [campaign/](02-game-modes/campaign/design-freeze.md) | Campaign V2: [design freeze](02-game-modes/campaign/design-freeze.md), [mission matrix](02-game-modes/campaign/mission-matrix.md), [sổ nguồn sử](02-game-modes/campaign/history-sources.md), [contract](02-game-modes/campaign/contracts.md) |
 | ★ [dual-tower/](02-game-modes/dual-tower/00-02-rules.md) | Song Tháp: [luật](02-game-modes/dual-tower/00-02-rules.md), [hướng dẫn người chơi](02-game-modes/dual-tower/player-help.md), [feature flags](02-game-modes/dual-tower/06-05-feature-flags.md), [runbook Neon](02-game-modes/dual-tower/06-06-neon-staging-runbook.md), [nghiệm thu](02-game-modes/dual-tower/06-04-final-acceptance.md) |
 | ★ [survival/](02-game-modes/survival/02-rules-state-machine.md) | Sinh tồn V1.1: [luật & state machine](02-game-modes/survival/02-rules-state-machine.md), [dữ liệu](02-game-modes/survival/03-data-architecture.md), [báo cáo cân bằng](02-game-modes/survival/23-balance-report.md) |
 | ★ [expedition/](02-game-modes/expedition/01-vien-chinh-gdd.md) | Viễn Chinh: [GDD hai đạo quân trên sa bàn](02-game-modes/expedition/01-vien-chinh-gdd.md) (**APPROVED**, có code sau cờ `EXPEDITION_ENABLED`); [đề xuất sa bàn và nhiệm vụ](02-game-modes/expedition/02-map-va-nhiem-vu-proposal.md) (DRAFT); [thiết kế chi tiết Cửa Biển](02-game-modes/expedition/03-cua-bien-thiet-ke.md) (APPROVED, đang code) |
-| ★ [tam-tuong-ky/](02-game-modes/tam-tuong-ky/design-freeze.md) | Tầm Tướng Ký (có code sau cờ `TAM_TUONG_KY_ENABLED`): [design freeze](02-game-modes/tam-tuong-ky/design-freeze.md) (**FROZEN**, luật), [engine](02-game-modes/tam-tuong-ky/engine.md), [server chế độ Thường](02-game-modes/tam-tuong-ky/server.md), [Hạng tuần](02-game-modes/tam-tuong-ky/hang-tuan.md), [Gói 1](02-game-modes/tam-tuong-ky/goi-1.md), [Gói 2](02-game-modes/tam-tuong-ky/goi-2.md), [Gói 3](02-game-modes/tam-tuong-ky/goi-3.md), [cân bằng nguyên tố và cảnh báo](02-game-modes/tam-tuong-ky/can-bang-va-canh-bao.md), [nghiệm thu](02-game-modes/tam-tuong-ky/nghiem-thu.md) |
+| ★ [tam-tuong-ky/](02-game-modes/tam-tuong-ky/design-freeze.md) | Tầm Tướng Ký (có code sau cờ `TAM_TUONG_KY_ENABLED`): [design freeze](02-game-modes/tam-tuong-ky/design-freeze.md) (**FROZEN**, luật), [engine](02-game-modes/tam-tuong-ky/engine.md), [server chế độ Thường](02-game-modes/tam-tuong-ky/server.md), [Hạng tuần](02-game-modes/tam-tuong-ky/hang-tuan.md), [Gói 1](02-game-modes/tam-tuong-ky/goi-1.md), [Gói 2](02-game-modes/tam-tuong-ky/goi-2.md), [Gói 3](02-game-modes/tam-tuong-ky/goi-3.md), [cân bằng nguyên tố và cảnh báo](02-game-modes/tam-tuong-ky/can-bang-va-canh-bao.md) |
 | ★ [tran-do/](02-game-modes/tran-do/gdd.md) | Trận Đồ (tên mã Binh Pháp): [GDD](02-game-modes/tran-do/gdd.md), luật chơi thử và xếp hạng; giao diện ở [màn Trận Đồ](05-ui-ux/screens/tran-do.md) |
 | ★ [khai-lo/](02-game-modes/khai-lo/gdd.md) | Khai Lộ: [GDD](02-game-modes/khai-lo/gdd.md), giải đố xóa khối, có bản chơi thử |
 | ★ [do-tham/](02-game-modes/do-tham/gdd.md) | Do Thám: [GDD](02-game-modes/do-tham/gdd.md), giải đố dò bẫy, bàn suy luận được, đạo cụ nguyên tố; có bản chơi thử |
@@ -81,7 +81,6 @@ Bản đồ duy nhất dẫn vào tài liệu. Mỗi khái niệm có **một** 
 | ★ [screens/tran-do.md](05-ui-ux/screens/tran-do.md) | Giao diện Trận Đồ: sa bàn là bản đồ, quân, chướng ngại, yêu cầu ảnh, gợi ý màn chế độ (**DRAFT**) |
 | ★ [screens/tam-tuong-ky.md](05-ui-ux/screens/tam-tuong-ky.md) | Giao diện Tầm Tướng Ký: Vạn Vật Lục, Đài Hợp Nguyên, Tướng Lục, cờ bật (**DRAFT**) |
 | ★ [campaign/README.md](05-ui-ux/campaign/README.md) | UI riêng Bình Loạn: thoại, Sử ký, bản đồ toàn cảnh; [âm thanh (để sau)](05-ui-ux/campaign/audio-todo/README.md): [kiến trúc và bảng cue mọi chế độ](05-ui-ux/campaign/audio-todo/02-architecture-and-assets.md), [prompt triển khai và tạo âm thanh](05-ui-ux/campaign/audio-todo/04-prompts-trien-khai-theo-che-do.md) |
-| ★ [implementation/roadmap.md](05-ui-ux/implementation/roadmap.md) | Lộ trình UI-00…UI-09, UI-02A…E |
 
 ## 06 · Đồ họa (`06-art/`)
 
@@ -123,7 +122,6 @@ Bản đồ duy nhất dẫn vào tài liệu. Mỗi khái niệm có **một** 
 | [prompts/icon-nghe-xa-thu.md](06-art/prompts/icon-nghe-xa-thu.md) | Prompt và cách tích hợp biểu tượng nghề Xạ thủ mới (cung và tên, khác hẳn dao găm của Sát thủ); IMPLEMENTED |
 | [prompts/minh-nguyet.md](06-art/prompts/minh-nguyet.md) | Character DNA, trang phục lấy cảm hứng thế kỷ X, một kiếm/một mặt ngọc và6 prompt cho Minh Nguyệt; DRAFT, chưa duyệt Master |
 | [nhan-vat/nguyen-bac.md](06-art/nhan-vat/nguyen-bac.md) | Hình động Nguyễn Bặc |
-| [ho-so-master-chat.md](06-art/ho-so-master-chat.md) | Ngữ cảnh cho chat mới về dựng hình nhân vật: kiến trúc rig và hiệu ứng, quy trình từ bộ 5 ảnh, tiến độ |
 
 ## 07 · Kỹ thuật (`07-architecture/`)
 

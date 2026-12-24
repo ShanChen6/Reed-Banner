@@ -243,7 +243,7 @@ Hồ sơ lưu trước 20/10/2026 có nhân vật kèm nâng chiêu nghề theo 
 - Hai nghề mới nằm giữa các nghề cũ ở cả hai chế độ, không nghề nào lệch ra khỏi mặt bằng hiện có; không chỉnh.
 - Lệch lớn nằm ở nghề cũ, có từ trước: 1v1 Binh lính 67% (Binh lính/Lôi 73%) và Pháp sư 63% rất cao, Mưu sĩ 34% (Mưu sĩ/Kim 20%) và Quân sư 39% rất thấp; AI Thường dùng nghề hỗ trợ kém trong đấu một người.
 - Theo hệ, Kim thấp ở cả hai chế độ (1v1 40,5%, 3v3 41,8%); với nghề mới, Xạ thủ/Kim 3v3 35,5% và Sát thủ/Kim 37,3% là hai dựng thấp nhất. Lôi cao ở 3v3 (59%). Đây là lệch hệ chung, không riêng nghề mới.
-- Đây là AI đấu AI ở cấp 20, không trang bị, một cặp đồng đội cố định; không thay cho cohort có trang bị, cấp 1/10/30 và breakdown độc/P1–P4 ở [báo cáo PROF](../reports/professions-2026-10-30/README.md).
+- Đây là AI đấu AI ở cấp 20, không trang bị, một cặp đồng đội cố định; không thay cho cohort có trang bị, cấp 1/10/30 và breakdown độc/P1–P4 ở báo cáo PROF (đã xóa 24/12/2026, xem lịch sử git).
 
 ## 11. Đổi tín hiệu truy kích nghề (19/11/2026)
 

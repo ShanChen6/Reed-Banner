@@ -10,7 +10,6 @@ Nơi dùng trong quy trình: [quy trình test](../docs/07-architecture/quy-trinh
 | | `ui-audit.mjs` | Kiểm kê giao diện 4 cỡ màn (tràn ngang, lỗi JS, vùng chạm, chữ nhỏ); `ui-mock-data.ts` sinh dữ liệu giả nhiều cho nó |
 | | `trial-puzzle-qa.ts` | Kiểm nội dung Tháp Thí Luyện: registry hợp lệ, mỗi tầng có cặp tướng hợp luật và thắng được ở cấp chuẩn |
 | | `trial-content-report.ts` | In bảng nội dung từng tầng Tháp Thí Luyện (đội hợp luật, tỉ lệ thắng mẫu, lý do thiết kế) |
-| | `profession-acceptance.ts` | Bằng chứng nghiệm thu nghề Xạ thủ, Sát thủ |
 | Mô phỏng cân bằng | `balance.ts` | `pnpm sim`: AI đấu AI, thời lượng và tỉ lệ thắng; có chế độ Đánh trùm, Sinh tồn |
 | | `profession-balance.ts`, `special-balance.ts` | Vòng tròn 56 dựng nghề × hệ của Đinh Bộ Lĩnh; nhân vật đặc biệt so với 56 dựng đó |
 | | `campaign-balance.ts` | Mọi nhiệm vụ có trận của Bình Loạn theo đúng cách server chốt |
@@ -22,6 +21,7 @@ Nơi dùng trong quy trình: [quy trình test](../docs/07-architecture/quy-trinh
 | Dữ liệu và database | `export-skill-chase.ts` | Sinh `docs/03-characters/ky-nang/data/` từ code |
 | | `migrate.mts` | `pnpm db:migrate`, chạy trước `pnpm build`; bỏ qua khi không có `DATABASE_URL` |
 | | `neon-staging-audit.mts` | Đọc (không ghi) Neon staging: danh tính và số liệu tổng |
+| | `grant-test-account.mts`, `grant-test-account.sql` | Cấp vàng, tướng và phiếu cho một tài khoản thử (có khóa xác nhận); bản `.sql` chạy tay trong Neon SQL Editor |
 | Tranh và âm thanh | `expedition-map-art.ts` | Dựng tranh nền sáu sa bàn Viễn Chinh từ dữ liệu sa bàn, xuất `public/art/expedition/*.webp` |
 | | `cutout-formation-icon.py` | Cắt nền giả của icon thành nền trong suốt |
 | | `make-music-loop.py` | Biến bản nhạc dài thành vòng lặp liền mạch (.m4a) |
