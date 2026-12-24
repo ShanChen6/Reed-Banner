@@ -42,7 +42,7 @@ Tiền tệ tài khoản (`profile.stones`). Nhận khi leo Tháp Thí Luyện, 
 ## Sách kinh nghiệm
 
 - Mua ở **Cửa Hàng › Vật phẩm** giá **120 vàng/cuốn** (`SHOP_ITEM_PRICE.xpBook`), giữ tối đa 999 (`profile.xpBooks`).
-- Mỗi cuốn **+250 kinh nghiệm** (`XP_BOOK_XP`) cho một tướng đã có; lên cấp vẫn nhận điểm kỹ năng như thường. Dùng ở thẻ **Tổng quan** của tướng trong Doanh Trại (một cuốn, đủ để lên cấp kế hoặc đủ bậc đột phá kế, hoặc mười cuốn); không tiêu quá số cuốn cần để đủ năm bậc [đột phá](../01-gameplay/tien-trinh-kinh-te.md#12-đột-phá-sau-cấp-30-24122026).
+- Mỗi cuốn **+250 kinh nghiệm** (`XP_BOOK_XP`) cho một tướng đã có; lên cấp vẫn nhận điểm kỹ năng như thường. Dùng ở thẻ **Tổng quan** của tướng trong Doanh Trại (chọn lên mấy cấp, số sách tự tính); không tiêu quá số cuốn cần để đủ năm bậc [đột phá](../01-gameplay/tien-trinh-kinh-te.md#12-đột-phá-sau-cấp-30-24122026).
 - Thao tác hồ sơ `{ type: "buyItem", item: "stone" | "xpBook", amount }` và `{ type: "useXpBook", character, amount }` (`src/core/progress/profile.ts`).
 
 ## Giao diện vật phẩm

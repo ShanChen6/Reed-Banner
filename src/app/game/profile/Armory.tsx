@@ -34,9 +34,9 @@ import { DESKTOP_FIT_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { ItemIcon, type ItemArtId } from "../art/items";
 import { BAG_ITEMS } from "../items/catalog";
 import { gearArtSrc, GearIcon, GearActionIcon } from "../art/gear";
-import { gearText, PROFESSION_NAME, SLOT_NAME, TIER_CLASS } from "../battle/labels";
+import { gearText, PROFESSION_NAME, SLOT_NAME, STAT_NAME, TIER_CLASS } from "../battle/labels";
 import { SceneLink } from "../SceneContext";
-import { STAT_NAME, XpBooks } from "./HeroDetail";
+import LevelPanel from "./LevelPanel";
 import { ShopGlyph } from "./glyphs";
 import { fighterOf, nameOf, ownedIds } from "./roster";
 
@@ -477,7 +477,7 @@ function GoodPanel({
           {progressOf(profile, reader).xp >= breakthroughTotalXp(BREAKTHROUGH_MAX) ? (
             <p className="text-sm text-[var(--on-wood-soft)]">{nameOf(reader)} đã đủ kinh nghiệm cho mọi bậc đột phá.</p>
           ) : (
-            <XpBooks profile={profile} id={reader} busy={busy} onAction={onAction} />
+            <LevelPanel key={reader} profile={profile} id={reader} busy={busy} onAction={onAction} />
           )}
         </div>
       )}

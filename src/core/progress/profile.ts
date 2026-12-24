@@ -61,11 +61,14 @@ import {
   BREAKTHROUGH_MAX,
   breakThrough,
   breakthroughTotalXp,
+  breakthroughXp,
   buildAide,
   buildCompanion,
   buildMain,
   mainSlotKey,
+  MAX_LEVEL,
   NEW_PROGRESS,
+  totalXpFor,
   UPGRADE_COST,
   BRANCH_COST,
   upgradeSkill,
@@ -481,6 +484,45 @@ function buyItem(profile: Profile, item: ShopItemId, amount: number): ProfileAct
     ok: true,
     profile: { ...profile, gold: profile.gold - cost, ...(item === "stone" ? { stones: have + n } : { xpBooks: have + n }) },
   };
+}
+
+/** Một cách dùng sách: số cuốn và tiến trình sau khi dùng (tướng cấp tối đa thì đã tính lên bậc đột phá). */
+export interface GrowthPlan {
+  readonly books: number;
+  readonly progress: CharacterProgress;
+}
+
+/** Tiến trình sau `books` cuốn sách; tướng cấp tối đa đủ kinh nghiệm thì lên luôn một bậc đột phá. */
+function afterBooks(p: CharacterProgress, books: number): CharacterProgress {
+  const next = addXp(p, books * XP_BOOK_XP).progress;
+  if (p.level < MAX_LEVEL) return next;
+  const r = breakThrough(next);
+  return r.ok ? r.progress : next;
+}
+
+/**
+ * Bước nâng kế tiếp của một tướng (cấp kế, hoặc bậc đột phá kế khi đã cấp tối đa) và số sách còn thiếu, không xét số sách
+ * đang có; null khi đã đủ mọi bậc.
+ */
+export function nextGrowth(p: CharacterProgress): GrowthPlan | null {
+  const tier = breakthroughXp(p);
+  if (p.level >= MAX_LEVEL && !tier) return null;
+  const missing = tier ? tier.need - tier.have : totalXpFor(p.level + 1) - p.xp;
+  const books = Math.max(0, Math.ceil(missing / XP_BOOK_XP));
+  return { books, progress: afterBooks(p, books) };
+}
+
+/** Mọi mức nâng làm được với `have` cuốn sách: mỗi phần tử lên thêm ít nhất một cấp; đột phá thì từng bậc một. */
+export function growthPlans(p: CharacterProgress, have: number): GrowthPlan[] {
+  const plans: GrowthPlan[] = [];
+  for (let at = p; ; ) {
+    const step = nextGrowth(at);
+    const books = (plans.at(-1)?.books ?? 0) + (step?.books ?? 0);
+    if (!step || books > have) return plans;
+    plans.push({ books, progress: step.progress });
+    if (step.progress.level >= MAX_LEVEL) return plans;
+    at = step.progress;
+  }
 }
 
 /** Dùng `amount` sách cho một tướng; không dùng quá số cuốn cần để đủ mọi bậc đột phá. */

@@ -261,7 +261,7 @@ test.describe("tài khoản đã đăng nhập", () => {
     if (!(await compare.isVisible())) await list.click();
     await page.getByRole("button", { name: "Giải nghĩa", exact: true }).click();
     const explain = page.getByRole("dialog", { name: /^Chỉ số của/ });
-    for (const name of ["Máu", "Công", "Thủ", "Xuyên thủ", "Hút máu", "Sức hồi phục", "Kháng khống chế"])
+    for (const name of ["Máu", "Công", "Thủ", "Xuyên giáp", "Hút máu", "Sức hồi phục", "Kháng khống chế"])
       await expect(explain.getByText(name, { exact: true })).toBeVisible();
     await explain.getByRole("button", { name: "Đóng" }).click();
     await compare.click();
@@ -269,6 +269,26 @@ test.describe("tài khoản đã đăng nhập", () => {
     await expect(dialog.getByRole("row")).toHaveCount(8);
     await dialog.getByRole("button", { name: "Gốc cấp 1" }).click();
     await expect(dialog.getByText("Cấp 1", { exact: false }).first()).toBeVisible();
+  });
+
+  test("Doanh Trại: ô nâng cấp và thẻ Kỹ năng mở từng chiêu", async ({ page }) => {
+    await page.goto("/game/profile");
+    const level = page.getByRole("region", { name: "Nâng cấp" });
+    const list = page.locator(".ui-pick-card").first();
+    await expect(level.or(list).first()).toBeVisible();
+    if (!(await level.isVisible())) await list.click();
+    // Tài khoản mới chưa có sách: vẫn thấy cấp kế cho gì và lối sang Cửa Hàng.
+    await expect(level.getByText(/Máu \+\d+.*điểm kỹ năng/)).toBeVisible();
+    await expect(level.getByRole("button", { name: "Mua sách" }).or(level.getByRole("link", { name: "Mua sách" }))).toBeVisible();
+    await page.getByRole("tab", { name: "Kỹ năng" }).click();
+    const skills = page.getByRole("list", { name: "Chiêu chủ động" }).getByRole("button");
+    await expect(skills).toHaveCount(6);
+    await expect(page.getByRole("list", { name: "Bị động" }).getByRole("button")).toHaveCount(4);
+    await skills.nth(3).click();
+    await expect(skills.nth(3)).toHaveAttribute("aria-pressed", "true");
+    const name = (await skills.nth(3).getAttribute("title"))!;
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(page.getByRole("tabpanel").getByText("Mở ở cấp 10", { exact: true })).toBeVisible();
   });
 
   test("Giao Tranh online tạo được trận trên máy chủ", async ({ page }) => {

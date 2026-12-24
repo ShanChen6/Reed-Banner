@@ -60,7 +60,7 @@ Mọi luật của 3vs3 áp dụng, trừ các điểm sau:
 
 ### Chỉ số nhân vật
 
-Bảy chỉ số: Máu, Công, Thủ, Xuyên thủ, Hút máu, Sức hồi phục, Kháng khống chế (bốn chỉ số sau thêm 24/12/2026). Cách tính và bảng số của từng tướng: [Chỉ số nhân vật](../03-characters/chi-so-nhan-vat.md).
+Bảy chỉ số: Máu, Công, Thủ, Xuyên giáp, Hút máu, Sức hồi phục, Kháng khống chế (bốn chỉ số sau thêm 24/12/2026). Cách tính và bảng số của từng tướng: [Chỉ số nhân vật](../03-characters/chi-so-nhan-vat.md).
 
 ## 5. Cấu trúc một lượt
 

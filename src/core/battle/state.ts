@@ -12,7 +12,7 @@ import type { SpiritExperiment, Profession } from "./rules";
  * đến từ trang bị. Xem docs/01-gameplay/tran-dau.md mục Chỉ số nhân vật.
  */
 export interface ExtraStats {
-  /** Xuyên thủ: phần Thủ của mục tiêu bị bỏ qua khi ra đòn (kiếm, chiêu, truy kích). */
+  /** Xuyên giáp: phần Thủ của mục tiêu bị bỏ qua khi ra đòn (kiếm, chiêu, truy kích). */
   readonly pierce: number;
   /** Hút máu: phần sát thương vừa gây được hồi lại thành máu của mình. */
   readonly lifesteal: number;
