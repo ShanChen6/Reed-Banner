@@ -14,7 +14,7 @@ Quy định này giữ cho mỗi khái niệm có đúng một nguồn chính v�
 | `02-game-modes/` | `README.md` tổng hợp mọi chế độ; mỗi chế độ một thư mục (`campaign/`, `dual-tower/`, `survival/`, `expedition/`, `tam-tuong-ky/`, `tran-do/`, `khai-lo/`); `future/` chỉ cho đề xuất **chưa có code** — chế độ có code thì chuyển ra thư mục riêng |
 | `03-characters/` | Danh sách nhân vật; `ky-nang/` (hiện hành ở `README.md`, dữ liệu sinh từ code ở `data/`) |
 | `04-equipment/` | Trang bị, cường hóa |
-| `05-ui-ux/` | `design-system/` (theme, token, spec), `screens/`, `campaign/` (UI riêng Campaign), `implementation/` |
+| `05-ui-ux/` | `design-system/` (theme, token, spec), `screens/`, `campaign/` (UI riêng Campaign) |
 | `06-art/` | Art bible, kế hoạch đồ họa, `prompts/` ảnh, ghi chú từng nhân vật |
 | `07-architecture/` | Kiến trúc, hạ tầng, server |
 | `09-roadmap/` | Lộ trình dự án, câu hỏi còn mở |

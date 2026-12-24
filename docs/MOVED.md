@@ -1,6 +1,6 @@
 # Đường dẫn đã chuyển
 
-> Cập nhật: 14/11/2026
+> Cập nhật: 24/12/2026
 > Trạng thái: **REFERENCE** — tra đường dẫn đã chuyển hoặc đã xóa.
 
 Prompt, ghi chú hoặc commit cũ còn nhắc một đường dẫn không còn tồn tại thì tra ở đây:
@@ -27,7 +27,6 @@ Prompt, ghi chú hoặc commit cũ còn nhắc một đường dẫn không còn
 | `docs/02-game-modes/future/17-tam-tuong-ky-lt04-server.md` | [`docs/02-game-modes/tam-tuong-ky/server.md`](02-game-modes/tam-tuong-ky/server.md) |
 | `docs/02-game-modes/future/18-tam-tuong-ky-lt05-pack-1.md` | [`docs/02-game-modes/tam-tuong-ky/goi-1.md`](02-game-modes/tam-tuong-ky/goi-1.md) |
 | `docs/02-game-modes/future/19-tam-tuong-ky-lt06-ranked.md` | [`docs/02-game-modes/tam-tuong-ky/hang-tuan.md`](02-game-modes/tam-tuong-ky/hang-tuan.md) |
-| `docs/02-game-modes/future/20-tam-tuong-ky-lt07-acceptance.md` | [`docs/02-game-modes/tam-tuong-ky/nghiem-thu.md`](02-game-modes/tam-tuong-ky/nghiem-thu.md) |
 | `docs/02-game-modes/future/21-tam-tuong-ky-pack-2.md` | [`docs/02-game-modes/tam-tuong-ky/goi-2.md`](02-game-modes/tam-tuong-ky/goi-2.md) |
 | `docs/02-game-modes/future/22-tam-tuong-ky-pack-3.md` | [`docs/02-game-modes/tam-tuong-ky/goi-3.md`](02-game-modes/tam-tuong-ky/goi-3.md) |
 | `docs/02-game-modes/future/23-tam-tuong-ky-can-bang-va-canh-bao.md` | [`docs/02-game-modes/tam-tuong-ky/can-bang-va-canh-bao.md`](02-game-modes/tam-tuong-ky/can-bang-va-canh-bao.md) |
@@ -44,7 +43,6 @@ Prompt, ghi chú hoặc commit cũ còn nhắc một đường dẫn không còn
 | `docs/campaign-v2/chapter-3-sources.md` | [`docs/02-game-modes/campaign/history-sources.md`](02-game-modes/campaign/history-sources.md#7-ghi-chú-nguồn-chương-iii-m11m13) |
 | `docs/campaign-v2/contracts.md` | [`docs/02-game-modes/campaign/contracts.md`](02-game-modes/campaign/contracts.md) |
 | `docs/campaign-v2/design-freeze.md` | [`docs/02-game-modes/campaign/design-freeze.md`](02-game-modes/campaign/design-freeze.md) |
-| `docs/campaign-v2/final-acceptance.md` | [`docs/02-game-modes/campaign/final-acceptance.md`](02-game-modes/campaign/final-acceptance.md) |
 | `docs/campaign-v2/history-sources.md` | [`docs/02-game-modes/campaign/history-sources.md`](02-game-modes/campaign/history-sources.md) |
 | `docs/campaign-v2/mission-matrix.md` | [`docs/02-game-modes/campaign/mission-matrix.md`](02-game-modes/campaign/mission-matrix.md) |
 | `docs/campaign-v2/narrative-bible.md` | [`docs/02-game-modes/campaign/narrative-bible.md`](02-game-modes/campaign/narrative-bible.md) |
@@ -109,7 +107,6 @@ Prompt, ghi chú hoặc commit cũ còn nhắc một đường dẫn không còn
 | `docs/tech/kien-truc.md` | [`docs/07-architecture/kien-truc.md`](07-architecture/kien-truc.md) |
 | `docs/theme.md` | [`docs/05-ui-ux/design-system/theme.md`](05-ui-ux/design-system/theme.md) |
 | `docs/ui-design-system/game-mode-ui-spec.md` | [`docs/05-ui-ux/design-system/game-mode-ui-spec.md`](05-ui-ux/design-system/game-mode-ui-spec.md) |
-| `docs/ui-design-system/implementation-roadmap.md` | [`docs/05-ui-ux/implementation/roadmap.md`](05-ui-ux/implementation/roadmap.md) |
 | `docs/ui-design-system/README.md` | [`docs/05-ui-ux/design-system/README.md`](05-ui-ux/design-system/README.md) |
 | `docs/README.md` mục Thuật ngữ | [`docs/00-overview/thuat-ngu.md`](00-overview/thuat-ngu.md) |
 
@@ -126,6 +123,16 @@ Các bản dưới đây bị xóa theo yêu cầu người dùng; tra lịch s�
 
 | Đường dẫn | Lý do |
 |---|---|
+| `docs/02-game-modes/campaign/final-acceptance.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (Campaign V2 đã phát hành) |
+| `docs/campaign-v2/final-acceptance.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (đã chuyển thành `docs/02-game-modes/campaign/final-acceptance.md` rồi xóa) |
+| `docs/02-game-modes/tam-tuong-ky/nghiem-thu.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (Tầm Tướng Ký đã merge vào `develop`) |
+| `docs/02-game-modes/future/20-tam-tuong-ky-lt07-acceptance.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (đã chuyển thành `docs/02-game-modes/tam-tuong-ky/nghiem-thu.md` rồi xóa) |
+| `docs/05-ui-ux/implementation/roadmap.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (lộ trình UI-00…09, đồng bộ UI-S1…S8 và Bản 2 V2-01…07 đều đã làm) |
+| `docs/ui-design-system/implementation-roadmap.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (đã chuyển thành `docs/05-ui-ux/implementation/roadmap.md` rồi xóa) |
+| `docs/reports/professions-2026-10-30/README.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (bằng chứng nghiệm thu Xạ thủ/Sát thủ; xóa cùng `scripts/profession-acceptance.ts`) |
+| `docs/reports/ui-audit-2026-11-07/README.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (kiểm kê trước đợt đồng bộ UI; công cụ `scripts/ui-audit.mjs` vẫn giữ) |
+| `docs/reports/binh-loan-audit-2026-11-07/README.md` | Xóa 24/12/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong (đánh giá Bình Loạn 07/11, các màn đã làm lại sau đó) |
+| `docs/06-art/ho-so-master-chat.md` | Xóa 24/12/2026: ngữ cảnh dán cho phiên chat cũ; kiến trúc rig ở [kế hoạch đồ họa](06-art/ke-hoach-do-hoa.md) và `src/app/game/stage/rigs/` |
 | `docs/reports/2026-11-11-destiny-v2-balance.md` | Xóa 17/11/2026: đo khi địch theo cấp cao nhất của roster; thay bằng [báo cáo 17/11/2026](reports/2026-11-17-destiny-cap-theo-tang-balance.md) |
 | `docs/02-game-modes/campaign/qa-chapter-1.md` | Xóa 12/11/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong |
 | `docs/02-game-modes/campaign/regression-report.md` | Xóa 12/11/2026: audit, QA, nghiệm thu hoặc kế hoạch của task đã xong |

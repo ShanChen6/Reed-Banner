@@ -1,7 +1,7 @@
 # 17 — Tầm Tướng Ký: server chế độ Thường LT-04
 
 > Cập nhật: 04/11/2026
-> Trạng thái: **DRAFT** — có code sau cờ `TAM_TUONG_KY_ENABLED` (mặc định tắt): phiếu, lượt, gợi ý theo ngày, sổ khám phá theo tài khoản, phiếu từ nhiệm vụ, thành tựu bộ. Chờ Shan chơi thử.
+> Trạng thái: **IMPLEMENTED** — có trên `develop`, chạy sau cờ `TAM_TUONG_KY_ENABLED`: phiếu, lượt, gợi ý theo ngày, sổ khám phá theo tài khoản, phiếu từ nhiệm vụ, thành tựu bộ.
 
 Luật theo [Design Freeze](design-freeze.md) (A-5, A-6, A-12, A-13, A-14, P-8, P-9, P-10, P-20, P-23). Giao diện ở [màn Tầm Tướng Ký](../../05-ui-ux/screens/tam-tuong-ky.md).
 

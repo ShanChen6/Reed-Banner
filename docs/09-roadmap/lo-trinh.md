@@ -27,7 +27,6 @@ Chưa xếp thứ tự; Shan chọn việc làm tiếp. Mỗi việc là một h
 | Mã nguồn | Phần điều khiển trận còn chung trong `DemoGame.tsx` (1 476 dòng; phần hiển thị đã tách 12/11/2026): tách tiếp thành hook trạng thái trận khi làm Đ3 | [Kế hoạch đồ họa Đ3](../06-art/ke-hoach-do-hoa.md#9-lộ-trình-triển-khai) |
 | Đồ họa | Pipeline ảnh có ngân sách dung lượng trong CI (Đ2); đo hiệu năng cuối trên thiết bị (Đ9); tranh còn ở dạng prompt DRAFT | [Kế hoạch đồ họa](../06-art/ke-hoach-do-hoa.md#9-lộ-trình-triển-khai), [prompt](../06-art/prompts/v4-2/00-bao-cao.md) |
 | Âm thanh | Phần còn thiếu của nhạc và âm thanh theo chế độ | [Âm thanh](../05-ui-ux/campaign/audio-todo/README.md) |
-| Giao diện | Các việc Bản 2 UI còn mở | [Lộ trình UI](../05-ui-ux/implementation/roadmap.md) |
 | Chế độ mới | Quần Hùng đấu trực tiếp hai người chơi (thiết kế DRAFT, chưa có code) | [Đề xuất](../02-game-modes/future/quan-hung-pvp-truc-tiep.md) |
 | Hệ thống | Cân bằng kinh tế cường hóa trang bị, giá Đá Cường Hóa và sách kinh nghiệm (đã có code 19/11/2026) | [Cường hóa](../04-equipment/cuong-hoa-todo.md) |
 | Nội dung | Hậu truyện 970–971 của Bình Loạn (cần nguồn sử và freeze riêng); hướng dẫn chơi lần đầu | [Campaign design freeze](../02-game-modes/campaign/design-freeze.md) |

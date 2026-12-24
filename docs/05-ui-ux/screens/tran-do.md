@@ -1,7 +1,7 @@
 # Giao diện Trận Đồ
 
 > Cập nhật: 21/11/2026
-> Trạng thái: **DRAFT** — sa bàn là bản đồ, màn chế độ và màn chơi chi tiết đã có code; ô che, 4 icon chướng ngại v1 và đủ 30 ảnh bản đồ thật (Shan tạo) đã tích hợp; Shan test lần 1 rồi góp ý.
+> Trạng thái: **IMPLEMENTED** — sa bàn là bản đồ, màn chế độ và màn chơi chi tiết; ô che, 4 icon chướng ngại và đủ 30 ảnh bản đồ (Shan vẽ) đã tích hợp.
 
 Luật chơi ở [GDD Binh Pháp](../../02-game-modes/tran-do/gdd.md); tài liệu này chỉ nói về giao diện. Màn chơi nằm ở `src/app/game/formation/`.
 
@@ -44,7 +44,7 @@ Tóm tắt thông số: **tranh vẽ tay 2D điện ảnh đúng phong cách n�
 
 Cấu trúc `ModeScreen.tsx` (Shan 18/11/2026): hàng thẻ **Chơi thường** (mặc định khi vào Trận Đồ) · **Xếp hạng** (chỉ khi xếp hạng bật) · **Chiến tích** · **Hướng dẫn**. Tên thẻ và nút không ghi "có thưởng", "tính hạng"; nút thẻ xếp hạng là Chơi / Tiếp tục / Xem ván.
 
-- **Thẻ bậc dùng ảnh thumbnail cố định của bậc** (Shan chốt 06/11/2026, xem [lộ trình UI V2-02](../implementation/roadmap.md#v2-02--trận-đồ-ảnh-thumbnail-cố-định-cho-từng-bậc)). Thiết kế cũ (ảnh bản đồ phủ ô che lộ dần theo tiến độ, `MapCard.tsx`) đã bỏ; thành phần đó xóa 12/11/2026.
+- **Thẻ bậc dùng ảnh thumbnail cố định của bậc** (Shan chốt 06/11/2026; đủ 7 ảnh ở `public/art/formation/levels/`). Thiết kế cũ (ảnh bản đồ phủ ô che lộ dần theo tiến độ, `MapCard.tsx`) đã bỏ; thành phần đó xóa 12/11/2026.
 - **Thẻ xếp hạng gọn**: hàng nhãn tròn (cỡ bàn, đồng hồ kỳ "Còn 5 giờ 12 phút" theo giờ server, số người đã thắng, vàng hạng nhất), một khối trạng thái ván (chưa chơi; đang dở kèm thanh khai thông; đã thắng kèm điểm, hạng và thưởng dự kiến; đã thua), rồi nút. Không còn thang thưởng trên thẻ và khoảng trống cố định.
 - **Chiến tích** gộp Bảng xếp hạng, Ban thưởng và Bộ sưu tập địa danh (thay hai thẻ Công trạng, Ban thưởng cũ): khung **Bậc Trận Đồ** theo số ván xếp hạng đã thắng (dải sáu bậc, Nhận thưởng một lần mỗi bậc, xem [GDD mục 12](../../02-game-modes/tran-do/gdd.md#12-xếp-hạng-và-thưởng-đã-code-mặc-định-tắt)); thưởng chờ nhận và nút Nhận ở đầu (chấm đỏ trên tên thẻ khi còn thưởng); chọn bậc Thường/Khó/Đại trận để xem bảng kỳ hiện tại kiểu bục vinh danh (`RankBoard`, top 20, thanh "Bạn") mỗi hạng có **chip thưởng cuối kỳ** cùng hàng với hạng và điểm, cả ở bục ba hạng đầu và thanh "Bạn" (`RewardChip`, trường `reward` của `RankBoard`); bảng luôn đủ **10 hạng** (hạng chưa có người hiện "Còn trống"), hơn 10 người thì danh sách cuộn trong khung 7 dòng; Shan 19/11/2026 bỏ thang thưởng và bảng thưởng theo hạng riêng; **bộ sưu tập địa danh** `n/30` (khai thông trọn một sa bàn, chơi thường hay xếp hạng, thì thêm địa danh). Xếp hạng tắt thì Chiến tích chỉ còn bộ sưu tập.
 - Khách thấy thẻ Xếp hạng và Chiến tích có lời nhắc đăng nhập (không có bảng), chơi thường vẫn đầy đủ.
@@ -69,5 +69,5 @@ Cấu trúc `ModeScreen.tsx` (Shan 18/11/2026): hàng thẻ **Chơi thường** 
 
 ## 8. Góp ý bản 2 (06/11/2026)
 
-Shan góp ý sau khi chơi: ảnh thumbnail cố định cho từng bậc ở cả hai tab, thẻ cao bằng nhau, thêm tab Bảng xếp hạng và tab thưởng riêng, đưa Bộ sưu tập địa danh vào Thành tựu. Chi tiết và thứ tự làm ở [lộ trình UI, mục 9 (V2-02 … V2-05)](../implementation/roadmap.md#9-bản-2-sửa-lỗi-và-chỉnh-uiux-06112026). Chưa triển khai.
+Shan góp ý sau khi chơi: ảnh thumbnail cố định cho từng bậc ở cả hai tab, thẻ cao bằng nhau, thêm tab Bảng xếp hạng và tab thưởng riêng, đưa Bộ sưu tập địa danh vào Thành tựu. Đã triển khai (thumbnail bậc, tab Ban thưởng, trang Công Trạng).
 

@@ -1,7 +1,7 @@
 # Viễn Chinh — Thiết kế chi tiết Cửa Biển
 
 > Cập nhật: 04/11/2026  
-> Trạng thái: **APPROVED** — Shan duyệt 04/11/2026 (mục 9); có code ở nhánh `feat/vien-chinh-cua-bien`, chờ merge  
+> Trạng thái: **IMPLEMENTED** — Shan duyệt 04/11/2026 (mục 9); có trên `develop`, chạy sau cờ `EXPEDITION_ENABLED`  
 > Phạm vi: kịch bản Cửa Biển (nhiệm vụ, Trinh sát, đường bị phá, con nước, ba loại trận riêng) và phần engine cần
 > mở rộng. Năm sa bàn còn lại giữ luật của [GDD](01-vien-chinh-gdd.md).  
 > Dựa trên: [đề xuất sa bàn và nhiệm vụ](02-map-va-nhiem-vu-proposal.md) mục 5.3, 9 và các điểm Shan chốt ở mục 11.

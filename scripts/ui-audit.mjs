@@ -1,4 +1,4 @@
-// Kiểm kê responsive tự động (docs/reports/ui-audit-2026-11-07/README.md, bước 6).
+// Kiểm kê responsive tự động: tràn ngang, lỗi JS, vùng chạm, chữ nhỏ (quy trình ở docs/07-architecture/quy-trinh-test.md).
 //
 //   node scripts/ui-audit.mjs [--base http://localhost:3000] [--register] [--shots <thư mục>] [--only menu,shop] [--widths 360,1280] [--detail]
 //

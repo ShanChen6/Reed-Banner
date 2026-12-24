@@ -134,7 +134,7 @@
 - Đã làm (LT-01, 03/11/2026): catalog slice Nguyễn Bặc, Lê Hoàn, Minh Nguyệt theo luật có thứ tự, dùng đủ 7 hệ, không công thức “Hệ + Nghề” (catalog LT-01, nay nằm trong [Gói 1](../02-game-modes/tam-tuong-ky/goi-1.md)).
 - Đã duyệt (Shan, 03/11/2026): tên node và công thức slice LT-01. LT-02 engine đã có code ([engine LT-02](../02-game-modes/tam-tuong-ky/engine.md)).
 - Đã duyệt (Shan, 04/11/2026): L5-1…L5-7 (15 lần ghép, bó tự chọn, 7 tướng đề cử, dấu còn công thức, gợi ý nhắm tướng, công thức và lời dẫn Gói 1, điểm ô đề cử). LT-06 chế độ Hạng có code ([Hạng tuần LT-06](../02-game-modes/tam-tuong-ky/hang-tuan.md)).
-- TODO: Shan chơi thử cả hai chế độ, quyết định merge và ngày bật cờ production ([nghiệm thu LT-07](../02-game-modes/tam-tuong-ky/nghiem-thu.md#4-còn-chờ-shan)). Làm sau: lời dẫn dạng ảnh.
+- [x] Tầm Tướng Ký đã merge vào `develop` và chạy sau cờ `TAM_TUONG_KY_ENABLED`. Làm sau: lời dẫn dạng ảnh.
 - Đã duyệt và bật (Shan, 04/11/2026): Gói 2 (9 công thức, 9 lời dẫn, 8 thành tựu), cờ `TAM_TUONG_KY_PACK2_ENABLED` ([Gói 2](../02-game-modes/tam-tuong-ky/goi-2.md)).
 - Đã duyệt (Shan, 04/11/2026): 11 cặp ghép cân bằng nguyên tố và lời cảnh báo cặp đã thử ([cân bằng và cảnh báo](../02-game-modes/tam-tuong-ky/can-bang-va-canh-bao.md#4-shan-duyệt)).
 - Đã duyệt và bật (Shan, 04/11/2026, PR #262): Gói 3 (56 tướng thường: công thức, lời dẫn, 9 thành tựu 3 500 vàng); `PACK_3` đặt `published`, ra mắt khi merge và deploy (một biến `TAM_TUONG_KY_ENABLED`) ([Gói 3](../02-game-modes/tam-tuong-ky/goi-3.md#5-shan-duyệt)).
@@ -145,14 +145,14 @@
 ## Giao diện Trận Đồ
 
 - Đã chốt (Shan, 02/11/2026): kho ảnh bản đồ xoay theo kỳ với địa danh thật thời Loạn 12 sứ quân; ô che bằng ảnh đặc kín; chướng ngại bốn biến thể (núi, rừng, đầm lầy, thành lũy) với nền ô riêng; quân đủ huy hiệu nghề và hệ nhỏ vừa đủ; hoàn thành màn thì hiện ảnh đầy đủ; chế độ tùy chỉnh trong Chơi thường.
-- TODO: Shan thiết kế 13 ảnh bản đồ, ảnh ô che và 4 icon chướng ngại ([yêu cầu và prompt](../05-ui-ux/screens/tran-do.md#3-yêu-cầu-ảnh-cho-họa-sĩ)); hiện dùng ảnh giữ chỗ.
+- [x] Đủ 30 ảnh bản đồ, ô che và 4 icon chướng ngại ([yêu cầu và prompt](../05-ui-ux/screens/tran-do.md#3-yêu-cầu-ảnh-cho-họa-sĩ)).
 - TODO: Shan test lần 1 màn chế độ và màn chơi chi tiết đã triển khai ([mục 5 và 6](../05-ui-ux/screens/tran-do.md#5-màn-chế-độ-đã-code-chờ-shan-test-lần-1)) rồi góp ý. Kho bản đồ mở rộng lên 30 và không giới hạn; prompt đầy đủ ở [prompt hình ảnh Trận Đồ](../06-art/prompts/tran-do-hinh-anh.md).
 
 ## Giao diện bản 2 (06/11/2026)
 
-- [x] Tên tab thưởng Trận Đồ (Ban thưởng), mốc bộ sưu tập (5/15/30 = 200/500/1000 vàng, Claude đặt), Nhật Lệnh/Bình Loạn không làm bảng xếp hạng (Shan chốt 06/11). → [Lộ trình UI mục 9](../05-ui-ux/implementation/roadmap.md#shan-chốt-06112026)
+- [x] Tên tab thưởng Trận Đồ (Ban thưởng), mốc bộ sưu tập (5/15/30 = 200/500/1000 vàng, Claude đặt), Nhật Lệnh/Bình Loạn không làm bảng xếp hạng (Shan chốt 06/11).
 - [x] Tên trang thành tích theo mùa: Công Trạng; thẻ bậc Trận Đồ dùng ảnh cố định ở cả hai tab (Shan chốt 06/11).
-- TODO: Shan gửi 7 ảnh thumbnail bậc Trận Đồ (4 Chơi thường + 3 Xếp hạng), [prompt mục 5](../06-art/prompts/tran-do-hinh-anh.md#5-thumbnail-thẻ-bậc-bản-2-06112026). → [V2-02](../05-ui-ux/implementation/roadmap.md#v2-02--trận-đồ-ảnh-thumbnail-cố-định-cho-từng-bậc)
+- [x] Đủ 7 ảnh thumbnail bậc Trận Đồ (4 Chơi thường + 3 Xếp hạng) ở `public/art/formation/levels/`, [prompt mục 5](../06-art/prompts/tran-do-hinh-anh.md#5-thumbnail-thẻ-bậc-bản-2-06112026).
 
 ## Minh Nguyệt và Vũ Phong — chạy trong trận
 
