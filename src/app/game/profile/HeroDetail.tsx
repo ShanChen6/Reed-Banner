@@ -118,16 +118,39 @@ export default function HeroDetail({
     />
   );
 
+  const leaderKind = (showLabel: boolean) => (
+    <>
+      <ElementDropdown label="Hệ của thủ lĩnh" allLabel={null} showLabel={showLabel} alignEnd={!showLabel} uiSize="sm" value={profile.element} disabled={busy}
+        onChange={(element) => element && void onAction({ type: "chooseLeader", element, profession: profile.profession })} />
+      <ProfessionDropdown label="Nghề của thủ lĩnh" allLabel={null} showLabel={showLabel} alignEnd={!showLabel} uiSize="sm" professions={LEADER_PROFESSIONS} value={profile.profession} disabled={busy}
+        onChange={(profession) => profession && void onAction({ type: "chooseLeader", element: profile.element, profession })} />
+    </>
+  );
+
   return (
     // Từ 1280px (Shan 22/12/2026, mẫu "không cuộn"): tranh và 9 ô cố định bên trái, ba tab bên phải tự cuộn trong cột.
     <div className="flex flex-col xl:h-full xl:min-h-0">
+      {/* Điện thoại (Shan 24/12/2026: nhiều hàng thẻ trông dày): một hàng dính đỉnh thay cho ba thẻ của màn, gồm lối về danh sách, tên và đội. */}
       {onBack && (
-        <button type="button" onClick={onBack} className="barracks-btn mb-2 flex min-h-11 items-center gap-2 self-start rounded-lg px-3 text-[15px] lg:hidden">
-          <ArrowLeftIcon className="size-5" /> Danh sách tướng quân
-        </button>
+        <div className="ui-tabbar-sticky flex flex-wrap items-center gap-x-2.5 gap-y-1.5 lg:hidden">
+          <Button variant="secondary" size="icon" aria-label="Danh sách tướng quân" onClick={onBack}><ArrowLeftIcon className="size-5" /></Button>
+          <div className="min-w-0 flex-1">
+            <h2 className="barracks-title font-serif text-xl leading-tight font-bold break-words">{name}</h2>
+            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-on-wood-soft">
+              Cấp {progress.level}{breakthroughOf(progress) > 0 && `, đột phá ${breakthroughOf(progress)}`}
+              {id !== MAIN_ID && (
+                <>
+                  <ElementIcon element={fighter.element} className="size-4" /><span className="sr-only">Hệ {ELEMENT_NAME[fighter.element]}</span>
+                  <ProfessionIcon profession={fighter.profession} className="size-4" /><span className="sr-only">{PROFESSION_NAME[fighter.profession]}</span>
+                </>
+              )}
+            </p>
+          </div>
+          {id === MAIN_ID ? leaderKind(false) : <TeamControl profile={profile} id={id} busy={busy} onAction={onAction} />}
+        </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--frame-line-soft)] pb-3">
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--frame-line-soft)] pb-3 ${onBack ? "max-lg:hidden" : ""}`}>
         {onStep && (
           <div className="flex gap-1.5">
             <Button variant="secondary" size="icon" aria-label="Tướng trước" onClick={() => onStep(-1)}><ArrowLeftIcon className="size-5" /></Button>
@@ -139,12 +162,7 @@ export default function HeroDetail({
         <span className="barracks-pill"><span>Cấp {progress.level}{breakthroughOf(progress) > 0 && <span className="max-xl:hidden tab-land:hidden">, đột phá {breakthroughOf(progress)}</span>}</span></span>
         {/* Hệ và nghề của thủ lĩnh đổi ngay ở dòng tên (Shan 23/12/2026); tướng khác thì cố định. */}
         {id === MAIN_ID ? (
-          <>
-            <ElementDropdown label="Hệ của thủ lĩnh" allLabel={null} showLabel uiSize="sm" value={profile.element} disabled={busy}
-              onChange={(element) => element && void onAction({ type: "chooseLeader", element, profession: profile.profession })} />
-            <ProfessionDropdown label="Nghề của thủ lĩnh" allLabel={null} showLabel uiSize="sm" professions={LEADER_PROFESSIONS} value={profile.profession} disabled={busy}
-              onChange={(profession) => profession && void onAction({ type: "chooseLeader", element: profile.element, profession })} />
-          </>
+          leaderKind(true)
         ) : (
           <>
             <span className="barracks-pill">
@@ -211,7 +229,7 @@ export default function HeroDetail({
       </div>
 
       <div className="mt-3 flex min-h-0 flex-col xl:mt-0">
-      <div className="grid shrink-0 grid-cols-3 gap-1.5" role="tablist" aria-label={`Thông tin ${name}`}>
+      <div className="barracks-subtabs grid shrink-0 grid-cols-3 gap-1.5" role="tablist" aria-label={`Thông tin ${name}`}>
         {SUBS.map((t) => (
           <button
             key={t.id}
@@ -276,13 +294,13 @@ function TeamControl({
   if (profile.team.includes(id))
     return (
       <span className="barracks-pill is-team is-gold">
-        <TeamGlyph className="size-4" /> <span>Đang trong đội<span className="tab-land:hidden"> hình</span></span>
+        <TeamGlyph className="size-4" /> <span className="first-letter:uppercase inline-block"><span className="max-lg:hidden">Đang </span>trong đội<span className="max-lg:hidden tab-land:hidden"> hình</span></span>
       </span>
     );
   if (open !== id)
     return (
       <button type="button" disabled={busy} onClick={() => setOpen(id)} className="barracks-pill is-team is-add disabled:opacity-50">
-        <PlusGlyph className="size-4" /> <span>Thêm vào đội<span className="tab-land:hidden"> hình</span></span>
+        <PlusGlyph className="size-4" /> <span className="first-letter:uppercase inline-block"><span className="max-lg:hidden">Thêm </span>vào đội<span className="max-lg:hidden tab-land:hidden"> hình</span></span>
       </button>
     );
   // Đội 3vs3 luôn đủ 2 nhân vật kèm, nên thêm người là thay một người đang ra trận.

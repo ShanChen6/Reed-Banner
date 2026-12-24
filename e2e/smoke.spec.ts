@@ -277,8 +277,11 @@ test.describe("tài khoản đã đăng nhập", () => {
     const list = page.locator(".ui-pick-card").first();
     await expect(level.or(list).first()).toBeVisible();
     if (!(await level.isVisible())) await list.click();
-    // Tài khoản mới chưa có sách: nút là lối sang Cửa Hàng.
-    await expect(level.getByRole("button", { name: "Mua sách" }).or(level.getByRole("link", { name: "Mua sách" }))).toBeVisible();
+    // Tài khoản mới chưa có sách: thanh vẫn ghi kinh nghiệm cần, các nút khóa.
+    await expect(level.getByText("0 / 100")).toBeVisible();
+    for (const button of await level.getByRole("button").all()) await expect(button).toBeDisabled();
+    await expect(level.getByRole("button", { name: "Dùng 0 sách kinh nghiệm" })).toBeVisible();
+    await expect(level.getByRole("textbox")).toBeDisabled();
     await page.getByRole("tab", { name: "Kỹ năng" }).click();
     const skills = page.getByRole("list", { name: "Chiêu chủ động" }).getByRole("button");
     await expect(skills).toHaveCount(6);

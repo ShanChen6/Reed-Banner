@@ -17,7 +17,7 @@ import {
   mainCharacter,
   MAX_LEVEL,
   newProfile,
-  nextGrowth,
+  booksToNextGrowth,
   parseProfile,
   parseProfileAction,
   profileTeam,
@@ -122,20 +122,18 @@ describe("đột phá trên hồ sơ", () => {
 });
 
 describe("số sách cho bước nâng kế tiếp", () => {
-  it("dưới cấp 30: ít sách nhất để lên cấp, phần thừa giữ lại", () => {
+  it("dưới cấp 30: đúng số sách ít nhất để lên cấp", () => {
     for (const level of [1, 7, 29]) {
       const start = autoProgress(level, null);
-      const { books, progress } = nextGrowth(start)!;
-      assert.ok(progress.level > level);
+      const books = booksToNextGrowth(start)!;
+      assert.ok(addXp(start, books * XP_BOOK_XP).progress.level > level);
       assert.equal(addXp(start, (books - 1) * XP_BOOK_XP).progress.level, level);
-      assert.deepEqual(progress, addXp(start, books * XP_BOOK_XP).progress);
     }
   });
 
   it("từ cấp 30: đủ một bậc đột phá; đủ kinh nghiệm thì không cần sách, đủ bậc thì hết", () => {
-    const next = nextGrowth(maxed)!;
-    assert.deepEqual([next.books, breakthroughOf(next.progress)], [Math.ceil(BREAKTHROUGH_XP[0] / XP_BOOK_XP), 1]);
-    assert.equal(nextGrowth(withXp(BREAKTHROUGH_XP[0]))!.books, 0);
-    assert.equal(nextGrowth({ ...withXp(99_999), breakthrough: BREAKTHROUGH_MAX }), null);
+    assert.equal(booksToNextGrowth(maxed), Math.ceil(BREAKTHROUGH_XP[0] / XP_BOOK_XP));
+    assert.equal(booksToNextGrowth(withXp(BREAKTHROUGH_XP[0])), 0);
+    assert.equal(booksToNextGrowth({ ...withXp(99_999), breakthrough: BREAKTHROUGH_MAX }), null);
   });
 });

@@ -19,7 +19,7 @@
 - Kinh nghiệm dư sau cấp 30 đổi được năm bậc đột phá, mỗi bậc thêm chỉ số bằng một cấp và điểm kỹ năng; đủ năm bậc thì nâng hết được sáu ô. Sách kinh nghiệm dùng được sau cấp 30. Phá Doanh không tính phần chỉ số này ([Tiến trình mục 1.2](../01-gameplay/tien-trinh-kinh-te.md#12-đột-phá-sau-cấp-30-24122026)).
 
 **Doanh Trại gọn lại (Shan góp ý bốn mục)**
-- Thẻ Kỹ năng còn ô biểu tượng và một thẻ chi tiết; phần lên cấp gọn thành một hàng một nút, số sách tự tính; chiêu làm nên tên tuổi chỉ ghi tên ([Doanh Trại](../05-ui-ux/screens/doanh-trai.md)).
+- Thẻ Kỹ năng còn ô biểu tượng và một thẻ chi tiết; phần lên cấp gọn một hàng: thanh kinh nghiệm, số sách gõ được, bấm icon sách là dùng; chi tiết tướng trên điện thoại chỉ còn một hàng thẻ; chiêu làm nên tên tuổi chỉ ghi tên ([Doanh Trại](../05-ui-ux/screens/doanh-trai.md)).
 - Đổi tên chỉ số Xuyên thủ thành **Xuyên giáp**.
 
 **Máy tính bảng chỉ chơi màn ngang (Shan: "chỉ hỗ trợ hiển thị ngang")**

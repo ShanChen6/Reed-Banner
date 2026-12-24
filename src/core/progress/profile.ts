@@ -486,18 +486,11 @@ function buyItem(profile: Profile, item: ShopItemId, amount: number): ProfileAct
   };
 }
 
-/**
- * Bước nâng kế tiếp của một tướng (cấp kế, hoặc bậc đột phá kế khi đã cấp tối đa): số sách còn cần, không xét số đang có,
- * và tiến trình sau khi nâng. Ở cấp thấp một cuốn có thể lên hơn một cấp. null khi đã đủ mọi bậc.
- */
-export function nextGrowth(p: CharacterProgress): { readonly books: number; readonly progress: CharacterProgress } | null {
+/** Số sách còn cần để lên cấp kế, hoặc đủ bậc đột phá kế khi đã cấp tối đa (0: đã đủ kinh nghiệm); null khi đã đủ mọi bậc. */
+export function booksToNextGrowth(p: CharacterProgress): number | null {
   const tier = breakthroughXp(p);
   if (p.level >= MAX_LEVEL && !tier) return null;
-  const missing = tier ? tier.need - tier.have : totalXpFor(p.level + 1) - p.xp;
-  const books = Math.max(0, Math.ceil(missing / XP_BOOK_XP));
-  const read = addXp(p, books * XP_BOOK_XP).progress;
-  const broken = tier && breakThrough(read);
-  return { books, progress: broken?.ok ? broken.progress : read };
+  return Math.max(0, Math.ceil((tier ? tier.need - tier.have : totalXpFor(p.level + 1) - p.xp) / XP_BOOK_XP));
 }
 
 /** Dùng `amount` sách cho một tướng; không dùng quá số cuốn cần để đủ mọi bậc đột phá. */
