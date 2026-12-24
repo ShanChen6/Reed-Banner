@@ -442,7 +442,7 @@ export type ProfileAction =
   /** Ghi thêm địa danh Trận Đồ đã khai thông (id lạ bị bỏ qua). */
   | { readonly type: "collectPlaces"; readonly ids: readonly string[] }
   /** Cường hóa một món trong kho lên cấp kế (Đá Cường Hóa + vàng). */
-  | { readonly type: "enhance"; readonly item: string }
+  | { readonly type: "enhance"; readonly item: string; readonly to?: number }
   /** Mua vật phẩm ở Cửa Hàng: Đá Cường Hóa, sách kinh nghiệm hoặc phiếu Tầm Tướng Ký. */
   | { readonly type: "buyItem"; readonly item: ShopItemId; readonly amount: number }
   /** Dùng sách kinh nghiệm cho một tướng đã có. */
@@ -692,7 +692,7 @@ export function applyProfileAction(
   if (action.type === "sell") return sellItem(profile, action.item);
   if (action.type === "buyGear") return buyGear(profile, action);
   if (action.type === "buyFood") return buyFood(profile, action.amount);
-  if (action.type === "enhance") return enhanceItem(profile, action.item);
+  if (action.type === "enhance") return enhanceItem(profile, action.item, action.to);
   if (action.type === "buyItem") return buyItem(profile, action.item, action.amount);
   if (action.type === "useXpBook") return readXpBooks(profile, action.character, action.amount);
   // Còn lại là nâng kỹ năng: mọi nhân vật nâng theo ô.
@@ -763,7 +763,10 @@ export function parseProfileAction(x: unknown): ProfileAction | null {
     return Number.isInteger(a.amount)
       ? { type: "buyFood", amount: a.amount as number }
       : null;
-  if (a.type === "enhance") return typeof a.item === "string" ? { type: "enhance", item: a.item } : null;
+  if (a.type === "enhance") {
+    if (typeof a.item !== "string" || (a.to !== undefined && !Number.isInteger(a.to))) return null;
+    return { type: "enhance", item: a.item, ...(a.to === undefined ? {} : { to: a.to as number }) };
+  }
   if (a.type === "buyItem")
     return (a.item === "stone" || a.item === "xpBook" || a.item === "ttkTicket") && Number.isInteger(a.amount) ? { type: "buyItem", item: a.item, amount: a.amount as number } : null;
   if (a.type === "useXpBook")

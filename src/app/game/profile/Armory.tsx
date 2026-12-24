@@ -7,14 +7,15 @@
 import { useState } from "react";
 import {
   BAG_LIMIT,
-  ENHANCE_BONUS,
   ENHANCE_MAX,
-  enhanceCost,
+  ENHANCE_MILESTONES,
+  enhanceCostTo,
   GEAR_SLOTS,
   itemStat,
   MAIN_ID,
   MAX_LEVEL,
   mergeCost,
+  mergeStoneRefund,
   progressOf,
   SELL_GOLD,
   SLOT_STAT,
@@ -369,47 +370,50 @@ function ItemPanel({
   const to = who.includes(target) ? target : (who[0] ?? MAIN_ID);
   const element = fighterOf(profile, to, false).element;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <div className="flex gap-3">
         <GearIcon slot={item.slot} element={item.element} tier={item.tier} set={item.set} profession={item.profession} className="size-20 shrink-0" />
         <div className="min-w-0">
           <h3 className={`font-serif text-lg leading-snug font-bold ${TIER_CLASS[item.tier]}`}>{gearText(item)}</h3>
-          <p className="text-sm text-[var(--on-wood-soft)]">
-            {item.slot === "vuKhi" && item.profession ? `Chỉ nghề ${PROFESSION_NAME[item.profession]}` : "Mọi tướng quân mặc được"}
-          </p>
-          <p className="mt-1 text-[15px]">{wearer ? <>Đang ở <b className="text-success">{nameOf(wearer)}</b></> : "Chưa ai dùng"}</p>
+          {item.slot === "vuKhi" && item.profession && (
+            <p className="text-sm text-[var(--on-wood-soft)]">Chỉ nghề {PROFESSION_NAME[item.profession]}</p>
+          )}
+          {wearer ? (
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[15px]">
+              <span>
+                Đang ở <b className="text-success">{nameOf(wearer)}</b>
+              </span>
+              <button type="button" disabled={busy} onClick={() => onAction({ type: "unequip", character: wearer, item: item.id })} className="barracks-btn min-h-8 pointer-coarse:min-h-11 rounded-lg px-3 disabled:opacity-50">
+                Tháo ra
+              </button>
+            </p>
+          ) : (
+            <p className="mt-1 text-[15px]">Chưa ai dùng</p>
+          )}
         </div>
       </div>
 
-      <div className="barracks-inset flex flex-col gap-2 rounded-lg p-2.5">
-        <label className="flex flex-col gap-1 text-sm text-[var(--on-wood-soft)]">
-          Mặc cho
-          <Select value={to} onChange={(e) => onTarget(e.target.value)} className="text-[15px]">
+      <div className="barracks-inset rounded-lg p-2.5">
+        <label htmlFor="wear-by" className="mb-1 block text-sm tabular-nums">
+          {STAT_NAME[SLOT_STAT[item.slot]]} +{itemStat(item, element)} khi mặc cho
+        </label>
+        <div className="flex gap-2">
+          <Select id="wear-by" value={to} onChange={(e) => onTarget(e.target.value)} className="min-w-0 flex-1 text-[15px]">
             {who.map((id) => (
               <option key={id} value={id}>
                 {nameOf(id)}
               </option>
             ))}
           </Select>
-        </label>
-        <p className="text-sm tabular-nums">
-          {STAT_NAME[SLOT_STAT[item.slot]]} +{itemStat(item, element)} khi {nameOf(to)} mặc
-        </p>
-        <div className="flex flex-wrap gap-2">
           {wearer !== to && (
-            <button type="button" disabled={busy} onClick={() => onAction({ type: "equip", character: to, item: item.id })} className="barracks-btn is-action min-h-10 pointer-coarse:min-h-11 rounded-lg px-3 disabled:opacity-50">
-              {wearer ? `Chuyển sang ${nameOf(to)}` : `Mặc cho ${nameOf(to)}`}
-            </button>
-          )}
-          {wearer && (
-            <button type="button" disabled={busy} onClick={() => onAction({ type: "unequip", character: wearer, item: item.id })} className="barracks-btn min-h-10 pointer-coarse:min-h-11 rounded-lg px-3 disabled:opacity-50">
-              Tháo khỏi {nameOf(wearer)}
+            <button type="button" disabled={busy} onClick={() => onAction({ type: "equip", character: to, item: item.id })} className="barracks-btn is-action min-h-10 pointer-coarse:min-h-11 shrink-0 rounded-lg px-4 disabled:opacity-50">
+              {wearer ? "Chuyển" : "Mặc"}
             </button>
           )}
         </div>
       </div>
 
-      <EnhanceBox profile={profile} item={item} element={element} who={nameOf(to)} busy={busy} onAction={onAction} />
+      <EnhanceBox profile={profile} item={item} element={element} busy={busy} onAction={onAction} />
 
       <button type="button" disabled={busy} onClick={() => onAction({ type: "sell", item: item.id }, onSold)} className="barracks-btn flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 self-start rounded-lg px-3 disabled:opacity-50">
         <GearActionIcon action="sell" className="size-6" />
@@ -499,51 +503,63 @@ function GoodPanel({
   );
 }
 
-/** Cường hóa món đang chọn: cấp hiện tại, chỉ số trước/sau, giá Đá Cường Hóa và vàng (enhanceCost của @/core). */
+/** Cường hóa món đang chọn: cấp và hai mốc thưởng, chỉ số trước/sau, lên một cấp hoặc lên thẳng mốc kế (enhanceCostTo của @/core). */
 function EnhanceBox({
   profile,
   item,
   element,
-  who,
   busy,
   onAction,
 }: {
   profile: Profile;
   item: GearItem;
   element: Element;
-  who: string;
   busy: boolean;
   onAction: (a: ProfileAction, after?: () => void) => void;
 }) {
   const level = item.enhance ?? 0;
-  const cost = enhanceCost(item);
-  const now = itemStat(item, element);
-  const next = cost ? itemStat({ ...item, enhance: level + 1 }, element) : now;
-  const short = cost ? (profile.stones < cost.stones ? "Thiếu Đá Cường Hóa" : profile.gold < cost.gold ? "Thiếu vàng" : null) : null;
+  const milestone = ENHANCE_MILESTONES.find((m) => m.level > level);
+  const statAt = (enhance: number) => itemStat({ ...item, enhance }, element);
+  const shortOf = (cost: { readonly stones: number; readonly gold: number }) =>
+    profile.stones < cost.stones ? "Thiếu Đá Cường Hóa" : profile.gold < cost.gold ? "Thiếu vàng" : null;
+  const short = milestone ? shortOf(enhanceCostTo(item, level + 1)) : null;
+  // Sát mốc thì một nút là đủ: lên một cấp cũng là lên mốc.
+  const targets = milestone ? [...new Set([level + 1, milestone.level])] : [];
   return (
     <div className="barracks-inset flex flex-col gap-2 rounded-lg p-2.5" aria-label="Cường hóa">
       <div className="flex items-center justify-between gap-2">
         <span className="font-serif font-bold text-title-on-wood">Cường hóa +{level}/{ENHANCE_MAX}</span>
         <span className="text-sm text-[var(--on-wood-soft)] tabular-nums">Có {profile.stones} Đá Cường Hóa</span>
       </div>
-      <div className="flex gap-1" aria-hidden>
-        {Array.from({ length: ENHANCE_MAX }, (_, i) => (
-          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < level ? "bg-frame-gold" : "bg-black/40"}`} />
-        ))}
+      <div className="flex items-center gap-1" aria-hidden>
+        {Array.from({ length: ENHANCE_MAX }, (_, i) => {
+          const mark = ENHANCE_MILESTONES.some((m) => m.level === i + 1);
+          return <span key={i} className={`flex-1 rounded-full ${mark ? "h-3 ring-1 ring-frame-gold" : "h-1.5"} ${i < level ? "bg-frame-gold" : "bg-black/40"}`} />;
+        })}
       </div>
-      {cost ? (
+      {milestone ? (
         <>
           <p className="text-sm tabular-nums">
-            {STAT_NAME[SLOT_STAT[item.slot]]} khi {who} mặc: {now} → <b className="text-success">{next}</b> (mỗi cấp +{Math.round(ENHANCE_BONUS * 100)}% chỉ số món)
+            {STAT_NAME[SLOT_STAT[item.slot]]}: {statAt(level)} → <b className="text-success">{statAt(level + 1)}</b>
+            {milestone.level > level + 1 && <>, mốc +{milestone.level}: <b className="text-success">{statAt(milestone.level)}</b></>}
           </p>
-          <button
-            type="button"
-            disabled={busy || short !== null}
-            onClick={() => onAction({ type: "enhance", item: item.id })}
-            className="barracks-btn is-action min-h-10 pointer-coarse:min-h-11 self-start rounded-lg px-3 disabled:opacity-50"
-          >
-            Cường hóa lên +{level + 1}, {cost.stones} đá, {cost.gold} vàng
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            {targets.map((to) => {
+              const cost = enhanceCostTo(item, to);
+              return (
+                <button
+                  key={to}
+                  type="button"
+                  disabled={busy || shortOf(cost) !== null}
+                  onClick={() => onAction({ type: "enhance", item: item.id, to })}
+                  className="barracks-btn is-action min-h-11 rounded-lg px-2 py-1 leading-tight disabled:opacity-50"
+                >
+                  Lên +{to}
+                  <span className="block text-caption font-normal tabular-nums">{cost.stones} đá, {cost.gold.toLocaleString("vi-VN")} vàng</span>
+                </button>
+              );
+            })}
+          </div>
           {short && (
             <p className="text-sm text-[var(--on-wood-soft)]">
               {short}.{" "}
@@ -573,6 +589,7 @@ function MergePanel({
 }) {
   const ready = items.length === 3;
   const cost = items[0] ? mergeCost(items[0].tier) : null;
+  const refund = ready ? mergeStoneRefund(items.slice(1)) : 0;
   return (
     <div className="flex flex-col gap-3">
       <h3 className="barracks-title font-serif text-lg font-bold">Ghép đồ</h3>
@@ -595,6 +612,7 @@ function MergePanel({
         })}
       </ul>
       {items[0] && <p className={`text-sm ${TIER_CLASS[items[0].tier]}`}>{gearText(items[0])}</p>}
+      {refund > 0 && <p className="text-sm text-success">Trả lại {refund} Đá Cường Hóa từ hai món phụ.</p>}
       <button type="button" disabled={busy || !ready || (cost !== null && profile.gold < cost)} onClick={onMerge} className="barracks-btn is-action flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-4 disabled:opacity-50">
         <GearActionIcon action="merge" className="size-6" />
         Ghép{cost !== null ? ` (−${cost} vàng)` : ""}

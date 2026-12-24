@@ -31,7 +31,7 @@ const FEATURES: readonly { art: React.ReactNode; title: string; body: string }[]
   { art: <Highlight code="rage" />, title: "Nộ và bị động", body: "Trống trận và đòn nhận vào tích Nộ. Nộ đầy thì bị động theo hệ của thủ lĩnh bùng phát trong ba lượt." },
   { art: <Highlight code="morale" />, title: "Lương thực, sĩ khí", body: "Lương tụt mỗi lượt. No thì đánh mạnh hơn, đói thì yếu đi, cạn thì mất máu." },
   { art: <Highlight code="energy" />, title: "Năng lượng và kỹ năng", body: "Ô âm dương cho năng lượng. Mỗi lượt được dùng tối đa một kỹ năng trước khi đổi ô." },
-  { art: <Highlight code="gear" />, title: "Trang bị năm phẩm", body: "Chín ô trang bị, năm phẩm từ Trắng tới Cam. Đủ bộ được thưởng; ghép ba món cùng bậc để nâng bậc, cường hóa tới +5." },
+  { art: <Highlight code="gear" />, title: "Trang bị năm phẩm", body: "Chín ô trang bị, năm phẩm từ Trắng tới Cam. Đủ bộ được thưởng; ghép ba món cùng bậc để nâng bậc, cường hóa tới +10, mốc +5 và +10 thưởng lớn." },
   { art: <Highlight code="ai" />, title: "AI Tianwu", body: "Từ Dễ tới Ác mộng. AI chỉ thấy những gì bạn thấy và chịu cùng luật, không ăn gian." },
 ];
 
