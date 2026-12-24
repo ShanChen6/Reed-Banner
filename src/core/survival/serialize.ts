@@ -4,6 +4,7 @@
 import {
   ENERGY_MAX,
   ELEMENTS,
+  EXTRA_STATS,
   isLeaderProfession,
   normalizeProfession,
   type BattleState,
@@ -56,6 +57,17 @@ export function parseFighterConfig(value: unknown): FighterConfig | null {
     !Number.isInteger(value.def)
   )
     return null;
+  // Lượt lưu trước 24/12/2026 chưa có chỉ số phụ: vắng mặt nghĩa là không có.
+  const extras = value.extras;
+  if (
+    extras !== undefined &&
+    (!isRecord(extras) ||
+      !EXTRA_STATS.every((stat) => {
+        const v = extras[stat];
+        return v === undefined || (typeof v === "number" && v >= 0 && v <= 1);
+      }))
+  )
+    return null;
   if (
     value.skills !== undefined &&
     (!Array.isArray(value.skills) ||
@@ -95,6 +107,7 @@ export function legacyFighterConfig(fighter: Fighter): FighterConfig | null {
     maxHp: fighter.maxHp,
     atk: fighter.atk,
     def: fighter.def,
+    ...(fighter.extras ? { extras: fighter.extras } : {}),
     ...(fighter.comboPassive ? { comboPassive: fighter.comboPassive } : {}),
     ...(fighter.skills ? { skills: fighter.skills } : {}),
     ...(fighter.skillLevels ? { skillLevels: fighter.skillLevels } : {}),
@@ -141,6 +154,7 @@ export function sameFighterConfig(a: FighterConfig, b: FighterConfig): boolean {
     a.maxHp === b.maxHp &&
     a.atk === b.atk &&
     a.def === b.def &&
+    EXTRA_STATS.every((stat) => (a.extras?.[stat] ?? 0) === (b.extras?.[stat] ?? 0)) &&
     a.comboPassive === b.comboPassive &&
     JSON.stringify(a.skills ?? []) === JSON.stringify(b.skills ?? []) &&
     JSON.stringify(a.skillLevels ?? {}) === JSON.stringify(b.skillLevels ?? {}) &&

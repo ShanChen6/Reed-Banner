@@ -48,20 +48,21 @@ Bảy hệ đủ trong toàn bộ bộ năng lực, không cần bảy màu trê
 
 | Chỉ số cấp1, chưa gear | Giá trị |
 |---|---:|
-| HP | 500 |
+| HP | 535 |
 | ATK | 50 |
-| DEF | 10 |
+| DEF | 11 |
 | Năng lượng | Theo luật chung, tối đa100 |
+| Sức hồi phục, Kháng khống chế (24/12/2026) | +20%, 35% ([bảng chung](chi-so-nhan-vat.md)) |
 | Tốc độ/né/crit riêng | Không thêm |
 
 ATK thấp hơn Tướng sĩ nền55 và Sát thủ đề xuất58, đổi lấy sáu công cụ đa dụng; HP/DEF không vượt mặt bằng tank. Không có độ hiếm hoặc cộng chỉ số vì “đặc biệt”. Tăng trưởng cùng hệ hiện hành: `round(base×(1+0.03×(L−1)))`, L1–30, trước gear và hệ số HP chế độ.
 
 | Cấp nhân vật | HP | ATK | DEF |
 |---|---:|---:|---:|
-| 1 | 500 | 50 | 10 |
-| 10 | 635 | 64 | 13 |
-| 20 | 785 | 78 | 16 |
-| 30 | 935 | 94 | 19 |
+| 1 | 535 | 50 | 11 |
+| 10 | 679 | 64 | 14 |
+| 20 | 840 | 78 | 17 |
+| 30 | 1000 | 94 | 21 |
 
 Chủ động mở theo ô1/2 ở cấp1, ô3 ở5, ô4 ở10, ô5 ở15, ô6 ở20. Bốn nội tại có sẵn khi nhân vật được mở khóa; không chiếm điểm chủ động. Cấp chiêu1–5 tách cấp nhân vật; damage/hồi/Khiên/buff-debuff tăng10% mỗi cấp trên1, cost cấp5 `floor(cost×0.9/5)×5`; thời lượng, pierce, execute, energy, số hit/ô và xác suất giữ nguyên. Nội tại không tăng theo cấp chiêu, chỉ dùng ATK/HP đã tăng trưởng của nguồn/người nhận.
 

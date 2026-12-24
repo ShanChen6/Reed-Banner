@@ -8,24 +8,7 @@ import { characterSkills } from "../battle/skills";
 import type { Element } from "../battle/elements";
 import { NEW_PROFESSIONS_ENABLED, isLeaderProfession, type Profession } from "../battle/rules";
 import type { FighterConfig } from "../battle/state";
-
-export interface BaseStats {
-  readonly maxHp: number;
-  readonly atk: number;
-  readonly def: number;
-}
-
-/** Chỉ số gốc theo nghề, cùng một cấp. Điểm xuất phát. */
-export const BASE_STATS: Readonly<Record<Profession, BaseStats>> = {
-  xaThu: { maxHp:475, atk:55, def:9 },
-  satThu: { maxHp:450, atk:58, def:8 },
-  tuongSi: { maxHp: 500, atk: 55, def: 10 },
-  phapSu: { maxHp: 450, atk: 55, def: 8 },
-  binhLinh: { maxHp: 575, atk: 45, def: 14 },
-  ySu: { maxHp: 475, atk: 45, def: 10 },
-  muuSi: { maxHp: 475, atk: 50, def: 10 },
-  quanSu: { maxHp: 475, atk: 50, def: 10 },
-};
+import { HERO_STATS, PROFESSION_STATS } from "./stats";
 
 /** Nhân vật chính mặc định: Đinh Bộ Lĩnh, Tướng sĩ; lắp bộ theo nghề và nguyên tố đã chọn. */
 export function mainCharacter(element: Element = "moc", profession: Profession = "tuongSi"): FighterConfig {
@@ -37,7 +20,7 @@ export function mainCharacter(element: Element = "moc", profession: Profession =
     profession,
     comboPassive: PROFESSION_COMBO[profession],
     chasePassives: chasePassives({profession,element}),
-    ...BASE_STATS[profession],
+    ...PROFESSION_STATS[profession],
     skills: characterSkills(profession, element).map((s) => s.id),
   };
 }
@@ -47,7 +30,7 @@ export function mainCharacter(element: Element = "moc", profession: Profession =
  * của tướng thường, chiêu riêng của tướng lịch sử và sứ quân). Bản mở hết; tiến trình lọc theo cấp ở buildHero.
  */
 function companion(id: string, name: string, profession: Profession, element: Element, comboPassive: ComboPassiveId = PROFESSION_COMBO[profession]): FighterConfig {
-  return { id, name, profession, element, ...BASE_STATS[profession], chasePassives:chasePassives({profession,element}), comboPassive, skills: characterSkills(profession, element, id).map((s) => s.id) };
+  return { id, name, profession, element, ...HERO_STATS[id]!, chasePassives:chasePassives({profession,element}), comboPassive, skills: characterSkills(profession, element, id).map((s) => s.id) };
 }
 
 /** 5 tướng thường khởi đầu, mỗi người một nghề còn lại. */
@@ -207,13 +190,13 @@ export const ALL_COMPANIONS: readonly FighterConfig[] = [
 export const SPECIAL_COMPANIONS: readonly FighterConfig[] = [
   {
     id: "minhNguyet", name: "Minh Nguyệt", special: true, element: "kim", profession: "tuongSi",
-    maxHp: 500, atk: 50, def: 10,
+    ...HERO_STATS.minhNguyet!,
     chasePassives: ["mn_thoMachHoThan", "mn_mocTucDuongSinh", "mn_loiYDoatCo"], comboPassive: "phongLenh",
     skills: characterSkills("tuongSi", "kim", "minhNguyet").map((s) => s.id),
   },
   {
     id: "vuPhong", name: "Trần Vũ Phong", special: true, element: "phong", profession: "quanSu",
-    maxHp: 480, atk: 52, def: 9,
+    ...HERO_STATS.vuPhong!,
     chasePassives: ["vp_truongThietHoiDap", "vp_phiDiepTheoGio", "vp_hoaAnVanSau", "vp_loiVanTranPhap"],
     skills: characterSkills("quanSu", "phong", "vuPhong").map((s) => s.id),
   },

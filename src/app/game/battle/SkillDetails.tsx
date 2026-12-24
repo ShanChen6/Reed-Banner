@@ -68,7 +68,13 @@ function Tag({ children, strong = false }: { children: React.ReactNode; strong?:
 }
 
 /** Thẻ một kỹ năng chủ động: tác dụng và các tín hiệu phối hợp chiêu phát ra (bị động nào bắt được xem ở trang Hợp Kích). */
-export function ActiveSkillCard({ def, extra, dim = false }: { def: SkillDef; extra?: React.ReactNode; dim?: boolean }) {
+export function ActiveSkillCard({ def, atk, extra, dim = false }: {
+  def: SkillDef;
+  /** Công của người mang chiêu: có thì ghi luôn số sát thương cạnh tỉ lệ. */
+  atk?: number;
+  extra?: React.ReactNode;
+  dim?: boolean;
+}) {
   const emits = skillComboOpeners(def);
   return (
     <li className={`flex gap-3 rounded-lg border border-frame-line-soft bg-wood-inset p-2.5 ${dim ? "opacity-60" : ""}`}>
@@ -82,7 +88,7 @@ export function ActiveSkillCard({ def, extra, dim = false }: { def: SkillDef; ex
           <Tag>mở cấp {SKILL_SLOT_UNLOCK[def.slot ?? 0] ?? 1}</Tag>
         </p>
         <p className="leading-snug">
-          <span className="font-semibold">{SKILL_TARGET_NAME[def.target]}:</span> {skillStepTexts(def).join(", ")}
+          <span className="font-semibold">{SKILL_TARGET_NAME[def.target]}:</span> {skillStepTexts(def, atk).join(", ")}
         </p>
         {emits.length > 0 && (
           <p className="flex flex-wrap items-center gap-1.5 text-caption">
@@ -150,6 +156,7 @@ export default function SkillDetails({
   fighter,
   open = false,
   flat = false,
+  atk,
   extra,
 }: {
   skills: readonly SkillDef[];
@@ -159,6 +166,8 @@ export default function SkillDetails({
   open?: boolean;
   /** Hiện thẳng, không khung thu gọn (thẻ Kỹ năng ở Doanh Trại). */
   flat?: boolean;
+  /** Công của người mang chiêu (Doanh Trại): thẻ chiêu ghi luôn số sát thương. */
+  atk?: number;
   /** Nội dung thêm dưới mỗi thẻ chủ động (cấp kỹ năng và nút nâng ở Doanh Trại); `dim` làm mờ thẻ chưa mở. */
   extra?: (def: SkillDef) => { readonly node: React.ReactNode; readonly dim?: boolean } | null;
 }) {
@@ -174,7 +183,7 @@ export default function SkillDetails({
       <ul className={list}>
         {skills.map((s) => {
           const x = extra?.(s);
-          return <ActiveSkillCard key={s.id} def={s} extra={x?.node} dim={x?.dim} />;
+          return <ActiveSkillCard key={s.id} def={s} atk={atk} extra={x?.node} dim={x?.dim} />;
         })}
       </ul>
       <h4 className="mt-4 mb-1.5 text-caption font-semibold tracking-[0.12em] uppercase opacity-80">{fusion ? "Nội tại dung hợp" : "Bị động"}</h4>

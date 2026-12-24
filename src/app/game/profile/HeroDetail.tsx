@@ -7,10 +7,11 @@
 import { ArrowLeftIcon, ArrowRightIcon, Button, UsersIcon } from "@/components/ui";
 import { ElementDropdown, ProfessionDropdown } from "../art/KindDropdown";
 import StatRadar from "./StatRadar";
+import CompareDialog from "./CompareDialog";
+import { StatExplained, StatList } from "./stats";
 import { useState } from "react";
 import {
   characterSkills,
-  dinhBoLinhUltimate,
   equippedItems,
   getGearSet,
   loadoutOf,
@@ -19,9 +20,7 @@ import {
   MAIN_SLOT_UNLOCK,
   mainSlotKey,
   MAX_LEVEL,
-  personalSkillOf,
   PROFESSION_COMBO,
-  profileTeam,
   progressOf,
   scaleSkill,
   SKILL_LEVEL_BONUS,
@@ -53,12 +52,12 @@ import { ProfileArt } from "../art/ProfileArt";
 import { stageBackdropUrl } from "../art/portrait-data";
 import { SkillIcon } from "../art/skills";
 import { ELEMENT_NAME, gearText, PROFESSION_NAME, skillLevelTable, SLOT_NAME, TIER_CLASS } from "../battle/labels";
-import { HoverCard } from "@/components/game-ui";
+import { FrameDialog, HoverCard } from "@/components/game-ui";
 import { PassiveIcon } from "../art/passives";
 import SkillDetails, { ActiveSkillCard, fighterPassives, PassiveCard, passiveDef } from "../battle/SkillDetails";
 import { heroSummary } from "./heroTraits";
 import { PlusGlyph, TeamGlyph } from "./glyphs";
-import { nameOf } from "./roster";
+import { fighterOf, nameOf } from "./roster";
 import Biography from "./Biography";
 import { SceneLink } from "../SceneContext";
 import { ItemIcon } from "../art/items";
@@ -69,12 +68,6 @@ export const LEFT_SLOTS: readonly NonWeaponSlot[] = ["dinhMao", "yPhuc", "hoThu"
 export const RIGHT_SLOTS: readonly NonWeaponSlot[] = ["gioiChi", "hangLien", "hoPhu", "ngocBoi"];
 
 export const STAT_NAME: Record<GearStat, string> = { maxHp: "Máu", atk: "Công", def: "Thủ" };
-
-/** Cấu hình vào trận của một nhân vật theo hồ sơ, có hoặc không tính trang bị. */
-export function fighterOf(profile: Profile, id: string, withGear = true): FighterConfig {
-  const p = withGear ? profile : { ...profile, loadouts: {} };
-  return id === MAIN_ID ? profileTeam(p)[0]! : profileTeam(p, [id])[1]!;
-}
 
 /** Món đang mặc ở một ô (vũ khí theo nghề hiện tại). */
 export function slotItem(profile: Profile, id: string, slot: GearSlot, profession: FighterConfig["profession"]): GearItem | undefined {
@@ -119,6 +112,7 @@ export default function HeroDetail({
   heroOpener?: (id: string) => (() => void) | null;
 }) {
   const [sub, setSub] = useState<Sub>("overview");
+  const [dialog, setDialog] = useState<"compare" | "explain" | null>(null);
   const fighter = fighterOf(profile, id);
   const bare = fighterOf(profile, id, false);
   const stageArt = stageBackdropUrl(fighter.element);
@@ -249,13 +243,19 @@ export default function HeroDetail({
         className="barracks-scroll ui-scroll-col mt-3 xl:min-h-0 xl:flex-1 xl:overflow-y-auto"
       >
         {sub === "overview" && (
-          <Overview profile={profile} id={id} fighter={fighter} bare={bare} busy={busy} onAction={onAction} />
+          <Overview profile={profile} id={id} fighter={fighter} bare={bare} busy={busy} onAction={onAction} onOpen={setDialog} />
         )}
         {sub === "skills" && <Skills profile={profile} id={id} fighter={fighter} busy={busy} onAction={onAction} pickOne={!!onPick} />}
-        {sub === "details" && <Details profile={profile} id={id} fighter={fighter} bare={bare} heroOpener={heroOpener} />}
+        {sub === "details" && <Biography key={id} id={id} name={nameOf(id)} element={fighter.element} profession={fighter.profession} heroOpener={heroOpener} />}
       </div>
       </div>
       </div>
+      {dialog === "compare" && <CompareDialog profile={profile} id={id} onClose={() => setDialog(null)} />}
+      {dialog === "explain" && (
+        <FrameDialog open narrow reading title={`Chỉ số của ${name}`} onClose={() => setDialog(null)}>
+          <StatExplained fighter={fighter} bare={bare} />
+        </FrameDialog>
+      )}
     </div>
   );
 }
@@ -414,18 +414,6 @@ function Meter({ label, value, max, text }: { label: string; value: number; max:
   );
 }
 
-function StatCard({ label, value, bonus }: { label: string; value: number | string; bonus?: number }) {
-  return (
-    <div className="barracks-inset rounded-lg px-3 py-2">
-      <dt className="text-sm text-[var(--on-wood-soft)]">{label}</dt>
-      <dd className="font-serif text-xl font-bold text-title-on-wood tabular-nums">
-        {value}
-        {bonus !== undefined && bonus > 0 && <span className="ml-1.5 text-sm font-semibold text-success">+{bonus}</span>}
-      </dd>
-    </div>
-  );
-}
-
 /**
  * Dùng sách kinh nghiệm (mua ở Cửa Hàng) cho tướng đang xem: một cuốn, đủ để lên cấp kế, hoặc mười cuốn. Server không
  * tiêu quá số cuốn cần để tới cấp tối đa.
@@ -473,6 +461,7 @@ function Overview({
   bare,
   busy,
   onAction,
+  onOpen,
 }: {
   profile: Profile;
   id: string;
@@ -480,6 +469,8 @@ function Overview({
   bare: FighterConfig;
   busy: boolean;
   onAction: (a: ProfileAction) => Promise<string | null>;
+  /** Mở hộp so sánh với tướng khác hoặc hộp giải nghĩa bảy chỉ số. */
+  onOpen: (dialog: "compare" | "explain") => void;
 }) {
   const p = progressOf(profile, id);
   const maxed = p.level >= MAX_LEVEL;
@@ -489,29 +480,30 @@ function Overview({
   const apt = base ? aptitudesOf(base) : null;
   const signature = characterSkills(fighter.profession, fighter.element, id).find((d) => d.slot === 4);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 tab-land:gap-2">
       <Meter label="Kinh nghiệm" value={xpNow} max={xpMax} text={maxed ? "Cấp tối đa" : `${xpNow} / ${xpMax}`} />
       <XpBooks profile={profile} id={id} busy={busy} onAction={onAction} />
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <StatRadar fighter={fighter} />
-        <dl className="grid grid-cols-3 gap-2 sm:grid-cols-1">
-          <StatCard label="Máu" value={fighter.maxHp} bonus={fighter.maxHp - bare.maxHp} />
-          <StatCard label="Công" value={fighter.atk} bonus={fighter.atk - bare.atk} />
-          <StatCard label="Thủ" value={fighter.def} bonus={fighter.def - bare.def} />
-        </dl>
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(9.75rem,auto)]">
+        <StatRadar fighter={fighter}>
+          <div className="mt-1 flex justify-center gap-2">
+            <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => onOpen("compare")}>So sánh</Button>
+            <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => onOpen("explain")}>Giải nghĩa</Button>
+          </div>
+        </StatRadar>
+        <StatList fighter={fighter} bare={bare} />
       </div>
       {/* Đồ, bộ và cộng hưởng xem ở thẻ hiện khi rê vào ô trang bị; ở đây nói tướng này là người thế nào và chiêu làm nên họ. */}
       {apt && <p className="font-serif text-[15px] leading-relaxed text-title-on-wood italic">{heroSummary(apt)}</p>}
       {signature && (
         <section aria-label="Chiêu làm nên tên tuổi" className="tab-land:[@media(max-height:799px)]:hidden">
           {/* Màn máy tính thấp chỉ còn chỗ cho một dòng: tên chiêu, phần mô tả đọc ở tab Kỹ năng. */}
-          <p className="hidden items-center gap-2 text-sm xl:[@media(max-height:879px)]:flex">
+          <p className={`hidden items-center gap-2 text-sm ${maxed ? "xl:[@media(max-height:879px)]:flex" : "xl:[@media(max-height:929px)]:flex"}`}>
             <SkillIcon def={signature} className="size-6 shrink-0" />
             <span className="min-w-0">Chiêu làm nên tên tuổi: <b className="font-serif text-title-on-wood">{signature.name}</b></span>
           </p>
-          <div className="xl:[@media(max-height:879px)]:hidden">
+          <div className={maxed ? "xl:[@media(max-height:879px)]:hidden" : "xl:[@media(max-height:929px)]:hidden"}>
             <h3 className="mb-1.5 text-caption font-semibold tracking-[0.12em] text-frame-gold uppercase">Chiêu làm nên tên tuổi</h3>
-            <ul className="text-sm"><ActiveSkillCard def={signature} dim={p.level < MAIN_SLOT_UNLOCK[4]!} /></ul>
+            <ul className="text-sm"><ActiveSkillCard def={signature} atk={fighter.atk} dim={p.level < MAIN_SLOT_UNLOCK[4]!} /></ul>
           </div>
         </section>
       )}
@@ -582,7 +574,7 @@ function Skills({
           {passives.map(({ passive: x }, i) => cell(defs.length + i, passiveDef(x).name, false, <PassiveIcon id={x.id} name={passiveDef(x).name} className="size-10" />))}
         </ul>
         <ul aria-live="polite">
-          {active ? <ActiveSkillCard def={scaled[picked]!} extra={up!.node} dim={up!.dim} /> : <PassiveCard passive={passives[picked - defs.length]!.passive} />}
+          {active ? <ActiveSkillCard def={scaled[picked]!} atk={fighter.atk} extra={up!.node} dim={up!.dim} /> : <PassiveCard passive={passives[picked - defs.length]!.passive} />}
         </ul>
       </div>
     );
@@ -592,12 +584,13 @@ function Skills({
       <p className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[var(--on-wood-soft)]">
           Mỗi cấp kỹ năng tăng {Math.round(SKILL_LEVEL_BONUS * 100)}% sát thương, hồi máu và hiệu ứng của chiêu; cấp {SKILL_MAX_LEVEL} giảm thêm{" "}
-          {Math.round(SKILL_MAX_LEVEL_DISCOUNT * 100)}% năng lượng. Nâng theo ô (đổi nghề, hệ vẫn giữ); lên cấp tướng nhận 1 điểm.
+          {Math.round(SKILL_MAX_LEVEL_DISCOUNT * 100)}% năng lượng. Nâng theo ô (đổi nghề, hệ vẫn giữ); lên cấp tướng nhận 1 điểm. Số trong ngoặc là sát thương trước khi trừ Thủ của đối thủ.
         </span>
         <span className="barracks-pill">Điểm kỹ năng: {p.skillPoints}</span>
       </p>
       <SkillDetails
         flat
+        atk={fighter.atk}
         fighter={fighter}
         passive={passive}
         skills={scaled}
@@ -654,61 +647,6 @@ function SkillUpgrade({
       >
         {cost === null ? "Tối đa" : `Nâng – ${cost} điểm`}
       </button>
-    </div>
-  );
-}
-
-function Details({ profile, id, fighter, bare, heroOpener }: { profile: Profile; id: string; fighter: FighterConfig; bare: FighterConfig; heroOpener?: (id: string) => (() => void) | null }) {
-  const p = progressOf(profile, id);
-  const ultimate = id === MAIN_ID ? dinhBoLinhUltimate(profile.profession, profile.element) : personalSkillOf(id);
-  const rows: readonly [string, number, number][] = [
-    ["Máu", bare.maxHp, fighter.maxHp],
-    ["Công", bare.atk, fighter.atk],
-    ["Thủ", bare.def, fighter.def],
-  ];
-  return (
-    <div className="flex flex-col gap-3 text-[15px]">
-      <Biography key={id} id={id} name={nameOf(id)} element={fighter.element} profession={fighter.profession} heroOpener={heroOpener} />
-      <table className="w-full overflow-hidden rounded-lg text-left">
-        <caption className="sr-only">Chỉ số gốc, phần cộng từ trang bị và tổng</caption>
-        <thead className="text-sm text-[var(--on-wood-soft)]">
-          <tr>
-            <th className="py-1 font-normal">Chỉ số</th>
-            <th className="py-1 text-right font-normal">Gốc</th>
-            <th className="py-1 text-right font-normal">Trang bị</th>
-            <th className="py-1 text-right font-normal">Tổng</th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          {rows.map(([k, base, total]) => (
-            <tr key={k} className="border-t border-[var(--frame-line-soft)]">
-              <th scope="row" className="py-1.5 font-normal text-on-wood">{k}</th>
-              <td className="py-1.5 text-right">{base}</td>
-              <td className="py-1.5 text-right text-success">{total - base > 0 ? `+${total - base}` : "–"}</td>
-              <td className="py-1.5 text-right font-semibold text-title-on-wood">{total}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-        <dt className="text-[var(--on-wood-soft)]">Nguyên tố</dt>
-        <dd>{ELEMENT_NAME[fighter.element]}</dd>
-        <dt className="text-[var(--on-wood-soft)]">Nghề</dt>
-        <dd>{PROFESSION_NAME[fighter.profession]}</dd>
-        <dt className="text-[var(--on-wood-soft)]">Cấp</dt>
-        <dd className="tabular-nums">
-          {p.level}/{MAX_LEVEL}
-        </dd>
-        {ultimate && (
-          <>
-            <dt className="text-[var(--on-wood-soft)]">Kỹ năng riêng</dt>
-            <dd>
-              <span className="font-semibold text-title-on-wood">{ultimate.name}</span>
-              {p.level < MAIN_SLOT_UNLOCK[4]! && <span className="text-[var(--on-wood-soft)]">, mở ở cấp {MAIN_SLOT_UNLOCK[4]}</span>}
-            </dd>
-          </>
-        )}
-      </dl>
     </div>
   );
 }

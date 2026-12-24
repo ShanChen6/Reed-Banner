@@ -6,6 +6,23 @@ import type { Effect } from "./effects";
 import type { Element } from "./elements";
 import type { SpiritExperiment, Profession } from "./rules";
 
+/**
+ * Bốn chỉ số riêng của nhân vật ngoài Máu, Công, Thủ (Shan 24/12/2026). Đều là tỉ lệ 0..1, không tăng theo cấp và không
+ * đến từ trang bị. Xem docs/01-gameplay/tran-dau.md mục Chỉ số nhân vật.
+ */
+export interface ExtraStats {
+  /** Xuyên thủ: phần Thủ của mục tiêu bị bỏ qua khi ra đòn (kiếm, chiêu, truy kích). */
+  readonly pierce: number;
+  /** Hút máu: phần sát thương vừa gây được hồi lại thành máu của mình. */
+  readonly lifesteal: number;
+  /** Sức hồi phục: phần cộng thêm vào mọi lượng máu nhân vật này hồi cho mình và đồng đội. */
+  readonly healing: number;
+  /** Kháng khống chế: xác suất gạt được Đóng băng hoặc Câm lặng của đối thủ. */
+  readonly tenacity: number;
+}
+export type ExtraStat = keyof ExtraStats;
+export const EXTRA_STATS: readonly ExtraStat[] = ["pierce", "lifesteal", "healing", "tenacity"];
+
 export interface FighterConfig {
   /** Three immediate reactions; fourth passive is comboPassive. Explicit list freezes battle snapshots. */
   readonly chasePassives?: readonly import("./chase").ChasePassiveId[];
@@ -21,6 +38,8 @@ export interface FighterConfig {
   readonly maxHp: number;
   readonly atk: number;
   readonly def: number;
+  /** Chỉ số riêng; bỏ trống (tùy tướng AI, công trình, trận lưu trước 24/12/2026) là không có. */
+  readonly extras?: Partial<ExtraStats>;
   /** Kỹ năng chủ động mang vào trận (id trong SKILLS). */
   readonly comboPassive?: ComboPassiveId;
   readonly skills?: readonly string[];

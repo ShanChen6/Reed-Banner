@@ -94,7 +94,7 @@ Vũ Phong dung hợp đủ **tám nghề** và **bảy hệ** qua **6 chủ đ�
 | Hệ phòng thủ, đòn thường | Kim | Phong |
 | Nghề ở **chủ động** | Tướng sĩ, Xạ thủ, Sát thủ, Pháp sư | Quân sư, Mưu sĩ, Y sư, Binh lính |
 | Nghề ở **nội tại** | Binh lính, Y sư, Mưu sĩ, Quân sư | Tướng sĩ, Xạ thủ, Sát thủ, Pháp sư |
-| Chỉ số cấp 1 | 500 / 50 / 10 | 480 / 52 / 9 |
+| Chỉ số cấp 1 ([chỉ số riêng](chi-so-nhan-vat.md)) | 535 / 50 / 11 | 480 / 52 / 9 |
 | Lối chơi | Tự đánh, tự bảo vệ, tận dụng sơ hở | Mở nhịp cho đội, xoay bàn cờ, đáp trả bằng phản ứng |
 | Cần đồng đội | P4 mới cần | P2 cần; các nội tại khác hoạt động khi solo |
 

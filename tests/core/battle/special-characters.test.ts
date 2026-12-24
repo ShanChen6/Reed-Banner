@@ -12,7 +12,8 @@ const unit = (id: string, extra: Partial<FighterConfig> = {}): FighterConfig => 
 });
 /** Nhân vật đặc biệt với ATK 100 và DEF 20 để so số học trực tiếp với bảng trong docs. */
 const special = (id: "minhNguyet" | "vuPhong", extra: Partial<FighterConfig> = {}): FighterConfig => ({
-  ...specialById(id)!, maxHp: 2000, atk: 100, def: 20, ...extra,
+  // Bỏ bốn chỉ số phụ để con số kỳ vọng chỉ còn phần của kỹ năng và nội tại.
+  ...specialById(id)!, maxHp: 2000, atk: 100, def: 20, extras: undefined, ...extra,
 });
 function setup(me: FighterConfig, ally: FighterConfig, foes: FighterConfig[] = [unit("enemy"), unit("enemy2")], seed = 31, firstSide: 0 | 1 = 0): BattleState {
   const s = createBattle({ sides: [{ fighters: [me, ally], leader: 0, food: 60 }, { fighters: foes, leader: 0, food: 60 }], seed, timer: true, audit: true, firstSide }).state;
@@ -55,9 +56,9 @@ describe("dữ liệu nhân vật đặc biệt", () => {
       const f = buildCompanion(specialById(id)!, autoProgress(level, null));
       return [f.maxHp, f.atk, f.def];
     };
-    assert.deepEqual(at("minhNguyet", 1), [500, 50, 10]);
-    assert.deepEqual(at("minhNguyet", 10), [635, 64, 13]);
-    assert.deepEqual(at("minhNguyet", 30), [935, 94, 19]);
+    assert.deepEqual(at("minhNguyet", 1), [535, 50, 11]);
+    assert.deepEqual(at("minhNguyet", 10), [679, 64, 14]);
+    assert.deepEqual(at("minhNguyet", 30), [1000, 94, 21]);
     assert.deepEqual(at("vuPhong", 1), [480, 52, 9]);
     assert.deepEqual(at("vuPhong", 10), [610, 66, 11]);
     assert.deepEqual(at("vuPhong", 20), [754, 82, 14]);

@@ -4,6 +4,10 @@
 
 ## 24/12/2026
 
+**Mỗi tướng một bộ chỉ số (Shan: không thêm chế độ mới, nâng cấp cái đang có; chọn "Phần 1 trước, rồi lần lượt")**
+- 76 tướng có Máu, Công, Thủ riêng thay cho số chung theo nghề; thêm bốn chỉ số Xuyên thủ, Hút máu, Sức hồi phục, Kháng khống chế ([bảng và cách cân](../03-characters/chi-so-nhan-vat.md)). Số liệu chờ Shan duyệt.
+- Doanh Trại hiện đủ bảy chỉ số, có Giải nghĩa và So sánh hai tướng; thẻ chiêu ghi số sát thương; Cửa Hàng xem được chỉ số trước khi mua ([Doanh Trại](../05-ui-ux/screens/doanh-trai.md)).
+
 **Máy tính bảng chỉ chơi màn ngang (Shan: "chỉ hỗ trợ hiển thị ngang")**
 - Cầm dọc thì mời xoay máy; điện thoại vẫn cầm dọc. 17 sảnh vừa một màn ở cỡ iPad mini, Surface Pro 10 và iPad Pro 13 ([quy tắc](../05-ui-ux/design-system/theme.md#điện-thoại-chốt-21112026)).
 

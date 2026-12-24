@@ -228,10 +228,11 @@ describe("Chương V: M17 Siêu Loại, M18 Tiên Du", () => {
     assert.equal(mid.campaign.bestBattleTurns.M17, 7);
     assert.equal(campaignFocusChapter(mid.campaign), CHAPTER_FIVE);
 
+    // Seed chẵn: phe ta đi trước nên lương đối thủ còn nguyên mức mang vào.
     const m18 = await createBattleFor(
       OWNER,
       parseNewBattle(body("M18", "civilianRelief"))!,
-      deps(T0 + 2000),
+      { ...deps(T0 + 2000), seed: 32 },
     );
     assert.ok(m18.ok);
     const rec = (await store.get(m18.id))!;

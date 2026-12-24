@@ -125,6 +125,9 @@ export function stageCues(
         if (kind) add(end, { side: e.side, fighter: e.fighter, kind, delay: 0 });
         break;
       }
+      case "resist":
+        add(end, { side: e.side, fighter: e.fighter, kind: "guard", delay: 0 });
+        break;
       case "ko":
         fallen.add(`${e.side}:${e.fighter}`);
         break;

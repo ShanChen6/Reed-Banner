@@ -31,6 +31,8 @@ import {
 import { ElementIcon } from "../art/icons";
 import { portraitUrl } from "../art/portrait-data";
 import { Portrait } from "../art/portraits";
+import { HoverCard } from "@/components/game-ui";
+import FighterBrief from "./FighterBrief";
 import { ELEMENT_NAME, PROFESSION_NAME } from "./labels";
 import { PROFILE_ERROR } from "./ProgressPanel";
 import { SceneLink } from "../SceneContext";
@@ -74,7 +76,10 @@ function CompanionCard({
       data-selected={selected || undefined}
       className={cn("ui-hero-card flex min-w-0 items-center gap-2.5 p-2", !owned && "ui-hero-card--unowned", shopOnly && owned && "opacity-50")}
     >
-      <Portrait id={c.id} element={c.element} profession={c.profession} className="size-10 shrink-0" />
+      {/* Tướng cùng nghề nay khác chỉ số (Shan 24/12/2026): xem được chỉ số và chiêu trước khi mua. */}
+      <HoverCard label={`Xem chỉ số ${c.name}`} content={<FighterBrief fighter={c} />} className="shrink-0 rounded-full">
+        <Portrait id={c.id} element={c.element} profession={c.profession} className="size-10" />
+      </HoverCard>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1 text-sm font-semibold text-on-wood">
           <span className="truncate">{c.name}</span>
